@@ -338,7 +338,7 @@ body.touch #kbdHint{display:none}
         </div>
       </div>
     </details>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v15</b>（2026-12-14）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v16</b>（2026-12-14）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     </div>
 </section>
 
@@ -413,7 +413,7 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="inapp-warn" data-inapp></div>
     <div class="status-line">兩種都能選 2–4 人；人數不足可以由電腦補滿</div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v15</b>（2026-12-14）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v16</b>（2026-12-14）</span><button type="button" data-force-update>強制更新到最新版</button></div>
   </div>
 </section>
 
@@ -448,7 +448,7 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="status-line" id="hostStatus"></div>
     <div class="diag-line" id="hostDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v15</b>（2026-12-14）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v16</b>（2026-12-14）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     <button class="big-btn" id="btnRoomStart" style="display:none">開始遊戲</button>
   </div>
 </section>
@@ -472,8 +472,8 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="status-line" id="joinStatus"></div>
     <div class="diag-line" id="joinDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v15</b>（2026-12-14）</span><button type="button" data-force-update>強制更新到最新版</button></div>
-    <div class="status-line">朋友畫面若不是 <b style="color:#eeb84e">v15</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v15 起房主與加入者固定走同一條 shiftr 443 中繼（連線通道 1/1），加入請求與房主回覆走同一條，兩邊都要是 v15。</div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v16</b>（2026-12-14）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="status-line">朋友畫面若不是 <b style="color:#eeb84e">v16</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v16 起快照與操作改走 20Hz 精簡封包＋插值平滑，房主與加入者固定走同一條 shiftr 443 中繼（連線通道 1/1），兩邊都要是 v16，混版會卡或不能動。</div>
   </div>
 </section>
 
@@ -1602,21 +1602,34 @@ function stepGame(dt){
   }
 }
 
-/* ---------- snapshot (host -> guests) ---------- */
-function makeSnap(){
-  return{t:"snap",r:G.roundNo,st:G.state,mz:G.mzCode,tg:settings.target,wn:G.winner,
-    pl:players.map(function(p,i){return[p.name,p.colorIdx,p.bot?1:0,G.scores[i]||0]}),
-    tk:G.tanks.map(function(t){return[Math.round(t.x),Math.round(t.y),+t.a.toFixed(3),t.alive?1:0,
+/* ---------- snapshot (host -> guests) ----------
+   v16: 20Hz compact snapshots. The roster/maze/target block (pl/mz/tg,
+   ~180 of ~480 bytes) only rides along when it changed, on a forced
+   snap, or every 2s as a resync; the steady-state snap is ~300 bytes.
+   Direct sends (join/heartbeat reply) are always full. */
+var snapSeq=0,lastFullSnapAt=0,lastSnapPlSig="",netRttMs=0;
+function makeSnap(full){
+  var pl=players.map(function(p,i){return[p.name,p.colorIdx,p.bot?1:0,G.scores[i]||0]});
+  var snap={t:"snap",q:++snapSeq,r:G.roundNo,st:G.state,
+    tk:G.tanks.map(function(t){return[Math.round(t.x),Math.round(t.y),+t.a.toFixed(2),t.alive?1:0,
       WEAPON_CODES.indexOf(t.weapon),t.ammo,+t.shield.toFixed(1),Math.round(t.vx),Math.round(t.vy)]}),
     bl:G.bullets.map(function(b){return[b.id,Math.round(b.x),Math.round(b.y),Math.round(b.vx),Math.round(b.vy),
-      b.owner,WEAPON_CODES.indexOf(b.kind)===-1?0:WEAPON_CODES.indexOf(b.kind),b.r]}),
+      b.owner,WEAPON_CODES.indexOf(b.kind)===-1?0:WEAPON_CODES.indexOf(b.kind),Math.round(b.r*10)]}),
     mn:G.mines.map(function(m){return[Math.round(m.x),Math.round(m.y),m.owner,m.armed?1:0]}),
-    cr:G.crates.map(function(c){return[Math.round(c.x),Math.round(c.y),c.w]}),
-    ev:G.events};
+    cr:G.crates.map(function(c){return[Math.round(c.x),Math.round(c.y),c.w]})};
+  if(G.winner>=0)snap.wn=G.winner;
+  if(G.events.length)snap.ev=G.events;
+  var sig=JSON.stringify(pl)+"|"+G.mzCode+"|"+settings.target;
+  var now=Date.now();
+  if(full!==false||sig!==lastSnapPlSig||now-lastFullSnapAt>2000){
+    snap.pl=pl;snap.mz=G.mzCode;snap.tg=settings.target;
+    if(full===false){lastSnapPlSig=sig;lastFullSnapAt=now}
+  }
+  return snap;
 }
 function broadcastSnap(force){
   if(mode!=="host"||!G)return;
-  var snap=makeSnap();
+  var snap=makeSnap(force?true:false);
   if(force)snap.force=1;
   broadcast(snap);
   G.events=[];
@@ -1628,22 +1641,60 @@ function applySnap(msg){
        scores:[],crateT:0,events:[],winner:-1,endT:-1,shake:0,snapT:0};
   }
   var stateChanged=G.state!==msg.st||G.roundNo!==msg.r;
-  G.state=msg.st;G.roundNo=msg.r;G.winner=msg.wn;settings.target=msg.tg||settings.target;
+  G.state=msg.st;G.roundNo=msg.r;
+  G.winner=(typeof msg.wn==="number")?msg.wn:-1;
+  if(msg.tg)settings.target=msg.tg;
   if(msg.mz&&msg.mz!==G.mzCode){
     G.mzCode=msg.mz;G.maze=C.decodeMaze(msg.mz);G.rects=C.wallRects(G.maze);
-    makeFloorDots(msg.mz);G.bullets=[];G.beams=[];
+    makeFloorDots(msg.mz);G.bullets=[];G.beams=[];G.snapBuf=[];
   }
-  players=msg.pl.map(function(p,i){
-    return{name:String(p[0]).slice(0,8),colorIdx:clamp(p[1]|0,0,COLORS.length-1),bot:!!p[2]};
-  });
-  G.scores=msg.pl.map(function(p){return p[3]|0});
+  if(msg.pl){
+    players=msg.pl.map(function(p,i){
+      return{name:String(p[0]).slice(0,8),colorIdx:clamp(p[1]|0,0,COLORS.length-1),bot:!!p[2]};
+    });
+    G.scores=msg.pl.map(function(p){return p[3]|0});
+  }
+  /* Interpolation buffer: remote tanks render slightly in the past,
+     lerped between the two snapshots bracketing render time.
+     Snapshot times are reconstructed from the sequence number
+     (nominal 50ms spacing), NOT arrival time: the relay delivers in
+     bursts, and arrival timestamps would compress 150ms of motion
+     into a few ms, then freeze until the next burst. The virtual
+     timeline is kept within [now-320, now-25] by shifting the whole
+     buffer, preserving spacing. */
+  var nowMs=performance.now();
+  if(!G.snapBuf)G.snapBuf=[];
+  if(stateChanged&&msg.st==="count"){G.snapBuf=[];G.lastSnapQ=undefined}
+  var vt;
+  if(G.lastSnapQ!==undefined&&typeof msg.q==="number"&&msg.q>G.lastSnapQ&&G.snapBuf.length){
+    vt=G.lastSnapVt+Math.min(msg.q-G.lastSnapQ,20)*50;
+    var shift=0;
+    if(vt<nowMs-320)shift=(nowMs-320)-vt;
+    else if(vt>nowMs-25)shift=(nowMs-25)-vt;
+    if(shift){
+      G.snapBuf.forEach(function(s){s.at+=shift});
+      vt+=shift;
+    }
+  }else{
+    vt=nowMs-60;
+  }
+  if(typeof msg.q==="number"){G.lastSnapQ=msg.q;G.lastSnapVt=vt}
+  var lag=nowMs-vt;
+  G.snapLagEma=G.snapLagEma?G.snapLagEma*0.85+lag*0.15:lag;
+  if(G.lastSnapAt){
+    var burst=Math.max(0,(nowMs-G.lastSnapAt)-55);
+    G.snapBurstEma=G.snapBurstEma?G.snapBurstEma*0.85+burst*0.15:burst;
+  }
+  G.lastSnapAt=nowMs;
+  G.snapBuf.push({at:vt,tk:msg.tk});
+  while(G.snapBuf.length>24||(G.snapBuf.length>2&&vt-G.snapBuf[0].at>700))G.snapBuf.shift();
   msg.tk.forEach(function(a,i){
     var t=G.tanks[i];
     if(!t){
       t=G.tanks[i]={idx:i,x:a[0],y:a[1],a:a[2],vx:0,vy:0,alive:true,weapon:"normal",ammo:0,
         cool:0,shield:0,track:0,bot:false,input:{},tx:a[0],ty:a[1],ta:a[2]};
     }
-    t.tx=a[0];t.ty=a[1];t.ta=a[2];t.alive=!!a[3];
+    t.tx=a[0];t.ty=a[1];t.ta=a[2];t.snapAt=nowMs;t.alive=!!a[3];
     t.weapon=WEAPON_CODES[a[4]]||"normal";t.ammo=a[5];t.shield=a[6];t.vx=a[7];t.vy=a[8];
     if(stateChanged&&msg.st==="count"){t.x=a[0];t.y=a[1];t.a=a[2]}
   });
@@ -1655,11 +1706,17 @@ function applySnap(msg){
     for(var i=0;i<G.bullets.length;i++)if(G.bullets[i].id===a[0]){b=G.bullets[i];break}
     if(!b){
       G.bullets.push({id:a[0],x:a[1],y:a[2],vx:a[3],vy:a[4],owner:a[5],
-        kind:WEAPON_CODES[a[6]]||"normal",r:a[7]||3.2,life:9,age:1,bounces:0,shieldCd:0});
+        kind:WEAPON_CODES[a[6]]||"normal",r:(a[7]>10?a[7]/10:a[7])||3.2,life:9,age:1,bounces:0,shieldCd:0});
     }else{
-      var err=Math.hypot(b.x-a[1],b.y-a[2]);
-      if(err>46){b.x=a[1];b.y=a[2]}
-      else{b.x+=(a[1]-b.x)*0.55;b.y+=(a[2]-b.y)*0.55}
+      /* bullets simulate locally (smooth, bounces included); the snap
+         only nudges them back, extrapolated by half the round trip so
+         the correction target is where the bullet is now, not where
+         it was when the host sent the snap */
+      var ageS=Math.min(0.2,(netRttMs||80)/2000);
+      var gx=a[1]+a[3]*ageS,gy=a[2]+a[4]*ageS;
+      var err=Math.hypot(b.x-gx,b.y-gy);
+      if(err>64){b.x=gx;b.y=gy}
+      else{b.x+=(gx-b.x)*0.3;b.y+=(gy-b.y)*0.3}
       b.vx=a[3];b.vy=a[4];
     }
   });
@@ -1673,20 +1730,51 @@ function applySnap(msg){
 }
 function guestStep(dt){
   if(!G)return;
+  /* render remote tanks at (now - delay), interpolated between the
+     two snapshots bracketing that instant; delay adapts to the
+     measured snapshot gap so bursty delivery still looks continuous.
+     Past the newest snapshot, extrapolate briefly on velocity. */
+  var nowMs=performance.now();
+  var buf=G.snapBuf||[];
+  var delay=clamp((G.snapLagEma||60)+55+(G.snapBurstEma||0)*1.6,85,280);
+  var rt=nowMs-delay,s0=null,s1=null;
+  for(var bi=0;bi<buf.length;bi++){
+    if(buf[bi].at<=rt)s0=buf[bi];
+    else{s1=buf[bi];break}
+  }
   G.tanks.forEach(function(t){
     if(t.idx===myIdx&&t.alive&&G.state==="play"){
-      /* local prediction + reconciliation */
+      /* local prediction; reconcile against the host position
+         extrapolated to now (half round trip + snap age), with a
+         deadband so normal latency never rubber-bands the tank */
       C.stepTank(t,localInput(),dt,G.rects);
-      var err=Math.hypot(t.tx-t.x,t.ty-t.y);
-      if(err>78){t.x=t.tx;t.y=t.ty;t.a=t.ta}
-      else{t.x+=(t.tx-t.x)*Math.min(1,dt*7);t.y+=(t.ty-t.y)*Math.min(1,dt*7);
-        t.a+=angDiff(t.ta,t.a)*Math.min(1,dt*9)}
-    }else{
-      var k=Math.min(1,dt*11);
-      t.x+=((t.tx+(t.vx||0)*0.05)-t.x)*k;
-      t.y+=((t.ty+(t.vy||0)*0.05)-t.y)*k;
-      t.a+=angDiff(t.ta,t.a)*k;
+      var ageS=Math.min(0.3,(netRttMs||80)/2000+Math.max(0,nowMs-(t.snapAt||nowMs))/1000);
+      var hx=t.tx+(t.vx||0)*ageS,hy=t.ty+(t.vy||0)*ageS;
+      var err=Math.hypot(hx-t.x,hy-t.y);
+      if(err>90){t.x=hx;t.y=hy;t.a=t.ta}
+      else if(err>13){
+        var k=Math.min(1,dt*3.2);
+        t.x+=(hx-t.x)*k;t.y+=(hy-t.y)*k;
+      }
+      var ad=angDiff(t.ta,t.a);
+      if(Math.abs(ad)>0.35)t.a+=ad*Math.min(1,dt*6);
+    }else if(s0&&s0.tk[t.idx]){
+      var a0=s0.tk[t.idx];
+      if(s1&&s1.tk[t.idx]&&s1.at>s0.at){
+        var a1=s1.tk[t.idx],f=clamp((rt-s0.at)/(s1.at-s0.at),0,1);
+        t.x=a0[0]+(a1[0]-a0[0])*f;
+        t.y=a0[1]+(a1[1]-a0[1])*f;
+        t.a=a0[2]+angDiff(a1[2],a0[2])*f;
+      }else{
+        var exS=Math.min(Math.max(0,rt-s0.at),170)/1000;
+        t.x=a0[0]+(a0[7]||0)*exS;
+        t.y=a0[1]+(a0[8]||0)*exS;
+        t.a=a0[2];
+      }
       t.track=(t.track||0)+Math.hypot(t.vx||0,t.vy||0)*dt;
+    }else if(s1&&s1.tk[t.idx]){
+      var b0=s1.tk[t.idx];
+      t.x=b0[0];t.y=b0[1];t.a=b0[2];
     }
     if(t.shield>0)t.shield=Math.max(0,t.shield-dt);
   });
@@ -1709,7 +1797,8 @@ function updateHUD(force){
   var sig=players.map(function(p,i){
     var t=G.tanks[i];
     return p.name+p.colorIdx+(G.scores[i]||0)+(t&&t.alive?1:0);
-  }).join("|")+G.roundNo+settings.target+myIdx;
+  }).join("|")+G.roundNo+settings.target+myIdx+
+    (mode==="guest"&&netRttMs?Math.round(netRttMs/20):"");
   if(!force&&sig===hudSig)return;
   hudSig=sig;
   var boardHtml=players.map(function(p,i){
@@ -1723,13 +1812,18 @@ function updateHUD(force){
   /* face-to-face mirrors inside each player's control cluster */
   $("scoreboard1").innerHTML=boardHtml;
   $("scoreboard2").innerHTML=boardHtml;
-  $("roundInfo").textContent="第 "+G.roundNo+" 局 · 先到 "+settings.target+" 分";
+  $("roundInfo").textContent="第 "+G.roundNo+" 局 · 先到 "+settings.target+" 分"+
+    (mode==="guest"&&netRttMs?" · 延遲 "+Math.round(netRttMs)+"ms":"");
 }
 function scoreLine(){
   return players.map(function(p,i){return p.name+" "+(G.scores[i]||0)}).join("　");
 }
+var bannerSig="";
 function syncBanner(force){
   if(!G)return;
+  var sig=G.state+"|"+G.roundNo+"|"+G.winner+"|"+(G.scores||[]).join(",");
+  if(!force&&sig===bannerSig){updateWeaponBar();return}
+  bannerSig=sig;
   var b=$("banner");
   if(G.state==="count"){
     $("bannerTitle").textContent="第 "+G.roundNo+" 局";
@@ -1752,31 +1846,34 @@ function syncBanner(force){
   }
   updateWeaponBar();
 }
+var weaponBarSig="";
 function updateWeaponBar(){
   var bar=$("weaponBar");
-  if(!G||!G.tanks[myIdx]){bar.style.display="none";return}
-  var t=G.tanks[myIdx];
-  bar.style.display="flex";
+  if(!G||!G.tanks[myIdx]){
+    if(weaponBarSig!=="off"){weaponBarSig="off";bar.style.display="none"}
+    return;
+  }
+  var t=G.tanks[myIdx],name,ammo;
   if(mode==="local"&&G.tanks[1]){
     var t2=G.tanks[1];
-    $("weaponName").textContent=
-      "P1 "+(t.alive?WEAPONS[t.weapon].name:"已擊毀")+" · P2 "+(t2.alive?WEAPONS[t2.weapon].name:"已擊毀");
-    $("weaponAmmo").textContent="";
-    return;
-  }
-  if(!t.alive){
-    $("weaponName").textContent="已被擊毀 · 觀戰中";
-    $("weaponAmmo").textContent="";
-    return;
-  }
-  $("weaponName").textContent=WEAPONS[t.weapon].name;
-  if(t.weapon==="normal"){
-    var left=5-ownBullets(myIdx,"normal");
-    $("weaponAmmo").textContent="●".repeat(Math.max(0,left))+"○".repeat(Math.max(0,5-left));
+    name="P1 "+(t.alive?WEAPONS[t.weapon].name:"已擊毀")+" · P2 "+(t2.alive?WEAPONS[t2.weapon].name:"已擊毀");
+    ammo="";
+  }else if(!t.alive){
+    name="已被擊毀 · 觀戰中";ammo="";
   }else{
-    $("weaponAmmo").textContent="× "+t.ammo;
+    name=WEAPONS[t.weapon].name;
+    if(t.weapon==="normal"){
+      var left=5-ownBullets(myIdx,"normal");
+      ammo="●".repeat(Math.max(0,left))+"○".repeat(Math.max(0,5-left));
+    }else ammo="× "+t.ammo;
+    if(t.shield>0)ammo+="　護盾 "+Math.ceil(t.shield)+"s";
   }
-  if(t.shield>0)$("weaponAmmo").textContent+="　護盾 "+Math.ceil(t.shield)+"s";
+  var sig=name+"|"+ammo;
+  if(sig===weaponBarSig)return;
+  weaponBarSig=sig;
+  bar.style.display="flex";
+  $("weaponName").textContent=name;
+  $("weaponAmmo").textContent=ammo;
 }
 function showEndOverlay(){
   if(!G)return;
@@ -1892,6 +1989,26 @@ document.addEventListener("gesturestart",function(e){e.preventDefault()});
 
 /* ---------- main loop ---------- */
 var lastT=performance.now(),inputSendT=0;
+var lastInputKey="",lastInputSentAt=0,lastFireSent=false;
+/* v16 compact input (~45 bytes vs ~118): {t:"i",j:[angle*100,mag*100]}
+   or {t:"i",k:[turn,thrust]}, f:1 while firing. Sent at 20Hz, but an
+   unchanged input only re-sends as a 4Hz keepalive; fire edges go out
+   the same frame. */
+function sendInputNow(force){
+  var inp=localInput();
+  var key=inp.joyAngle!==null
+    ?"j"+Math.round(inp.joyAngle*50)+","+Math.round(inp.joyMag*50)
+    :"k"+inp.turn+","+inp.thrust;
+  key+=inp.fire?"F":"";
+  var now=Date.now();
+  if(!force&&key===lastInputKey&&now-lastInputSentAt<240)return;
+  lastInputKey=key;lastInputSentAt=now;lastFireSent=!!inp.fire;
+  var msg={t:"i"};
+  if(inp.joyAngle!==null)msg.j=[Math.round(inp.joyAngle*100),Math.round(inp.joyMag*100)];
+  else if(inp.turn||inp.thrust)msg.k=[inp.turn,inp.thrust];
+  if(inp.fire)msg.f=1;
+  sendHost(msg);
+}
 function frame(now){
   requestAnimationFrame(frame);
   var dt=Math.min(0.033,(now-lastT)/1000);lastT=now;
@@ -1899,13 +2016,14 @@ function frame(now){
   if(!paused){
     if(mode==="guest"){
       guestStep(dt);
+      if(localInput().fire!==lastFireSent)sendInputNow(true);
       inputSendT-=dt;
-      if(inputSendT<=0){inputSendT=0.05;sendHost(Object.assign({t:"input"},localInput()))}
+      if(inputSendT<=0){inputSendT=0.05;sendInputNow(false)}
     }else{
       stepGame(dt);
       if(mode==="host"){
         G.snapT-=dt;
-        if(G.snapT<=0){G.snapT=0.066;broadcastSnap()}
+        if(G.snapT<=0){G.snapT=Math.max(G.snapT+0.05,0.008);broadcastSnap()}
       }
     }
   }
@@ -1924,32 +2042,26 @@ function frame(now){
 requestAnimationFrame(frame);
 
 /* ================= NETWORKING (one fixed 443 relay) =================
-   v15: host and guest BOTH use exactly one relay -- the shiftr.io
+   v16: host and guest BOTH use exactly one relay -- the shiftr.io
    public instance over secure WebSocket on the standard HTTPS port
    (wss://public.cloud.shiftr.io:443/mqtt, public/public token).
-   v14 used EMQX on :8084, which restrictive networks (school /
-   carrier firewalls) block even though it is wss; port 443 passes
-   wherever HTTPS passes. Do not switch to any non-443 port.
-   Verified 2026-12-14 from the build VM through its egress proxy:
-   WS upgrade 101, CONNACK/SUBACK/PINGRESP ok, join->welcome 147ms,
-   sustained 8.7Hz both ways 174/174 delivered, no disconnect.
-   (mqtt.eclipseprojects.io:443 upgrade stalled in that same test,
-   so it was not shipped unproven.)
-   No PeerJS/WebRTC, no multi-broker race: earlier versions raced 4
-   signaling hosts + 5 MQTT brokers (9 channels), so host and guest
-   routinely showed different channel counts (4/9 vs 8/9) and a join
-   could be sent on channels the host was not actually reachable on.
-   With one fixed relay, the join request and the host's welcome
-   necessarily travel the same path, and the diag line reads 1/1 on
-   both sides when connected. Game messages are carried by the
-   minimal MQTT 3.1.1 client below (QoS 0): the host subscribes to
-   .../h (guests -> host) and publishes to .../g (host -> guests);
-   direct replies carry a "to" client id. Public brokers cap
-   publishing at roughly 10 msg/s per client, so snapshots and
-   inputs are throttled to ~8.7Hz; local prediction covers gaps. */
+   Port 443 passes wherever HTTPS passes; do not switch to any
+   non-443 port. No PeerJS/WebRTC, no multi-broker race: with one
+   fixed relay the join request and the host's welcome necessarily
+   travel the same path, and the diag line reads 1/1 on both sides.
+   Game messages ride the minimal MQTT 3.1.1 client below (QoS 0):
+   host subscribes .../h (guests -> host), publishes .../g (host ->
+   guests); direct replies carry a "to" client id.
+   Rate: v15 throttled snapshots and inputs to ~8.7Hz on a guessed
+   ~10 msg/s broker cap, which made tanks move in visible steps.
+   Measured 2026-12-14 through the build VM's egress proxy: 25Hz
+   both ways for 12s, 297/297 delivered each way, no disconnect
+   (delivery is bursty, hence the guest interpolation buffer).
+   v16 therefore runs 20Hz compact snapshots/inputs with a 40ms
+   publish guard, guest-side interpolation + prediction. */
 var PEER_PREFIX="muse-tank-party-";
 /* ================= VERSION / IN-APP BROWSER ================= */
-var BUILD_VERSION="v15";
+var BUILD_VERSION="v16";
 var INAPP_NAME=(function(){
   var ua=navigator.userAgent||"";
   if(/FBAN|FBAV|FB_IAB|FB4A|FBIOS|Messenger/i.test(ua))return "Messenger";
@@ -2193,31 +2305,31 @@ var lastMqttInputAt=0,pendingMqttInput=null,pendingMqttInputTimer=null,lastMqttF
 function sendHost(msg){
   if(!hostConn||!hostConn.open)return;
   msg.cid=myClientId;
-  if(hostConn.kind==="mqtt"&&msg.t==="input"){
+  if(hostConn.kind==="mqtt"&&msg.t==="i"){
     var now=Date.now();
-    if(msg.fire&&!lastMqttFireSent){
+    if(msg.f&&!lastMqttFireSent){
       /* never throttle away the fire edge */
       lastMqttInputAt=now;lastMqttFireSent=true;pendingMqttInput=null;
       try{hostConn.send(msg)}catch(e){}
       return;
     }
-    if(now-lastMqttInputAt<115){
-      if(pendingMqttInput&&pendingMqttInput.fire)msg.fire=true;
+    if(now-lastMqttInputAt<40){
+      if(pendingMqttInput&&pendingMqttInput.f)msg.f=1;
       pendingMqttInput=msg;
       if(!pendingMqttInputTimer){
         pendingMqttInputTimer=setTimeout(function(){
           pendingMqttInputTimer=null;
           if(pendingMqttInput&&hostConn&&hostConn.kind==="mqtt"&&hostConn.open){
             lastMqttInputAt=Date.now();
-            lastMqttFireSent=!!pendingMqttInput.fire;
+            lastMqttFireSent=!!pendingMqttInput.f;
             try{hostConn.send(pendingMqttInput)}catch(e){}
           }
           pendingMqttInput=null;
-        },120);
+        },45);
       }
       return;
     }
-    lastMqttInputAt=now;lastMqttFireSent=!!msg.fire;
+    lastMqttInputAt=now;lastMqttFireSent=!!msg.f;
   }
   try{hostConn.send(msg)}catch(e){}
 }
@@ -2285,7 +2397,7 @@ function hostMqttPublish(slot,msg,toCid){
   if(!slot.client||!slot.up)return;
   if(msg.t==="snap"&&!msg.force){
     var now=Date.now();
-    if(now-slot.lastSnapAt<115)return; /* broker publish rate cap */
+    if(now-slot.lastSnapAt<40)return; /* 20Hz snaps + guard */
     slot.lastSnapAt=now;
   }
   var out=Object.assign({},msg);
@@ -2603,14 +2715,26 @@ function hostOnData(conn,msg){
     broadcastRoster();renderRosters();hostWaitingStatus();
     toast(players[idx].name+" 加入了房間（目前 "+players.length+" 人）");sndPop();
   }
-  else if(msg.t==="input"){
+  else if(msg.t==="i"||msg.t==="input"){
     var ii=knownIdx>0?knownIdx:playerIndexByConn(conn);
     if(ii>0&&G&&G.tanks[ii]){
-      G.tanks[ii].input={turn:clamp(+msg.turn||0,-1,1),thrust:clamp(+msg.thrust||0,-1,1),
-        joyAngle:(typeof msg.joyAngle==="number")?msg.joyAngle:null,
-        joyMag:clamp(+msg.joyMag||0,0,1),fire:!!msg.fire};
+      if(msg.t==="i"){
+        G.tanks[ii].input={
+          turn:msg.k?clamp(+msg.k[0]||0,-1,1):0,
+          thrust:msg.k?clamp(+msg.k[1]||0,-1,1):0,
+          joyAngle:msg.j?(+msg.j[0]||0)/100:null,
+          joyMag:msg.j?clamp((+msg.j[1]||0)/100,0,1):0,
+          fire:!!msg.f};
+      }else{
+        G.tanks[ii].input={turn:clamp(+msg.turn||0,-1,1),thrust:clamp(+msg.thrust||0,-1,1),
+          joyAngle:(typeof msg.joyAngle==="number")?msg.joyAngle:null,
+          joyMag:clamp(+msg.joyMag||0,0,1),fire:!!msg.fire};
+      }
       G.tanks[ii].lastInputAt=Date.now();
     }
+  }
+  else if(msg.t==="ping"){
+    conn.send({t:"pong",ts:msg.ts});
   }
   else if(msg.t==="__hb"){
     if(inMatch&&G)conn.send(makeSnap());
@@ -2999,6 +3123,10 @@ function guestOnData(msg){
     if(!inMatch){inMatch=true;showScreen("scrGame")}
     applySnap(msg);
   }
+  else if(msg.t==="pong"){
+    var rtt=Date.now()-(+msg.ts||0);
+    if(rtt>0&&rtt<5000)netRttMs=netRttMs?netRttMs*0.6+rtt*0.4:rtt;
+  }
   else if(msg.t==="toast"){toast(msg.msg)}
   else if(msg.t==="hostLeft"){leaveToHome("房主已離開，房間關閉")}
 }
@@ -3044,6 +3172,7 @@ setInterval(function(){
   }
   if(mode==="guest"&&!joining&&hostConn){
     sendHost({t:"__hb"});
+    sendHost({t:"ping",ts:Date.now()});
     if(lastHostMsgAt&&Date.now()-lastHostMsgAt>24000&&roomCode){
       lastHostMsgAt=Date.now();
       toast("與房主連線不穩，嘗試重新連線…",4000);
