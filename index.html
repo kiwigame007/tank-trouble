@@ -338,7 +338,7 @@ body.touch #kbdHint{display:none}
         </div>
       </div>
     </details>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v19</b>（2026-12-14）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v20</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     </div>
 </section>
 
@@ -413,7 +413,7 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="inapp-warn" data-inapp></div>
     <div class="status-line">兩種都能選 2–4 人；人數不足可以由電腦補滿</div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v19</b>（2026-12-14）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v20</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
   </div>
 </section>
 
@@ -448,7 +448,7 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="status-line" id="hostStatus"></div>
     <div class="diag-line" id="hostDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v19</b>（2026-12-14）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v20</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     <button class="big-btn" id="btnRoomStart" style="display:none">開始遊戲</button>
   </div>
 </section>
@@ -472,8 +472,8 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="status-line" id="joinStatus"></div>
     <div class="diag-line" id="joinDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v19</b>（2026-12-14）</span><button type="button" data-force-update>強制更新到最新版</button></div>
-    <div class="status-line">朋友畫面若不是 <b style="color:#eeb84e">v19</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v19 加入後會自動建立<b style="color:#eeb84e">直連</b>（兩支手機直接互傳）；直連不成時會同時量測兩條中繼、自動選延遲最低的那條。遊戲畫面上方會顯示「直連／中繼名稱」與延遲 ms。兩邊都要是 v19，混版會卡或不能動。</div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v20</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="status-line">朋友畫面若不是 <b style="color:#eeb84e">v20</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v20 加入後會自動建立<b style="color:#eeb84e">直連</b>（兩支手機直接互傳）；直連不成時會同時量測三條中繼（含上海節點）、自動選延遲最低的那條。遊戲畫面上方會顯示「直連／中繼名稱」與延遲 ms。兩邊都要是 v20，混版會卡或不能動。</div>
   </div>
 </section>
 
@@ -1666,7 +1666,13 @@ var inputSeq=0,inputHist=[],predOff={x:0,y:0,a:0},predCool=0,predWasFire=false;
 var lastAppliedSnapQ=-1,matchStartSeq=0,lastStartSeqSeen=0;
 var predBulletSeq=-1,lastPredShotAt=0;
 var netStats={snaps:0,corrEma:0,corrMax:0,interpDelay:0,jitterEma:0,lastAck:0,fps:0};
-function oneWayMs(){return clamp((netRttMs||170)/2,8,450)}
+function oneWayMs(){
+  if(netRttMs)return clamp(netRttMs/2,8,450);
+  /* RTT not measured yet: on a relay assume a long haul, not 85ms.
+     Guessing short stamps snapshots in the future, starves the
+     interpolation buffer and makes remote tanks jump (v19 bug). */
+  return (hostConn&&hostConn.kind==="rtc")?40:230;
+}
 function makeSnap(full){
   var pl=players.map(function(p,i){return[p.name,p.colorIdx,p.bot?1:0,G.scores[i]||0]});
   var snap={t:"snap",q:++snapSeq,r:G.roundNo,st:G.state,
@@ -1776,9 +1782,20 @@ function applySnap(msg){
       var jit=Math.min(300,Math.abs((nowMs-G.lastSnapAt)-dq*spacing));
       netStats.jitterEma=netStats.jitterEma?netStats.jitterEma*0.88+jit*0.12:jit;
     }
-    /* No wall-clock drift correction here: the playout clock in
-       guestStep rate-limits how fast render time may chase the
-       newest snapshot, which absorbs bursts without jumps. */
+    /* Drift correction (v20): the seq-based virtual clock was
+       anchored once from the first snapshot's guessed one-way
+       delay and never re-anchored, so a wrong first guess (or an
+       RTT change / relay switch) left the buffer permanently
+       starved or over-full: remote tanks froze then teleported.
+       Slide the whole buffer toward (arrival - oneWay) by a few
+       ms per snapshot; render time does not move with it, so
+       playback speed eases by at most ~25% and nothing jumps. */
+    var driftErr=(nowMs-oneWayMs())-vt;
+    if(Math.abs(driftErr)>25){
+      var shift=clamp(driftErr*0.12,-8,8);
+      vt+=shift;
+      G.snapBuf.forEach(function(e){e.at+=shift});
+    }
   }else{
     vt=nowMs-oneWayMs();
   }
@@ -1808,22 +1825,23 @@ function applySnap(msg){
     }
   });
   G.tanks.length=msg.tk.length;
-  /* --- bullets (v19 deterministic): every bullet is simulated
-         locally with the same stepBullet/walls as the host, from
-         the exact spawn state in the shot event, fast-forwarded
-         by the one-way delay WITH bounces. Snapshots only confirm
-         existence and rescue genuine divergence via a decaying
-         render offset -- never a backward lerp, never a teleport
-         in normal play. --- */
-  var ageS=Math.min(0.45,oneWayMs()/1000);
-  function extrap(x,y,vx,vy,r,kind){
-    /* fixed 1/60 steps, exactly like the host sim: identical
-       spawn + identical stepping = identical trajectory,
-       bounces included (verified headless: 0px divergence) */
+  /* --- bullets (v20 coherent timeline): remote bullets are
+         simulated locally with the same stepBullet/walls as the
+         host, from the exact spawn state in the shot event, and
+         start at the muzzle when the event arrives. v19
+         fast-forwarded them by the one-way delay, so at 760ms
+         RTT a bullet popped into existence ~120px from the
+         muzzle, ahead of the tank that fired it: that read as
+         teleporting/rewinding. On the delayed timeline the
+         bullet, the firing tank and snapshot positions all
+         describe the same host instant, so snapshot checks
+         compare directly with no extrapolation. Own bullets
+         keep instant local prediction. --- */
+  function extrap(x,y,vx,vy,r,kind,ageS){
     var tb={x:x,y:y,vx:vx,vy:vy,r:r||3.2,kind:kind||"normal",age:1,bounces:0,shieldCd:0};
-    var steps=Math.floor(ageS*60);
+    var steps=Math.floor((ageS||0)*60);
     for(var i=0;i<steps;i++)C.stepBullet(tb,1/60,G.rects);
-    tb.acc=ageS-steps/60;
+    tb.acc=(ageS||0)-steps/60;
     return tb;
   }
   function findBullet(id){
@@ -1831,7 +1849,9 @@ function applySnap(msg){
     return null;
   }
   function matchPredicted(kind,gx,gy){
-    var best=null,bestD=220;
+    /* own predicted bullet has flown a full RTT by the time the
+       host copy arrives: allow that whole distance when matching */
+    var best=null,bestD=460;
     G.bullets.forEach(function(pb){
       if(pb.id<0&&pb.kind===kind){
         var d=Math.hypot(pb.x-gx,pb.y-gy);
@@ -1845,7 +1865,8 @@ function applySnap(msg){
       ev.bl.forEach(function(a){
         if(findBullet(a[0]))return;
         var kind=WEAPON_CODES[a[5]]||"normal",r=(a[6]/10)||3.2;
-        var tb=extrap(a[1],a[2],a[3],a[4],r,kind);
+        var tb=extrap(a[1],a[2],a[3],a[4],r,kind,
+          ev.idx===myIdx?Math.min(0.3,oneWayMs()/1000):0);
         if(ev.idx===myIdx){
           var pb=matchPredicted(kind,tb.x,tb.y);
           if(pb){pb.id=a[0];pb.predAge=0;return} /* adopt host id, keep flying */
@@ -1862,7 +1883,8 @@ function applySnap(msg){
   msg.bl.forEach(function(a){
     seen[a[0]]=1;
     var kind=WEAPON_CODES[a[6]]||"normal",r=(a[7]>10?a[7]/10:a[7])||3.2;
-    var tb=extrap(a[1],a[2],a[3],a[4],r,kind); /* where it is now, bounces included */
+    var tb=extrap(a[1],a[2],a[3],a[4],r,kind,
+      a[5]===myIdx?Math.min(0.3,oneWayMs()/1000):0);
     var b=findBullet(a[0]);
     if(!b){
       if(a[5]===myIdx){
@@ -1935,7 +1957,7 @@ function guestStep(dt){
   if(!G)return;
   var nowMs=performance.now();
   var buf=G.snapBuf||[];
-  var delay=clamp(40+netStats.jitterEma*1.1,40,160);
+  var delay=clamp(50+netStats.jitterEma*1.6,50,220);
   netStats.interpDelay=delay;
   /* Playout clock: render time advances with the wall clock but
      may only speed up / slow down by +-45% to chase
@@ -1984,7 +2006,7 @@ function guestStep(dt){
         t.a=a0[2]+angDiff(a1[2],a0[2])*f;
       }else{
         /* starved buffer: extrapolate briefly, easing out */
-        var exS=Math.min(Math.max(0,rt-s0.at),140)/1000;
+        var exS=Math.min(Math.max(0,rt-s0.at),200)/1000;
         var ease=exS*(1-exS*1.6);
         t.x=a0[0]+(a0[7]||0)*ease;
         t.y=a0[1]+(a0[8]||0)*ease;
@@ -2332,7 +2354,7 @@ setInterval(function(){
    prediction + interpolation (see the snapshot section). */
 var PEER_PREFIX="muse-tank-party-";
 /* ================= VERSION / IN-APP BROWSER ================= */
-var BUILD_VERSION="v19";
+var BUILD_VERSION="v20";
 var INAPP_NAME=(function(){
   var ua=navigator.userAgent||"";
   if(/FBAN|FBAV|FB_IAB|FB4A|FBIOS|Messenger/i.test(ua))return "Messenger";
@@ -2406,7 +2428,14 @@ function makePeer(id,cfg){
    prediction/interpolation that stays smooth on either. */
 var MQTT_BROKERS=[
   {label:"shiftr中繼",url:"wss://public.cloud.shiftr.io:443/mqtt",user:"public",pass:"public"},
-  {label:"EMQX中繼",url:"wss://broker.emqx.io:8084/mqtt",stripe:4}];
+  {label:"EMQX中繼",url:"wss://broker.emqx.io:8084/mqtt",stripe:4},
+  /* v20: EMQX CN access point is in Shanghai -- the nearest
+     public broker to Taiwan (WS upgrade verified 2026-12-15).
+     v19 dismissed it as the same EU/US cluster; even if some
+     networks block it, the guest RTT race simply never picks
+     it there, and where it answers it cuts the relay leg from
+     ~380ms one-way to a few tens of ms. */
+  {label:"上海中繼",url:"wss://broker-cn.emqx.io:8084/mqtt",stripe:4}];
 function mqttTopic(code,dir){return "muse-tank-party/v1/"+code+"/"+dir}
 function mqttEncLen(n){var a=[];do{var b=n%128;n=Math.floor(n/128);if(n>0)b|=128;a.push(b)}while(n>0);return a}
 function mqttEncStr(str){
@@ -2642,7 +2671,7 @@ function sendHost(msg){
    numbers dedupe the overlap during switches. */
 var RTC_DISABLED=/[?&]nortc=1/.test(window.location.search||"");
 var guestMqttCand=null;   /* relay channel kept for signaling/fallback */
-var guestRtc=null,guestRtcGen=0,guestRtcRetryMs=5000;
+var guestRtc=null,guestRtcGen=0,guestRtcRetryMs=5000,guestRtcAttempts=0;
 var hostRtcByCid={};
 var hostRttMs=0; /* host-side: slowest guest RTT, for the HUD */
 function transportLabel(){
@@ -2691,7 +2720,7 @@ function guestNoteRtt(via,rtt){
   var cur=guestMqttCand&&guestRelayRtt[guestMqttCand.label];
   var now=Date.now();
   if(cur&&cur.n>=2&&!(bestEma<cur.ema*0.75&&cur.ema-bestEma>40))return;
-  if(now-guestPathSwitchAt<4000)return;
+  if(now-guestPathSwitchAt<2500)return;
   guestPathSwitchAt=now;
   guestMqttCand=best;
   if(!(hostConn&&hostConn.kind==="rtc"))hostConn=best;
@@ -2727,6 +2756,9 @@ function buildIceServers(){
         /* same provider's documented static-credential TURN */
         base.push({urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443"],
                    username:"openrelayproject",credential:"openrelayproject"});
+        /* PeerJS public TURN as another independent fallback */
+        base.push({urls:["turn:0.peerjs.com:3478","turns:0.peerjs.com:5349"],
+                   username:"peerjs",credential:"peerjsp"});
         resolve(base);
       }).catch(function(){resolve(base)});
     }catch(e){resolve(base)}
@@ -2818,7 +2850,7 @@ function scheduleGuestRtcRetry(){
     if(gen===guestRtcGen&&mode==="guest"&&guestMqttCand&&
        !(hostConn&&hostConn.kind==="rtc"))startGuestRtc(guestMqttCand);
   },guestRtcRetryMs);
-  guestRtcRetryMs=Math.min(60000,guestRtcRetryMs*1.8);
+  guestRtcRetryMs=Math.min(15000,guestRtcRetryMs*1.6);
 }
 function startGuestRtc(mqttCand){
   if(RTC_DISABLED||typeof RTCPeerConnection==="undefined")return;
@@ -2830,7 +2862,14 @@ function startGuestRtc(mqttCand){
   buildIceServers().then(function(iceServers){
     if(gen!==guestRtcGen||mode!=="guest")return;
     var pc;
-    try{pc=new RTCPeerConnection({iceServers:iceServers})}catch(e){scheduleGuestRtcRetry();return}
+    /* every second attempt forces TURN relay candidates only:
+       behind symmetric CGNAT (common on mobile carriers) host/
+       srflx checks can stall ICE for the full timeout, while a
+       relay allocation succeeds immediately */
+    var relayOnly=(guestRtcAttempts++%2===1);
+    try{pc=new RTCPeerConnection({iceServers:iceServers,
+      iceTransportPolicy:relayOnly?"relay":"all",
+      iceCandidatePoolSize:4})}catch(e){scheduleGuestRtcRetry();return}
     var entry={pc:pc,rel:null,fast:null,sid:"s"+Math.random().toString(36).slice(2,10),
       iceQueue:[],connecting:true,open:false,retryTimer:null,offerTimer:null,
       fallbackSend:function(m){try{mqttCand.send(m)}catch(e){}}};
@@ -2881,7 +2920,7 @@ function startGuestRtc(mqttCand){
         if(guestRtc===entry&&!entry.open){
           closeGuestRtc();scheduleGuestRtcRetry();
         }
-      },25000);
+      },14000);
     }).catch(function(){
       if(guestRtc===entry){closeGuestRtc();scheduleGuestRtcRetry()}
     });
@@ -3816,6 +3855,9 @@ function finalizeJoin(ctx,cand,msg){
   /* v18: joined via relay; now upgrade game traffic to a direct
      WebRTC link (signaling rides this same relay channel) */
   if(cand.kind==="mqtt")startGuestRtc(cand);
+  /* measure every relay right away so the fastest path is chosen
+     in the lobby, not seconds into the match */
+  [150,600,1200].forEach(function(ms){setTimeout(guestPingAll,ms)});
   sndPop();
   if(ctx.reconnect)toast("已重新連線");
   else{
@@ -3890,7 +3932,7 @@ function updateJoinSettings(){
   $("joinSettings").textContent="房主設定：總人數 "+settings.totalPlayers+" 人 · 先到 "+settings.target+" 分獲勝";
 }
 function stopGuestTransports(){
-  closeGuestRtc();guestMqttCand=null;guestRtcRetryMs=5000;guestRelayRtt={};
+  closeGuestRtc();guestMqttCand=null;guestRtcRetryMs=5000;guestRtcAttempts=0;guestRelayRtt={};
   if(joinCtx){
     joinCtx.settled=true;
     clearTimeout(joinCtx.timer);
@@ -3917,16 +3959,18 @@ function stopNetworking(){
   stopGuestTransports();
   roomEstablished=false;
 }
+function guestPingAll(){
+  if(mode!=="guest"||joining||!hostConn)return;
+  var ts=Date.now();
+  guestMqttCands().forEach(function(c){
+    if(c.open)try{c.send({t:"ping",cid:myClientId,ts:ts,via:c.label})}catch(e){}
+  });
+  if(hostConn.kind==="rtc")sendHost({t:"ping",ts:ts,via:"直連"});
+}
 /* guest RTT probe: prediction replay window + interp timeline
    both key off this estimate, so keep it fresh during play */
 setInterval(function(){
-  if(mode==="guest"&&!joining&&hostConn){
-    var ts=Date.now();
-    guestMqttCands().forEach(function(c){
-      if(c.open)try{c.send({t:"ping",cid:myClientId,ts:ts,via:c.label})}catch(e){}
-    });
-    if(hostConn.kind==="rtc")sendHost({t:"ping",ts:ts,via:"直連"});
-  }
+  guestPingAll();
   if(mode==="host"&&roomEstablished){
     players.slice(1).forEach(function(p){
       if(!p.bot&&p.conn&&p.conn.open)
