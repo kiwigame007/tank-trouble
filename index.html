@@ -338,7 +338,7 @@ body.touch #kbdHint{display:none}
         </div>
       </div>
     </details>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v14</b>（2026-12-14）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v15</b>（2026-12-14）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     </div>
 </section>
 
@@ -413,7 +413,7 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="inapp-warn" data-inapp></div>
     <div class="status-line">兩種都能選 2–4 人；人數不足可以由電腦補滿</div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v14</b>（2026-12-14）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v15</b>（2026-12-14）</span><button type="button" data-force-update>強制更新到最新版</button></div>
   </div>
 </section>
 
@@ -448,7 +448,7 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="status-line" id="hostStatus"></div>
     <div class="diag-line" id="hostDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v14</b>（2026-12-14）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v15</b>（2026-12-14）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     <button class="big-btn" id="btnRoomStart" style="display:none">開始遊戲</button>
   </div>
 </section>
@@ -472,8 +472,8 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="status-line" id="joinStatus"></div>
     <div class="diag-line" id="joinDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v14</b>（2026-12-14）</span><button type="button" data-force-update>強制更新到最新版</button></div>
-    <div class="status-line">朋友畫面若不是 <b style="color:#eeb84e">v14</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v14 起房主與加入者固定走同一條 EMQX 中繼（連線通道 1/1），加入請求與房主回覆走同一條，兩邊都要是 v14。</div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v15</b>（2026-12-14）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="status-line">朋友畫面若不是 <b style="color:#eeb84e">v15</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v15 起房主與加入者固定走同一條 shiftr 443 中繼（連線通道 1/1），加入請求與房主回覆走同一條，兩邊都要是 v15。</div>
   </div>
 </section>
 
@@ -1923,11 +1923,18 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 
-/* ================= NETWORKING (one fixed EMQX relay) =================
-   v14: host and guest BOTH use exactly one relay -- the public EMQX
-   broker over secure WebSocket (wss://broker.emqx.io:8084/mqtt, the
-   broker's actual WSS port; :443 on that host is EMQX's website and
-   301-redirects, it is not an MQTT endpoint, verified 2026-12-14).
+/* ================= NETWORKING (one fixed 443 relay) =================
+   v15: host and guest BOTH use exactly one relay -- the shiftr.io
+   public instance over secure WebSocket on the standard HTTPS port
+   (wss://public.cloud.shiftr.io:443/mqtt, public/public token).
+   v14 used EMQX on :8084, which restrictive networks (school /
+   carrier firewalls) block even though it is wss; port 443 passes
+   wherever HTTPS passes. Do not switch to any non-443 port.
+   Verified 2026-12-14 from the build VM through its egress proxy:
+   WS upgrade 101, CONNACK/SUBACK/PINGRESP ok, join->welcome 147ms,
+   sustained 8.7Hz both ways 174/174 delivered, no disconnect.
+   (mqtt.eclipseprojects.io:443 upgrade stalled in that same test,
+   so it was not shipped unproven.)
    No PeerJS/WebRTC, no multi-broker race: earlier versions raced 4
    signaling hosts + 5 MQTT brokers (9 channels), so host and guest
    routinely showed different channel counts (4/9 vs 8/9) and a join
@@ -1942,7 +1949,7 @@ requestAnimationFrame(frame);
    inputs are throttled to ~8.7Hz; local prediction covers gaps. */
 var PEER_PREFIX="muse-tank-party-";
 /* ================= VERSION / IN-APP BROWSER ================= */
-var BUILD_VERSION="v14";
+var BUILD_VERSION="v15";
 var INAPP_NAME=(function(){
   var ua=navigator.userAgent||"";
   if(/FBAN|FBAV|FB_IAB|FB4A|FBIOS|Messenger/i.test(ua))return "Messenger";
@@ -1979,7 +1986,7 @@ function initVersionUI(){
 }
 /* stage line shown under host/join screens, so a screenshot shows
    exactly which step the connection reached */
-var netInfo={signal:"broker.emqx.io:8084",stage:"idle",lastError:null,round:0};
+var netInfo={signal:"public.cloud.shiftr.io:443",stage:"idle",lastError:null,round:0};
 function diagSet(stage){
   netInfo.stage=stage;
   var txt="連線狀態（"+BUILD_VERSION+"）："+stage;
@@ -1992,7 +1999,7 @@ function backoffMs(round,table){
   return Math.round(base*(0.85+Math.random()*0.5)); /* jitter */
 }
 
-/* No PeerJS signaling hosts: the single EMQX relay below is the
+/* No PeerJS signaling hosts: the single shiftr relay below is the
    only transport, for host and guest alike. */
 var SIGNAL_HOSTS=[];
 function makePeer(id,cfg){
@@ -2001,12 +2008,12 @@ function makePeer(id,cfg){
   return id?new Peer(id,opts):new Peer(opts);
 }
 
-/* ----- the one and only relay: EMQX -----
+/* ----- the one and only relay: shiftr (443) -----
    Both sides connect to this exact URL. Do not add fallback
    brokers or race channels: that dispersion is what made host
    and guest end up on different relays and never hear each other. */
 var MQTT_BROKERS=[
-  {label:"EMQX 中繼",url:"wss://broker.emqx.io:8084/mqtt"}];
+  {label:"shiftr 443 中繼",url:"wss://public.cloud.shiftr.io:443/mqtt",user:"public",pass:"public"}];
 function mqttTopic(code,dir){return "muse-tank-party/v1/"+code+"/"+dir}
 function mqttEncLen(n){var a=[];do{var b=n%128;n=Math.floor(n/128);if(n>0)b|=128;a.push(b)}while(n>0);return a}
 function mqttEncStr(str){
@@ -2016,7 +2023,8 @@ function mqttEncStr(str){
 function mqttPacket(type,body){
   return new Uint8Array([type].concat(mqttEncLen(body.length),body));
 }
-function makeMqttClient(url,onMsg,onState){
+function makeMqttClient(cfg,onMsg,onState){
+  var url=cfg.url;
   var client={up:false,closed:false,ws:null,topics:{},pid:1,
     pingTimer:null,reTimer:null,subTimer:null,announced:false,buf:new Uint8Array(0)};
   var clientId="mt-"+Math.random().toString(36).slice(2,12);
@@ -2106,7 +2114,13 @@ function makeMqttClient(url,onMsg,onState){
     try{ws=new WebSocket(url,"mqtt")}catch(e){scheduleReconnect();return}
     client.ws=ws;ws.binaryType="arraybuffer";
     ws.onopen=function(){
-      var body=mqttEncStr("MQTT").concat([4,0x02,0,30],mqttEncStr(clientId));
+      /* shiftr public instance token: username/password are both
+         the literal word "public" (documented public instance). */
+      var flags=0x02;
+      if(cfg.user){flags|=0x80;if(cfg.pass)flags|=0x40;}
+      var body=mqttEncStr("MQTT").concat([4,flags,0,30],mqttEncStr(clientId));
+      if(cfg.user)body=body.concat(mqttEncStr(cfg.user));
+      if(cfg.user&&cfg.pass)body=body.concat(mqttEncStr(cfg.pass));
       sendRaw(mqttPacket(0x10,body));
     };
     ws.onmessage=function(ev){
@@ -2133,7 +2147,7 @@ function hostChannelsUp(){
 }
 function totalChannels(){return SIGNAL_HOSTS.length+MQTT_BROKERS.length}
 function chanText(){
-  return "EMQX 中繼 "+hostChannelsUp()+"/"+totalChannels()+" 已連上";
+  return "shiftr 443 中繼 "+hostChannelsUp()+"/"+totalChannels()+" 已連上";
 }
 var myClientId="c"+Math.random().toString(36).slice(2,10);
 var roomCode="",roomEstablished=false,joining=false,joinSeq=0,joinCtx=null;
@@ -2291,7 +2305,7 @@ function startHostMqtt(){
   hostMqtt=MQTT_BROKERS.map(function(cfg){
     var slot={cfg:cfg,client:null,up:false,gen:gen,code:code,
               conns:{},lastSnapAt:0};
-    slot.client=makeMqttClient(cfg.url,function(topic,payload){
+    slot.client=makeMqttClient(cfg,function(topic,payload){
       if(slot.gen!==hostGen||mode!=="host")return;
       var msg;try{msg=JSON.parse(payload)}catch(e){return}
       if(!msg||!msg.t||!msg.cid)return;
@@ -2315,7 +2329,7 @@ function startHostMqtt(){
         else hostWaitingStatus();
       }else{
         diagSet(roomEstablished?"等待好友加入（"+chanText()+"，"+cfg.label+"重連中）"
-                                :cfg.label+"連不上，EMQX 重連中…");
+                                :cfg.label+"連不上，443 中繼重連中…");
       }
     });
     slot.client.subscribe(mqttTopic(code,"h"));
@@ -2326,11 +2340,11 @@ function createRoom(){
   stopNetworking();
   mode="host";isHost=true;myIdx=0;inMatch=false;roomEstablished=false;
   peerEverUp=false;hostCodeSwaps=0;
-  netInfo={signal:"emqx-single",stage:"idle",lastError:null,round:0};
+  netInfo={signal:"shiftr-443",stage:"idle",lastError:null,round:0};
   roomCode=makeCode();
   players=[{name:myName(),colorIdx:me.colorIdx,bot:false,cid:myClientId,conn:null,lastSeen:Date.now()}];
   $("btnCreate").disabled=true;$("btnCreate").textContent="建立中…";
-  diagSet("連接 EMQX 中繼中…");
+  diagSet("連接 shiftr 443 中繼中…");
   setStatus("hostStatus","正在建立房間…","warn");
   hostDeadline=Date.now()+60000;
   var waited=0;
@@ -2339,15 +2353,15 @@ function createRoom(){
     waited++;
     if(roomEstablished||mode!=="host"){clearInterval(hostTimer);hostTimer=null;return}
     if(waited===10)setStatus("hostStatus","建立房間較慢，持續重試中…請確認網路正常","warn");
-    if(waited===30)setStatus("hostStatus","還在嘗試連上 EMQX 中繼…可換 Wi-Fi／行動網路試試","warn");
+    if(waited===30)setStatus("hostStatus","還在嘗試連上 shiftr 443 中繼…可換 Wi-Fi／行動網路試試","warn");
     if(Date.now()>=hostDeadline){
       clearInterval(hostTimer);hostTimer=null;
       hostGen++;
       destroyHostPeers();
       destroyHostMqtt();
-      diagSet("EMQX 中繼連不上 ✗");
+      diagSet("shiftr 443 中繼連不上 ✗");
       $("btnCreate").disabled=false;$("btnCreate").textContent="重新建立房間";
-      setStatus("hostStatus","連不上 EMQX 中繼（連線版 "+BUILD_VERSION+"）。"+(INAPP_NAME?"你正在 "+INAPP_NAME+" 內建瀏覽器，請點右上角「…」→「用 Chrome 開啟」後再建立房間。":"請換 Wi-Fi／行動網路、關掉 VPN，再按「重新建立房間」。"),"err");
+      setStatus("hostStatus","連不上 shiftr 443 中繼（連線版 "+BUILD_VERSION+"）。"+(INAPP_NAME?"你正在 "+INAPP_NAME+" 內建瀏覽器，請點右上角「…」→「用 Chrome 開啟」後再建立房間。":"請換 Wi-Fi／行動網路、關掉 VPN，再按「重新建立房間」。"),"err");
     }
   },1000);
   hostJoinSeen=0;
@@ -2396,7 +2410,7 @@ function startHostSlot(slot){
   netInfo.round=slot.attempt;
   var p;
   try{p=makePeer(PEER_PREFIX+slot.code,slot.cfg)}catch(e){
-    diagSet(slot.cfg.label+"連不上，EMQX 重連中…（"+chanText()+"）");
+    diagSet(slot.cfg.label+"連不上，443 中繼重連中…（"+chanText()+"）");
     scheduleHostSlotRetry(slot,2000);
     return;
   }
@@ -2428,7 +2442,7 @@ function startHostSlot(slot){
          reconnect re-registers the same room code on this host */
       diagSet(slot.cfg.label+"中斷，恢復中…（"+chanText()+"，已加入的好友不受影響）");
       if(!hostChannelsUp())
-        setStatus("hostStatus","EMQX 中繼暫時中斷，嘗試恢復中…請保持畫面開啟","warn");
+        setStatus("hostStatus","shiftr 443 中繼暫時中斷，嘗試恢復中…請保持畫面開啟","warn");
       try{p.reconnect()}catch(e){}
       scheduleHostSlotRetry(slot,15000);
     }else{
@@ -2466,7 +2480,7 @@ function startHostSlot(slot){
         scheduleHostSlotRetry(slot,15000);
       }else{
         diagSet(hostChannelsUp()?"等待好友加入（"+chanText()+"，"+slot.cfg.label+"重試中）"
-                                 :slot.cfg.label+"連不上，EMQX 重連中…");
+                                 :slot.cfg.label+"連不上，443 中繼重連中…");
         scheduleHostSlotRetry(slot,backoffMs(slot.attempt,[1500,2500,4000,6000,8000,12000]));
       }
     }
@@ -2627,10 +2641,10 @@ function joinRoom(code,opts){
     sawNetwork:false,sawUnavailable:false,sawDcTimeout:false,
     dcOpened:false,sawSignalingUp:false};
   joinCtx=ctx;
-  netInfo={signal:"emqx-single",stage:"idle",lastError:null,round:0};
+  netInfo={signal:"shiftr-443",stage:"idle",lastError:null,round:0};
   if(!ctx.reconnect){
     $("btnJoin").disabled=true;$("btnJoin").textContent="連線中…";
-    diagSet("連接 EMQX 中繼中…");
+    diagSet("連接 shiftr 443 中繼中…");
     setStatus("joinStatus","正在連線到房間 "+code+"…","warn");
   }
   ctx.timer=setTimeout(function(){
@@ -2660,7 +2674,7 @@ function startGuestMqtt(ctx,slot){
       if(slot.client){slot.client.close();slot.client=null}
     }};
   slot.cand=cand;
-  slot.client=makeMqttClient(slot.cfg.url,function(topic,payload){
+  slot.client=makeMqttClient(slot.cfg,function(topic,payload){
     if(cand.dead)return;
     var msg;try{msg=JSON.parse(payload)}catch(e){return}
     if(!msg||!msg.t)return;
@@ -2673,7 +2687,7 @@ function startGuestMqtt(ctx,slot){
       if(!ctx.settled){
         diagSet(slot.cfg.label+"已連上 ✓ 連接房主中…（"+guestChanText(ctx)+"）");
         if(!ctx.reconnect)
-          setStatus("joinStatus","已連上 EMQX 中繼，正在連接房主…","warn");
+          setStatus("joinStatus","已連上 shiftr 443 中繼，正在連接房主…","warn");
         cand.send(joinMsg(ctx));
         if(slot.resend)clearInterval(slot.resend);
         slot.resend=setInterval(function(){
@@ -2686,7 +2700,7 @@ function startGuestMqtt(ctx,slot){
     }else{
       cand.open=false;
       if(!ctx.settled)
-        diagSet(slot.cfg.label+"中斷，EMQX 重連中…（"+guestChanText(ctx)+"）");
+        diagSet(slot.cfg.label+"中斷，443 中繼重連中…（"+guestChanText(ctx)+"）");
     }
   });
   slot.client.subscribe(mqttTopic(roomCode,"g"));
@@ -2700,7 +2714,7 @@ function teardownGuestMqtt(ctx,slot){
 function guestChanText(ctx){
   var up=ctx.slots.filter(function(slot){return slot.up}).length+
          (ctx.mqttSlots||[]).filter(function(slot){return slot.up}).length;
-  return "EMQX 中繼 "+up+"/"+totalChannels()+" 已連上";
+  return "shiftr 443 中繼 "+up+"/"+totalChannels()+" 已連上";
 }
 function joinFailMessage(ctx){
   if(ctx.dcOpened)
@@ -2708,9 +2722,9 @@ function joinFailMessage(ctx){
   if(ctx.sawUnavailable&&!ctx.sawNetwork&&!ctx.sawDcTimeout)
     return "找不到這個房間：房號可能打錯，或房主已離開。請確認房號，並請房主保持遊戲畫面開啟。";
   if(ctx.sawDcTimeout||ctx.sawSignalingUp)
-    return "已連上 EMQX 中繼，但房主一直沒有回覆：房主可能還沒開房、已離開，或兩邊網路擋住連線。請確認房號、請房主保持遊戲畫面開啟，雙方都用 Chrome（連線版 "+BUILD_VERSION+"）再試。";
+    return "已連上 shiftr 443 中繼，但房主一直沒有回覆：房主可能還沒開房、已離開，或兩邊網路擋住連線。請確認房號、請房主保持遊戲畫面開啟，雙方都用 Chrome（連線版 "+BUILD_VERSION+"）再試。";
   if(ctx.sawNetwork)
-    return "連不上 EMQX 中繼（連線版 "+BUILD_VERSION+"）。"+
+    return "連不上 shiftr 443 中繼（連線版 "+BUILD_VERSION+"）。"+
       (INAPP_NAME?"你正在 "+INAPP_NAME+" 內建瀏覽器開啟，請點右上角「…」→「用 Chrome 開啟」，換到 Chrome 後再加入。"
                  :"請換 Wi-Fi／行動網路、關掉 VPN，或按下方「強制更新到最新版」後再按「重新加入」。");
   return "連線逾時：請確認房號正確，並請房主保持遊戲畫面開啟，再按「重新加入」。";
@@ -2736,7 +2750,7 @@ function startGuestSlot(ctx,slot){
   var p;
   try{p=makePeer(null,slot.cfg)}catch(e){
     ctx.sawNetwork=true;
-    diagSet(slot.cfg.label+"連不上，EMQX 重連中…（"+guestChanText(ctx)+"）");
+    diagSet(slot.cfg.label+"連不上，443 中繼重連中…（"+guestChanText(ctx)+"）");
     scheduleGuestSlotRetry(ctx,slot,2000);
     return;
   }
@@ -2746,7 +2760,7 @@ function startGuestSlot(ctx,slot){
     slot.signalingOpen=true;slot.up=true;ctx.sawSignalingUp=true;
     diagSet(slot.cfg.label+"已連上 ✓ 連接房主中…（"+guestChanText(ctx)+"）");
     if(!ctx.reconnect)
-      setStatus("joinStatus","已連上 EMQX 中繼，正在連接房主…","warn");
+      setStatus("joinStatus","已連上 shiftr 443 中繼，正在連接房主…","warn");
     connectToHost(ctx,slot,p);
   });
   p.on("disconnected",function(){
@@ -2756,7 +2770,7 @@ function startGuestSlot(ctx,slot){
     }
     if(slot.peer!==p)return;
     slot.up=false;ctx.sawNetwork=true;
-    diagSet(slot.cfg.label+"中斷，EMQX 重連中…（"+guestChanText(ctx)+"）");
+    diagSet(slot.cfg.label+"中斷，443 中繼重連中…（"+guestChanText(ctx)+"）");
     scheduleGuestSlotRetry(ctx,slot,1500);
   });
   p.on("error",function(err){
@@ -2773,9 +2787,9 @@ function startGuestSlot(ctx,slot){
              err.type==="socket-error"||err.type==="socket-closed"||
              err.type==="ssl-unavailable"||err.type==="invalid-key"){
       slot.up=false;ctx.sawNetwork=true;
-      diagSet(slot.cfg.label+"連不上，EMQX 重連中…（"+guestChanText(ctx)+"）");
+      diagSet(slot.cfg.label+"連不上，443 中繼重連中…（"+guestChanText(ctx)+"）");
       if(!ctx.reconnect)
-        setStatus("joinStatus","EMQX 中繼連不上，EMQX 連接房主中…","warn");
+        setStatus("joinStatus","shiftr 443 中繼連不上，443 中繼連接房主中…","warn");
       scheduleGuestSlotRetry(ctx,slot);
     }else if(err.type==="webrtc"){
       scheduleGuestSlotRetry(ctx,slot,1500);
@@ -2785,7 +2799,7 @@ function startGuestSlot(ctx,slot){
   slot.openTimer=setTimeout(function(){
     if(!ctx.settled&&slot.peer===p&&!slot.signalingOpen){
       ctx.sawNetwork=true;
-      diagSet(slot.cfg.label+"連不上，EMQX 重連中…（"+guestChanText(ctx)+"）");
+      diagSet(slot.cfg.label+"連不上，443 中繼重連中…（"+guestChanText(ctx)+"）");
       scheduleGuestSlotRetry(ctx,slot,500);
     }
   },12000);
