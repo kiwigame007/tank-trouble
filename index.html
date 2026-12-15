@@ -176,8 +176,13 @@ body.touch.local2p .ctl-cluster{flex:none;width:auto;pointer-events:auto;
   height:calc(156px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 body.touch.local2p #cluster2{order:-1;border-bottom:1.5px dashed rgba(255,255,255,.22)}
 body.touch.local2p #cluster1{border-top:1.5px dashed rgba(255,255,255,.22)}
+/* arena shifted up: bottom padding also reserves the weapon row
+   (44px + gaps) that sits just above player 1's cluster, so the
+   arena's lower edge can never overlap it; top padding keeps the
+   arena clear of player 2's score strip */
 body.touch.local2p #arenaWrap{
-  padding:calc(156px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) 0}
+  padding:calc(164px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) 0
+    calc(230px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 body.touch.local2p #fireBtn,body.touch.local2p #fireBtn2{width:82px;height:82px;font-size:17px}
 body.touch.local2p #joyHint,body.touch.local2p #joyHint2{width:88px;height:88px;font-size:12.5px}
 body.touch.local2p #joyHint{left:18px;
@@ -247,7 +252,8 @@ body.touch.local2p #toast{
   body.touch.local2p .ctl-cluster{
     height:calc(138px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   body.touch.local2p #arenaWrap{
-    padding:calc(138px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) 0}
+    padding:calc(146px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) 0
+      calc(212px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   body.touch.local2p #joyHint,body.touch.local2p #joyHint2{width:80px;height:80px}
   body.touch.local2p #joyHint{bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   body.touch.local2p #joyHint2{top:calc(10px + env(safe-area-inset-top,0px))}
@@ -1003,6 +1009,7 @@ body.touch #kbdHint{display:none}
           <button class="btn primary" id="btnResume">繼續戰鬥</button>
           <button class="toggle" id="tglTouch">顯示觸控搖桿<span class="pill"></span></button>
           <button class="toggle on" id="tglSound">音效<span class="pill"></span></button>
+          <button class="toggle on" id="tglMusic">背景音樂<span class="pill"></span></button>
           <button class="btn danger" id="btnLeave">離開比賽</button>
         </div>
       </div>
@@ -1312,6 +1319,7 @@ function audioInit(){
   try{
     AC=new (window.AudioContext||window.webkitAudioContext)();
     masterGain=AC.createGain();masterGain.gain.value=muted?0:0.5;masterGain.connect(AC.destination);
+    musicStart();
   }catch(e){}
 }
 function tone(f0,f1,dur,type,vol){
@@ -1346,6 +1354,61 @@ function sndShield(){tone(520,780,0.16,"sine",0.13)}
 function sndPop(){tone(520,880,0.1,"sine",0.14)}
 function sndClick(){tone(700,700,0.05,"sine",0.08)}
 function sndWin(){[523,659,784,1046].forEach(function(f,i){setTimeout(function(){tone(f,f,0.24,"triangle",0.18)},i*150)})}
+
+/* ---------- background music: relaxing retro game-console loop ----------
+   Slow chiptune arpeggio (square wave through a soft low-pass, gentle
+   echo) over Cmaj7-Am7-Fmaj7-G6, synthesized live -- no audio file.
+   Starts on the first tap (autoplay rules), loops quietly under the
+   sound effects, and can be switched off in the in-game menu. */
+var musicOn=true,musicGain=null,musicTimer=null,musicStep=0,musicNextT=0;
+var MUSIC_STEP=60/76/2; /* eighth note at 76bpm */
+var MUSIC_CHORDS=[
+  {bass:48,arp:[60,64,67,71],mel:{0:76,4:74}},  /* Cmaj7 */
+  {bass:45,arp:[57,60,64,67],mel:{0:72,6:69}},  /* Am7 */
+  {bass:41,arp:[57,60,65,69],mel:{0:69,4:72}},  /* Fmaj7 */
+  {bass:43,arp:[59,62,64,67],mel:{0:74,4:71}}   /* G6 */
+];
+var MUSIC_PAT=[0,1,2,3,2,1,2,3];
+function musicNote(midi,t,dur,type,vol){
+  var o=AC.createOscillator(),g=AC.createGain();
+  o.type=type;o.frequency.value=440*Math.pow(2,(midi-69)/12);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.linearRampToValueAtTime(vol,t+0.015);
+  g.gain.exponentialRampToValueAtTime(0.0008,t+dur);
+  o.connect(g);g.connect(musicGain);o.start(t);o.stop(t+dur+0.05);
+}
+function musicScheduleStep(step,t){
+  var ch=MUSIC_CHORDS[Math.floor(step/8)%4],s=step%8;
+  musicNote(ch.arp[MUSIC_PAT[s]],t,MUSIC_STEP*1.9,"square",0.038);
+  if(s===0)musicNote(ch.bass,t,MUSIC_STEP*7,"triangle",0.1);
+  if(s===4)musicNote(ch.bass+7,t,MUSIC_STEP*3.4,"triangle",0.055);
+  if(ch.mel[s])musicNote(ch.mel[s],t,MUSIC_STEP*3.4,"triangle",0.058);
+}
+function musicTick(){
+  if(!AC)return;
+  if(musicNextT<AC.currentTime+0.02)musicNextT=AC.currentTime+0.06;
+  while(musicNextT<AC.currentTime+0.28){
+    musicScheduleStep(musicStep,musicNextT);
+    musicStep=(musicStep+1)%32;musicNextT+=MUSIC_STEP;
+  }
+}
+function musicStart(){
+  if(!AC||musicTimer)return;
+  musicGain=AC.createGain();musicGain.gain.value=musicOn?1:0;
+  var f=AC.createBiquadFilter();f.type="lowpass";f.frequency.value=2400;
+  musicGain.connect(f);f.connect(masterGain);
+  var dly=AC.createDelay(1);dly.delayTime.value=0.29;
+  var fb=AC.createGain();fb.gain.value=0.22;
+  var wet=AC.createGain();wet.gain.value=0.16;
+  musicGain.connect(dly);dly.connect(fb);fb.connect(dly);dly.connect(wet);wet.connect(f);
+  musicNextT=AC.currentTime+0.08;
+  musicTimer=setInterval(musicTick,90);musicTick();
+}
+function setMusic(on){
+  musicOn=on;
+  var el=$("tglMusic");if(el)el.classList.toggle("on",on);
+  if(AC){musicStart();if(musicGain)musicGain.gain.setTargetAtTime(on?1:0,AC.currentTime,0.12)}
+}
 
 /* ---------- fx ---------- */
 function spawnFx(ev){
@@ -5899,6 +5962,7 @@ $("btnPause").onclick=function(){
     mode==="host"?"房號 "+roomCode+" · 連線對戰不會暫停":"連線對戰不會暫停";
   $("tglTouch").classList.toggle("on",document.body.classList.contains("touch"));
   $("tglSound").classList.toggle("on",!muted);
+  $("tglMusic").classList.toggle("on",musicOn);
   $("btnLeave").textContent="離開比賽";
   if(mode==="solo"||mode==="local")paused=true;
   $("ovMenu").classList.add("on");
@@ -5916,6 +5980,7 @@ function setMuted(m){
   $("tglSound").classList.toggle("on",!m);
 }
 toggleWire("tglSound",function(on){setMuted(!on)});
+toggleWire("tglMusic",function(on){setMusic(on)});
 $("btnMute").onclick=function(){audioInit();setMuted(!muted);if(!muted)sndClick()};
 var leaveArmed=false;
 $("btnLeave").onclick=function(){
