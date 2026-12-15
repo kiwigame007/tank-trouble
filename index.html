@@ -167,48 +167,55 @@ body.local2p .ctl-label{display:block}
    screen moves the tank that way from either player's viewpoint. */
 body.touch.local2p #controlBar{inset:0;height:auto;pointer-events:none}
 body.touch.local2p #touchUI{flex-direction:column;justify-content:space-between}
+/* roomy portrait layout: each cluster is two stacked bands — a full-width
+   score strip on the arena side, then the joystick/fire row on the outer
+   edge with empty space between them. Nothing shares a band, so the
+   scoreboard can never squeeze the controls (the old 2x2 score grid sat
+   between joystick and fire button and overlapped both on phones). */
 body.touch.local2p .ctl-cluster{flex:none;width:auto;pointer-events:auto;
-  height:calc(132px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  height:calc(156px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 body.touch.local2p #cluster2{order:-1;border-bottom:1.5px dashed rgba(255,255,255,.22)}
 body.touch.local2p #cluster1{border-top:1.5px dashed rgba(255,255,255,.22)}
 body.touch.local2p #arenaWrap{
-  padding:calc(132px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) 0}
-body.touch.local2p #fireBtn,body.touch.local2p #fireBtn2{width:84px;height:84px;font-size:17px}
-body.touch.local2p #joyHint,body.touch.local2p #joyHint2{width:92px;height:92px;font-size:12.5px}
-body.touch.local2p #joyHint{left:20px;
-  bottom:calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-body.touch.local2p #fireBtn{right:20px;
-  bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-body.touch.local2p #joyHint2{right:20px;left:auto;bottom:auto;
-  top:calc(20px + env(safe-area-inset-top,0px));transform:rotate(180deg)}
-body.touch.local2p #fireBtn2{left:20px;right:auto;bottom:auto;
-  top:calc(24px + env(safe-area-inset-top,0px));transform:rotate(180deg)}
+  padding:calc(156px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) 0}
+body.touch.local2p #fireBtn,body.touch.local2p #fireBtn2{width:82px;height:82px;font-size:17px}
+body.touch.local2p #joyHint,body.touch.local2p #joyHint2{width:88px;height:88px;font-size:12.5px}
+body.touch.local2p #joyHint{left:18px;
+  bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+body.touch.local2p #fireBtn{right:18px;
+  bottom:calc(17px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+body.touch.local2p #joyHint2{right:18px;left:auto;bottom:auto;
+  top:calc(14px + env(safe-area-inset-top,0px));transform:rotate(180deg)}
+body.touch.local2p #fireBtn2{left:18px;right:auto;bottom:auto;
+  top:calc(17px + env(safe-area-inset-top,0px));transform:rotate(180deg)}
 body.touch.local2p #fireBtn2:active{transform:rotate(180deg) scale(.93)}
-body.touch.local2p #cluster1 .ctl-label{top:5px;bottom:auto}
-body.touch.local2p #cluster2 .ctl-label{top:auto;bottom:5px;transform:translateX(-50%) rotate(180deg)}
+/* player label sits in the empty middle of the control row */
+body.touch.local2p #cluster1 .ctl-label{top:auto;
+  bottom:calc(50px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+body.touch.local2p #cluster2 .ctl-label{bottom:auto;
+  top:calc(50px + env(safe-area-inset-top,0px));transform:translateX(-50%) rotate(180deg)}
 #joyBase{border-color:rgba(255,154,122,.55)}
 #joyBase2{border-color:rgba(122,184,255,.65)}
 #joyKnob2{background:radial-gradient(circle at 35% 30%,#cfe6ff,#2f6fd9)}
-/* mirrored scoreboards in the free center of each cluster, so both
-   players can read the score from their own side */
-.score-mirror{display:none;position:absolute;left:50%;z-index:3;pointer-events:none;
-  width:min(44vw,360px);flex-wrap:wrap;gap:5px;justify-content:center}
+/* mirrored scoreboards: one full-width strip per cluster on the arena
+   side, so both players read the score from their own side and the
+   strip never touches the joystick or fire button below/above it */
+.score-mirror{display:none;position:absolute;left:10px;right:10px;z-index:3;pointer-events:none;
+  flex-wrap:nowrap;gap:5px;justify-content:center}
 body.touch.local2p .score-mirror{display:flex}
-#scoreboard1{top:calc(50% - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))/2);
-  transform:translate(-50%,-50%)}
-#scoreboard2{top:calc(50% + env(safe-area-inset-top,0px)/2);
-  transform:translate(-50%,-50%) rotate(180deg)}
-.score-mirror .chip{flex:1 1 42%;flex-direction:column;justify-content:center;min-width:0;
-  min-height:50px;padding:3px 4px;font-size:12px;gap:0}
-.score-mirror .chip .dot{width:12px;height:12px}
-.score-mirror .chip .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
-.score-mirror .chip .sc{font-size:16px;line-height:1.1}
+#scoreboard1{top:10px}
+#scoreboard2{bottom:10px;transform:rotate(180deg)}
+.score-mirror .chip{flex:1 1 0;max-width:118px;flex-direction:row;justify-content:flex-start;
+  min-width:0;min-height:38px;padding:5px 6px;font-size:12px;gap:4px;border-radius:11px}
+.score-mirror .chip .dot{width:10px;height:10px;border-width:1.5px}
+.score-mirror .chip .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
+.score-mirror .chip .sc{font-size:16px;line-height:1.1;margin-left:auto}
 body.touch.local2p #scoreboard,body.touch.local2p #roundInfo{display:none}
 body.touch.local2p #topbar{top:auto;justify-content:center;padding:0 10px;
-  bottom:calc(138px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  bottom:calc(162px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 body.touch.local2p #weaponBar{position:static;transform:none;max-width:56vw}
 body.touch.local2p #toast{
-  bottom:calc(192px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  bottom:calc(214px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 @media (orientation:landscape){
   body.touch.local2p .ctl-cluster{
     height:calc(100px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
@@ -223,10 +230,40 @@ body.touch.local2p #toast{
   body.touch.local2p #topbar{top:50%;bottom:auto;left:8px;right:auto;transform:translateY(-50%);
     flex-direction:column;align-items:flex-start;padding:0}
   body.touch.local2p #weaponBar{max-width:30vw}
-  .score-mirror{width:min(52vw,520px)}
-  .score-mirror .chip{flex:1 1 20%;flex-direction:row;min-height:34px;padding:4px 7px;gap:6px}
+  /* landscape is wide: score strip returns to the free center between
+     the side controls, labels back on the arena-side edge */
+  .score-mirror{left:50%;right:auto;width:min(52vw,520px)}
+  #scoreboard1{top:50%;transform:translate(-50%,-50%)}
+  #scoreboard2{top:50%;bottom:auto;transform:translate(-50%,-50%) rotate(180deg)}
+  .score-mirror .chip{flex:1 1 20%;max-width:none;min-height:34px;padding:4px 7px;gap:6px}
+  body.touch.local2p #cluster1 .ctl-label{top:6px;bottom:auto}
+  body.touch.local2p #cluster2 .ctl-label{top:auto;bottom:6px}
   body.touch.local2p #toast{
     bottom:calc(158px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
+/* short portrait viewports (in-app chrome eats height): same two-band
+   layout, slightly compressed so the weapon row stays clear of the arena */
+@media (orientation:portrait) and (max-height:700px){
+  body.touch.local2p .ctl-cluster{
+    height:calc(138px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  body.touch.local2p #arenaWrap{
+    padding:calc(138px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) 0}
+  body.touch.local2p #joyHint,body.touch.local2p #joyHint2{width:80px;height:80px}
+  body.touch.local2p #joyHint{bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  body.touch.local2p #joyHint2{top:calc(10px + env(safe-area-inset-top,0px))}
+  body.touch.local2p #fireBtn,body.touch.local2p #fireBtn2{width:76px;height:76px}
+  body.touch.local2p #fireBtn{bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  body.touch.local2p #fireBtn2{top:calc(12px + env(safe-area-inset-top,0px))}
+  body.touch.local2p #cluster1 .ctl-label{
+    bottom:calc(42px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  body.touch.local2p #cluster2 .ctl-label{top:calc(42px + env(safe-area-inset-top,0px))}
+  #scoreboard1{top:8px}
+  #scoreboard2{bottom:8px}
+  .score-mirror .chip{min-height:34px}
+  body.touch.local2p #topbar{
+    bottom:calc(144px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  body.touch.local2p #toast{
+    bottom:calc(196px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 }
 #joyZone,#joyZone2{position:absolute;inset:0;touch-action:none}
 #joyBase,#joyBase2{position:fixed;width:124px;height:124px;border-radius:50%;z-index:8;
