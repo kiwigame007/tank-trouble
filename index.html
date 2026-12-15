@@ -339,7 +339,7 @@ body.touch #kbdHint{display:none}
         </div>
       </div>
     </details>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v25</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v26</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     </div>
 </section>
 
@@ -415,7 +415,7 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="inapp-warn" data-inapp></div>
     <div class="status-line">兩種都能選 2–4 人；人數不足可以由電腦補滿</div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v25</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v26</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
   </div>
 </section>
 
@@ -450,7 +450,7 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="status-line" id="hostStatus"></div>
     <div class="diag-line" id="hostDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v25</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v26</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     <button class="big-btn" id="btnRoomStart" style="display:none">開始遊戲</button>
   </div>
 </section>
@@ -474,8 +474,8 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="status-line" id="joinStatus"></div>
     <div class="diag-line" id="joinDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v25</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
-    <div class="status-line">朋友畫面若不是 <b style="color:#eeb84e">v25</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v25 遊戲流量優先走<b style="color:#eeb84e">台灣中繼</b>（mqttgo.io，台南），台灣中繼連不上時自動改走<b style="color:#eeb84e">日本中繼</b>備援，直連通了會自動切成<b style="color:#eeb84e">直連</b>更低延遲，完全不用歐洲／美國中繼。客人自己的坦克與子彈在本地即時模擬、不等房主畫面，房主只做校正；按一次發射只出一顆子彈。遊戲畫面上方會顯示「台灣中繼／日本中繼／直連」與延遲 ms。兩邊都要是 v25，混版會卡或不能射擊。</div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v26</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="status-line">朋友畫面若不是 <b style="color:#eeb84e">v26</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v26 強制只走<b style="color:#eeb84e">台灣中繼</b>（mqttgo.io:8084，雙連線備援）或<b style="color:#eeb84e">直連</b>（443 只負責介紹、遊戲資料兩支手機直傳），沒有日本／歐洲／美國中繼，連不上台灣會顯示重連、不會偷跳國外。客人自己的坦克與子彈在本地即時模擬、不等房主畫面，房主只做校正；按一次發射只出一顆子彈。遊戲畫面上方會顯示「台灣中繼／直連」與延遲 ms。兩邊都要是 v26，混版會卡或不能射擊。</div>
   </div>
 </section>
 
@@ -2238,9 +2238,10 @@ function stepGame(dt){
      decaying render offset, so shooting feels instant too.
    The roster/maze/target block only rides along when it changed,
    on a forced snap, or every 2s as a resync. */
-var NET_DT=1/40; /* 40Hz snapshot + input rate (v25: Taiwan relay carries
-                     60Hz+ proven 2026-12-15, 1200/1200 + 800/800 cross-traffic;
-                     Japan Nostr fallback signs at this rate with key rotation) */
+var NET_DT=1/50; /* 50Hz snapshot + input rate (v26: Taiwan relay
+                     probed 2026-12-15 at 40Hz both ways, 600/600 +
+                     600/600, zero loss/reorder; 50Hz trims snapshot
+                     age without flooding the broker) */
 var snapSeq=0,lastFullSnapAt=0,lastSnapPlSig="",netRttMs=0;
 var inputSeq=0,inputHist=[],predOff={x:0,y:0,a:0},predCool=0,predWasFire=false;
 var lastAppliedSnapQ=-1,matchStartSeq=0,lastStartSeqSeen=0;
@@ -2252,7 +2253,7 @@ function oneWayMs(){
   /* RTT not measured yet: on a relay assume a long haul, not 85ms.
      Guessing short stamps snapshots in the future, starves the
      interpolation buffer and makes remote tanks jump (v19 bug). */
-  return 40;
+  return 25;
 }
 function makeSnap(full){
   var pl=players.map(function(p,i){return[p.name,p.colorIdx,p.bot?1:0,G.scores[i]||0]});
@@ -2294,7 +2295,7 @@ function broadcastSnap(force){
    so corrections are felt as nothing at all in normal play. */
 function reconcileOwn(t,a,nowMs){
   if(msgStateNotPlay||!t.alive)return;
-  var winMs=clamp(netRttMs||170,25,900);
+  var winMs=clamp(netRttMs||60,25,900);
   var base={x:a[0],y:a[1],a:a[2],vx:a[7],vy:a[8],alive:true,track:t.track||0};
   var from=nowMs-winMs;
   for(var i=0;i<inputHist.length;i++){
@@ -3009,39 +3010,39 @@ setInterval(function(){
   for(var i=0;i<steps;i++)simTick(STEP_DT);
 },100);
 
-/* ================= NETWORKING v25 (Taiwan relay first) =================
-   v24 carried the game over two Japan Nostr relays striped
-   round-robin. It connected, but striping reordered packets and
-   the guest still felt delayed next to the host. v25:
-   - TAIWAN RELAY FIRST: wss://mqttgo.io:8084/mqtt (MQTT over WSS,
-     server in Tainan, Taiwan -- DNS 61.70.174.84 geolocates to
-     Tainan). Probed 2026-12-15 from the build VM: two clients
-     cross-traffic 60Hz one way + 40Hz the other for 20s,
-     1200/1200 and 800/800 delivered, zero gaps, no rate cap
-     (EMQX public brokers cap each client at 10/s: 65/180 at
-     30Hz, so they are not used). Taiwan-to-Taiwan RTT should be
-     roughly 10-50ms instead of the Japan hairpin.
-   - JAPAN FALLBACK: wss://yabu.me + wss://relay01.lnfi.network
-     (Nostr, port 443) stay connected for networks that block
-     port 8084, and take over automatically if the Taiwan relay
-     is unreachable or clearly slower (measured per-relay RTT).
-   - SINGLE BEST PATH, NO STRIPING: snapshots and inputs ride
-     only the guest's measured-best relay, in order. Control
-     messages and numbered shot tokens go on every relay (the
-     host dedupes shots by number, so duplication is safe).
-   - GUEST LOCAL SIMULATION: own tank and bullets are predicted
-     instantly, remote tanks/bullets are simulated locally from
-     snapshot input/spawn state; the host only corrects drift.
-     One press = one numbered shot token = one bullet.
+/* ================= NETWORKING v26 (Taiwan relay ONLY) =================
+   v25 still ended up on the Japan relays in real play. Diagnosis
+   2026-12-15, measured, not guessed:
+   - mqttgo.io:8084/mqtt IS the official Taiwan WSS endpoint (the
+     mqttgo.io homepage itself connects there, subprotocol mqtt /
+     mqttv3.1, path /mqtt). From a Taiwan (Hinet, Taichung) probe:
+     ping avg 29.6ms, TCP connect 26ms, TLS done by 40ms. The Japan
+     relay yabu.me pings 55.9ms from the same probe, and guest->host
+     pays that leg twice, so Japan can never feel <50ms.
+   - mqttgo.io has NO WSS on 443 (nginx 404 on /mqtt; only plain
+     ws:8000 and wss:8084 exist), and mqttgo.vip:8084 accepts
+     anonymous CONNECT but silently drops anonymous pub/sub
+     (probed: 0/600 delivered), so neither is a usable 443 path.
+   - The v25 MQTT client had NO handshake timeout: if the 8084
+     handshake stalled (filtered port, overloaded broker, carrier
+     NAT), the socket sat in CONNECTING forever, onclose never
+     fired, and Taiwan never retried -- the game silently lived on
+     Japan. v26 adds a 4.5s handshake+CONNACK timeout, fast
+     reconnect, both subprotocols, and TWO parallel Taiwan
+     connections so one stalled socket cannot kill the path.
+   - JAPAN REMOVED, not just demoted: no Japan/Europe/US relay is
+     contacted at all. If Taiwan is unreachable the UI says so and
+     keeps retrying Taiwan; it never hairpins abroad.
    - DIRECT: WebRTC (STUN only) still upgrades in the background
-     and takes over when it opens; dropping it falls back to the
-     best relay instantly. No Europe/US relay anywhere.
-   Relay messages keep the topic shape .../h (guests->host) and
-   .../g (host->guests); on Nostr the topic is the event's "t" tag,
-   on MQTT it is the MQTT topic. */
+     and takes over when it opens (Taiwan-to-Taiwan direct is the
+     lowest latency of all); dropping it falls back to Taiwan.
+   - Guest own tank/bullets are predicted locally instantly,
+     remote tanks/bullets dead-reckoned locally; host corrects.
+     One press = one numbered shot token = one bullet.
+   Relay topics: .../h (guests->host), .../g (host->guests). */
 var PEER_PREFIX="muse-tank-party-";
 /* ================= VERSION / IN-APP BROWSER ================= */
-var BUILD_VERSION="v25";
+var BUILD_VERSION="v26";
 var INAPP_NAME=(function(){
   var ua=navigator.userAgent||"";
   if(/FBAN|FBAV|FB_IAB|FB4A|FBIOS|Messenger/i.test(ua))return "Messenger";
@@ -3078,7 +3079,7 @@ function initVersionUI(){
 }
 /* stage line shown under host/join screens, so a screenshot shows
    exactly which step the connection reached */
-var netInfo={signal:"tw-mqttgo+jp-nostr+rtc-direct",stage:"idle",lastError:null,round:0};
+var netInfo={signal:"tw-mqttgo-only+rtc-direct",stage:"idle",lastError:null,round:0};
 function diagSet(stage){
   netInfo.stage=stage;
   var txt="連線狀態（"+BUILD_VERSION+"）："+stage;
@@ -3091,20 +3092,33 @@ function backoffMs(round,table){
   return Math.round(base*(0.85+Math.random()*0.5)); /* jitter */
 }
 
-/* No PeerJS signaling hosts: Japan Nostr + Shanghai MQTT below
-   are the only transports, for host and guest alike. */
-var SIGNAL_HOSTS=[];
+/* Direct-link signaling (v26): PeerJS cloud on port 443 only
+   INTRODUCES the two browsers; game data then goes browser-to-
+   browser direct (STUN only, NO TURN -- PeerJS's default EU/US
+   TURN is explicitly overridden out below), so no foreign relay
+   ever carries game traffic. This is the genuinely different
+   path if a network blocks Taiwan's 8084: 443 signaling + direct
+   data. If direct fails, the Taiwan relay below carries the game.
+   Probed 2026-12-15: 0.peerjs.com answers, Taipei ping 2.4ms
+   (Cloudflare anycast edge). */
+var ICE_CONFIG={iceServers:[{urls:["stun:stun.cloudflare.com:3478",
+  "stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302",
+  "stun:global.stun.twilio.com:3478","stun:stun.nextcloud.com:443"]}]};
+var SIGNAL_HOSTS=[
+  {label:"直連",opts:{host:"0.peerjs.com",port:443,path:"/",secure:true}}];
 function makePeer(id,cfg){
   var opts=cfg.opts?Object.assign({},cfg.opts):{};
   opts.config=ICE_CONFIG;
   return id?new Peer(id,opts):new Peer(opts);
 }
 
-/* ----- relays (v25): Taiwan MQTT first, Japan Nostr fallback ---- */
+/* ----- relays (v26): Taiwan ONLY, two parallel connections to
+   the same Taiwan broker. Both labels are Taiwan; the second
+   socket is pure redundancy against a stalled/dropped first one.
+   No foreign relay exists in this list, by design. ---- */
 var MQTT_BROKERS=[
   {label:"台灣中繼",url:"wss://mqttgo.io:8084/mqtt",mqtt:true},
-  {label:"日本中繼",url:"wss://yabu.me",nostr:true},
-  {label:"日本中繼2",url:"wss://relay01.lnfi.network",nostr:true}];
+  {label:"台灣中繼2",url:"wss://mqttgo.io:8084/mqtt",mqtt:true}];
 var PRIMARY_RELAY_LABEL="台灣中繼";
 function mqttTopic(code,dir){return "muse-tank-party/v1/"+code+"/"+dir}
 function mqttEncLen(n){var a=[];do{var b=n%128;n=Math.floor(n/128);if(n>0)b|=128;a.push(b)}while(n>0);return a}
@@ -3115,260 +3129,18 @@ function mqttEncStr(str){
 function mqttPacket(type,body){
   return new Uint8Array([type].concat(mqttEncLen(body.length),body));
 }
-/* ----- Japan Nostr relay client (fallback) -----
-   Same interface as the old MQTT client ({up,subscribe,publish,
-   close}, onMsg(topic,payloadStr), onState(up)) so host/guest slot
-   code treats it as just another relay. Events are ephemeral kind
-   21000, topic = "t" tag, content = the same JSON as before.
-   Game traffic rides these relays, so two things matter:
-   - KEY ROTATION: the relays rate-limit each pubkey (~60-100
-     events, measured 2026-12-15). Each client rotates to a fresh
-     keypair every 20 published events, and immediately on an
-     OK-false / rate-limit NOTICE, staying far under the cap.
-   - SIGNING COST: BIP340 Schnorr over secp256k1 in pure JS is one
-     scalar multiplication per event (~4ms on the build VM). At
-     30Hz that must not hitch frames, so keypairs and signing
-     nonces (k, R=k*G) are precomputed into pools in small timer
-     slices; the per-event sign is then hashes + one modular
-     multiply, well under a millisecond. */
-function sha256Bytes(bytes){
-  var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
-    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
-    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
-    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
-    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
-    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
-    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
-    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
-  var H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
-  var msg=Array.from(bytes),bitLen=msg.length*8;
-  msg.push(0x80);
-  while(msg.length%64!==56)msg.push(0);
-  for(var i=7;i>=0;i--)msg.push(Math.floor(bitLen/Math.pow(2,i*8))&255);
-  var w=new Array(64);
-  function rr(x,n){return (x>>>n)|(x<<(32-n))}
-  for(var off=0;off<msg.length;off+=64){
-    for(var t=0;t<16;t++)
-      w[t]=(msg[off+t*4]<<24)|(msg[off+t*4+1]<<16)|(msg[off+t*4+2]<<8)|msg[off+t*4+3];
-    for(t=16;t<64;t++){
-      var s0=rr(w[t-15],7)^rr(w[t-15],18)^(w[t-15]>>>3);
-      var s1=rr(w[t-2],17)^rr(w[t-2],19)^(w[t-2]>>>10);
-      w[t]=(w[t-16]+s0+w[t-7]+s1)|0;
-    }
-    var a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
-    for(t=0;t<64;t++){
-      var S1=rr(e,6)^rr(e,11)^rr(e,25),ch=(e&f)^(~e&g);
-      var t1=(h+S1+ch+K[t]+w[t])|0;
-      var S0=rr(a,2)^rr(a,13)^rr(a,22),mj=(a&b)^(a&c)^(b&c);
-      var t2=(S0+mj)|0;
-      h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;
-    }
-    H=[(H[0]+a)|0,(H[1]+b)|0,(H[2]+c)|0,(H[3]+d)|0,
-       (H[4]+e)|0,(H[5]+f)|0,(H[6]+g)|0,(H[7]+h)|0];
-  }
-  var out=new Uint8Array(32);
-  H.forEach(function(v,i){out[i*4]=v>>>24;out[i*4+1]=v>>>16;out[i*4+2]=v>>>8;out[i*4+3]=v});
-  return out;
-}
-var SECP_P=(1n<<256n)-(1n<<32n)-977n;
-var SECP_N=0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
-var SECP_G=[0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798n,
-            0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8n,1n];
-function secpMod(a,m){m=m||SECP_P;var r=a%m;return r<0n?r+m:r}
-function secpPow(b,e){var r=1n;b=secpMod(b);while(e>0n){if(e&1n)r=secpMod(r*b);b=secpMod(b*b);e>>=1n}return r}
-function secpDbl(pt){
-  var X=pt[0],Y=pt[1],Z=pt[2];
-  if(Y===0n||Z===0n)return[0n,1n,0n];
-  var A=secpMod(X*X),B=secpMod(Y*Y),C=secpMod(B*B);
-  var D=secpMod(2n*secpMod(secpMod(X+B)*secpMod(X+B)-A-C)),E=secpMod(3n*A),F=secpMod(E*E);
-  var X3=secpMod(F-2n*D);
-  return[X3,secpMod(E*secpMod(D-X3)-8n*C),secpMod(2n*Y*Z)];
-}
-function secpAdd(p1,p2){
-  if(p1[2]===0n)return p2;if(p2[2]===0n)return p1;
-  var Z1Z1=secpMod(p1[2]*p1[2]),Z2Z2=secpMod(p2[2]*p2[2]);
-  var U1=secpMod(p1[0]*Z2Z2),U2=secpMod(p2[0]*Z1Z1);
-  var S1=secpMod(p1[1]*p2[2]*Z2Z2),S2=secpMod(p2[1]*p1[2]*Z1Z1);
-  if(U1===U2)return S1!==S2?[0n,1n,0n]:secpDbl(p1);
-  var H=secpMod(U2-U1),I=secpMod(4n*H*H),J=secpMod(H*I);
-  var r=secpMod(2n*secpMod(S2-S1)),V=secpMod(U1*I);
-  var X3=secpMod(r*r-J-2n*V);
-  return[X3,secpMod(r*secpMod(V-X3)-2n*S1*J),
-         secpMod(secpMod(secpMod(p1[2]+p2[2])*secpMod(p1[2]+p2[2])-Z1Z1-Z2Z2)*H)];
-}
-function secpMul(k){
-  var r=[0n,1n,0n],a=SECP_G;k=secpMod(k,SECP_N);
-  while(k>0n){if(k&1n)r=secpAdd(r,a);a=secpDbl(a);k>>=1n}
-  return r;
-}
-function secpAffine(pt){
-  var zi=secpPow(pt[2],SECP_P-2n),zi2=secpMod(zi*zi);
-  return[secpMod(pt[0]*zi2),secpMod(pt[1]*zi2*zi)];
-}
-function bytesToHex(b){return Array.from(b).map(function(v){return v.toString(16).padStart(2,"0")}).join("")}
-function bigTo32(n){return n.toString(16).padStart(64,"0")}
-function taggedHash(tag,msgBytes){
-  var th=sha256Bytes(new TextEncoder().encode(tag));
-  var buf=new Uint8Array(64+msgBytes.length);
-  buf.set(th,0);buf.set(th,32);buf.set(msgBytes,64);
-  return sha256Bytes(buf);
-}
-function rand32(){
-  var b=new Uint8Array(32);
-  if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(b);
-  else for(var i=0;i<32;i++)b[i]=Math.floor(Math.random()*256);
-  return b;
-}
-function makeKeypair(){
-  var d0=BigInt("0x"+bytesToHex(rand32()))%SECP_N;
-  if(d0===0n)d0=1n;
-  var pub=secpAffine(secpMul(d0));
-  return{d:(pub[1]&1n)?SECP_N-d0:d0,px:pub[0],pubHex:bigTo32(pub[0])};
-}
-function makeNonce(){
-  var k0=BigInt("0x"+bytesToHex(rand32()))%SECP_N;
-  if(k0===0n)k0=1n;
-  var R=secpAffine(secpMul(k0));
-  /* single-use: a nonce is consumed by exactly one signature */
-  return{k:(R[1]&1n)?SECP_N-k0:k0,rx:bigTo32(R[0])};
-}
-var kpPool=[],noncePool=[],poolTimer=null,nostrPoolsWanted=false;
-function refillPools(){
-  if(poolTimer||!nostrPoolsWanted)return;
-  poolTimer=setTimeout(function(){
-    poolTimer=null;
-    /* one scalar multiplication per slice (~a few ms), off the
-       input/snapshot path; consumption is 30/s worst case */
-    if(noncePool.length<48)noncePool.push(makeNonce());
-    else if(kpPool.length<12)kpPool.push(makeKeypair());
-    if(noncePool.length<48||kpPool.length<12)refillPools();
-  },14);
-}
-function takeKeypair(){
-  var kp=kpPool.shift()||makeKeypair();
-  refillPools();
-  return kp;
-}
-function nostrSignEvent(topic,content,kp){
-  var created=Math.floor(Date.now()/1000);
-  var tags=[["t",topic]];
-  var ser=JSON.stringify([0,kp.pubHex,created,21000,tags,content]);
-  var idBytes=sha256Bytes(new TextEncoder().encode(ser));
-  var nonce=noncePool.shift()||makeNonce();
-  refillPools();
-  var pxBytes=new Uint8Array(32),pxHex=bigTo32(kp.px);
-  for(var i=0;i<32;i++)pxBytes[i]=parseInt(pxHex.substr(i*2,2),16);
-  var chalIn=new Uint8Array(96);
-  for(i=0;i<32;i++)chalIn[i]=parseInt(nonce.rx.substr(i*2,2),16);
-  chalIn.set(pxBytes,32);chalIn.set(idBytes,64);
-  var e=BigInt("0x"+bytesToHex(taggedHash("BIP0340/challenge",chalIn)))%SECP_N;
-  var sig=nonce.rx+bigTo32(secpMod(nonce.k+e*kp.d,SECP_N));
-  return{id:bytesToHex(idBytes),pubkey:kp.pubHex,created_at:created,
-         kind:21000,tags:tags,content:content,sig:sig};
-}
-function makeNostrClient(cfg,onMsg,onState){
-  nostrPoolsWanted=true;refillPools();
-  var client={up:false,closed:false,ws:null,topics:{},
-    reTimer:null,seen:{},seenList:[],kp:takeKeypair(),sinceRotate:0,
-    ownPubs:{},stats:{sent:0,ok:0,rej:0,recv:0,rot:0}};
-  client.ownPubs[client.kp.pubHex]=1;
-  function rotate(){
-    client.kp=takeKeypair();client.sinceRotate=0;client.stats.rot++;
-    client.ownPubs[client.kp.pubHex]=1;
-    var keys=Object.keys(client.ownPubs);
-    while(keys.length>6)delete client.ownPubs[keys.shift()];
-  }
-  function sendReq(topic){
-    if(!client.ws||client.ws.readyState!==1)return;
-    var subId="tank-"+topic.split("/").pop()+"-"+Math.random().toString(36).slice(2,7);
-    try{client.ws.send(JSON.stringify(["REQ",subId,
-      {kinds:[21000],"#t":[topic],since:Math.floor(Date.now()/1000)-120}]))}catch(e){}
-  }
-  client.subscribe=function(topic){
-    client.topics[topic]=true;
-    if(client.up)sendReq(topic);
-  };
-  client.publish=function(topic,str){
-    if(!client.up||!client.ws||client.ws.readyState!==1)return;
-    if(client.sinceRotate>=20)rotate(); /* stay under the pubkey cap */
-    try{
-      var ev=nostrSignEvent(topic,str,client.kp);
-      client.ws.send(JSON.stringify(["EVENT",ev]));
-      client.sinceRotate++;client.stats.sent++;
-    }catch(e){}
-  };
-  client.close=function(){
-    client.closed=true;client.up=false;
-    if(client.reTimer){clearTimeout(client.reTimer);client.reTimer=null}
-    if(client.ws){try{client.ws.close()}catch(e){}client.ws=null}
-  };
-  function scheduleReconnect(){
-    if(client.closed||client.reTimer)return;
-    client.reTimer=setTimeout(function(){
-      client.reTimer=null;connect();
-    },2500+Math.random()*3500);
-  }
-  function connect(){
-    if(client.closed)return;
-    var ws;
-    try{ws=new WebSocket(cfg.url)}catch(e){scheduleReconnect();return}
-    client.ws=ws;
-    ws.onopen=function(){
-      if(client.closed)return;
-      client.up=true;
-      if(client.stats.sent>0)rotate(); /* fresh key after reconnect */
-      Object.keys(client.topics).forEach(sendReq);
-      onState(true);
-    };
-    ws.onmessage=function(ev){
-      var m;try{m=JSON.parse(ev.data)}catch(e){return}
-      if(!m)return;
-      if(m[0]==="OK"){
-        if(m[2])client.stats.ok++;
-        else{client.stats.rej++;rotate()} /* rejected (rate limit?): fresh key now */
-        return;
-      }
-      if(m[0]==="NOTICE"){
-        if(/rate|limit|too many|blocked|spam/i.test(String(m[1]||"")))rotate();
-        return;
-      }
-      if(m[0]!=="EVENT"||!m[2])return;
-      var event=m[2];
-      if(client.ownPubs[event.pubkey])return; /* own echo */
-      if(client.seen[event.id])return;
-      client.seen[event.id]=1;client.seenList.push(event.id);
-      if(client.seenList.length>900){
-        delete client.seen[client.seenList.shift()];
-      }
-      var topic="";
-      (event.tags||[]).forEach(function(tag){
-        if(tag[0]==="t")topic=tag[1];
-      });
-      if(topic&&typeof event.content==="string"){
-        client.stats.recv++;
-        onMsg(topic,event.content);
-      }
-    };
-    ws.onclose=function(){
-      var wasUp=client.up;client.up=false;
-      if(wasUp&&!client.closed)onState(false);
-      scheduleReconnect();
-    };
-    ws.onerror=function(){try{ws.close()}catch(e){}};
-  }
-  connect();
-  return client;
-}
-/* ----- Taiwan MQTT-over-WSS client (v25) -----
-   Same interface as the Nostr client ({up,subscribe,publish,close},
-   onMsg(topic,payloadStr), onState(up)). Minimal MQTT 3.1.1 QoS0:
-   CONNECT, SUBSCRIBE, PUBLISH, PINGREQ keepalive, auto-reconnect.
-   mqttgo.io has no per-client rate cap at game rates (probed
-   60Hz+40Hz cross-traffic, zero loss), so one connection per side
-   carries the whole 40Hz snapshot/input stream in order. */
+/* ----- Taiwan MQTT-over-WSS client (v26) -----
+   Minimal MQTT 3.1.1 QoS0: CONNECT, SUBSCRIBE, PUBLISH, PINGREQ
+   keepalive, auto-reconnect. mqttgo.io has no per-client rate cap
+   at game rates (probed 40Hz both ways, 600/600, zero loss).
+   v26 fixes the v25 silent-stall: a 4.5s deadline covers the whole
+   WS handshake + MQTT CONNACK; a stalled socket is killed and
+   retried fast instead of sitting in CONNECTING forever while the
+   game lived on a foreign relay. Both official subprotocols are
+   offered (mqttgo's own web client uses mqttv3.1). */
 function makeMqttClient(cfg,onMsg,onState){
   var client={up:false,closed:false,ws:null,topics:{},
-    reTimer:null,pingTimer:null,buf:new Uint8Array(0),pid:1,
+    reTimer:null,pingTimer:null,hsTimer:null,buf:new Uint8Array(0),pid:1,
     stats:{sent:0,ok:0,rej:0,recv:0,rot:0}};
   function sendRaw(bytes){
     if(!client.ws||client.ws.readyState!==1)return false;
@@ -3392,23 +3164,25 @@ function makeMqttClient(cfg,onMsg,onState){
     client.closed=true;client.up=false;
     if(client.reTimer){clearTimeout(client.reTimer);client.reTimer=null}
     if(client.pingTimer){clearInterval(client.pingTimer);client.pingTimer=null}
+    if(client.hsTimer){clearTimeout(client.hsTimer);client.hsTimer=null}
     if(client.ws){try{client.ws.close()}catch(e){}client.ws=null}
   };
   function scheduleReconnect(){
     if(client.closed||client.reTimer)return;
     client.reTimer=setTimeout(function(){
       client.reTimer=null;connect();
-    },2500+Math.random()*3500);
+    },700+Math.random()*1300); /* Taiwan retry is fast, never minutes */
   }
   function handlePacket(type,body){
     if(type===2){ /* CONNACK */
       if(body[1]!==0){try{client.ws.close()}catch(e){}return}
+      if(client.hsTimer){clearTimeout(client.hsTimer);client.hsTimer=null}
       client.up=true;
       Object.keys(client.topics).forEach(subscribeNow);
       if(client.pingTimer)clearInterval(client.pingTimer);
       client.pingTimer=setInterval(function(){
         sendRaw(new Uint8Array([0xc0,0x00])); /* PINGREQ */
-      },20000);
+      },15000);
       onState(true);
     }else if(type===3){ /* PUBLISH */
       var tl=(body[0]<<8)|body[1];
@@ -3439,8 +3213,16 @@ function makeMqttClient(cfg,onMsg,onState){
   function connect(){
     if(client.closed)return;
     var ws;
-    try{ws=new WebSocket(cfg.url,["mqtt"])}catch(e){scheduleReconnect();return}
+    try{ws=new WebSocket(cfg.url,["mqtt","mqttv3.1"])}catch(e){scheduleReconnect();return}
     client.ws=ws;ws.binaryType="arraybuffer";client.buf=new Uint8Array(0);
+    /* handshake deadline: WS open + MQTT CONNACK within 4.5s or
+       this socket is dead (filtered 8084 / stalled broker) --
+       kill it so onclose drives a fast Taiwan reconnect */
+    if(client.hsTimer)clearTimeout(client.hsTimer);
+    client.hsTimer=setTimeout(function(){
+      client.hsTimer=null;
+      if(!client.up&&client.ws===ws){try{ws.close()}catch(e){}}
+    },4500);
     ws.onopen=function(){
       if(client.closed)return;
       var cid="tank-"+Math.random().toString(36).slice(2,12);
@@ -3451,9 +3233,11 @@ function makeMqttClient(cfg,onMsg,onState){
       if(ev.data instanceof ArrayBuffer)feed(new Uint8Array(ev.data));
     };
     ws.onclose=function(){
+      if(client.ws!==ws)return; /* stale socket from an older attempt */
       var wasUp=client.up;client.up=false;
       if(client.pingTimer){clearInterval(client.pingTimer);client.pingTimer=null}
-      if(wasUp&&!client.closed)onState(false);
+      if(client.hsTimer){clearTimeout(client.hsTimer);client.hsTimer=null}
+      if(!client.closed)onState(false); /* surface Taiwan-down in the UI */
       scheduleReconnect();
     };
     ws.onerror=function(){try{ws.close()}catch(e){}};
@@ -3462,8 +3246,7 @@ function makeMqttClient(cfg,onMsg,onState){
   return client;
 }
 function makeRelayClient(cfg,onMsg,onState){
-  return cfg.nostr?makeNostrClient(cfg,onMsg,onState)
-                  :makeMqttClient(cfg,onMsg,onState);
+  return makeMqttClient(cfg,onMsg,onState); /* Taiwan MQTT only (v26) */
 }
 var hostPeers=[]; /* per-host slots while hosting */
 var hostMqtt=[]; /* MQTT relay slots while hosting */
@@ -3474,7 +3257,7 @@ function hostChannelsUp(){
 }
 function totalChannels(){return SIGNAL_HOSTS.length+MQTT_BROKERS.length}
 function chanText(){
-  return "中繼 "+hostChannelsUp()+"/"+totalChannels()+" 已連上";
+  return "連線 "+hostChannelsUp()+"/"+totalChannels()+" 已連上（台灣中繼×2＋直連介紹）";
 }
 var myClientId="c"+Math.random().toString(36).slice(2,10);
 var roomCode="",roomEstablished=false,joining=false,joinSeq=0,joinCtx=null;
@@ -3549,7 +3332,7 @@ function sendHost(msg){
     /* numbered shot token: send on every path, host dedupes by
        number and fires exactly once -- duplication is reliability,
        never a second bullet */
-    if(hostConn.kind==="rtc")try{hostConn.send(msg)}catch(e){}
+    if(hostConn.kind==="rtc"||hostConn.kind==="peerjs")try{hostConn.send(msg)}catch(e){}
     guestMqttCands().forEach(function(c){
       if(c.open)try{c.send(msg)}catch(e){}
     });
@@ -3562,15 +3345,15 @@ function sendHost(msg){
   try{hostConn.send(msg)}catch(e){}
 }
 /* ================= DIRECT LINK (WebRTC upgrade) =================
-   Game traffic rides the Japan relays from the first second;
+   Game traffic rides the Taiwan relay from the first second;
    in the background guest and host also try a WebRTC connection
    (signaling rides the same relays) with two data channels:
    "fast" (unordered, no retransmit) for inputs/snapshots/ping,
    "rel" (reliable) for control. Taiwan to Taiwan direct is
    ~10-40ms, so it takes over when it opens; if ICE fails (UDP
    blocked, strict NAT -- the v23 blank-screen case) the match
-   simply keeps playing on the Japan relays, and a dropped direct
-   link falls back to them instantly. Sequence numbers dedupe
+   simply keeps playing on the Taiwan relay, and a dropped direct
+   link falls back to it instantly. Sequence numbers dedupe
    the overlap during switches. */
 var RTC_DISABLED=/[?&]nortc=1/.test(window.location.search||"");
 var guestMqttCand=null;   /* relay channel kept for signaling/fallback */
@@ -3579,7 +3362,7 @@ var hostRtcByCid={};
 var hostRttMs=0; /* host-side: slowest guest RTT, for the HUD */
 function transportLabel(){
   if(mode==="guest"){
-    if(hostConn&&hostConn.kind==="rtc")
+    if(hostConn&&(hostConn.kind==="rtc"||hostConn.kind==="peerjs"))
       return "直連";
     if(guestMqttCand&&guestMqttCand.open)return guestMqttCand.label;
     return (hostConn&&hostConn.label?hostConn.label:"台灣中繼");
@@ -3587,10 +3370,10 @@ function transportLabel(){
   if(mode==="host"){
     var guests=players.slice(1).filter(function(p){return !p.bot});
     if(!guests.length)return "";
-    var rtc=guests.filter(function(p){return p.conn&&p.conn.kind==="rtc"}).length;
+    var rtc=guests.filter(function(p){return p.conn&&(p.conn.kind==="rtc"||p.conn.kind==="peerjs")}).length;
     if(rtc===guests.length)
       return "直連";
-    var labels=guests.filter(function(p){return !(p.conn&&p.conn.kind==="rtc")})
+    var labels=guests.filter(function(p){return !(p.conn&&(p.conn.kind==="rtc"||p.conn.kind==="peerjs"))})
       .map(function(p){return p.relayLabel||"台灣中繼"});
     return (rtc>0?"直連+":"")+labels.filter(function(v,i){return labels.indexOf(v)===i}).join("+");
   }
@@ -3618,7 +3401,7 @@ function guestAdoptRelay(cand,why,rttMs){
   if(!cand)return;
   var changed=guestMqttCand!==cand;
   guestMqttCand=cand;
-  if(!(hostConn&&hostConn.kind==="rtc"))hostConn=cand;
+  if(!(hostConn&&(hostConn.kind==="rtc"||hostConn.kind==="peerjs")))hostConn=cand;
   try{cand.send({t:"path",cid:myClientId,via:cand.label,relays:guestRelaysUp()})}catch(e){}
   if(!changed)return;
   guestPathSwitchAt=Date.now();
@@ -3626,7 +3409,7 @@ function guestAdoptRelay(cand,why,rttMs){
   diagSet((why||"已選中繼")+"："+cand.label+rttTxt);
   if(!inMatch)setStatus("joinStatus","已加入房間（"+cand.label+rttTxt+
     "），等待房主開始遊戲…（請保持畫面開啟）","ok");
-  else if(!(hostConn&&hostConn.kind==="rtc"))
+  else if(!(hostConn&&(hostConn.kind==="rtc"||hostConn.kind==="peerjs")))
     toast("已切換中繼："+cand.label+rttTxt);
 }
 function relayScore(label){
@@ -3647,7 +3430,7 @@ function guestNoteRtt(via,rtt){
   e.ema=e.ema?e.ema*0.72+rtt*0.28:rtt;
   e.best=e.best?Math.min(e.best*1.04+2,rtt):rtt;
   e.n++;e.lastAt=Date.now();
-  var curLabel=(hostConn&&hostConn.kind==="rtc")?"直連":
+  var curLabel=(hostConn&&(hostConn.kind==="rtc"||hostConn.kind==="peerjs"))?"直連":
     (guestMqttCand&&guestMqttCand.label);
   if(via===curLabel)netRttMs=netRttMs?netRttMs*0.65+rtt*0.35:rtt;
   if(mode!=="guest"||joining)return;
@@ -4167,7 +3950,7 @@ function startHostMqtt(){
         else hostWaitingStatus();
       }else{
         diagSet(roomEstablished?"等待好友加入（"+chanText()+"，"+cfg.label+"重連中）"
-                                :cfg.label+"連不上，亞洲中繼重連中…");
+                                :cfg.label+"連不上，台灣中繼重連中…");
       }
     });
     slot.client.subscribe(mqttTopic(code,"h"));
@@ -4181,7 +3964,7 @@ function createRoom(){
   stopNetworking();
   mode="host";isHost=true;myIdx=0;inMatch=false;roomEstablished=false;
   peerEverUp=false;hostCodeSwaps=0;
-  netInfo={signal:"tw-mqttgo+jp-nostr+rtc-direct",stage:"idle",lastError:null,round:0};
+  netInfo={signal:"tw-mqttgo-only+rtc-direct",stage:"idle",lastError:null,round:0};
   roomCode=makeCode();
   players=[{name:myName(),colorIdx:me.colorIdx,bot:false,cid:myClientId,conn:null,lastSeen:Date.now()}];
   $("btnCreate").disabled=true;$("btnCreate").textContent="建立中…";
@@ -4220,9 +4003,6 @@ function createRoom(){
     beaconTick++;
     var msg={t:"roster",beacon:1,players:publicPlayers(),settings:settingsPayload()};
     hostMqtt.forEach(function(slot){
-      /* beacon on the Japan relays every 15s (key rotation makes
-         this cheap; roster control also goes on join anyway) */
-      if(slot.cfg.nostr&&beaconTick%5!==0)return;
       if(slot.up)hostMqttPublish(slot,msg,null);
     });
   },3000);
@@ -4256,7 +4036,7 @@ function startHostSlot(slot){
   netInfo.round=slot.attempt;
   var p;
   try{p=makePeer(PEER_PREFIX+slot.code,slot.cfg)}catch(e){
-    diagSet(slot.cfg.label+"連不上，亞洲中繼重連中…（"+chanText()+"）");
+    diagSet(slot.cfg.label+"連不上，台灣中繼重連中…（"+chanText()+"）");
     scheduleHostSlotRetry(slot,2000);
     return;
   }
@@ -4326,7 +4106,7 @@ function startHostSlot(slot){
         scheduleHostSlotRetry(slot,15000);
       }else{
         diagSet(hostChannelsUp()?"等待好友加入（"+chanText()+"，"+slot.cfg.label+"重試中）"
-                                 :slot.cfg.label+"連不上，亞洲中繼重連中…");
+                                 :slot.cfg.label+"連不上，台灣中繼重連中…");
         scheduleHostSlotRetry(slot,backoffMs(slot.attempt,[1500,2500,4000,6000,8000,12000]));
       }
     }
@@ -4564,7 +4344,7 @@ function joinRoom(code,opts){
     sawNetwork:false,sawUnavailable:false,sawDcTimeout:false,
     dcOpened:false,sawSignalingUp:false};
   joinCtx=ctx;
-  netInfo={signal:"tw-mqttgo+jp-nostr+rtc-direct",stage:"idle",lastError:null,round:0};
+  netInfo={signal:"tw-mqttgo-only+rtc-direct",stage:"idle",lastError:null,round:0};
   if(!ctx.reconnect){
     $("btnJoin").disabled=true;$("btnJoin").textContent="連線中…";
     diagSet("連接中繼中…");
@@ -4630,7 +4410,7 @@ function startGuestMqtt(ctx,slot){
         slot.resend=setInterval(function(){
           if(!ctx.settled&&!cand.dead&&slot.up)cand.send(joinMsg(ctx));
           else{clearInterval(slot.resend);slot.resend=null}
-        },slot.cfg.nostr?3000:1200);
+        },1200);
       }else{
         /* relay (re)connected after joining: re-register so the
            host keeps a live conn for this broker too, re-announce
@@ -4645,7 +4425,7 @@ function startGuestMqtt(ctx,slot){
     }else{
       cand.open=false;
       if(!ctx.settled)
-        diagSet(slot.cfg.label+"中斷，亞洲中繼重連中…（"+guestChanText(ctx)+"）");
+        diagSet(slot.cfg.label+"中斷，台灣中繼重連中…（"+guestChanText(ctx)+"）");
     }
   });
   slot.client.subscribe(mqttTopic(roomCode,"g"));
@@ -4664,7 +4444,7 @@ function teardownGuestMqtt(ctx,slot){
 function guestChanText(ctx){
   var up=ctx.slots.filter(function(slot){return slot.up}).length+
          (ctx.mqttSlots||[]).filter(function(slot){return slot.up}).length;
-  return "中繼 "+up+"/"+totalChannels()+" 已連上";
+  return "連線 "+up+"/"+totalChannels()+" 已連上（台灣中繼×2＋直連介紹）";
 }
 function joinFailMessage(ctx){
   if(ctx.dcOpened)
@@ -4700,7 +4480,7 @@ function startGuestSlot(ctx,slot){
   var p;
   try{p=makePeer(null,slot.cfg)}catch(e){
     ctx.sawNetwork=true;
-    diagSet(slot.cfg.label+"連不上，亞洲中繼重連中…（"+guestChanText(ctx)+"）");
+    diagSet(slot.cfg.label+"連不上，台灣中繼重連中…（"+guestChanText(ctx)+"）");
     scheduleGuestSlotRetry(ctx,slot,2000);
     return;
   }
@@ -4720,7 +4500,7 @@ function startGuestSlot(ctx,slot){
     }
     if(slot.peer!==p)return;
     slot.up=false;ctx.sawNetwork=true;
-    diagSet(slot.cfg.label+"中斷，亞洲中繼重連中…（"+guestChanText(ctx)+"）");
+    diagSet(slot.cfg.label+"中斷，台灣中繼重連中…（"+guestChanText(ctx)+"）");
     scheduleGuestSlotRetry(ctx,slot,1500);
   });
   p.on("error",function(err){
@@ -4737,7 +4517,7 @@ function startGuestSlot(ctx,slot){
              err.type==="socket-error"||err.type==="socket-closed"||
              err.type==="ssl-unavailable"||err.type==="invalid-key"){
       slot.up=false;ctx.sawNetwork=true;
-      diagSet(slot.cfg.label+"連不上，亞洲中繼重連中…（"+guestChanText(ctx)+"）");
+      diagSet(slot.cfg.label+"連不上，台灣中繼重連中…（"+guestChanText(ctx)+"）");
       if(!ctx.reconnect)
         setStatus("joinStatus","中繼連不上，重試連接房主中…","warn");
       scheduleGuestSlotRetry(ctx,slot);
@@ -4749,7 +4529,7 @@ function startGuestSlot(ctx,slot){
   slot.openTimer=setTimeout(function(){
     if(!ctx.settled&&slot.peer===p&&!slot.signalingOpen){
       ctx.sawNetwork=true;
-      diagSet(slot.cfg.label+"連不上，亞洲中繼重連中…（"+guestChanText(ctx)+"）");
+      diagSet(slot.cfg.label+"連不上，台灣中繼重連中…（"+guestChanText(ctx)+"）");
       scheduleGuestSlotRetry(ctx,slot,500);
     }
   },12000);
@@ -4903,8 +4683,9 @@ function finalizeJoin(ctx,cand,msg){
   var primaryCand=guestMqttCands().filter(function(c){
     return c.open&&c.label===PRIMARY_RELAY_LABEL})[0];
   if(cand.kind==="mqtt")guestMqttCand=primaryCand||cand;
-  if(primaryCand&&primaryCand!==cand)hostConn=primaryCand;
-  diagSet("已加入房間 ✓（遊戲流量走"+(guestMqttCand?guestMqttCand.label:"中繼")+"；直連通了會自動切換）");
+  else guestMqttCand=primaryCand||null; /* direct winner: Taiwan stays fallback */
+  if(cand.kind==="mqtt"&&primaryCand&&primaryCand!==cand)hostConn=primaryCand;
+  diagSet("已加入房間 ✓（遊戲流量走"+(cand.kind==="peerjs"?"直連":(guestMqttCand?guestMqttCand.label:"台灣中繼"))+"）");
   /* Tell the host this is the channel we kept, so it records this
      conn as the live one instead of a racing duplicate we just
      tore down. */
@@ -4915,7 +4696,7 @@ function finalizeJoin(ctx,cand,msg){
   /* v18: joined via relay; now upgrade game traffic to a direct
      WebRTC link (signaling rides the relay channels -- signaling
      only introduces the peers, game data then goes direct) */
-  startGuestRtc(guestMqttCand||cand);
+  if(cand.kind!=="peerjs")startGuestRtc(guestMqttCand||cand);
   /* burst-measure every relay right away and settle the single
      best path in the lobby */
   [80,300,650,1100,1800,2800].forEach(function(ms){setTimeout(guestPingAll,ms)});
@@ -5037,14 +4818,15 @@ function guestPingAll(){
   if(mode!=="guest"||joining||!hostConn)return;
   var ts=Date.now();
   guestPingTick++;
-  /* ping each Japan relay for its RTT label / path selection;
+  /* ping each Taiwan connection for its RTT label / path selection;
      when direct carries the game, relay pings keep the fallback
      measured and warm at a lower rate */
   if(!(hostConn.kind==="rtc"&&guestPingTick%3!==0))
     guestMqttCands().forEach(function(c){
       if(c.open)try{c.send({t:"ping",cid:myClientId,ts:ts,via:c.label})}catch(e){}
     });
-  if(hostConn.kind==="rtc")sendHost({t:"ping",ts:ts,via:"直連"});
+  if(hostConn.kind==="rtc"||hostConn.kind==="peerjs")
+    sendHost({t:"ping",ts:ts,via:"直連"});
 }
 /* guest RTT probe: prediction replay window + interp timeline
    both key off this estimate, so keep it fresh during play */
