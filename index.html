@@ -339,7 +339,7 @@ body.touch #kbdHint{display:none}
         </div>
       </div>
     </details>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v24</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v25</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     </div>
 </section>
 
@@ -415,7 +415,7 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="inapp-warn" data-inapp></div>
     <div class="status-line">兩種都能選 2–4 人；人數不足可以由電腦補滿</div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v24</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v25</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
   </div>
 </section>
 
@@ -450,7 +450,7 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="status-line" id="hostStatus"></div>
     <div class="diag-line" id="hostDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v24</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v25</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     <button class="big-btn" id="btnRoomStart" style="display:none">開始遊戲</button>
   </div>
 </section>
@@ -474,8 +474,8 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="status-line" id="joinStatus"></div>
     <div class="diag-line" id="joinDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v24</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
-    <div class="status-line">朋友畫面若不是 <b style="color:#eeb84e">v24</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v24 遊戲流量走<b style="color:#eeb84e">日本中繼</b>（東京，443 埠，兩台分流），直連通了會自動切成<b style="color:#eeb84e">直連</b>更低延遲，完全不用歐洲／美國中繼。遊戲畫面上方會顯示「日本中繼」或「直連」與延遲 ms。兩邊都要是 v24，混版會卡或不能動。</div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v25</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="status-line">朋友畫面若不是 <b style="color:#eeb84e">v25</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v25 遊戲流量優先走<b style="color:#eeb84e">台灣中繼</b>（mqttgo.io，台南），台灣中繼連不上時自動改走<b style="color:#eeb84e">日本中繼</b>備援，直連通了會自動切成<b style="color:#eeb84e">直連</b>更低延遲，完全不用歐洲／美國中繼。客人自己的坦克與子彈在本地即時模擬、不等房主畫面，房主只做校正；按一次發射只出一顆子彈。遊戲畫面上方會顯示「台灣中繼／日本中繼／直連」與延遲 ms。兩邊都要是 v25，混版會卡或不能射擊。</div>
   </div>
 </section>
 
@@ -1245,12 +1245,12 @@ function muzzle(t,perp){
   var px=-Math.sin(t.a)*(perp||0),py=Math.cos(t.a)*(perp||0);
   return{x:t.x+Math.cos(t.a)*27+px,y:t.y+Math.sin(t.a)*27+py};
 }
-function addBullet(t,x,y,angle,speed,life,r,kind){
+function addBullet(t,x,y,angle,speed,life,r,kind,fs){
   /* muzzle can be past the far face of a wall the tank is hugging;
      clamp the spawn to this side of the wall so it bounces instead */
   var sp=C.safeSpawn(t.x,t.y,x,y,r||3.2,G.rects);
   var b={id:bulletSeq++,x:sp.x,y:sp.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
-    owner:t.idx,kind:kind||"normal",life:life,r:r||3.2,age:0,bounces:0,shieldCd:0};
+    owner:t.idx,kind:kind||"normal",life:life,r:r||3.2,age:0,bounces:0,shieldCd:0,fs:fs||0};
   G.bullets.push(b);
   return b;
 }
@@ -1261,7 +1261,7 @@ function shotEvent(t,w,fromIdx){
      what keeps bullets from teleporting/rewinding on the guest */
   var bl=G.bullets.slice(fromIdx).map(function(b){
     return[b.id,+b.x.toFixed(3),+b.y.toFixed(3),+b.vx.toFixed(3),+b.vy.toFixed(3),
-      WEAPON_CODES.indexOf(b.kind),Math.round(b.r*10)];
+      WEAPON_CODES.indexOf(b.kind),Math.round(b.r*10),b.fs||0];
   });
   pushEvent({k:"shot",x:t.x,y:t.y,a:t.a,w:w,idx:t.idx,bl:bl});
 }
@@ -1270,15 +1270,18 @@ function spendAmmo(t){
   t.ammo--;
   if(t.ammo<=0){t.weapon="normal";t.ammo=0}
 }
-function tryFire(t){
-  if(!t.alive||t.cool>0||G.state!=="play")return;
-  var edge=!t.wasFire,w=t.weapon,shotStart=G.bullets.length;
+function tryFire(t,fs){
+  if(!t.alive||t.cool>0||G.state!=="play")return false;
+  /* v25: a numbered shot token (fs) is by construction one press /
+     one intended shot, so it always counts as an edge. Level-held
+     fire (host/bot/local) keeps the old edge rule for laser etc. */
+  var edge=(fs!==undefined)?true:!t.wasFire,w=t.weapon,shotStart=G.bullets.length;
   if(w==="normal"){
-    if(ownBullets(t.idx,"normal")>=5)return;
-    var m=muzzle(t);addBullet(t,m.x,m.y,t.a,315,7,3.2,"normal");
+    if(ownBullets(t.idx,"normal")>=5)return false;
+    var m=muzzle(t);addBullet(t,m.x,m.y,t.a,315,7,3.2,"normal",fs);
     t.cool=0.24;shotEvent(t,w,shotStart);
   }else if(w==="laser"){
-    if(!edge)return;
+    if(!edge)return false;
     var m2=C.safeSpawn(t.x,t.y,t.x+Math.cos(t.a)*31,t.y+Math.sin(t.a)*31,0,G.rects);
     var pts=C.laserPath(m2.x,m2.y,t.a,G.rects,6);
     /* walk the beam, find first tank/shield contact */
@@ -1301,37 +1304,38 @@ function tryFire(t){
       }
       cutPts.push(b);
     }
-    pushEvent({k:"laser",pts:cutPts,idx:t.idx});
+    pushEvent({k:"laser",pts:cutPts,idx:t.idx,fs:fs||0});
     t.cool=0.5;spendAmmo(t);
     if(hitTank)killTank(hitTank,t.idx,"laser");
   }else if(w==="shotgun"){
     var m3=muzzle(t);
     for(var p=0;p<14;p++){
       var ang=t.a+(Math.random()-0.5)*0.64;
-      addBullet(t,m3.x,m3.y,ang,380+Math.random()*70,0.5,2.7,"shotgun");
+      addBullet(t,m3.x,m3.y,ang,380+Math.random()*70,0.5,2.7,"shotgun",fs);
     }
     t.cool=0.62;spendAmmo(t);shotEvent(t,w,shotStart);
   }else if(w==="double"){
-    if(ownBullets(t.idx,"double")>=15)return;
+    if(ownBullets(t.idx,"double")>=15)return false;
     t.altSide*=-1;
     var m4=muzzle(t,t.altSide*6.5);
-    addBullet(t,m4.x,m4.y,t.a,332,4.5,3,"double");
+    addBullet(t,m4.x,m4.y,t.a,332,4.5,3,"double",fs);
     t.cool=0.17;spendAmmo(t);shotEvent(t,w,shotStart);
   }else if(w==="gatling"){
     var m5=muzzle(t);
-    addBullet(t,m5.x,m5.y,t.a+(Math.random()-0.5)*0.05,385,2.4,2.5,"gatling");
+    addBullet(t,m5.x,m5.y,t.a+(Math.random()-0.5)*0.05,385,2.4,2.5,"gatling",fs);
     t.cool=0.085;spendAmmo(t);shotEvent(t,w,shotStart);
   }else if(w==="homing"){
-    if(!edge)return;
+    if(!edge)return false;
     var m6=muzzle(t);
-    addBullet(t,m6.x,m6.y,t.a,218,9,5,"homing");
+    addBullet(t,m6.x,m6.y,t.a,218,9,5,"homing",fs);
     t.cool=0.5;spendAmmo(t);shotEvent(t,w,shotStart);
   }else if(w==="mine"){
-    if(!edge)return;
+    if(!edge)return false;
     var pos=C.safeSpawn(t.x,t.y,t.x-Math.cos(t.a)*24,t.y-Math.sin(t.a)*24,10,G.rects);
     G.mines.push({x:pos.x,y:pos.y,owner:t.idx,armT:0.75,armed:false,trigT:-1});
     t.cool=0.45;spendAmmo(t);shotEvent(t,w,shotStart);
   }
+  return true;
 }
 function killTank(victim,killerIdx,cause){
   if(!victim.alive)return;
@@ -2040,6 +2044,19 @@ function aiInput(t,dt){
   return inp;
 }
 
+/* v25 shot-token state, kept on the player slot (tanks are rebuilt
+   every round, the token numbering runs the whole match) */
+function ensureShotState(p){
+  if(!p.shotQ){p.shotQ=[];p.shotSeen={};p.shotDone={};p.shotAck=0}
+  return p;
+}
+function resetShotState(p){p.shotQ=[];p.shotSeen={};p.shotDone={};p.shotAck=0}
+function markShotDone(p,fs){
+  ensureShotState(p);p.shotDone[fs]=1;
+  while(p.shotDone[p.shotAck+1]){
+    p.shotAck++;delete p.shotDone[p.shotAck];delete p.shotSeen[p.shotAck];
+  }
+}
 /* ---------- authoritative step ---------- */
 function stepGame(dt){
   if(!G)return;
@@ -2085,7 +2102,24 @@ function stepGame(dt){
     }
   }
   G.tanks.forEach(function(t){
-    if(t.input.fire)tryFire(t);
+    var pl=players[t.idx];
+    if(mode==="host"&&pl&&!pl.bot&&t.idx!==myIdx){
+      /* v25: remote guests fire ONLY via numbered shot tokens.
+         The old level-held fire input, striped across two relays,
+         reordered: a late "fire" packet after the release packet
+         re-armed fire on the host and autofired a second bullet
+         for one press. A token is deduped by number and consumed
+         exactly once; it queues briefly if host cooldown / bullet
+         cap is momentarily ahead of the guest's prediction. */
+      ensureShotState(pl);
+      if(pl.shotQ.length){
+        var item=pl.shotQ[0];
+        if(Date.now()-item.at>900){pl.shotQ.shift();markShotDone(pl,item.fs)}
+        else if(t.alive&&t.cool<=0&&tryFire(t,item.fs)){
+          pl.shotQ.shift();markShotDone(pl,item.fs);
+        }
+      }
+    }else if(t.input.fire)tryFire(t);
     t.wasFire=!!t.input.fire;
   });
   /* bullets */
@@ -2204,12 +2238,14 @@ function stepGame(dt){
      decaying render offset, so shooting feels instant too.
    The roster/maze/target block only rides along when it changed,
    on a forced snap, or every 2s as a resync. */
-var NET_DT=1/30; /* 30Hz snapshot + input rate (v18: direct link makes this cheap;
-                     on the relay fallback QoS0 loss is absorbed by interp/dedupe) */
+var NET_DT=1/40; /* 40Hz snapshot + input rate (v25: Taiwan relay carries
+                     60Hz+ proven 2026-12-15, 1200/1200 + 800/800 cross-traffic;
+                     Japan Nostr fallback signs at this rate with key rotation) */
 var snapSeq=0,lastFullSnapAt=0,lastSnapPlSig="",netRttMs=0;
 var inputSeq=0,inputHist=[],predOff={x:0,y:0,a:0},predCool=0,predWasFire=false;
 var lastAppliedSnapQ=-1,matchStartSeq=0,lastStartSeqSeen=0;
 var predBulletSeq=-1,lastPredShotAt=0;
+var shotSeq=0,lastShotAck=0; /* v25: one numbered shot token per press/shot */
 var netStats={snaps:0,corrEma:0,corrMax:0,interpDelay:0,jitterEma:0,lastAck:0,fps:0};
 function oneWayMs(){
   if(netRttMs)return clamp(netRttMs/2,8,450);
@@ -2222,10 +2258,15 @@ function makeSnap(full){
   var pl=players.map(function(p,i){return[p.name,p.colorIdx,p.bot?1:0,G.scores[i]||0]});
   var snap={t:"snap",q:++snapSeq,r:G.roundNo,st:G.state,
     ak:G.tanks.map(function(t){return t.inSeq||0}),
-    tk:G.tanks.map(function(t){return[Math.round(t.x),Math.round(t.y),+t.a.toFixed(2),t.alive?1:0,
-      WEAPON_CODES.indexOf(t.weapon),t.ammo,+t.shield.toFixed(1),Math.round(t.vx),Math.round(t.vy)]}),
+    tk:G.tanks.map(function(t){var inp=t.input||{};
+      return[Math.round(t.x),Math.round(t.y),+t.a.toFixed(2),t.alive?1:0,
+      WEAPON_CODES.indexOf(t.weapon),t.ammo,+t.shield.toFixed(1),Math.round(t.vx),Math.round(t.vy),
+      inp.turn||0,inp.thrust||0,
+      (inp.joyAngle===null||inp.joyAngle===undefined)?999:Math.round(inp.joyAngle*100),
+      Math.round((inp.joyMag||0)*100)]}),
+    fsAck:players.map(function(p){return p.shotAck||0}),
     bl:G.bullets.map(function(b){return[b.id,Math.round(b.x),Math.round(b.y),Math.round(b.vx),Math.round(b.vy),
-      b.owner,WEAPON_CODES.indexOf(b.kind)===-1?0:WEAPON_CODES.indexOf(b.kind),Math.round(b.r*10)]}),
+      b.owner,WEAPON_CODES.indexOf(b.kind)===-1?0:WEAPON_CODES.indexOf(b.kind),Math.round(b.r*10),b.fs||0]}),
     mn:G.mines.map(function(m){return[Math.round(m.x),Math.round(m.y),m.owner,m.armed?1:0]}),
     cr:G.crates.map(function(c){return[Math.round(c.x),Math.round(c.y),c.w]})};
   if(G.winner>=0)snap.wn=G.winner;
@@ -2274,8 +2315,9 @@ function reconcileOwn(t,a,nowMs){
   var aErr=Math.abs(angDiff(base.a,t.a));
   netStats.corrEma=netStats.corrEma?netStats.corrEma*0.9+err*0.1:err;
   if(err>netStats.corrMax)netStats.corrMax=err;
-  if(err<4&&aErr<0.04)return; /* prediction already agrees: touching
-     it at all would only add a visible micro-rewind */
+  if(err<6&&aErr<0.05)return; /* prediction already agrees: touching
+     it at all would only add a visible micro-rewind (v25: wider
+     deadband, the guest's local sim is the smooth one) */
   if(err>150){ /* genuine divergence (teleport/respawn race): hard set.
                   Angle error alone never hard-sets: fast joystick
                   circling legitimately desyncs heading by the RTT. */
@@ -2358,6 +2400,13 @@ function applySnap(msg){
     var wasAlive=t.alive;
     t.tx=a[0];t.ty=a[1];t.ta=a[2];t.snapAt=nowMs;t.alive=!!a[3];
     t.weapon=WEAPON_CODES[a[4]]||"normal";t.ammo=a[5];t.shield=a[6];t.hvx=a[7];t.hvy=a[8];
+    /* v25: host-side input rides the snapshot so the guest can
+       simulate remote tanks locally at 60Hz between snapshots
+       (dead reckoning) instead of rendering them one-way+interp
+       delay in the past; snapshots only correct the drift */
+    if(a.length>12)t.rinp={turn:a[9]||0,thrust:a[10]||0,
+      joyAngle:(a[11]===999||a[11]===undefined)?null:a[11]/100,
+      joyMag:(a[12]||0)/100,fire:false};
     if(i===myIdx){
       if(stateChanged&&msg.st==="count"){t.x=a[0];t.y=a[1];t.a=a[2]}
       else if(!t.alive){
@@ -2393,31 +2442,52 @@ function applySnap(msg){
     for(var i=0;i<G.bullets.length;i++)if(G.bullets[i].id===id)return G.bullets[i];
     return null;
   }
-  function matchPredicted(kind,gx,gy){
-    /* own predicted bullet has flown a full RTT by the time the
-       host copy arrives: allow that whole distance when matching */
-    var best=null,bestD=460;
+  function matchPredicted(kind,gx,gy,fs){
+    /* v25: exact match by shot-token number first -- proximity
+       guessing could adopt the wrong pellet or miss and spawn a
+       second visible bullet for one press */
+    var best=null,bestD=1e9;
+    if(fs){
+      G.bullets.forEach(function(pb){
+        if(pb.id<0&&pb.fs===fs){
+          var d=Math.hypot(pb.x-gx,pb.y-gy);
+          if(d<bestD){bestD=d;best=pb}
+        }
+      });
+      if(best)return best;
+    }
+    bestD=460;
     G.bullets.forEach(function(pb){
-      if(pb.id<0&&pb.kind===kind){
+      if(pb.id<0&&pb.kind===kind&&!pb.fs){
         var d=Math.hypot(pb.x-gx,pb.y-gy);
         if(d<bestD){bestD=d;best=pb}
       }
     });
     return best;
   }
+  function ownFsAlreadyAdopted(fs,kind){
+    if(!fs||kind==="shotgun")return false;
+    return G.bullets.some(function(b){
+      return b.id>=0&&b.owner===myIdx&&b.fs===fs});
+  }
   (msg.ev||[]).forEach(function(ev){
     if(ev.k==="shot"&&ev.bl){
       ev.bl.forEach(function(a){
         if(findBullet(a[0]))return;
-        var kind=WEAPON_CODES[a[5]]||"normal",r=(a[6]/10)||3.2;
+        var kind=WEAPON_CODES[a[5]]||"normal",r=(a[6]/10)||3.2,fs=a[7]||0;
+        /* v25: every bullet is simulated locally from its spawn
+           state, fast-forwarded by the one-way delay (capped) so
+           it sits where it really is now, not at the muzzle one
+           trip ago; on the Taiwan relay this is a few pixels */
         var tb=extrap(a[1],a[2],a[3],a[4],r,kind,
-          ev.idx===myIdx?Math.min(0.3,oneWayMs()/1000):0);
+          Math.min(0.15,oneWayMs()/1000));
         if(ev.idx===myIdx){
-          var pb=matchPredicted(kind,tb.x,tb.y);
-          if(pb){pb.id=a[0];pb.predAge=0;return} /* adopt host id, keep flying */
+          if(ownFsAlreadyAdopted(fs,kind))return; /* never two for one press */
+          var pb=matchPredicted(kind,tb.x,tb.y,fs);
+          if(pb){pb.id=a[0];pb.kind=kind;pb.r=r;pb.predAge=0;return} /* adopt, keep local trajectory */
         }
         G.bullets.push({id:a[0],x:tb.x,y:tb.y,vx:tb.vx,vy:tb.vy,owner:ev.idx,
-          kind:kind,r:r,life:9,age:1,bounces:tb.bounces||0,shieldCd:0,ox:0,oy:0,acc:tb.acc});
+          kind:kind,r:r,life:9,age:1,bounces:tb.bounces||0,shieldCd:0,ox:0,oy:0,acc:tb.acc,fs:fs});
       });
     }
     /* own shot was already played locally by bullet prediction */
@@ -2427,17 +2497,18 @@ function applySnap(msg){
   var seen={};
   msg.bl.forEach(function(a){
     seen[a[0]]=1;
-    var kind=WEAPON_CODES[a[6]]||"normal",r=(a[7]>10?a[7]/10:a[7])||3.2;
+    var kind=WEAPON_CODES[a[6]]||"normal",r=(a[7]>10?a[7]/10:a[7])||3.2,fs=a[8]||0;
     var tb=extrap(a[1],a[2],a[3],a[4],r,kind,
-      a[5]===myIdx?Math.min(0.3,oneWayMs()/1000):0);
+      Math.min(0.15,oneWayMs()/1000));
     var b=findBullet(a[0]);
     if(!b){
       if(a[5]===myIdx){
-        var pb=matchPredicted(kind,tb.x,tb.y);
-        if(pb){pb.id=a[0];pb.predAge=0;return}
+        if(ownFsAlreadyAdopted(fs,kind))return;
+        var pb=matchPredicted(kind,tb.x,tb.y,fs);
+        if(pb){pb.id=a[0];pb.kind=kind;pb.r=r;pb.predAge=0;seen[a[0]]=1;return}
       }
       G.bullets.push({id:a[0],x:tb.x,y:tb.y,vx:tb.vx,vy:tb.vy,owner:a[5],
-        kind:kind,r:r,life:9,age:1,bounces:tb.bounces||0,shieldCd:0,ox:0,oy:0,acc:tb.acc});
+        kind:kind,r:r,life:9,age:1,bounces:tb.bounces||0,shieldCd:0,ox:0,oy:0,acc:tb.acc,fs:fs});
       return;
     }
     if(a[5]===myIdx)return; /* own bullet: local sim is what the
@@ -2459,8 +2530,18 @@ function applySnap(msg){
       b.x=tb.x;b.y=tb.y;b.vx=tb.vx;b.vy=tb.vy;
     }
   });
+  /* v25: host shot-ack retires predicted bullets it rejected or
+     already resolved; unacked predictions keep flying locally
+     (they are what the player aimed with) up to 3s */
+  var ack=(msg.fsAck&&typeof msg.fsAck[myIdx]==="number")?msg.fsAck[myIdx]:null;
+  if(ack!==null&&ack>lastShotAck)lastShotAck=ack;
   G.bullets=G.bullets.filter(function(b){
-    return seen[b.id]||(b.id<0&&(b.predAge||0)<1.4);
+    if(seen[b.id])return true;
+    if(b.id<0){
+      if(ack!==null&&b.fs&&b.fs<=ack)return false;
+      return (b.predAge||0)<3;
+    }
+    return false;
   });
   G.mines=msg.mn.map(function(a){return{x:a[0],y:a[1],owner:a[2],armed:!!a[3]}});
   G.crates=msg.cr.map(function(a){return{x:a[0],y:a[1],w:a[2]}});
@@ -2470,39 +2551,49 @@ function applySnap(msg){
 }
 /* local bullet prediction for the guest's own shots (bullet
    weapons only; laser/mine resolve on the host event) */
-function predSpawn(t,x,y,angle,speed,life,r,kind){
+function predSpawn(t,x,y,angle,speed,life,r,kind,fs){
   var sp=C.safeSpawn(t.x,t.y,x,y,r||3.2,G.rects);
   G.bullets.push({id:predBulletSeq--,x:sp.x,y:sp.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
-    owner:t.idx,kind:kind,life:life,r:r||3.2,age:0,bounces:0,shieldCd:0,predAge:0,ox:0,oy:0});
+    owner:t.idx,kind:kind,life:life,r:r||3.2,age:0,bounces:0,shieldCd:0,predAge:0,ox:0,oy:0,fs:fs||0});
 }
+/* v25 guest firing: the shot exists locally the instant the button
+   is pressed (predicted bullet, sound), and exactly one numbered
+   token goes to the host, which fires it exactly once and acks it
+   in snapshots. Holding still autofires at the weapon cooldown,
+   one token per bullet -- a press can never become two bullets,
+   however the relay reorders or duplicates packets. */
 function tryPredFire(t){
   var w=t.weapon,edge=!predWasFire;
   if(predCool>0)return;
+  if((w==="laser"||w==="homing"||w==="mine")&&!edge)return;
+  if(w==="normal"&&ownBullets(t.idx,"normal")>=5)return;
+  if(w==="double"&&ownBullets(t.idx,"double")>=15)return;
+  var fs=++shotSeq;
   if(w==="normal"){
-    if(ownBullets(t.idx,"normal")>=5)return;
-    var m=muzzle(t);predSpawn(t,m.x,m.y,t.a,315,7,3.2,"normal");predCool=0.24;
+    var m=muzzle(t);predSpawn(t,m.x,m.y,t.a,315,7,3.2,"normal",fs);predCool=0.24;
   }else if(w==="shotgun"){
     var m3=muzzle(t);
-    for(var p=0;p<14;p++)predSpawn(t,m3.x,m3.y,t.a+(Math.random()-0.5)*0.64,380+Math.random()*70,0.5,2.7,"shotgun");
+    for(var p=0;p<14;p++)predSpawn(t,m3.x,m3.y,t.a+(Math.random()-0.5)*0.64,380+Math.random()*70,0.5,2.7,"shotgun",fs);
     predCool=0.62;
   }else if(w==="double"){
-    if(ownBullets(t.idx,"double")>=15)return;
     t.altSide=(t.altSide||1)*-1;
-    var m4=muzzle(t,t.altSide*6.5);predSpawn(t,m4.x,m4.y,t.a,332,4.5,3,"double");predCool=0.17;
+    var m4=muzzle(t,t.altSide*6.5);predSpawn(t,m4.x,m4.y,t.a,332,4.5,3,"double",fs);predCool=0.17;
   }else if(w==="gatling"){
-    var m5=muzzle(t);predSpawn(t,m5.x,m5.y,t.a+(Math.random()-0.5)*0.05,385,2.4,2.5,"gatling");predCool=0.085;
+    var m5=muzzle(t);predSpawn(t,m5.x,m5.y,t.a+(Math.random()-0.5)*0.05,385,2.4,2.5,"gatling",fs);predCool=0.085;
   }else if(w==="homing"){
-    if(!edge)return;
-    var m6=muzzle(t);predSpawn(t,m6.x,m6.y,t.a,218,9,5,"homing");predCool=0.5;
-  }else return;
+    var m6=muzzle(t);predSpawn(t,m6.x,m6.y,t.a,218,9,5,"homing",fs);predCool=0.5;
+  }else if(w==="laser"){predCool=0.5}
+  else if(w==="mine"){predCool=0.45}
+  else return;
   lastPredShotAt=performance.now();
-  sndShot(w);
+  if(w!=="laser"&&w!=="mine")sndShot(w);
+  sendHost({t:"shot",fs:fs,w:WEAPON_CODES.indexOf(w)});
 }
 function guestStep(dt){
   if(!G)return;
   var nowMs=performance.now();
   var buf=G.snapBuf||[];
-  var delay=clamp(50+netStats.jitterEma*1.6,50,220);
+  var delay=clamp(35+netStats.jitterEma*1.1,35,130);
   netStats.interpDelay=delay;
   /* Playout clock: render time advances with the wall clock but
      may only speed up / slow down by +-45% to chase
@@ -2541,7 +2632,30 @@ function guestStep(dt){
         t.x+=(t.tx-t.x)*k;t.y+=(t.ty-t.y)*k;t.a+=angDiff(t.ta,t.a)*k;
       } /* dead: freeze where it died on this screen */
     }else if(!t.alive){
-      /* freeze corpse at the interpolated spot it died at */
+      /* freeze corpse at the spot it died at */
+    }else if(G.state!=="play"){
+      t.x=t.tx;t.y=t.ty;t.a=t.ta;
+    }else if(t.rinp){
+      /* v25 dead reckoning: simulate the remote tank locally at
+         60Hz from its last known input, corrected gently toward
+         the latest host state extrapolated to now. The guest no
+         longer watches remote tanks one-way+interp-delay in the
+         past; the host snapshot only fixes drift. */
+      var px0=t.x,py0=t.y;
+      var rinp=(nowMs-(t.snapAt||0)>450)
+        ?{turn:0,thrust:0,joyAngle:null,joyMag:0,fire:false}:t.rinp;
+      C.stepTank(t,rinp,dt,G.rects);
+      var ow=Math.min(oneWayMs(),180)/1000;
+      var gx=t.tx+(t.hvx||0)*ow,gy=t.ty+(t.hvy||0)*ow;
+      var err=Math.hypot(gx-t.x,gy-t.y);
+      if(err>90){t.x=gx;t.y=gy;t.a=t.ta}
+      else if(err>1.5){
+        var k=Math.min(1,dt*(err>25?10:5));
+        t.x+=(gx-t.x)*k;t.y+=(gy-t.y)*k;
+        if(err>25)t.a+=angDiff(t.ta,t.a)*Math.min(1,dt*6);
+      }
+      C.collideCircle(t,C.TANK_R,G.rects);
+      t.track=(t.track||0)+Math.hypot(t.x-px0,t.y-py0);
     }else if(s0&&s0.tk[t.idx]){
       var a0=s0.tk[t.idx],px=t.x,py=t.y;
       if(s1&&s1.tk[t.idx]&&s1.at>s0.at){
@@ -2586,7 +2700,7 @@ function guestStep(dt){
     if(b.kind==="homing"&&Math.random()<0.7)
       G.particles.push({x:b.x,y:b.y,vx:0,vy:-12,life:0.55,t:0,r:3.6,col:"rgba(120,112,100,0.4)",drag:1,grav:-18});
   });
-  G.bullets=G.bullets.filter(function(b){return b.id>=0||(b.predAge||0)<1.4});
+  G.bullets=G.bullets.filter(function(b){return b.id>=0||(b.predAge||0)<3});
 }
 
 /* ---------- HUD / banner / end ---------- */
@@ -2778,13 +2892,19 @@ function bindJoy(zone,base,knob,hint,st){
 bindJoy($("joyZone"),$("joyBase"),$("joyKnob"),$("joyHint"),joy);
 bindJoy($("joyZone2"),$("joyBase2"),$("joyKnob2"),$("joyHint2"),joy2);
 function bindFire(btn,set){
+  var activeId=null;
   btn.addEventListener("pointerdown",function(e){
-    audioInit();set(true);
+    if(activeId!==null)return; /* second finger must not re-press */
+    activeId=e.pointerId;
+    audioInit();set(true);sendInputSoon();
     try{btn.setPointerCapture(e.pointerId)}catch(err){}
     e.preventDefault();
   });
   ["pointerup","pointercancel","lostpointercapture"].forEach(function(ev){
-    btn.addEventListener(ev,function(){set(false)});
+    btn.addEventListener(ev,function(e){
+      if(e.pointerId!==undefined&&activeId!==null&&e.pointerId!==activeId)return;
+      activeId=null;set(false);sendInputSoon();
+    });
   });
 }
 bindFire($("fireBtn"),function(v){fireHeld=v});
@@ -2813,7 +2933,7 @@ function sendInputNow(){
      sends. This cuts guest signing/relay load a lot when idle. */
   var sig=(inp.joyAngle!==null?Math.round(inp.joyAngle*100)+","+Math.round(inp.joyMag*100)
            :inp.turn+","+inp.thrust)+(inp.fire?"F":"");
-  if(sig===lastInputSig&&!inp.fire&&Date.now()-lastInputSigAt<180)return;
+  if(sig===lastInputSig&&!inp.fire&&Date.now()-lastInputSigAt<120)return;
   lastInputSig=sig;lastInputSigAt=Date.now();
   lastInputSentAt=Date.now();lastFireSent=!!inp.fire;
   /* record exactly what the host will apply, for replay reconcile */
@@ -2830,7 +2950,7 @@ function sendInputNow(){
    not at the next 25Hz tick */
 function sendInputSoon(){
   if(mode!=="guest"||!inMatch)return;
-  if(Date.now()-lastInputSentAt>=16)sendInputNow();
+  if(Date.now()-lastInputSentAt>=8)sendInputNow();
 }
 function simTick(dt){
   if(mode==="guest"){
@@ -2889,35 +3009,39 @@ setInterval(function(){
   for(var i=0;i<steps;i++)simTick(STEP_DT);
 },100);
 
-/* ================= NETWORKING v24 (Japan relay game traffic) =================
-   v23 shipped signaling-only Japan relays + WebRTC direct for game
-   traffic. On the user's phone direct never connected (UDP/NAT),
-   snapshots were dropped by construction and the guest sat on a
-   blank battlefield. v24 carries the game itself over the Japan
-   relays, direct still upgrades when it can:
-   - RELAYS: wss://yabu.me + wss://relay01.lnfi.network (Tokyo,
-     port 443, ephemeral kind 21000). Probed 2026-12-15 from the
-     build VM through its egress proxy: 15Hz for 20s on each relay
-     and 30Hz for 15s on yabu, rotating the signing key every
-     20-25 events, delivered 300/300, 300/300 and 450/450 events
-     with zero rejections (the relays rate-limit each pubkey to
-     ~60-100 events, so rotation every 20 stays far under the cap;
-     an OK-false / rate-limit NOTICE also rotates immediately).
-   - GAME TRAFFIC: 30Hz snapshots stripe round-robin across both
-     relays (15Hz each), guest inputs stripe the same way, control
-     messages go on both. Sequence numbers dedupe/reorder-proof
-     the overlap. If a guest can only reach one relay it announces
-     so ({t:"path",relays:[...]}) and every snapshot rides that
-     one (30Hz on a single relay is proven above).
-   - DIRECT: WebRTC (STUN only) is still attempted in the
-     background and takes over game traffic the moment it opens;
-     if it drops, traffic falls back to the Japan relays instantly
-     and the match keeps playing. No Europe/US relay anywhere.
+/* ================= NETWORKING v25 (Taiwan relay first) =================
+   v24 carried the game over two Japan Nostr relays striped
+   round-robin. It connected, but striping reordered packets and
+   the guest still felt delayed next to the host. v25:
+   - TAIWAN RELAY FIRST: wss://mqttgo.io:8084/mqtt (MQTT over WSS,
+     server in Tainan, Taiwan -- DNS 61.70.174.84 geolocates to
+     Tainan). Probed 2026-12-15 from the build VM: two clients
+     cross-traffic 60Hz one way + 40Hz the other for 20s,
+     1200/1200 and 800/800 delivered, zero gaps, no rate cap
+     (EMQX public brokers cap each client at 10/s: 65/180 at
+     30Hz, so they are not used). Taiwan-to-Taiwan RTT should be
+     roughly 10-50ms instead of the Japan hairpin.
+   - JAPAN FALLBACK: wss://yabu.me + wss://relay01.lnfi.network
+     (Nostr, port 443) stay connected for networks that block
+     port 8084, and take over automatically if the Taiwan relay
+     is unreachable or clearly slower (measured per-relay RTT).
+   - SINGLE BEST PATH, NO STRIPING: snapshots and inputs ride
+     only the guest's measured-best relay, in order. Control
+     messages and numbered shot tokens go on every relay (the
+     host dedupes shots by number, so duplication is safe).
+   - GUEST LOCAL SIMULATION: own tank and bullets are predicted
+     instantly, remote tanks/bullets are simulated locally from
+     snapshot input/spawn state; the host only corrects drift.
+     One press = one numbered shot token = one bullet.
+   - DIRECT: WebRTC (STUN only) still upgrades in the background
+     and takes over when it opens; dropping it falls back to the
+     best relay instantly. No Europe/US relay anywhere.
    Relay messages keep the topic shape .../h (guests->host) and
-   .../g (host->guests); on Nostr the topic is the event's "t" tag. */
+   .../g (host->guests); on Nostr the topic is the event's "t" tag,
+   on MQTT it is the MQTT topic. */
 var PEER_PREFIX="muse-tank-party-";
 /* ================= VERSION / IN-APP BROWSER ================= */
-var BUILD_VERSION="v24";
+var BUILD_VERSION="v25";
 var INAPP_NAME=(function(){
   var ua=navigator.userAgent||"";
   if(/FBAN|FBAV|FB_IAB|FB4A|FBIOS|Messenger/i.test(ua))return "Messenger";
@@ -2954,7 +3078,7 @@ function initVersionUI(){
 }
 /* stage line shown under host/join screens, so a screenshot shows
    exactly which step the connection reached */
-var netInfo={signal:"jp-nostr-relay+rtc-direct",stage:"idle",lastError:null,round:0};
+var netInfo={signal:"tw-mqttgo+jp-nostr+rtc-direct",stage:"idle",lastError:null,round:0};
 function diagSet(stage){
   netInfo.stage=stage;
   var txt="連線狀態（"+BUILD_VERSION+"）："+stage;
@@ -2976,12 +3100,12 @@ function makePeer(id,cfg){
   return id?new Peer(id,opts):new Peer(opts);
 }
 
-/* ----- relays (v24): two Japan Nostr relays carrying signaling
-   AND game traffic (striped, rotating keys; see header). */
+/* ----- relays (v25): Taiwan MQTT first, Japan Nostr fallback ---- */
 var MQTT_BROKERS=[
+  {label:"台灣中繼",url:"wss://mqttgo.io:8084/mqtt",mqtt:true},
   {label:"日本中繼",url:"wss://yabu.me",nostr:true},
   {label:"日本中繼2",url:"wss://relay01.lnfi.network",nostr:true}];
-var PRIMARY_RELAY_LABEL="日本中繼";
+var PRIMARY_RELAY_LABEL="台灣中繼";
 function mqttTopic(code,dir){return "muse-tank-party/v1/"+code+"/"+dir}
 function mqttEncLen(n){var a=[];do{var b=n%128;n=Math.floor(n/128);if(n>0)b|=128;a.push(b)}while(n>0);return a}
 function mqttEncStr(str){
@@ -2991,7 +3115,7 @@ function mqttEncStr(str){
 function mqttPacket(type,body){
   return new Uint8Array([type].concat(mqttEncLen(body.length),body));
 }
-/* ----- Japan Nostr relay client (v24) -----
+/* ----- Japan Nostr relay client (fallback) -----
    Same interface as the old MQTT client ({up,subscribe,publish,
    close}, onMsg(topic,payloadStr), onState(up)) so host/guest slot
    code treats it as just another relay. Events are ephemeral kind
@@ -3235,8 +3359,111 @@ function makeNostrClient(cfg,onMsg,onState){
   connect();
   return client;
 }
+/* ----- Taiwan MQTT-over-WSS client (v25) -----
+   Same interface as the Nostr client ({up,subscribe,publish,close},
+   onMsg(topic,payloadStr), onState(up)). Minimal MQTT 3.1.1 QoS0:
+   CONNECT, SUBSCRIBE, PUBLISH, PINGREQ keepalive, auto-reconnect.
+   mqttgo.io has no per-client rate cap at game rates (probed
+   60Hz+40Hz cross-traffic, zero loss), so one connection per side
+   carries the whole 40Hz snapshot/input stream in order. */
+function makeMqttClient(cfg,onMsg,onState){
+  var client={up:false,closed:false,ws:null,topics:{},
+    reTimer:null,pingTimer:null,buf:new Uint8Array(0),pid:1,
+    stats:{sent:0,ok:0,rej:0,recv:0,rot:0}};
+  function sendRaw(bytes){
+    if(!client.ws||client.ws.readyState!==1)return false;
+    try{client.ws.send(bytes);return true}catch(e){return false}
+  }
+  function subscribeNow(topic){
+    var pid=client.pid++&0xffff;
+    sendRaw(mqttPacket(0x82,[pid>>8,pid&255].concat(mqttEncStr(topic),[0])));
+  }
+  client.subscribe=function(topic){
+    client.topics[topic]=true;
+    if(client.up)subscribeNow(topic);
+  };
+  client.publish=function(topic,str){
+    if(!client.up)return;
+    var payload=new TextEncoder().encode(str);
+    var body=mqttEncStr(topic).concat(Array.from(payload));
+    if(sendRaw(mqttPacket(0x30,body))){client.stats.sent++;client.stats.ok++}
+  };
+  client.close=function(){
+    client.closed=true;client.up=false;
+    if(client.reTimer){clearTimeout(client.reTimer);client.reTimer=null}
+    if(client.pingTimer){clearInterval(client.pingTimer);client.pingTimer=null}
+    if(client.ws){try{client.ws.close()}catch(e){}client.ws=null}
+  };
+  function scheduleReconnect(){
+    if(client.closed||client.reTimer)return;
+    client.reTimer=setTimeout(function(){
+      client.reTimer=null;connect();
+    },2500+Math.random()*3500);
+  }
+  function handlePacket(type,body){
+    if(type===2){ /* CONNACK */
+      if(body[1]!==0){try{client.ws.close()}catch(e){}return}
+      client.up=true;
+      Object.keys(client.topics).forEach(subscribeNow);
+      if(client.pingTimer)clearInterval(client.pingTimer);
+      client.pingTimer=setInterval(function(){
+        sendRaw(new Uint8Array([0xc0,0x00])); /* PINGREQ */
+      },20000);
+      onState(true);
+    }else if(type===3){ /* PUBLISH */
+      var tl=(body[0]<<8)|body[1];
+      var topic=new TextDecoder().decode(body.slice(2,2+tl));
+      var payload=new TextDecoder().decode(body.slice(2+tl));
+      client.stats.recv++;
+      onMsg(topic,payload);
+    }
+  }
+  function feed(data){
+    var merged=new Uint8Array(client.buf.length+data.length);
+    merged.set(client.buf);merged.set(data,client.buf.length);
+    client.buf=merged;
+    for(;;){
+      if(client.buf.length<2)return;
+      var type=client.buf[0]>>4,len=0,shift=0,j=1,ok=false;
+      while(j<client.buf.length){
+        var b=client.buf[j++];len|=(b&127)<<shift;shift+=7;
+        if(!(b&128)){ok=true;break}
+        if(shift>21)return;
+      }
+      if(!ok||j+len>client.buf.length)return;
+      var body=client.buf.slice(j,j+len);
+      client.buf=client.buf.slice(j+len);
+      handlePacket(type,body);
+    }
+  }
+  function connect(){
+    if(client.closed)return;
+    var ws;
+    try{ws=new WebSocket(cfg.url,["mqtt"])}catch(e){scheduleReconnect();return}
+    client.ws=ws;ws.binaryType="arraybuffer";client.buf=new Uint8Array(0);
+    ws.onopen=function(){
+      if(client.closed)return;
+      var cid="tank-"+Math.random().toString(36).slice(2,12);
+      var body=mqttEncStr("MQTT").concat([4,2,0,45],mqttEncStr(cid));
+      sendRaw(mqttPacket(0x10,body));
+    };
+    ws.onmessage=function(ev){
+      if(ev.data instanceof ArrayBuffer)feed(new Uint8Array(ev.data));
+    };
+    ws.onclose=function(){
+      var wasUp=client.up;client.up=false;
+      if(client.pingTimer){clearInterval(client.pingTimer);client.pingTimer=null}
+      if(wasUp&&!client.closed)onState(false);
+      scheduleReconnect();
+    };
+    ws.onerror=function(){try{ws.close()}catch(e){}};
+  }
+  connect();
+  return client;
+}
 function makeRelayClient(cfg,onMsg,onState){
-  return makeNostrClient(cfg,onMsg,onState);
+  return cfg.nostr?makeNostrClient(cfg,onMsg,onState)
+                  :makeMqttClient(cfg,onMsg,onState);
 }
 var hostPeers=[]; /* per-host slots while hosting */
 var hostMqtt=[]; /* MQTT relay slots while hosting */
@@ -3265,12 +3492,13 @@ function channelsUpCount(){
 var snapStripeIdx=0;
 function broadcast(msg){
   /* Direct guests get it on their data channel. Relay guests:
-     control messages go on BOTH Japan relays (low rate, maximum
-     chance of delivery); 30Hz snapshots stripe round-robin across
-     the relays (15Hz each, under each relay's comfort zone) --
-     guests subscribe to both and sequence numbers dedupe. If a
-     guest announced it can only reach one relay, every snapshot
-     rides that one instead (30Hz single-relay is proven). */
+     control messages go on EVERY relay (low rate, maximum chance
+     of delivery); 40Hz snapshots ride only each guest's measured
+     best relay (v25 single path, in order -- striping across
+     relays reordered packets and made the guest feel delayed).
+     Guests subscribe on all relays, so a snapshot published for
+     one guest's relay may also reach another guest late via a
+     second slot; sequence numbers dedupe. */
   var relayGuests=[];
   players.forEach(function(p){
     if(!p.conn||!p.conn.open)return;
@@ -3281,14 +3509,17 @@ function broadcast(msg){
   var upSlots=hostMqtt.filter(function(slot){return slot.up});
   if(!upSlots.length)return;
   var targets=upSlots;
-  if(msg.t==="snap"&&!msg.force&&upSlots.length>1){
-    var must={};
+  if(msg.t==="snap"&&!msg.force){
+    var want={};
     relayGuests.forEach(function(p){
-      if(p.relaysUp&&p.relaysUp.length===1)must[p.relaysUp[0]]=1;
+      want[p.relayLabel||PRIMARY_RELAY_LABEL]=1;
     });
-    var mustSlots=upSlots.filter(function(slot){return must[slot.cfg.label]});
-    targets=mustSlots.length?mustSlots:
-      [upSlots[snapStripeIdx++%upSlots.length]];
+    targets=upSlots.filter(function(slot){return want[slot.cfg.label]});
+    if(!targets.length){
+      var prim=upSlots.filter(function(slot){
+        return slot.cfg.label===PRIMARY_RELAY_LABEL})[0];
+      targets=[prim||upSlots[0]];
+    }
   }
   targets.forEach(function(slot){hostMqttPublish(slot,msg,null)});
 }
@@ -3297,49 +3528,34 @@ function broadcast(msg){
    guest stuck behind a network that only lets one broker through
    still gets its welcome; the first copy to arrive wins. */
 function sendWelcome(conn,idx,cid){
-  var msg={t:"welcome",idx:idx,code:roomCode,settings:settingsPayload(),players:publicPlayers()};
+  var msg={t:"welcome",idx:idx,code:roomCode,ver:BUILD_VERSION,settings:settingsPayload(),players:publicPlayers()};
   if(conn&&conn.kind==="peerjs"){try{conn.send(msg)}catch(e){}}
   hostMqtt.forEach(function(slot){
     if(slot.up)hostMqttPublish(slot,msg,cid||null);
   });
 }
-var lastMqttInputAt=0,pendingMqttInput=null,pendingMqttInputTimer=null,lastMqttFireSent=false;
-var guestInputStripe=0;
 function pickInputCand(){
-  /* stripe 30Hz inputs across both Japan relays (15Hz each);
-     the host dedupes/reorders by input sequence number */
+  /* v25: inputs ride only the measured-best relay, in order.
+     Striping reordered them; throttling/merging delayed them and
+     could stretch a fire press into a second bullet. */
+  if(guestMqttCand&&guestMqttCand.open)return guestMqttCand;
   var cands=guestMqttCands().filter(function(c){return c.open});
-  if(!cands.length)return hostConn;
-  return cands[guestInputStripe++%cands.length];
+  return cands[0]||hostConn;
 }
 function sendHost(msg){
   if(!hostConn||!hostConn.open)return;
   msg.cid=myClientId;
+  if(msg.t==="shot"){
+    /* numbered shot token: send on every path, host dedupes by
+       number and fires exactly once -- duplication is reliability,
+       never a second bullet */
+    if(hostConn.kind==="rtc")try{hostConn.send(msg)}catch(e){}
+    guestMqttCands().forEach(function(c){
+      if(c.open)try{c.send(msg)}catch(e){}
+    });
+    return;
+  }
   if(hostConn.kind==="mqtt"&&msg.t==="i"){
-    var now=Date.now();
-    if(msg.f&&!lastMqttFireSent){
-      /* never throttle away the fire edge */
-      lastMqttInputAt=now;lastMqttFireSent=true;pendingMqttInput=null;
-      try{pickInputCand().send(msg)}catch(e){}
-      return;
-    }
-    if(now-lastMqttInputAt<24){
-      if(pendingMqttInput&&pendingMqttInput.f)msg.f=1;
-      pendingMqttInput=msg;
-      if(!pendingMqttInputTimer){
-        pendingMqttInputTimer=setTimeout(function(){
-          pendingMqttInputTimer=null;
-          if(pendingMqttInput&&hostConn&&hostConn.kind==="mqtt"&&hostConn.open){
-            lastMqttInputAt=Date.now();
-            lastMqttFireSent=!!pendingMqttInput.f;
-            try{pickInputCand().send(pendingMqttInput)}catch(e){}
-          }
-          pendingMqttInput=null;
-        },26);
-      }
-      return;
-    }
-    lastMqttInputAt=now;lastMqttFireSent=!!msg.f;
     try{pickInputCand().send(msg)}catch(e){}
     return;
   }
@@ -3366,7 +3582,7 @@ function transportLabel(){
     if(hostConn&&hostConn.kind==="rtc")
       return "直連";
     if(guestMqttCand&&guestMqttCand.open)return guestMqttCand.label;
-    return (hostConn&&hostConn.label?hostConn.label:"日本中繼");
+    return (hostConn&&hostConn.label?hostConn.label:"台灣中繼");
   }
   if(mode==="host"){
     var guests=players.slice(1).filter(function(p){return !p.bot});
@@ -3375,7 +3591,7 @@ function transportLabel(){
     if(rtc===guests.length)
       return "直連";
     var labels=guests.filter(function(p){return !(p.conn&&p.conn.kind==="rtc")})
-      .map(function(p){return p.relayLabel||"日本中繼"});
+      .map(function(p){return p.relayLabel||"台灣中繼"});
     return (rtc>0?"直連+":"")+labels.filter(function(v,i){return labels.indexOf(v)===i}).join("+");
   }
   return "";
@@ -3440,9 +3656,8 @@ function guestNoteRtt(via,rtt){
   var primary=cands.filter(function(c){return c.label===PRIMARY_RELAY_LABEL})[0];
   var cur=guestMqttCand;
   var now=Date.now();
-  /* Game traffic stripes across both Japan relays either way;
-     this selection only picks the primary/control path and the
-     HUD label, so it must be conservative (below). */
+  /* v25: this selection picks the single game-traffic path, so
+     it must be conservative (below) and never flap. */
   /* General selection among non-primary paths / demoting a bad
      primary: sustained evidence only (>=4 samples each), a
      clear margin, and a long cooldown in-match so the path
@@ -3638,7 +3853,7 @@ function startGuestRtc(mqttCand){
       entry.connecting=false;conn.open=false;
       if(hostConn===conn&&(guestMqttCand||mqttCand)){
         hostConn=guestMqttCand||mqttCand; /* instant fallback to relay */
-        if(inMatch)toast("直連中斷，已切回日本中繼繼續打",3000);
+        if(inMatch)toast("直連中斷，已切回中繼繼續打",3000);
       }
       if(guestRtc===entry){closeGuestRtc();scheduleGuestRtcRetry()}
     });
@@ -3889,7 +4104,7 @@ function hostMqttPublish(slot,msg,toCid){
   if(!slot.client||!slot.up)return;
   if(msg.t==="snap"&&!msg.force){
     var now=Date.now();
-    if(now-slot.lastSnapAt<20)return; /* dedupe guard, under the 33ms cadence */
+    if(now-slot.lastSnapAt<12)return; /* dedupe guard, under the 25ms cadence */
     slot.lastSnapAt=now;
   }
   var out=Object.assign({},msg);
@@ -3966,7 +4181,7 @@ function createRoom(){
   stopNetworking();
   mode="host";isHost=true;myIdx=0;inMatch=false;roomEstablished=false;
   peerEverUp=false;hostCodeSwaps=0;
-  netInfo={signal:"jp-nostr-relay+rtc-direct",stage:"idle",lastError:null,round:0};
+  netInfo={signal:"tw-mqttgo+jp-nostr+rtc-direct",stage:"idle",lastError:null,round:0};
   roomCode=makeCode();
   players=[{name:myName(),colorIdx:me.colorIdx,bot:false,cid:myClientId,conn:null,lastSeen:Date.now()}];
   $("btnCreate").disabled=true;$("btnCreate").textContent="建立中…";
@@ -4183,6 +4398,10 @@ function hostOnData(conn,msg){
   }
   if(msg.t==="join"){
     hostJoinSeen++;
+    if(msg.ver&&msg.ver!==BUILD_VERSION&&!msg.chosen){
+      toast("朋友是舊版 "+msg.ver+"，你是 "+BUILD_VERSION+"：請他按「強制更新到最新版」，混版不能射擊",4500);
+      try{conn.send({t:"toast",msg:"你是舊版 "+msg.ver+"，房主是 "+BUILD_VERSION+"：請按「強制更新到最新版」再加入，混版不能射擊"})}catch(e){}
+    }
     diagSet("收到加入請求（"+String(msg.name||"玩家").slice(0,8)+"，第 "+hostJoinSeen+
       " 次）回覆中…（"+chanText()+"）");
     var existing=msg.cid?players.findIndex(function(p){return p.cid===msg.cid}):-1;
@@ -4201,6 +4420,7 @@ function hostOnData(conn,msg){
         return;
       }
       players[existing].attempt=msg.attempt;players[existing].joinedAt=Date.now();
+      resetShotState(players[existing]);
       /* a relay re-join/reconnect must never demote a live
          direct link back to relay game traffic */
       if(!players[existing].conn||players[existing].conn.kind!=="rtc"||
@@ -4249,11 +4469,10 @@ function hostOnData(conn,msg){
     /* v18: inputs may arrive on both direct link and relay; a stale
        relay copy must never overwrite a newer direct input */
     if(ii>0&&G&&G.tanks[ii]&&typeof msg.s==="number"&&msg.s<=(G.tanks[ii].inSeq||0)){
-      /* striped relays reorder: a late copy must not overwrite a
-         newer input, but salvage its fire edge if the newer input
-         was not firing (a short tap must still shoot) */
-      if(msg.f&&G.tanks[ii].input&&!G.tanks[ii].input.fire)
-        G.tanks[ii].input.fire=true;
+      /* late/reordered input copy: drop it whole. v24 salvaged its
+         fire flag, which re-armed fire after the release packet
+         and autofired a second bullet for one press. Firing is
+         now a numbered token (below), never a level flag. */
       if(players[ii])players[ii].lastSeen=Date.now();
       return;
     }
@@ -4272,6 +4491,19 @@ function hostOnData(conn,msg){
       }
       G.tanks[ii].lastInputAt=Date.now();
       if(typeof msg.s==="number")G.tanks[ii].inSeq=msg.s;
+    }
+  }
+  else if(msg.t==="shot"){
+    var si=knownIdx>0?knownIdx:playerIndexByConn(conn);
+    if(si>0){
+      var sp=ensureShotState(players[si]);
+      var fs=msg.fs|0;
+      if(fs>0&&fs>sp.shotAck&&!sp.shotSeen[fs]){
+        sp.shotSeen[fs]=1;
+        sp.shotQ.push({fs:fs,at:Date.now()});
+        sp.shotQ.sort(function(a,b){return a.fs-b.fs});
+      }
+      players[si].lastSeen=Date.now();
     }
   }
   else if(msg.t==="rtc"){
@@ -4332,7 +4564,7 @@ function joinRoom(code,opts){
     sawNetwork:false,sawUnavailable:false,sawDcTimeout:false,
     dcOpened:false,sawSignalingUp:false};
   joinCtx=ctx;
-  netInfo={signal:"jp-nostr-relay+rtc-direct",stage:"idle",lastError:null,round:0};
+  netInfo={signal:"tw-mqttgo+jp-nostr+rtc-direct",stage:"idle",lastError:null,round:0};
   if(!ctx.reconnect){
     $("btnJoin").disabled=true;$("btnJoin").textContent="連線中…";
     diagSet("連接中繼中…");
@@ -4451,7 +4683,7 @@ function joinMsg(ctx,chosen){
   ctx.joinSends++;
   if(!ctx.settled&&!ctx.reconnect)
     diagSet("已送出加入請求 "+ctx.joinSends+" 次，等待房主回覆…（"+guestChanText(ctx)+"）");
-  var m={t:"join",name:myName(),colorIdx:me.colorIdx,cid:myClientId,attempt:ctx.attempt};
+  var m={t:"join",name:myName(),colorIdx:me.colorIdx,cid:myClientId,attempt:ctx.attempt,ver:BUILD_VERSION};
   if(chosen)m.chosen=1;
   return m;
 }
@@ -4665,14 +4897,14 @@ function finalizeJoin(ctx,cand,msg){
   guestPeer=cand.peerObj;
   hostConn=cand;cand.open=true;lastHostMsgAt=Date.now();
   guestRelayRtt={};guestPathSwitchAt=0;
-  /* v24: game traffic rides the Japan relays immediately
-     (striped across both); the direct link upgrades it in the
-     background when it opens. */
+  shotSeq=0;lastShotAck=0;predCool=0;predWasFire=false;
+  /* v25: game traffic rides the best relay immediately (Taiwan
+     first); the direct link upgrades it in the background. */
   var primaryCand=guestMqttCands().filter(function(c){
     return c.open&&c.label===PRIMARY_RELAY_LABEL})[0];
   if(cand.kind==="mqtt")guestMqttCand=primaryCand||cand;
   if(primaryCand&&primaryCand!==cand)hostConn=primaryCand;
-  diagSet("已加入房間 ✓（日本中繼，遊戲流量走日本中繼；直連通了會自動切換）");
+  diagSet("已加入房間 ✓（遊戲流量走"+(guestMqttCand?guestMqttCand.label:"中繼")+"；直連通了會自動切換）");
   /* Tell the host this is the channel we kept, so it records this
      conn as the live one instead of a racing duplicate we just
      tore down. */
@@ -4684,8 +4916,8 @@ function finalizeJoin(ctx,cand,msg){
      WebRTC link (signaling rides the relay channels -- signaling
      only introduces the peers, game data then goes direct) */
   startGuestRtc(guestMqttCand||cand);
-  /* burst-measure every relay right away (striped pings, so the
-     EMQX cap cannot eat them) and settle the path in the lobby */
+  /* burst-measure every relay right away and settle the single
+     best path in the lobby */
   [80,300,650,1100,1800,2800].forEach(function(ms){setTimeout(guestPingAll,ms)});
   sndPop();
   if(ctx.reconnect)toast("已重新連線");
@@ -4716,6 +4948,8 @@ function guestOnData(msg){
   lastHostMsgAt=Date.now();
   if(msg.t==="welcome"){
     myIdx=msg.idx;
+    if(msg.ver&&msg.ver!==BUILD_VERSION)
+      toast("房主是 "+msg.ver+"，你是 "+BUILD_VERSION+"：請雙方都按「強制更新到最新版」，混版不能射擊",4500);
     if(msg.settings){settings.target=msg.settings.target;settings.totalPlayers=msg.settings.totalPlayers}
     if(msg.players&&!inMatch){
       players=msg.players.map(function(p){return{name:p.name,colorIdx:p.colorIdx,bot:!!p.bot}});
@@ -4734,6 +4968,7 @@ function guestOnData(msg){
     if(msg.ss&&msg.ss<=lastStartSeqSeen)return; /* duplicate via relay */
     if(msg.ss)lastStartSeqSeen=msg.ss;
     inMatch=true;G=null;paused=false;lastAppliedSnapQ=-1;
+    shotSeq=0;lastShotAck=0;predCool=0;predWasFire=false;
     lastSnapAt=Date.now();
     $("ovEnd").classList.remove("on");$("ovMenu").classList.remove("on");
     showScreen("scrGame");
@@ -4742,7 +4977,7 @@ function guestOnData(msg){
     bannerSig="";
     $("bannerTitle").textContent="連線中…";
     $("bannerTitle").style.color="#fff";
-    $("bannerSub").textContent="等待房主戰場畫面（日本中繼）";
+    $("bannerSub").textContent="等待房主戰場畫面（中繼連線中）";
     $("banner").style.display="flex";
   }
   else if(msg.t==="snap"){
@@ -4845,7 +5080,7 @@ setInterval(function(){
     if(inMatch&&Date.now()-lastSnapAt>6000&&
        Date.now()-lastNoPathToastAt>15000){
       lastNoPathToastAt=Date.now();
-      toast("連線不穩，日本中繼重連中…（換 Wi-Fi 或關 VPN 可能有幫助）",4500);
+      toast("連線不穩，中繼重連中…（換 Wi-Fi 或關 VPN 可能有幫助）",4500);
       if(!guestRtc)scheduleGuestRtcRetry();
     }
     if(lastHostMsgAt&&Date.now()-lastHostMsgAt>24000&&roomCode){
@@ -5060,7 +5295,7 @@ $("btnRoomStart").onclick=function(){
   if(settings.fillAi&&players.length<settings.totalPlayers)
     players=players.concat(makeBots(settings.totalPlayers-players.length));
   if(players.length<2)players=players.concat(makeBots(1));
-  players.forEach(function(p){p.lastSeen=Date.now()});
+  players.forEach(function(p){p.lastSeen=Date.now();resetShotState(p)});
   newGame();startMatchUI();
   broadcast({t:"start",ss:++matchStartSeq});
   broadcastSnap(true);
@@ -5120,7 +5355,7 @@ $("btnLeave").onclick=function(){
 $("btnRematch").onclick=function(){
   if(mode==="guest")return;
   audioInit();sndPop();
-  players.forEach(function(p){p.lastSeen=Date.now()});
+  players.forEach(function(p){p.lastSeen=Date.now();resetShotState(p)});
   newGame();startMatchUI();
   if(mode==="host"){broadcast({t:"start",ss:++matchStartSeq});broadcastSnap(true)}
 };
@@ -5160,7 +5395,11 @@ window.TankGame={core:C,_closeRtc:function(){closeGuestRtc();closeAllHostRtc()},
       jitter:Math.round(netStats.jitterEma),ack:netStats.lastAck,inputSeq:inputSeq,fps:netStats.fps},
     game:G?{state:G.state,round:G.roundNo,scores:G.scores.slice(),
       tanks:G.tanks.map(function(t){return{x:Math.round(t.x),y:Math.round(t.y),alive:t.alive,weapon:t.weapon}}),
-      bullets:G.bullets.length,crates:G.crates.length}:null}}};
+      bullets:G.bullets.length,crates:G.crates.length,
+      bulletList:G.bullets.map(function(b){return{id:b.id,owner:b.owner,fs:b.fs||0,kind:b.kind}}),
+      shotSeq:shotSeq,shotAck:lastShotAck,
+      shotQ:players.map(function(p){return p.shotQ?p.shotQ.length:0}),
+      hostShotAck:players.map(function(p){return p.shotAck||0})}:null}}};
 </script>
 </body>
 </html>
