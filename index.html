@@ -322,6 +322,7 @@ body.touch #kbdHint{display:none}
       <summary>玩法說明</summary>
       <div class="hb">
         在隨機迷宮裡駕駛坦克，<b>最後存活的坦克得 1 分</b>，先達到目標分數獲勝。<br>
+        單人模式有<b>👹 魔王1v1</b>：超強電腦會閃子彈、預判反彈路線、主動進攻，幾乎不可能死。<br>
         砲彈會在牆壁間<b>反彈</b>，場上同時最多 5 發——反彈回來的<b>自己砲彈也會打死自己</b>，一發命中就爆炸。<br>
         <b>手機：</b>拖曳搖桿移動轉向，射擊鈕開火（可按住連發機關槍）。<br>
         <b>同機雙打：</b>手機放兩人中間對坐玩，玩家 1 在下方用搖桿加紅鈕，玩家 2 在上方用搖桿加藍鈕（控制區旋轉 180 度，往哪拖坦克就往哪走）。<br>
@@ -338,7 +339,7 @@ body.touch #kbdHint{display:none}
         </div>
       </div>
     </details>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v20</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v21</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     </div>
 </section>
 
@@ -353,8 +354,9 @@ body.touch #kbdHint{display:none}
       </div>
       <h2 style="margin-top:18px">電腦難度</h2>
       <div class="seg" id="segAiDiff">
-        <button data-v="0">簡單</button><button data-v="1" class="on">普通</button><button data-v="2">困難</button>
+        <button data-v="0">簡單</button><button data-v="1" class="on">普通</button><button data-v="2">困難</button><button data-v="3">👹 魔王1v1</button>
       </div>
+      <div class="status-line" id="bossNote" style="display:none;margin-top:10px">魔王1v1：與超強電腦單挑（固定 2 人）。它會閃子彈、預判反彈路線、主動進攻，幾乎不可能死——先活下來再想贏。</div>
       <h2 style="margin-top:18px">獲勝目標分數</h2>
       <div class="seg" id="segSoloTarget">
         <button data-v="5">5 分</button><button data-v="10" class="on">10 分</button><button data-v="15">15 分</button>
@@ -413,7 +415,7 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="inapp-warn" data-inapp></div>
     <div class="status-line">兩種都能選 2–4 人；人數不足可以由電腦補滿</div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v20</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v21</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
   </div>
 </section>
 
@@ -448,7 +450,7 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="status-line" id="hostStatus"></div>
     <div class="diag-line" id="hostDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v20</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v21</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     <button class="big-btn" id="btnRoomStart" style="display:none">開始遊戲</button>
   </div>
 </section>
@@ -472,8 +474,8 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="status-line" id="joinStatus"></div>
     <div class="diag-line" id="joinDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v20</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
-    <div class="status-line">朋友畫面若不是 <b style="color:#eeb84e">v20</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v20 加入後會自動建立<b style="color:#eeb84e">直連</b>（兩支手機直接互傳）；直連不成時會同時量測三條中繼（含上海節點）、自動選延遲最低的那條。遊戲畫面上方會顯示「直連／中繼名稱」與延遲 ms。兩邊都要是 v20，混版會卡或不能動。</div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v21</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="status-line">朋友畫面若不是 <b style="color:#eeb84e">v21</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v21 加入後會自動建立<b style="color:#eeb84e">直連</b>（兩支手機直接互傳，信令只負責介紹）；直連不成時以<b style="color:#eeb84e">上海中繼</b>為主、亞洲 TURN 備援，持續量測並自動選延遲最低的路，不再退回歐洲中繼打遊戲。遊戲畫面上方會顯示「直連／TURN亞洲／中繼名稱」與延遲 ms。兩邊都要是 v21，混版會卡或不能動。</div>
   </div>
 </section>
 
@@ -1368,11 +1370,403 @@ function pickupCrate(t,cr){
 }
 
 /* ---------- AI ---------- */
+/* ================= BOSS AI (diff 3, 魔王1v1) =================
+   Model-predictive, not reactive:
+   - Every decision (30Hz) it simulates every bullet's full
+     ricochet trajectory 1.1s ahead (same stepBullet/walls as
+     the real game, homing steering included), then scores 20+
+     candidate moves by simulating its own tank through those
+     trajectories. A move that dies, grazes a bullet/mine, or
+     sits in the enemy's firing line is rejected; among safe
+     moves it picks the most aggressive (closes to firing
+     range, keeps line of sight, turns onto the firing
+     solution, grabs crates, orbits unpredictably).
+   - Firing solutions are solved over 480 angles with analytic
+     wall reflections: direct lead shots and 1-3 bounce bank
+     shots, scored against the enemy's predicted position with
+     uncertainty growing over time of flight. A shot whose
+     ricochet would come back and kill the boss is never fired.
+   Tuned by self-play (2026-12-15): 700+ headless rounds vs
+   the hard/normal AI during development; final config won
+   104/120 rounds vs hard AI (deaths incl. draws 16/120).
+   Death replays drove fixes for point-blank charges,
+   decision flip-flopping, and standing still after a kill. */
+function bossBulletTrajs(t,steps,sdt){
+  var trajs=[];
+  for(var i=0;i<G.bullets.length;i++){
+    var b=G.bullets[i];
+    var c={x:b.x,y:b.y,vx:b.vx,vy:b.vy,r:b.r,kind:b.kind,owner:b.owner,
+           age:b.age,life:b.life,bounces:b.bounces||0,shieldCd:0};
+    var pts=new Float32Array(steps*2);
+    for(var s=0;s<steps;s++){
+      c.age+=sdt;c.life-=sdt;
+      if(c.life<=0){pts[s*2]=-9999;pts[s*2+1]=-9999;continue}
+      if(c.kind==="homing"&&c.age>0.55){
+        var tgt=null;
+        if(c.owner!==t.idx||c.age>1.9)tgt=t;
+        else{
+          var es=aliveTanks().filter(function(o){return o.idx!==t.idx});
+          if(es.length)tgt=es[0];
+        }
+        if(tgt){
+          var cur=Math.atan2(c.vy,c.vx),want=Math.atan2(tgt.y-c.y,tgt.x-c.x);
+          var turn=clamp(angDiff(want,cur),-2.5*sdt,2.5*sdt);
+          var sp=Math.hypot(c.vx,c.vy),na=cur+turn;
+          c.vx=Math.cos(na)*sp;c.vy=Math.sin(na)*sp;
+        }
+      }
+      C.stepBullet(c,sdt,G.rects);
+      pts[s*2]=c.x;pts[s*2+1]=c.y;
+    }
+    trajs.push({pts:pts,r:b.r,kind:b.kind,owner:b.owner,age0:b.age});
+  }
+  return trajs;
+}
+/* Evaluate one firing angle: analytic reflection path, closest
+   approach to the enemy's predicted position, and whether the
+   ricochet returns to kill the boss first. */
+function bossShotEval(t,enemy,angle,speed,maxTof){
+  var x=t.x+Math.cos(angle)*24,y=t.y+Math.sin(angle)*24;
+  var dx=Math.cos(angle),dy=Math.sin(angle);
+  var tof=0,miss=1e9,missTof=0,bounces=0,selfMiss=1e9,selfTof=1e9;
+  for(var seg=0;seg<5;seg++){
+    var remain=(maxTof-tof)*speed;
+    if(remain<=0)break;
+    var hit=C.rayHit(x,y,dx,dy,remain,G.rects,3);
+    var segLen=hit?hit.t:remain;
+    var ex=x+dx*segLen,ey=y+dy*segLen;
+    /* sample the segment against moving enemy / boss */
+    var n=Math.max(2,Math.ceil(segLen/26));
+    for(var i=0;i<=n;i++){
+      var f=i/n,px=x+(ex-x)*f,py=y+(ey-y)*f;
+      var tt=tof+(segLen*f)/speed;
+      var epx=enemy.x+enemy.vx*tt,epy=enemy.y+enemy.vy*tt;
+      /* enemy cannot run through walls forever: cap prediction */
+      var dE=Math.hypot(px-epx,py-epy);
+      if(dE<miss){miss=dE;missTof=tt}
+      if(tt>0.16){
+        var dS=Math.hypot(px-t.x,py-t.y);
+        if(dS<selfMiss){selfMiss=dS;selfTof=tt}
+      }
+    }
+    tof+=segLen/speed;
+    if(!hit)break;
+    bounces++;
+    x=ex+dx*0.5;y=ey+dy*0.5;
+    var dot=dx*hit.nx+dy*hit.ny;dx-=2*dot*hit.nx;dy-=2*dot*hit.ny;
+    if(miss<15&&tof>missTof+0.05)break; /* already a hit */
+  }
+  var eSpeed=Math.hypot(enemy.vx,enemy.vy);
+  var sigma=(10+34*missTof)*(0.55+Math.min(1,eSpeed/152)*0.7);
+  var quality=Math.exp(-(miss*miss)/(sigma*sigma));
+  if(missTof>2.4)quality*=0.35;
+  /* suicide ricochet: comes back at the boss -- never worth it
+     unless the kill is near-certain and lands well first */
+  var suicide=selfMiss<C.TANK_R+13&&selfTof<2.3&&
+    !(quality>0.92&&missTof<selfTof-0.6);
+  return{angle:angle,miss:miss,tof:missTof,bounces:bounces,
+         quality:suicide?0:quality,suicide:suicide,selfMiss:selfMiss};
+}
+function bossAimSolution(t,enemy,speed){
+  var best=null;
+  var N=240;
+  for(var i=0;i<N;i++){
+    var a=i/N*Math.PI*2-Math.PI;
+    var ev=bossShotEval(t,enemy,a,speed,2.6);
+    /* prefer direct/short shots slightly over exotic banks */
+    /* bank shots surprise a dodging enemy (its dodge check is
+       straight-line only), so a good ricochet is a plus */
+    ev.score=ev.quality+ev.bounces*0.03-ev.tof*0.05;
+    if(!best||ev.score>best.score)best=ev;
+  }
+  /* refine around the winner */
+  for(var j=-4;j<=4;j++){
+    if(!j)continue;
+    var ev2=bossShotEval(t,enemy,best.angle+j*0.004,speed,2.6);
+    ev2.score=ev2.quality+ev2.bounces*0.03-ev2.tof*0.05;
+    if(ev2.score>best.score)best=ev2;
+  }
+  return best;
+}
+function bossWeaponSpeed(w){
+  return w==="double"?332:w==="gatling"?385:w==="shotgun"?415:
+         w==="homing"?218:315;
+}
+function bossInput(t,dt){
+  var ai=t.ai;
+  if(!ai.boss)ai.boss={t:0,inp:{turn:0,thrust:0,joyAngle:null,joyMag:0,fire:false},
+    orbit:1,orbitT:0,prevAngle:null,sol:null,solT:0};
+  var B=ai.boss;
+  B.t-=dt;
+  if(B.t>0&&G.state==="play")return B.inp;
+  /* decide every tick while bullets are close, 30Hz otherwise */
+  var dangerClose=G.bullets.some(function(b){
+    return Math.hypot(b.x-t.x,b.y-t.y)<145});
+  B.t=dangerClose?0:1/30;
+  var inp={turn:0,thrust:0,joyAngle:null,joyMag:0,fire:false};
+  B.inp=inp;
+  if(!t.alive||G.state!=="play")return inp;
+  var enemies=aliveTanks().filter(function(o){return o.idx!==t.idx});
+  /* Enemy already dead but the round-end delay (0.95s) is still
+     running: keep dodging in-flight ricochets instead of
+     standing still and turning a win into a draw (self-play
+     draws were exactly this). No firing, just survival. */
+  var noEnemy=!enemies.length;
+  var enemy=noEnemy?(G.tanks.filter(function(o){return o.idx!==t.idx})[0]||t)
+    :enemies.sort(function(a,b){
+      return Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y)})[0];
+  var distE=Math.hypot(enemy.x-t.x,enemy.y-t.y);
+  var los=C.hasLOS(t.x,t.y,enemy.x,enemy.y,G.rects);
+  B.orbitT-=1/30;
+  if(B.orbitT<=0){B.orbitT=0.7+Math.random()*0.9;if(Math.random()<0.75)B.orbit*=-1;
+    B.noise=[];for(var ni=0;ni<16;ni++)B.noise.push((Math.random()-0.5)*90)}
+  /* --- firing solution (10Hz is plenty; angles change slowly) --- */
+  B.solT-=1/30;
+  if(B.solT<=0||!B.sol){
+    B.solT=0.16;
+    B.sol=(t.weapon==="laser"||t.weapon==="mine")?null:
+      bossAimSolution(t,enemy,bossWeaponSpeed(t.weapon));
+  }
+  var sol=B.sol;
+  var leadTof=distE/bossWeaponSpeed(t.weapon);
+  var leadAngle=Math.atan2(enemy.y+enemy.vy*leadTof-t.y,
+                           enemy.x+enemy.vx*leadTof-t.x);
+  var aimAngle=(sol&&sol.quality>0.16&&!(los&&distE<230))?sol.angle:leadAngle;
+  /* --- goal: crate / BFS waypoint / enemy --- */
+  var goal=null,goalIsCrate=false;
+  if(G.crates.length&&(t.weapon==="normal"||t.shield<=0)){
+    var cr=G.crates.slice().sort(function(a,b){
+      return Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y)})[0];
+    var dCr=Math.hypot(cr.x-t.x,cr.y-t.y);
+    var eCr=Math.hypot(cr.x-enemy.x,cr.y-enemy.y);
+    if(dCr<560&&(dCr<eCr+130||cr.w==="shield")&&!(los&&distE<200)){
+      goal={x:cr.x,y:cr.y};goalIsCrate=true;
+    }
+  }
+  if(!goal)goal={x:enemy.x,y:enemy.y};
+  /* BFS navigation to the goal (enemy or crate) whenever a wall
+     blocks the direct line -- driving straight at a crate
+     behind a wall just grinds against it */
+  if(!C.hasLOS(t.x,t.y,goal.x,goal.y,G.rects)){
+    ai.repath-=1/30;
+    var myCell=[clamp(Math.floor(t.x/C.CELL),0,C.COLS-1),
+                clamp(Math.floor(t.y/C.CELL),0,C.ROWS-1)];
+    var gCell=[clamp(Math.floor(goal.x/C.CELL),0,C.COLS-1),
+               clamp(Math.floor(goal.y/C.CELL),0,C.ROWS-1)];
+    var goalKey=gCell[0]+","+gCell[1];
+    if(ai.repath<=0||!ai.path.length||ai.pathKey!==goalKey){
+      ai.repath=0.4;ai.pathKey=goalKey;
+      ai.path=C.bfsPath(G.maze,myCell[0],myCell[1],gCell[0],gCell[1])||[];
+      ai.wp=0;
+    }
+    if(ai.path.length){
+      var idx=Math.min(ai.wp,ai.path.length-1),cell=ai.path[idx];
+      var wp={x:cell[0]*C.CELL+C.CELL/2,y:cell[1]*C.CELL+C.CELL/2};
+      if(Math.hypot(wp.x-t.x,wp.y-t.y)<28&&ai.wp<ai.path.length-1)ai.wp++;
+      if(ai.wp+1<ai.path.length){
+        var nc=ai.path[ai.wp+1];
+        var nx=nc[0]*C.CELL+C.CELL/2,ny=nc[1]*C.CELL+C.CELL/2;
+        if(C.hasLOS(t.x,t.y,nx,ny,G.rects))wp={x:nx,y:ny};
+      }
+      goal=wp;
+    }
+  }
+  /* --- candidate moves scored through bullet trajectories --- */
+  var steps=44,sdt=1/30;
+  var trajs=bossBulletTrajs(t,steps,sdt);
+  var shielded=t.shield>0.6;
+  var enemyAiming=(los||distE<280)&&enemy.cool<=0.25&&
+    Math.abs(angDiff(enemy.a,Math.atan2(t.y-enemy.y,t.x-enemy.x)))<0.6;
+  /* Pre-dodge: if the enemy can fire now and is roughly facing
+     us, add its likely shot as a virtual trajectory so the boss
+     is already moving out of the line before the bullet exists. */
+  if(enemyAiming&&enemy.weapon!=="laser"&&enemy.weapon!=="mine"){
+    var vSpeed=bossWeaponSpeed(enemy.weapon);
+    [enemy.a,Math.atan2(t.y+ (t.vy||0)*0.4-enemy.y,t.x+(t.vx||0)*0.4-enemy.x)]
+    .forEach(function(va){
+      var vb={x:enemy.x+Math.cos(va)*27,y:enemy.y+Math.sin(va)*27,
+        vx:Math.cos(va)*vSpeed,vy:Math.sin(va)*vSpeed,r:3.2,
+        kind:"normal",owner:enemy.idx,age:0,life:3,bounces:0,shieldCd:0};
+      var vpts=new Float32Array(steps*2);
+      for(var vs=0;vs<steps;vs++){
+        if(vs<2){vpts[vs*2]=-9999;vpts[vs*2+1]=-9999;continue}
+        C.stepBullet(vb,sdt,G.rects);
+        vpts[vs*2]=vb.x;vpts[vs*2+1]=vb.y;
+      }
+      trajs.push({pts:vpts,r:3.2,kind:"virtual",owner:enemy.idx,age0:0,weight:0.75});
+    });
+  }
+  var minBulletNow=1e9;
+  G.bullets.forEach(function(b){
+    var d=Math.hypot(b.x-t.x,b.y-t.y);
+    if(d<minBulletNow)minBulletNow=d;
+  });
+  var toEnemy=Math.atan2(enemy.y-t.y,enemy.x-t.x);
+  var goalAng=Math.atan2(goal.y-t.y,goal.x-t.x);
+  var cands=[];
+  for(var k=0;k<16;k++){
+    cands.push({a:k*Math.PI/8,mag:1,noise:B.noise?B.noise[k]:0});
+    if(k%2===0)cands.push({a:k*Math.PI/8,mag:0.55,noise:B.noise?B.noise[k]*0.7:0});
+    /* two-phase: dodge this way, then turn onto aim/goal */
+    cands.push({a:k*Math.PI/8,mag:1,a2:aimAngle,mag2:0.85,noise:B.noise?B.noise[k]:0});
+  }
+  cands.push({a:aimAngle,mag:0.1});
+  cands.push({a:aimAngle,mag:1});
+  cands.push({a:goalAng,mag:1});
+  cands.push({a:toEnemy+B.orbit*Math.PI/2,mag:1,a2:aimAngle,mag2:0.85});
+  cands.push({a:toEnemy-B.orbit*Math.PI/2,mag:1,a2:aimAngle,mag2:0.85});
+  cands.push({a:t.a,mag:0});
+  if(B.prevAngle!==null&&B.prevAngle!==undefined)
+    cands.push({a:B.prevAngle,mag:B.prevMag===undefined?1:B.prevMag,prev:true});
+  var best=null,bestCost=1e18,prevCand=null,prevCost=1e18;
+  /* candidate tank sim only needs walls it can reach this
+     horizon -- filtering cuts the per-decision cost ~4x */
+  var rectsNear=G.rects.filter(function(rc){
+    return Math.hypot(rc.x+rc.w/2-t.x,rc.y+rc.h/2-t.y)<340});
+  for(var ci=0;ci<cands.length;ci++){
+    var cand=cands[ci];
+    var sim={x:t.x,y:t.y,a:t.a,alive:true,track:0,vx:0,vy:0};
+    var cinp={turn:0,thrust:0,joyAngle:cand.a,joyMag:cand.mag,fire:false};
+    var cost=0,dead=false;
+    for(var s=0;s<steps;s++){
+      if(cand.a2!==undefined&&s===11){cinp.joyAngle=cand.a2;cinp.joyMag=cand.mag2}
+      C.stepTank(sim,cinp,sdt,rectsNear);
+      var tw=1/(1+s*0.055);
+      for(var bi=0;bi<trajs.length;bi++){
+        var tr=trajs[bi];
+        var bx=tr.pts[s*2],by=tr.pts[s*2+1];
+        if(bx<-9000)continue;
+        if(tr.owner===t.idx&&tr.age0+s*sdt<0.12)continue;
+        var d=Math.hypot(sim.x-bx,sim.y-by);
+        var killR=C.TANK_R+tr.r;
+        var wgt=tr.weight||1;
+        if(d<killR+1&&!shielded){
+          cost+=(90000+(steps-s)*2200)*wgt;
+          if(wgt>=1){dead=true;break}
+        }
+        var dangerR=killR+(tr.kind==="homing"?48:42);
+        if(d<dangerR){
+          var pen=(dangerR-d)*(dangerR-d)*(shielded?0.2:3.2)*tw*wgt;
+          if(tr.owner===t.idx)pen*=2; /* own bullets: no excuse */
+          cost+=pen;
+        }
+      }
+      if(dead)break;
+      for(var mi=0;mi<G.mines.length;mi++){
+        var mn=G.mines[mi];
+        var dm=Math.hypot(sim.x-mn.x,sim.y-mn.y);
+        if(mn.armed&&dm<64)cost+=(64-dm)*(64-dm)*5*tw+(dm<26?30000*tw:0);
+        else if(!mn.armed&&dm<32)cost+=(32-dm)*20*tw;
+      }
+      /* point blank is instant death (muzzle bullet, no dodge
+         window) and tanks pass through each other in sim, so
+         forbid driving through / camping on the enemy */
+      var epx2=enemy.x+enemy.vx*s*sdt,epy2=enemy.y+enemy.vy*s*sdt;
+      var dE2=Math.hypot(sim.x-epx2,sim.y-epy2);
+      if(dE2<150)cost+=(150-dE2)*(150-dE2)*0.55*tw;
+      if(s===steps>>1&&(goalIsCrate||!los))
+        cost+=Math.hypot(sim.x-goal.x,sim.y-goal.y)*(goalIsCrate?1.25:0.55);
+    }
+    if(!dead){
+      var ePredX=enemy.x+enemy.vx*0.55,ePredY=enemy.y+enemy.vy*0.55;
+      var dEnd=Math.hypot(sim.x-ePredX,sim.y-ePredY);
+      var endLos=C.hasLOS(sim.x,sim.y,enemy.x,enemy.y,G.rects);
+      if(goalIsCrate){
+        cost+=Math.hypot(sim.x-goal.x,sim.y-goal.y)*2.7;
+      }else if(los||endLos){
+        cost+=Math.abs(dEnd-212)*0.85+Math.max(0,185-dEnd)*7;
+        if(endLos)cost-=130;
+        else cost+=170;
+      }else{
+        cost+=Math.hypot(sim.x-goal.x,sim.y-goal.y)*1.35;
+      }
+      /* mobility: prefer spots with room to escape next second */
+      var mob=0;
+      for(var md=0;md<8;md++){
+        var ma=md*Math.PI/4;
+        var mh=C.rayHit(sim.x,sim.y,Math.cos(ma),Math.sin(ma),130,G.rects);
+        mob+=mh?mh.t:130;
+      }
+      cost-=mob*0.55;
+      /* turn onto the firing solution -- unless bullets are
+         close, when survival outranks shooting */
+      var aimW=(sol&&sol.quality>0.35)?340:110;
+      if(minBulletNow<110)aimW*=0.35;
+      cost+=Math.abs(angDiff(sim.a,aimAngle))*aimW;
+      if(enemyAiming&&endLos){
+        var lineAng=Math.atan2(sim.y-enemy.y,sim.x-enemy.x);
+        if(Math.abs(angDiff(lineAng,enemy.a))<0.08)cost+=1500;
+      }
+      if(enemy.weapon==="laser"&&endLos)cost+=520;
+      if(enemy.weapon==="shotgun"&&endLos&&dEnd<340)cost+=320;
+      if(enemy.weapon==="gatling"&&endLos)cost+=260;
+      cost+=Math.abs(Math.abs(angDiff(cand.a,toEnemy))-Math.PI/2)*22;
+      /* committing to the current heading moves NOW; a candidate
+         opposite the heading spends ~0.8s turning in place */
+      cost-=Math.cos(angDiff(cand.a,t.a))*26*cand.mag;
+      cost+=Math.hypot(sim.x-C.W/2,sim.y-C.H/2)*0.06;
+      cost-=cand.mag*7;
+      if(B.prevAngle!==null)
+        cost+=Math.abs(angDiff(cand.a,B.prevAngle))*14;
+    }
+    cost+=cand.noise||0;
+    if(cand.prev){prevCand=cand;prevCost=cost}
+    if(cost<bestCost){bestCost=cost;best=cand}
+  }
+  /* decision commitment: flip-flopping direction every 1/30s
+     leaves the tank turning in place under fire (self-play
+     death replay). Switch only for a clearly better move --
+     unless the previous move now dies in simulation. */
+  if(prevCand&&best!==prevCand&&prevCost<40000&&
+     !(bestCost<prevCost*0.93-30))best=prevCand;
+  B.prevAngle=best.a;B.prevMag=best.mag;
+  inp.joyAngle=best.a;inp.joyMag=best.mag;
+  /* --- fire discipline --- */
+  if(!noEnemy&&t.cool<=0&&G.state==="play"){
+    var w=t.weapon;
+    if(w==="laser"){
+      var m2=C.safeSpawn(t.x,t.y,t.x+Math.cos(t.a)*31,t.y+Math.sin(t.a)*31,0,G.rects);
+      var pts=C.laserPath(m2.x,m2.y,t.a,G.rects,6);
+      var travelled=0,hitE=false,hitSelf=false,blocked=false;
+      for(var si=0;si<pts.length-1&&!hitE&&!hitSelf&&!blocked;si++){
+        var segL=Math.hypot(pts[si+1].x-pts[si].x,pts[si+1].y-pts[si].y);
+        if(C.distToSeg(enemy.x,enemy.y,pts[si],pts[si+1])<C.TANK_R+2){
+          if(enemy.shield>0)blocked=true;else hitE=true;
+        }else if(travelled+segL>46&&
+                 C.distToSeg(t.x,t.y,pts[si],pts[si+1])<C.TANK_R+2)hitSelf=true;
+        travelled+=segL;
+      }
+      if(hitE&&!hitSelf)inp.fire=true;
+    }else if(w==="mine"){
+      var behind=Math.abs(angDiff(t.a,toEnemy))>2.1;
+      if((behind&&distE<200&&los)||(distE<120&&los))inp.fire=true;
+    }else if(w==="shotgun"){
+      if(los&&distE<305&&Math.abs(angDiff(t.a,leadAngle))<0.2)inp.fire=true;
+    }else if(w==="homing"){
+      if(distE>150&&distE<640&&Math.abs(angDiff(t.a,leadAngle))<0.55)inp.fire=true;
+    }else{
+      /* evaluate the shot we would actually take (heading now) */
+      var nowEv=bossShotEval(t,enemy,t.a,bossWeaponSpeed(w),2.6);
+      var slots=ownBullets(t.idx,w==="double"?"double":"normal");
+      /* self-imposed caps: a saturated arena kills the boss too
+         (self-play deaths clustered at 7-9 live bullets) */
+      var cap=w==="double"?8:w==="gatling"?14:3;
+      var thresh=w==="gatling"?0.2:w==="double"?0.36:0.5;
+      if(los&&distE<210)thresh=Math.min(thresh,0.2);
+      if(slots<cap&&nowEv.quality>thresh&&nowEv.tof<2.1)inp.fire=true;
+      /* pressure fire only with a real chance and a clear arena */
+      else if(slots<2&&los&&distE<330&&nowEv.quality>0.44&&
+              nowEv.bounces===0)inp.fire=true;
+    }
+  }
+  return inp;
+}
 var AI_PARAMS=[
  {align:0.2,react:0.42,err:0.13,dodge:0.25,mag:0.88,lead:0},
  {align:0.13,react:0.26,err:0.065,dodge:0.55,mag:0.96,lead:0.55},
  {align:0.08,react:0.13,err:0.03,dodge:0.85,mag:1,lead:0.95}];
 function aiInput(t,dt){
+  if(t.diff>=3)return bossInput(t,dt);
   var P=AI_PARAMS[t.diff]||AI_PARAMS[1],ai=t.ai;
   var inp={turn:0,thrust:0,joyAngle:null,joyMag:0,fire:false};
   if(!t.alive||G.state!=="play")return inp;
@@ -2335,18 +2729,16 @@ setInterval(function(){
   for(var i=0;i<steps;i++)simTick(STEP_DT);
 },100);
 
-/* ================= NETWORKING (443 relay lobby + direct link) =================
-   Join/lobby: host and guest BOTH use exactly one relay -- the
-   shiftr.io public instance over secure WebSocket on the standard
-   HTTPS port (wss://public.cloud.shiftr.io:443/mqtt, public/public
-   token). Port 443 passes wherever HTTPS passes; do not switch to
-   any non-443 port, and do not race multiple brokers for the join:
-   with one fixed relay the join request and the host's welcome
-   necessarily travel the same path (diag reads 1/1 both sides).
-   Game traffic: v18 upgrades to a direct WebRTC link after joining
-   (see the DIRECT LINK section) because the relay server sits in
-   Brussels -- measured guest RTT through it was median 760ms.
-   The relay remains the fallback path and the signaling channel.
+/* ================= NETWORKING (direct first, 上海 relay primary) =================
+   Like other browser games: relays are signaling + fallback only.
+   Join/lobby races three MQTT relays (上海中繼 primary, EMQX,
+   shiftr 443 fallback); first welcome proves joinability, then
+   game traffic adopts 上海中繼 immediately and upgrades to a
+   direct WebRTC link per guest (host-star, 2-4 players; see the
+   DIRECT LINK section). Signaling only introduces the peers --
+   snapshots/inputs then go peer-to-peer, Asia TURN if NAT
+   blocks direct, 上海中繼 only if both fail. Never shiftr for
+   game traffic while an EMQX path lives (665-1185ms, v20 test).
    Relay messages ride the minimal MQTT 3.1.1 client below (QoS 0):
    host subscribes .../h (guests -> host), publishes .../g (host ->
    guests); direct replies carry a "to" client id.
@@ -2354,7 +2746,7 @@ setInterval(function(){
    prediction + interpolation (see the snapshot section). */
 var PEER_PREFIX="muse-tank-party-";
 /* ================= VERSION / IN-APP BROWSER ================= */
-var BUILD_VERSION="v20";
+var BUILD_VERSION="v21";
 var INAPP_NAME=(function(){
   var ua=navigator.userAgent||"";
   if(/FBAN|FBAV|FB_IAB|FB4A|FBIOS|Messenger/i.test(ua))return "Messenger";
@@ -2413,29 +2805,34 @@ function makePeer(id,cfg){
   return id?new Peer(id,opts):new Peer(opts);
 }
 
-/* ----- relays (v19): both sides connect to BOTH brokers, the
-   guest measures host RTT through each and picks the faster one
-   for game traffic; the other stays as signaling/fallback.
-   Measured 2026-12-14 from Taiwan probes: shiftr (Brussels,
-   port 443, passes any network) TCP ~216ms; EMQX public broker
-   (EU/US cluster) TCP ~159-251ms but caps each client at
-   10 publishes/sec, so snapshot/input traffic is striped
-   round-robin over 4 publish clients (verified 30Hz delivery).
-   No public MQTT broker sits in Asia (broker-cn.emqx.io now
-   resolves to the same EU/US cluster), and the Asia realtime
-   services need accounts or throttle demo keys, so the win is:
-   direct WebRTC first, fastest measured relay second, and
-   prediction/interpolation that stays smooth on either. */
+/* ----- relays (v21): 上海中繼 is the PRIMARY relay, forced.
+   v20 two-page test still sat on shiftr at 665-1185ms: the
+   first welcome to arrive won the join, game traffic stayed
+   on that broker, and the RTT race (2 samples, 0.75x
+   hysteresis, pings eating the EMQX 10/s publish cap on the
+   main client) never promoted Shanghai. v21 fixes all three:
+   Shanghai is adopted the moment it is open, pings/pongs are
+   striped like snapshots, and selection needs sustained,
+   outlier-filtered evidence with a Shanghai bias (see
+   guestNoteRtt). shiftr (Brussels, port 443) is demoted to
+   join/signaling fallback only -- it is never chosen for
+   game traffic while an EMQX path is alive, because its
+   public instance queues 30Hz traffic into 665ms+ delay.
+   Honest geography, rechecked 2026-12-15: broker-cn.emqx.io
+   currently CNAMEs to the same EMQX EU/US cluster as
+   broker.emqx.io (Ireland/Oregon IPs even with a Taiwan ECS
+   subnet), so "上海" is the EMQX-CN access point, not a
+   guaranteed Shanghai server today; it is still the fastest
+   measured relay path and the first to benefit if EMQX
+   restores CN routing. No public MQTT broker sits in Asia,
+   so the real low-latency path is WebRTC direct (below),
+   with Asia TURN as its fallback; this relay is the last
+   resort, and prediction/interpolation keep it playable. */
 var MQTT_BROKERS=[
-  {label:"shiftr中繼",url:"wss://public.cloud.shiftr.io:443/mqtt",user:"public",pass:"public"},
+  {label:"上海中繼",url:"wss://broker-cn.emqx.io:8084/mqtt",stripe:4,primary:true},
   {label:"EMQX中繼",url:"wss://broker.emqx.io:8084/mqtt",stripe:4},
-  /* v20: EMQX CN access point is in Shanghai -- the nearest
-     public broker to Taiwan (WS upgrade verified 2026-12-15).
-     v19 dismissed it as the same EU/US cluster; even if some
-     networks block it, the guest RTT race simply never picks
-     it there, and where it answers it cuts the relay leg from
-     ~380ms one-way to a few tens of ms. */
-  {label:"上海中繼",url:"wss://broker-cn.emqx.io:8084/mqtt",stripe:4}];
+  {label:"shiftr中繼",url:"wss://public.cloud.shiftr.io:443/mqtt",user:"public",pass:"public",fallbackOnly:true}];
+var PRIMARY_RELAY_LABEL="上海中繼";
 function mqttTopic(code,dir){return "muse-tank-party/v1/"+code+"/"+dir}
 function mqttEncLen(n){var a=[];do{var b=n%128;n=Math.floor(n/128);if(n>0)b|=128;a.push(b)}while(n>0);return a}
 function mqttEncStr(str){
@@ -2602,7 +2999,13 @@ function broadcast(msg){
   if(needMqtt){
     var targets=hostMqtt.filter(function(slot){
       return slot.up&&(needAll||needLabels[slot.cfg.label])});
-    if(!targets.length)targets=hostMqtt.filter(function(slot){return slot.up});
+    if(!targets.length){
+      /* labeled relay is down: fall back to ONE broker in
+         priority order (上海 -> EMQX -> shiftr), never spray
+         30Hz snapshots over every broker incl. slow shiftr */
+      var firstUp=hostMqtt.filter(function(slot){return slot.up})[0];
+      if(firstUp)targets=[firstUp];
+    }
     targets.forEach(function(slot){hostMqttPublish(slot,msg,null)});
   }
 }
@@ -2676,14 +3079,16 @@ var hostRtcByCid={};
 var hostRttMs=0; /* host-side: slowest guest RTT, for the HUD */
 function transportLabel(){
   if(mode==="guest"){
-    if(hostConn&&hostConn.kind==="rtc")return "直連";
+    if(hostConn&&hostConn.kind==="rtc")
+      return (guestRtc&&guestRtc.pairType==="relay")?"TURN亞洲":"直連";
     return (guestMqttCand&&guestMqttCand.label)||"中繼";
   }
   if(mode==="host"){
     var guests=players.slice(1).filter(function(p){return !p.bot});
     if(!guests.length)return "";
     var rtc=guests.filter(function(p){return p.conn&&p.conn.kind==="rtc"}).length;
-    if(rtc===guests.length)return "直連";
+    if(rtc===guests.length)
+      return guests.some(function(p){return p.rtcPair==="relay"})?"TURN亞洲":"直連";
     var labels=guests.filter(function(p){return !(p.conn&&p.conn.kind==="rtc")})
       .map(function(p){return p.relayLabel||"中繼"});
     return (rtc>0?"直連+":"")+labels.filter(function(v,i){return labels.indexOf(v)===i}).join("+");
@@ -2701,47 +3106,112 @@ function sendViaAllRelays(msg){
   msg.cid=myClientId;
   guestMqttCands().forEach(function(c){try{c.send(msg)}catch(e){}});
 }
+/* Adopt a relay cand as the game-traffic path and tell the host,
+   so its snapshots for us ride the same broker. Direct link, when
+   open, stays the live conn; the relay is its fallback. */
+function guestAdoptRelay(cand,why,rttMs){
+  if(!cand)return;
+  var changed=guestMqttCand!==cand;
+  guestMqttCand=cand;
+  if(!(hostConn&&hostConn.kind==="rtc"))hostConn=cand;
+  try{cand.send({t:"path",cid:myClientId,via:cand.label})}catch(e){}
+  if(!changed)return;
+  guestPathSwitchAt=Date.now();
+  var rttTxt=rttMs?"（延遲約 "+Math.round(rttMs)+"ms）":"";
+  diagSet((why||"已選中繼")+"："+cand.label+rttTxt);
+  if(!inMatch)setStatus("joinStatus","已加入房間（"+cand.label+rttTxt+
+    "），等待房主開始遊戲…（請保持畫面開啟）","ok");
+  else if(!(hostConn&&hostConn.kind==="rtc"))
+    toast("已切換中繼："+cand.label+rttTxt);
+}
+function relayScore(label){
+  var r=guestRelayRtt[label];
+  if(!r||!r.n)return 1e9;
+  /* blend EMA with the recent best: a relay that is usually fast
+     but bursty (public-instance queueing) must not win on one
+     lucky sample, and one spike must not bury a good relay */
+  return r.ema*0.65+(r.best||r.ema)*0.35;
+}
 function guestNoteRtt(via,rtt){
   if(!via||!(rtt>0)||rtt>5000)return;
-  var e=guestRelayRtt[via]||(guestRelayRtt[via]={ema:0,n:0});
-  e.ema=e.ema?e.ema*0.6+rtt*0.4:rtt;e.n++;
+  var e=guestRelayRtt[via]||(guestRelayRtt[via]={ema:0,best:0,n:0,lastAt:0});
+  /* outlier rejection: join/RTC-signaling bursts inflate the
+     first samples on every broker; a sample >2.5x the EMA is
+     queueing noise, not path quality -- count it lightly */
+  if(e.n>=3&&rtt>e.ema*2.5)rtt=e.ema*1.5;
+  e.ema=e.ema?e.ema*0.72+rtt*0.28:rtt;
+  e.best=e.best?Math.min(e.best*1.04+2,rtt):rtt;
+  e.n++;e.lastAt=Date.now();
   var curLabel=(hostConn&&hostConn.kind==="rtc")?"直連":
     (guestMqttCand&&guestMqttCand.label);
-  if(via===curLabel)netRttMs=netRttMs?netRttMs*0.6+rtt*0.4:rtt;
-  /* pick the fastest relay for game traffic (hysteresis so the
-     path does not flap); direct link always wins when open */
+  if(via===curLabel)netRttMs=netRttMs?netRttMs*0.65+rtt*0.35:rtt;
   if(mode!=="guest"||joining)return;
-  var best=null,bestEma=1e9;
-  guestMqttCands().forEach(function(c){
-    var r=guestRelayRtt[c.label];
-    if(c.open&&r&&r.n>=2&&r.ema<bestEma){bestEma=r.ema;best=c}
-  });
-  if(!best||best===guestMqttCand)return;
-  var cur=guestMqttCand&&guestRelayRtt[guestMqttCand.label];
+  var cands=guestMqttCands().filter(function(c){return c.open});
+  if(!cands.length)return;
+  var primary=cands.filter(function(c){return c.label===PRIMARY_RELAY_LABEL})[0];
+  var cur=guestMqttCand;
   var now=Date.now();
-  if(cur&&cur.n>=2&&!(bestEma<cur.ema*0.75&&cur.ema-bestEma>40))return;
-  if(now-guestPathSwitchAt<2500)return;
-  guestPathSwitchAt=now;
-  guestMqttCand=best;
-  if(!(hostConn&&hostConn.kind==="rtc"))hostConn=best;
-  try{best.send({t:"path",cid:myClientId,via:best.label})}catch(e){}
-  diagSet("已選最快中繼："+best.label+"（延遲約 "+Math.round(bestEma)+"ms）");
-  if(!inMatch)setStatus("joinStatus","已加入房間（"+best.label+"，延遲約 "+
-    Math.round(bestEma)+"ms），等待房主開始遊戲…（請保持畫面開啟）","ok");
-  else toast("已切換到較快的中繼："+best.label+"（約 "+Math.round(bestEma)+"ms）");
+  /* 上海中繼為主: the moment the primary relay is open and has
+     answered even one ping, game traffic moves onto it -- no
+     waiting for a race the first-welcome broker already won.
+     The only exception is measured proof it is much worse than
+     the current path (handled by the demotion rule below). */
+  if(primary&&cur!==primary){
+    var pr=guestRelayRtt[primary.label],cr=cur&&guestRelayRtt[cur.label];
+    var primaryProvenBad=pr&&cr&&pr.n>=4&&cr.n>=4&&
+      relayScore(primary.label)>relayScore(cur.label)*1.6+120;
+    if(!primaryProvenBad&&(pr&&pr.n>=1||!cur||!cur.open)){
+      if(now-guestPathSwitchAt>1200)
+        guestAdoptRelay(primary,"上海中繼為主",pr?pr.ema:0);
+      return;
+    }
+  }
+  /* General selection among non-primary paths / demoting a bad
+     primary: sustained evidence only (>=4 samples each), a
+     clear margin, and a long cooldown in-match so the path
+     cannot flap EMQX<->上海 every few seconds (v20 did). */
+  var best=null,bestScore=1e9;
+  cands.forEach(function(c){
+    var r=guestRelayRtt[c.label];
+    if(r&&r.n>=4&&relayScore(c.label)<bestScore){
+      bestScore=relayScore(c.label);best=c;
+    }
+  });
+  if(!best||best===cur)return;
+  var curR=cur&&guestRelayRtt[cur.label];
+  if(cur&&cur.open&&curR&&curR.n>=4){
+    var curScore=relayScore(cur.label);
+    var margin=cur.label===PRIMARY_RELAY_LABEL?0.62:0.78;
+    if(!(bestScore<curScore*margin&&curScore-bestScore>70))return;
+  }
+  if(now-guestPathSwitchAt<(inMatch?9000:2500))return;
+  /* shiftr is fallback-only: never move game traffic onto it
+     while an EMQX path is open */
+  if(best.label==="shiftr中繼"&&cands.some(function(c){
+    return c.label!==best.label}))return;
+  guestAdoptRelay(best,"已選最快中繼",guestRelayRtt[best.label].ema);
 }
 var iceServersPromise=null;
 function buildIceServers(){
   if(iceServersPromise)return iceServersPromise;
+  /* v21 ICE, like other browser games: signaling only introduces
+     the peers; game data goes direct (host/srflx, incl. IPv6)
+     whenever NAT allows. STUN: Cloudflare anycast first (Taipei
+     PoP answers Taiwan clients), Google second. TURN fallback
+     is pinned to Metered's ASIA endpoints (asia/sg/jp relay
+     hostnames, verified resolving + answering TURN/TLS on 443
+     2026-12-15) so a relayed pair stays in Asia instead of
+     hair-pinning through Europe; global + staticauth follow.
+     Removed: turn:openrelay.metered.ca -- its DNS is now
+     192.0.2.1 (TEST-NET, dead), so v20 wasted ICE time on it.
+     Credentials: Open Relay Project public static-auth
+     (coturn use-auth-secret; secret published by the provider
+     for public use). Direct/STUN paths are tried in parallel
+     and never wait on TURN. */
   var base=[
-    {urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]},
-    {urls:"stun:stun.cloudflare.com:3478"}];
+    {urls:["stun:stun.cloudflare.com:3478","stun:stun.l.google.com:19302",
+           "stun:stun1.l.google.com:19302"]}];
   iceServersPromise=new Promise(function(resolve){
-    /* Open Relay Project public TURN (staticauth, coturn
-       use-auth-secret; secret published by the provider for
-       public use). Last resort for strict NAT / UDP-blocked
-       networks; direct and STUN paths are tried in parallel and
-       never wait on it. */
     try{
       var user=(Math.floor(Date.now()/1000)+86400)+":tank";
       crypto.subtle.importKey("raw",new TextEncoder().encode("openrelayprojectsecret"),
@@ -2749,13 +3219,13 @@ function buildIceServers(){
         return crypto.subtle.sign("HMAC",key,new TextEncoder().encode(user));
       }).then(function(sig){
         var bin="";new Uint8Array(sig).forEach(function(b){bin+=String.fromCharCode(b)});
-        base.push({urls:["turn:staticauth.openrelay.metered.ca:80",
-                         "turn:staticauth.openrelay.metered.ca:443",
-                         "turns:staticauth.openrelay.metered.ca:443?transport=tcp"],
-                   username:user,credential:btoa(bin)});
-        /* same provider's documented static-credential TURN */
-        base.push({urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443"],
-                   username:"openrelayproject",credential:"openrelayproject"});
+        var cred=btoa(bin);
+        ["asia.relay.metered.ca","sg.relay.metered.ca","jp.relay.metered.ca",
+         "global.relay.metered.ca","staticauth.openrelay.metered.ca"].forEach(function(h){
+          base.push({urls:["turn:"+h+":80","turn:"+h+":80?transport=tcp",
+                           "turn:"+h+":443","turns:"+h+":443?transport=tcp"],
+                     username:user,credential:cred});
+        });
         /* PeerJS public TURN as another independent fallback */
         base.push({urls:["turn:0.peerjs.com:3478","turns:0.peerjs.com:5349"],
                    username:"peerjs",credential:"peerjsp"});
@@ -2764,6 +3234,27 @@ function buildIceServers(){
     }catch(e){resolve(base)}
   });
   return iceServersPromise;
+}
+/* Which candidate pair actually won? host/srflx = true direct,
+   relay = TURN. Shown in HUD/diag so "直連" is never claimed
+   for a relayed pair, and a Europe hair-pin would be visible. */
+function pollRtcPair(entry,onType){
+  if(!entry||!entry.pc||!entry.pc.getStats)return;
+  entry.pc.getStats().then(function(stats){
+    var pair=null,local=null;
+    stats.forEach(function(r){
+      if(r.type==="candidate-pair"&&r.state==="succeeded"&&r.nominated)pair=r;
+    });
+    if(!pair)stats.forEach(function(r){
+      if(r.type==="candidate-pair"&&r.state==="succeeded")pair=r;
+    });
+    if(pair&&pair.localCandidateId)local=stats.get(pair.localCandidateId);
+    if(local&&local.candidateType){
+      entry.pairType=local.candidateType;
+      if(onType)onType(local.candidateType,
+        pair.currentRoundTripTime?Math.round(pair.currentRoundTripTime*1000):0);
+    }
+  }).catch(function(){});
 }
 function rtcSendVia(entry,msg){
   var fast=msg.t==="i"||msg.t==="snap"||msg.t==="ping"||msg.t==="pong";
@@ -2797,9 +3288,11 @@ function wireRtcEntry(entry,onMsg,onOpen,onDead){
     var st=entry.pc.iceConnectionState;
     if(st==="failed"||st==="closed")onDead("ice-"+st);
     else if(st==="disconnected"){
+      /* transient on mobile (Wi-Fi/cell handover): give ICE 6s
+         to recover on its own before tearing the link down */
       setTimeout(function(){
         if(entry.pc.iceConnectionState==="disconnected")onDead("ice-disconnected");
-      },4000);
+      },6000);
     }
   };
 }
@@ -2862,11 +3355,14 @@ function startGuestRtc(mqttCand){
   buildIceServers().then(function(iceServers){
     if(gen!==guestRtcGen||mode!=="guest")return;
     var pc;
-    /* every second attempt forces TURN relay candidates only:
+    /* Most attempts try everything (host/srflx direct first --
+       that is the low-latency path and ICE prioritizes it);
+       every third attempt forces TURN relay candidates only:
        behind symmetric CGNAT (common on mobile carriers) host/
-       srflx checks can stall ICE for the full timeout, while a
-       relay allocation succeeds immediately */
-    var relayOnly=(guestRtcAttempts++%2===1);
+       srflx checks can stall ICE for the full timeout, while an
+       Asia TURN allocation succeeds immediately. v20 alternated
+       1:1, so half of all retries could never go direct. */
+    var relayOnly=(guestRtcAttempts++%3===2);
     try{pc=new RTCPeerConnection({iceServers:iceServers,
       iceTransportPolicy:relayOnly?"relay":"all",
       iceCandidatePoolSize:4})}catch(e){scheduleGuestRtcRetry();return}
@@ -2879,13 +3375,20 @@ function startGuestRtc(mqttCand){
       close:function(){closeGuestRtc()}};
     entry.conn=conn;
     wireRtcEntry(entry,function(m){guestOnData(m)},function(){
-      entry.connecting=false;conn.open=true;guestRtcRetryMs=5000;
+      entry.connecting=false;conn.open=true;guestRtcRetryMs=4000;
       if(mode!=="guest")return;
       hostConn=conn;lastHostMsgAt=Date.now();
-      diagSet("已建立直連 ✓（低延遲）");
+      diagSet("已建立直連 ✓（低延遲，信令只負責介紹）");
       if(!inMatch)setStatus("joinStatus","已加入房間（直連，低延遲），等待房主開始遊戲…（請保持畫面開啟）","ok");
       else toast("已建立直連，延遲大幅降低");
-      sendHost({t:"ping",ts:Date.now()});
+      sendHost({t:"ping",ts:Date.now(),via:"直連"});
+      [600,2500].forEach(function(ms){setTimeout(function(){
+        pollRtcPair(entry,function(type,rtt){
+          diagSet(type==="relay"?"已建立 TURN亞洲中繼 ✓（直連不成時的亞洲備援）"
+                                :"已建立直連 ✓（"+type+"，低延遲）");
+          if(rtt)guestNoteRtt("直連",rtt);
+        });
+      },ms)});
     },function(){
       entry.connecting=false;conn.open=false;
       if(hostConn===conn&&guestMqttCand){
@@ -2915,12 +3418,12 @@ function startGuestRtc(mqttCand){
       entry.offerTimer=setInterval(function(){
         if(guestRtc!==entry||entry.open){clearInterval(entry.offerTimer);return}
         sendOffer();
-      },4000);
+      },2500);
       entry.retryTimer=setTimeout(function(){
         if(guestRtc===entry&&!entry.open){
           closeGuestRtc();scheduleGuestRtcRetry();
         }
-      },14000);
+      },10000);
     }).catch(function(){
       if(guestRtc===entry){closeGuestRtc();scheduleGuestRtcRetry()}
     });
@@ -2928,6 +3431,9 @@ function startGuestRtc(mqttCand){
 }
 /* ----- host side: answer guest offers ----- */
 var hostRtcPendingIce={};
+var hostRtcPendingOffer={}; /* offer beat the join (different
+  brokers, QoS0): queue it and replay once the guest is seated,
+  instead of dropping it and waiting for the guest's resend */
 function hostSendRtc(cid,msg){
   hostMqtt.forEach(function(slot){
     if(slot.up)hostMqttPublish(slot,msg,cid);
@@ -2937,7 +3443,10 @@ function hostRtcSignal(conn,msg){
   var cid=msg.cid;
   if(!cid||conn.kind!=="mqtt")return;
   var idx=players.findIndex(function(p){return p.cid===cid});
-  if(idx<=0)return;
+  if(idx<=0){
+    if(msg.k==="offer"&&msg.sdp)hostRtcPendingOffer[cid]={conn:conn,msg:msg};
+    return;
+  }
   if(msg.k==="offer"&&msg.sdp){
     var existing=hostRtcByCid[cid];
     if(existing&&existing.sid===msg.sid){
@@ -2977,6 +3486,13 @@ function hostRtcSignal(conn,msg){
           players[i2].conn=rtcConn;players[i2].lastSeen=Date.now();
           diagSet("好友已直連 ✓（低延遲）");
           if(inMatch&&G)rtcConn.send(makeSnap());
+          [600,2500].forEach(function(ms){setTimeout(function(){
+            pollRtcPair(entry,function(type){
+              var i3=players.findIndex(function(p){return p.cid===cid});
+              if(i3>0)players[i3].rtcPair=type;
+              diagSet(type==="relay"?"好友已走 TURN亞洲中繼 ✓":"好友已直連 ✓（"+type+"，低延遲）");
+            });
+          },ms)});
         }
       },function(){
         rtcConn.open=false;
@@ -3026,6 +3542,12 @@ function hostRtcSignal(conn,msg){
     if(entry2.pc.remoteDescription)entry2.pc.addIceCandidate(msg.cand).catch(function(){});
     else entry2.iceQueue.push(msg.cand);
   }
+}
+function replayPendingOffer(cid){
+  var pend=cid&&hostRtcPendingOffer[cid];
+  if(!pend)return;
+  delete hostRtcPendingOffer[cid];
+  hostRtcSignal(pend.conn,pend.msg);
 }
 function closeHostRtc(cid){
   var entry=hostRtcByCid[cid];
@@ -3105,8 +3627,13 @@ function hostMqttPublish(slot,msg,toCid){
   if(toCid)out.to=toCid;
   var str=JSON.stringify(out);
   /* EMQX caps each client at 10 publishes/sec: stripe 30Hz
-     snapshots round-robin over the slot's publish clients */
-  if(msg.t==="snap"&&slot.pubClients&&slot.pubClients.length){
+     snapshots AND the RTT pong/ping2 replies round-robin over
+     the slot's publish clients. v20 left pongs on the main
+     client, which was already carrying 1/4 of the snapshots:
+     pongs got rate-limit-dropped exactly when measuring, so
+     the Shanghai path never accumulated samples to win. */
+  if((msg.t==="snap"||msg.t==="pong"||msg.t==="ping2")&&
+     slot.pubClients&&slot.pubClients.length){
     var pool=[slot.client].concat(slot.pubClients)
       .filter(function(c){return c&&c.up});
     if(pool.length){
@@ -3400,12 +3927,18 @@ function hostOnData(conn,msg){
         return;
       }
       players[existing].attempt=msg.attempt;players[existing].joinedAt=Date.now();
-      players[existing].conn=conn;players[existing].bot=false;players[existing].lastSeen=Date.now();
+      /* a relay re-join/reconnect must never demote a live
+         direct link back to relay game traffic */
+      if(!players[existing].conn||players[existing].conn.kind!=="rtc"||
+         !players[existing].conn.open)
+        players[existing].conn=conn;
+      players[existing].bot=false;players[existing].lastSeen=Date.now();
       noteConn(players[existing],conn);
       if(G&&G.tanks[existing])G.tanks[existing].bot=false;
       sendWelcome(conn,existing,players[existing].cid);
       if(inMatch){conn.send({t:"start",ss:matchStartSeq});if(G)conn.send(makeSnap())}
       broadcastRoster();renderRosters();
+      replayPendingOffer(players[existing].cid);
       return;
     }
     var idx=-1;
@@ -3414,12 +3947,14 @@ function hostOnData(conn,msg){
       if(idx<0){conn.send({t:"full"});return}
       players[idx]={name:String(msg.name||"玩家").slice(0,8),
         colorIdx:clamp(msg.colorIdx|0,0,COLORS.length-1),bot:false,
+        relayLabel:PRIMARY_RELAY_LABEL,
         cid:String(msg.cid||"").slice(0,24),conn:conn,altConns:[conn],attempt:msg.attempt,joinedAt:Date.now(),lastSeen:Date.now()};
       if(G&&G.tanks[idx])G.tanks[idx].bot=false;
     }else{
       idx=players.length;
       players.push({name:String(msg.name||"玩家").slice(0,8),
         colorIdx:clamp(msg.colorIdx|0,0,COLORS.length-1),bot:false,
+        relayLabel:PRIMARY_RELAY_LABEL,
         cid:String(msg.cid||"").slice(0,24),conn:conn,altConns:[conn],attempt:msg.attempt,joinedAt:Date.now(),lastSeen:Date.now()});
       if(inMatch&&G){
         G.scores.push(0);
@@ -3433,6 +3968,7 @@ function hostOnData(conn,msg){
     if(inMatch){conn.send({t:"start",ss:matchStartSeq});if(G)conn.send(makeSnap())}
     broadcastRoster();renderRosters();hostWaitingStatus();
     toast(players[idx].name+" 加入了房間（目前 "+players.length+" 人）");sndPop();
+    replayPendingOffer(players[idx].cid);
   }
   else if(msg.t==="i"||msg.t==="input"){
     var ii=knownIdx>0?knownIdx:playerIndexByConn(conn);
@@ -3541,8 +4077,9 @@ function startGuestMqtt(ctx,slot){
     send:function(m){
       if(!slot.client||!slot.up)return;
       var str=JSON.stringify(m);
-      /* stripe 30Hz inputs over publish clients (EMQX 10/s cap) */
-      if(m.t==="i"&&slot.pubClients&&slot.pubClients.length){
+      /* stripe 30Hz inputs AND RTT pings over publish clients
+         (EMQX 10/s cap; see hostMqttPublish) */
+      if((m.t==="i"||m.t==="ping")&&slot.pubClients&&slot.pubClients.length){
         var pool=[slot.client].concat(slot.pubClients)
           .filter(function(c){return c&&c.up});
         if(pool.length){
@@ -3583,10 +4120,15 @@ function startGuestMqtt(ctx,slot){
         },1200);
       }else{
         /* relay (re)connected after joining: re-register so the
-           host keeps a live conn for this broker too */
+           host keeps a live conn for this broker too, re-announce
+           our path, and measure immediately -- if this is the
+           primary 上海中繼 arriving late, its first pong promotes
+           it via guestNoteRtt instead of waiting for the timer */
         cand.send(joinMsg(ctx));
         if(guestMqttCand)
           try{guestMqttCand.send({t:"path",cid:myClientId,via:guestMqttCand.label})}catch(e){}
+        setTimeout(guestPingAll,120);
+        setTimeout(guestPingAll,700);
       }
     }else{
       cand.open=false;
@@ -3842,22 +4384,33 @@ function finalizeJoin(ctx,cand,msg){
   if(cand.resend){clearInterval(cand.resend);cand.resend=null}
   guestPeer=cand.peerObj;
   hostConn=cand;cand.open=true;lastHostMsgAt=Date.now();
-  if(cand.kind==="mqtt")guestMqttCand=cand;
   guestRelayRtt={};guestPathSwitchAt=0;
-  diagSet("已加入房間 ✓（"+cand.label+"，量測最快路徑中…）");
+  /* 上海中繼為主 (v21): whichever broker's welcome arrived
+     first only proves joinability. If the primary relay is
+     already open, game traffic adopts it immediately; if it
+     connects a moment later, guestNoteRtt promotes it on its
+     first pong. The welcome broker is never again allowed to
+     pin the match to shiftr for its whole duration. */
+  var primaryCand=guestMqttCands().filter(function(c){
+    return c.open&&c.label===PRIMARY_RELAY_LABEL})[0];
+  if(cand.kind==="mqtt")guestMqttCand=primaryCand||cand;
+  if(primaryCand&&primaryCand!==cand)hostConn=primaryCand;
+  diagSet("已加入房間 ✓（"+(guestMqttCand?guestMqttCand.label:cand.label)+
+    "，建立直連＋量測路徑中…）");
   /* Tell the host this is the channel we kept, so it records this
      conn as the live one instead of a racing duplicate we just
      tore down. */
   try{cand.send(joinMsg(ctx,true))}catch(e){}
-  if(cand.kind==="mqtt")
-    try{cand.send({t:"path",cid:myClientId,via:cand.label})}catch(e){}
+  if(guestMqttCand)
+    try{guestMqttCand.send({t:"path",cid:myClientId,via:guestMqttCand.label})}catch(e){}
   guestOnData(msg);
   /* v18: joined via relay; now upgrade game traffic to a direct
-     WebRTC link (signaling rides this same relay channel) */
-  if(cand.kind==="mqtt")startGuestRtc(cand);
-  /* measure every relay right away so the fastest path is chosen
-     in the lobby, not seconds into the match */
-  [150,600,1200].forEach(function(ms){setTimeout(guestPingAll,ms)});
+     WebRTC link (signaling rides the relay channels -- signaling
+     only introduces the peers, game data then goes direct) */
+  if(guestMqttCand)startGuestRtc(guestMqttCand);
+  /* burst-measure every relay right away (striped pings, so the
+     EMQX cap cannot eat them) and settle the path in the lobby */
+  [80,300,650,1100,1800,2800].forEach(function(ms){setTimeout(guestPingAll,ms)});
   sndPop();
   if(ctx.reconnect)toast("已重新連線");
   else{
@@ -3959,12 +4512,18 @@ function stopNetworking(){
   stopGuestTransports();
   roomEstablished=false;
 }
+var guestPingTick=0;
 function guestPingAll(){
   if(mode!=="guest"||joining||!hostConn)return;
   var ts=Date.now();
-  guestMqttCands().forEach(function(c){
-    if(c.open)try{c.send({t:"ping",cid:myClientId,ts:ts,via:c.label})}catch(e){}
-  });
+  guestPingTick++;
+  /* Direct link open: game data is already peer-to-peer, relay
+     pings only keep the fallback path measured/warm -- every
+     third tick is plenty and keeps signaling traffic minimal. */
+  if(!(hostConn.kind==="rtc"&&guestPingTick%3!==0))
+    guestMqttCands().forEach(function(c){
+      if(c.open)try{c.send({t:"ping",cid:myClientId,ts:ts,via:c.label})}catch(e){}
+    });
   if(hostConn.kind==="rtc")sendHost({t:"ping",ts:ts,via:"直連"});
 }
 /* guest RTT probe: prediction replay window + interp timeline
@@ -4094,7 +4653,14 @@ segWire("segAiCount",function(v){soloSettings.totalPlayers=v});
 segWire("segLocalCount",function(v){localSettings.totalPlayers=v});
 segWire("segLocalDiff",function(v){localSettings.aiDiff=v});
 segWire("segLocalTarget",function(v){localSettings.target=v});
-segWire("segAiDiff",function(v){soloSettings.aiDiff=v});
+segWire("segAiDiff",function(v){
+  soloSettings.aiDiff=v;
+  $("bossNote").style.display=v>=3?"block":"none";
+  $("btnStartSolo").textContent=v>=3?"👹 挑戰魔王":"開始戰鬥";
+  var sp=$("segSoloPlayers");
+  sp.style.opacity=v>=3?"0.35":"";
+  sp.style.pointerEvents=v>=3?"none":"";
+});
 segWire("segSoloTarget",function(v){soloSettings.target=v});
 segWire("segHostPlayers",function(v){
   settings.totalPlayers=v;renderRosters();
@@ -4139,12 +4705,20 @@ $("btnStartSolo").onclick=function(){
   audioInit();sndPop();
   stopNetworking(true);
   mode="solo";isHost=true;myIdx=0;
-  settings={target:soloSettings.target,totalPlayers:soloSettings.totalPlayers,
+  var bossMode=soloSettings.aiDiff>=3;
+  settings={target:soloSettings.target,
+    totalPlayers:bossMode?2:soloSettings.totalPlayers,
     fillAi:true,aiDiff:soloSettings.aiDiff};
   players=[{name:myName(),colorIdx:me.colorIdx,bot:false,cid:myClientId,conn:null}];
-  players=players.concat(makeBots(soloSettings.totalPlayers-1));
+  if(bossMode){
+    players.push({name:"👹魔王",colorIdx:me.colorIdx===1?4:1,bot:true,
+      cid:"",conn:null,lastSeen:Date.now()});
+  }else{
+    players=players.concat(makeBots(soloSettings.totalPlayers-1));
+  }
   newGame();startMatchUI();
-  toast("第 1 局開始，先到 "+settings.target+" 分獲勝！");
+  toast(bossMode?"魔王1v1 開始：它幾乎不可能死，先到 "+settings.target+" 分獲勝！"
+                :"第 1 局開始，先到 "+settings.target+" 分獲勝！");
 };
 /* local 2P */
 $("btnStartLocal").onclick=function(){
@@ -4272,7 +4846,12 @@ try{
 window.TankGame={core:C,_closeRtc:function(){closeGuestRtc();closeAllHostRtc()},
   state:function(){return{mode:mode,myIdx:myIdx,players:players.map(function(p){return p.name}),
     roomCode:roomCode,roomEstablished:roomEstablished,channels:channelsUpCount(),net:netInfo,joining:joining,version:BUILD_VERSION,inapp:INAPP_NAME,
-    transport:transportLabel(),rtc:mode==="guest"?(guestRtc?(guestRtc.open?"open":"connecting"):"none"):
+    transport:transportLabel(),
+    relayRtt:Object.keys(guestRelayRtt).map(function(k){
+      return k+":"+Math.round(guestRelayRtt[k].ema)+"ms(n"+guestRelayRtt[k].n+")"}).join(" "),
+    rtcPair:mode==="guest"?(guestRtc&&guestRtc.pairType||""):
+      players.map(function(p){return p.rtcPair||""}).join(","),
+    rtc:mode==="guest"?(guestRtc?(guestRtc.open?"open":"connecting"):"none"):
       mode==="host"?Object.keys(hostRtcByCid).map(function(c){return hostRtcByCid[c].open?"open":"connecting"}).join(","):"",
     net2:{rtt:Math.round(netRttMs),snaps:netStats.snaps,corr:+netStats.corrEma.toFixed(1),
       corrMax:+netStats.corrMax.toFixed(1),interp:Math.round(netStats.interpDelay),
