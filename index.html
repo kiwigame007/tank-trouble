@@ -447,6 +447,20 @@ body.touch #kbdHint{display:none}
   #scrHome .sw{height:36px}
   #scrHome .sw .sw-dot{width:24px;height:24px}
 }
+
+/* ---------- local 2P colour picker ----------
+   Eight fixed 36px swatches beside the label overflow a phone card and
+   wrap the last colour onto its own row. Give the picker the full card
+   width instead: label on top, all eight colours in one even row of
+   equal cells (dot shrinks on very narrow screens, never wraps). */
+#scrLocal .color-row{flex-direction:column;align-items:stretch;gap:8px}
+#scrLocal #colorPick2{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+#scrLocal #colorPick2 .sw{width:auto;height:44px;border:none;border-radius:13px;
+  background:transparent;box-shadow:none;padding:0;
+  display:flex;align-items:center;justify-content:center}
+#scrLocal #colorPick2 .sw .sw-dot{width:min(32px,100%);height:auto;aspect-ratio:1;flex:none}
+#scrLocal #colorPick2 .sw.sel{border:none;box-shadow:none}
+#scrLocal #colorPick2 .sw.sel .sw-dot{box-shadow:0 0 0 2px #101012,0 0 0 4.5px #fafafa}
 </style>
 </head>
 <body>
@@ -816,7 +830,7 @@ body.touch #kbdHint{display:none}
         <span class="lbl">玩家 2 名字</span>
         <input class="txt" id="name2Input" maxlength="8" placeholder="玩家2" autocomplete="off">
       </div>
-      <div class="row" style="margin-top:13px">
+      <div class="row color-row" style="margin-top:13px">
         <span class="lbl">玩家 2 顏色</span>
         <div class="swatches" id="colorPick2"></div>
       </div>
