@@ -16,10 +16,10 @@ html,body{margin:0;padding:0;height:100%;overscroll-behavior:none}
 body{
   font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
   background:
-    radial-gradient(1100px 600px at 50% -10%,#2c4234 0%,transparent 60%),
-    radial-gradient(800px 500px at 90% 110%,#24382c 0%,transparent 55%),
-    #141f19;
-  color:#f3ecd9;min-height:100dvh;
+    radial-gradient(1100px 600px at 50% -10%,#2a2a2e 0%,transparent 60%),
+    radial-gradient(800px 500px at 90% 110%,#1b1b1e 0%,transparent 55%),
+    #0a0a0b;
+  color:#f2f2f0;min-height:100dvh;
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
 }
 button{font-family:inherit;cursor:pointer;border:none}
@@ -30,77 +30,77 @@ input{font-family:inherit}
 .logo{text-align:center;margin:8px 0 2px}
 .logo .tank-ico{font-size:0;line-height:0}
 .logo h1{margin:6px 0 2px;font-size:clamp(38px,10vw,56px);font-weight:900;letter-spacing:.14em;
-  color:#f6eeda;text-shadow:0 3px 0 #0c130e,0 6px 18px rgba(0,0,0,.45)}
-.logo h1 .amber{color:#eeb84e}
-.logo p{margin:0;color:#b9c4ae;font-size:14px;letter-spacing:.08em}
-.card{background:linear-gradient(180deg,#24352a,#1d2b21);border:1px solid #35493a;border-radius:18px;
+  color:#fafafa;text-shadow:0 3px 0 #000000,0 6px 18px rgba(0,0,0,.45)}
+.logo h1 .amber{color:#f5f5f3}
+.logo p{margin:0;color:#a9a9b0;font-size:14px;letter-spacing:.08em}
+.card{background:linear-gradient(180deg,#17171a,#101012);border:1px solid #2e2e33;border-radius:18px;
   padding:16px;box-shadow:0 10px 28px rgba(0,0,0,.35)}
-.card h2{margin:0 0 12px;font-size:17px;font-weight:900;letter-spacing:.1em;color:#f0e6cb}
+.card h2{margin:0 0 12px;font-size:17px;font-weight:900;letter-spacing:.1em;color:#ededeb}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.lbl{font-size:13px;color:#aebba2;letter-spacing:.06em}
-.txt{flex:1;min-width:120px;background:#131e16;border:1.5px solid #3a5040;border-radius:12px;color:#f6eeda;
+.lbl{font-size:13px;color:#9c9ca3;letter-spacing:.06em}
+.txt{flex:1;min-width:120px;background:#0d0d0f;border:1.5px solid #333338;border-radius:12px;color:#fafafa;
   padding:11px 13px;font-size:16px;outline:none}
-.txt:focus{border-color:#eeb84e}
+.txt:focus{border-color:#f5f5f3}
 .swatches{display:flex;gap:8px;flex-wrap:wrap}
 .sw{width:36px;height:36px;border-radius:50%;border:3px solid transparent;padding:0;position:relative;flex:none}
-.sw.sel{border-color:#fff;box-shadow:0 0 0 2px #141f19,0 0 0 4px #eeb84e}
-.seg{display:flex;background:#131e16;border:1.5px solid #3a5040;border-radius:12px;overflow:hidden}
-.seg button{flex:1;background:transparent;color:#b9c4ae;padding:10px 4px;font-size:14px;font-weight:700;min-height:42px}
-.seg button.on{background:#eeb84e;color:#2a1f08}
+.sw.sel{border-color:#fff;box-shadow:0 0 0 2px #0a0a0b,0 0 0 4px #f5f5f3}
+.seg{display:flex;background:#0d0d0f;border:1.5px solid #333338;border-radius:12px;overflow:hidden}
+.seg button{flex:1;background:transparent;color:#a9a9b0;padding:10px 4px;font-size:14px;font-weight:700;min-height:42px}
+.seg button.on{background:#f5f5f3;color:#0a0a0b}
 .big-btn{width:100%;padding:16px;border-radius:16px;font-size:19px;font-weight:900;letter-spacing:.12em;
-  background:linear-gradient(180deg,#f4c95c,#dfa62e);color:#2a1f08;box-shadow:0 6px 0 #9a7014,0 12px 24px rgba(0,0,0,.35);
+  background:linear-gradient(180deg,#ffffff,#c9c9cd);color:#0a0a0b;box-shadow:0 6px 0 #4c4c52,0 12px 24px rgba(0,0,0,.35);
   transition:transform .06s,box-shadow .06s}
-.big-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #9a7014}
+.big-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #4c4c52}
 .big-btn:disabled{opacity:.45;pointer-events:none}
 .btn{padding:12px 16px;border-radius:13px;font-size:15px;font-weight:800;letter-spacing:.06em;
-  background:#2e4434;color:#f0e6cb;border:1.5px solid #425c48;min-height:46px}
-.btn:active{background:#3a5541}
-.btn.primary{background:linear-gradient(180deg,#7fb069,#5d8f4c);border-color:#4c7840;color:#fff}
-.btn.danger{background:#4a2c26;border-color:#6e4038;color:#f3c9bd}
+  background:#1e1e22;color:#ededeb;border:1.5px solid #3a3a40;min-height:46px}
+.btn:active{background:#2b2b31}
+.btn.primary{background:linear-gradient(180deg,#e9e9e9,#bdbdc2);border-color:#8b8b91;color:#0a0a0b}
+.btn.danger{background:#232327;border-color:#45454c;color:#e8e8e8}
 .btn:disabled{opacity:.45;pointer-events:none}
 .mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.mode-card{background:linear-gradient(180deg,#2a3f30,#203126);border:1.5px solid #3c5543;border-radius:18px;
-  padding:18px 14px;text-align:left;color:#f3ecd9;box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.mode-card{background:linear-gradient(180deg,#1d1d21,#121214);border:1.5px solid #34343a;border-radius:18px;
+  padding:18px 14px;text-align:left;color:#f2f2f0;box-shadow:0 8px 22px rgba(0,0,0,.3)}
 .mode-card:active{transform:scale(.98)}
 .mode-card .mi{font-size:30px;line-height:1}
 .mode-card .mt{font-size:19px;font-weight:900;letter-spacing:.08em;margin:8px 0 4px}
-.mode-card .md{font-size:12.5px;color:#aebba2;line-height:1.55}
+.mode-card .md{font-size:12.5px;color:#9c9ca3;line-height:1.55}
 .code-box{text-align:center;padding:8px 0 2px}
-.code-text{font-size:clamp(40px,12vw,58px);font-weight:900;letter-spacing:.28em;color:#eeb84e;
+.code-text{font-size:clamp(40px,12vw,58px);font-weight:900;letter-spacing:.28em;color:#f5f5f3;
   text-shadow:0 3px 0 rgba(0,0,0,.4);margin-left:.28em;font-variant-numeric:tabular-nums}
 .roster{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.roster li{display:flex;align-items:center;gap:10px;background:#16231a;border:1px solid #31463a;
+.roster li{display:flex;align-items:center;gap:10px;background:#111113;border:1px solid #2c2c31;
   border-radius:12px;padding:10px 13px;font-weight:700}
 .roster .dot{width:18px;height:18px;border-radius:50%;flex:none;border:2px solid rgba(255,255,255,.35)}
-.roster .tag{margin-left:auto;font-size:11px;background:#eeb84e;color:#2a1f08;border-radius:20px;padding:2px 9px;font-weight:900}
-.roster .tag.bot{background:#41584a;color:#cfdcc6}
-.roster .empty{color:#7e8f76;font-weight:500;border-style:dashed}
-.status-line{font-size:13.5px;line-height:1.6;color:#b9c4ae;text-align:center;min-height:22px}
-.status-line.ok{color:#a8d68f}.status-line.err{color:#f0a08c}.status-line.warn{color:#eeb84e}
+.roster .tag{margin-left:auto;font-size:11px;background:#f5f5f3;color:#0a0a0b;border-radius:20px;padding:2px 9px;font-weight:900}
+.roster .tag.bot{background:#333338;color:#dcdcdc}
+.roster .empty{color:#7d7d84;font-weight:500;border-style:dashed}
+.status-line{font-size:13.5px;line-height:1.6;color:#a9a9b0;text-align:center;min-height:22px}
+.status-line.ok{color:#dcdcdc}.status-line.err{color:#f0a08c}.status-line.warn{color:#f5f5f3}
 .ver-line{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
-  font-size:12.5px;color:#8fa184;text-align:center;line-height:1.6}
-.ver-line b{color:#eeb84e;letter-spacing:.06em}
-.ver-line button{background:#24352a;border:1.5px solid #425c48;color:#f0e6cb;border-radius:10px;
+  font-size:12.5px;color:#8b8b91;text-align:center;line-height:1.6}
+.ver-line b{color:#f5f5f3;letter-spacing:.06em}
+.ver-line button{background:#17171a;border:1.5px solid #3a3a40;color:#ededeb;border-radius:10px;
   padding:7px 13px;font-size:12.5px;font-weight:800;min-height:36px}
-.inapp-warn{display:none;background:#3a2f16;border:1.5px solid #eeb84e;border-radius:16px;
-  padding:14px 16px;color:#ffe9b0;font-size:14px;line-height:1.75;font-weight:700}
+.inapp-warn{display:none;background:#1c1c1f;border:1.5px solid #f5f5f3;border-radius:16px;
+  padding:14px 16px;color:#f0f0f0;font-size:14px;line-height:1.75;font-weight:700}
 .inapp-warn.on{display:block}
 .inapp-warn b{color:#fff}
-.diag-line{font-size:11.5px;color:#7e8f76;text-align:center;line-height:1.7;word-break:break-all}
-.toggle{display:flex;align-items:center;gap:10px;background:#16231a;border:1px solid #31463a;border-radius:12px;
-  padding:11px 13px;font-weight:700;font-size:14.5px;color:#f3ecd9;width:100%;text-align:left;min-height:48px}
-.toggle .pill{margin-left:auto;width:50px;height:28px;border-radius:20px;background:#33463a;position:relative;flex:none;transition:background .15s}
+.diag-line{font-size:11.5px;color:#7d7d84;text-align:center;line-height:1.7;word-break:break-all}
+.toggle{display:flex;align-items:center;gap:10px;background:#111113;border:1px solid #2c2c31;border-radius:12px;
+  padding:11px 13px;font-weight:700;font-size:14.5px;color:#f2f2f0;width:100%;text-align:left;min-height:48px}
+.toggle .pill{margin-left:auto;width:50px;height:28px;border-radius:20px;background:#2e2e33;position:relative;flex:none;transition:background .15s}
 .toggle .pill::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
-  background:#cfdcc6;transition:left .15s}
-.toggle.on .pill{background:#7fb069}.toggle.on .pill::after{left:25px;background:#fff}
-details.help{background:#1d2b21;border:1px solid #35493a;border-radius:16px;padding:4px 16px}
+  background:#dcdcdc;transition:left .15s}
+.toggle.on .pill{background:#e9e9e9}.toggle.on .pill::after{left:25px;background:#fff}
+details.help{background:#101012;border:1px solid #2e2e33;border-radius:16px;padding:4px 16px}
 details.help summary{cursor:pointer;font-weight:900;letter-spacing:.08em;padding:12px 0;min-height:44px}
-details.help .hb{font-size:14px;line-height:1.85;color:#cdd8bf;padding-bottom:14px}
-details.help b{color:#eeb84e}
+details.help .hb{font-size:14px;line-height:1.85;color:#c9c9cd;padding-bottom:14px}
+details.help b{color:#f5f5f3}
 .weapon-table{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0}
-.weapon-table span:nth-child(odd){font-weight:900;color:#f0e6cb;white-space:nowrap}
+.weapon-table span:nth-child(odd){font-weight:900;color:#ededeb;white-space:nowrap}
 .back-row{display:flex;align-items:center;gap:10px;width:min(560px,100%)}
-.back-btn{background:#24352a;border:1.5px solid #3c5543;color:#f3ecd9;border-radius:12px;
+.back-btn{background:#17171a;border:1.5px solid #34343a;color:#f2f2f0;border-radius:12px;
   width:46px;height:46px;font-size:20px;flex:none}
 .back-row h2{margin:0;font-size:20px;font-weight:900;letter-spacing:.1em}
 
@@ -108,43 +108,43 @@ details.help b{color:#eeb84e}
 #scrGame{padding:0;min-height:100dvh;height:100dvh;overflow:hidden;position:relative}
 #topbar{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:8px;padding:8px 10px 6px}
 #scoreboard{display:flex;gap:7px;flex:1;flex-wrap:wrap;min-width:0}
-.chip{display:flex;align-items:center;gap:7px;background:rgba(22,35,26,.88);border:1.5px solid #3c5543;
+.chip{display:flex;align-items:center;gap:7px;background:rgba(15,15,17,.9);border:1.5px solid #34343a;
   border-radius:12px;padding:5px 11px 5px 7px;font-weight:800;font-size:14px;min-height:38px}
 .chip .dot{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.4);flex:none}
-.chip .sc{font-size:17px;color:#eeb84e;font-variant-numeric:tabular-nums}
-.chip.dead{opacity:.42}.chip.me{border-color:#eeb84e}
-.icon-btn{width:44px;height:44px;border-radius:12px;background:#24352a;border:1.5px solid #3c5543;
-  color:#f3ecd9;font-size:19px;flex:none;display:flex;align-items:center;justify-content:center}
-#roundInfo{font-size:12.5px;color:#aebba2;font-weight:700;white-space:nowrap;text-align:center}
+.chip .sc{font-size:17px;color:#f5f5f3;font-variant-numeric:tabular-nums}
+.chip.dead{opacity:.42}.chip.me{border-color:#f5f5f3}
+.icon-btn{width:44px;height:44px;border-radius:12px;background:#17171a;border:1.5px solid #34343a;
+  color:#f2f2f0;font-size:19px;flex:none;display:flex;align-items:center;justify-content:center}
+#roundInfo{font-size:12.5px;color:#9c9ca3;font-weight:700;white-space:nowrap;text-align:center}
 #arenaWrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   padding:58px 0}
 body.touch #arenaWrap{padding:calc(154px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) 0}
-#cv{border-radius:10px;box-shadow:0 18px 44px rgba(0,0,0,.55),0 0 0 3px #0d150f;touch-action:none;background:#e9e1cb}
-#weaponBar{flex:none;background:rgba(18,28,21,.88);border:1.5px solid #425c48;border-radius:12px;
+#cv{border-radius:10px;box-shadow:0 18px 44px rgba(0,0,0,.55),0 0 0 3px #050506;touch-action:none;background:#e9e1cb}
+#weaponBar{flex:none;background:rgba(14,14,16,.9);border:1.5px solid #3a3a40;border-radius:12px;
   padding:6px 12px;font-weight:900;letter-spacing:.06em;font-size:13.5px;display:none;
   align-items:center;gap:8px;pointer-events:none;white-space:nowrap;max-width:38vw;overflow:hidden}
-#weaponBar .ammo{color:#eeb84e;letter-spacing:.14em;font-size:12px}
+#weaponBar .ammo{color:#f5f5f3;letter-spacing:.14em;font-size:12px}
 #banner{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;
   z-index:8;pointer-events:none;text-align:center;padding:20px}
 #banner .bt{font-size:clamp(34px,9vw,58px);font-weight:900;letter-spacing:.12em;color:#fff;
   text-shadow:0 3px 0 rgba(0,0,0,.55),0 8px 30px rgba(0,0,0,.6)}
-#banner .bs{font-size:17px;font-weight:800;color:#ffe9b0;text-shadow:0 2px 8px rgba(0,0,0,.7);margin-top:6px}
+#banner .bs{font-size:17px;font-weight:800;color:#f0f0f0;text-shadow:0 2px 8px rgba(0,0,0,.7);margin-top:6px}
 #toast{position:absolute;left:50%;transform:translateX(-50%);z-index:9;
-  bottom:calc(162px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:rgba(18,28,21,.92);
-  border:1.5px solid #eeb84e;color:#ffe9b0;border-radius:12px;padding:9px 18px;font-weight:800;font-size:14.5px;
+  bottom:calc(162px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:rgba(14,14,16,.94);
+  border:1.5px solid #f5f5f3;color:#f0f0f0;border-radius:12px;padding:9px 18px;font-weight:800;font-size:14.5px;
   display:none;pointer-events:none;width:max-content;max-width:92vw;text-align:center}
 .overlay{position:absolute;inset:0;z-index:10;display:none;align-items:center;justify-content:center;
-  background:rgba(10,16,12,.66);backdrop-filter:blur(3px);padding:18px}
+  background:rgba(0,0,0,.7);backdrop-filter:blur(3px);padding:18px}
 .overlay.on{display:flex}
-.panel{background:linear-gradient(180deg,#273b2d,#1d2b21);border:1.5px solid #425c48;border-radius:20px;
+.panel{background:linear-gradient(180deg,#1e1e22,#101012);border:1.5px solid #3a3a40;border-radius:20px;
   padding:22px;width:min(440px,100%);box-shadow:0 24px 60px rgba(0,0,0,.6);max-height:92dvh;overflow:auto}
 .panel h2{margin:0 0 6px;font-size:26px;font-weight:900;letter-spacing:.1em;text-align:center}
-.panel .sub{text-align:center;color:#b9c4ae;font-size:14px;margin-bottom:16px;line-height:1.6}
-.final-row{display:flex;align-items:center;gap:11px;background:#16231a;border:1px solid #31463a;border-radius:13px;
+.panel .sub{text-align:center;color:#a9a9b0;font-size:14px;margin-bottom:16px;line-height:1.6}
+.final-row{display:flex;align-items:center;gap:11px;background:#111113;border:1px solid #2c2c31;border-radius:13px;
   padding:11px 14px;margin-bottom:9px;font-weight:800}
 .final-row .dot{width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.35)}
-.final-row .fs{margin-left:auto;font-size:21px;color:#eeb84e}
-.final-row.win{border-color:#eeb84e;background:#2c2c1a}
+.final-row .fs{margin-left:auto;font-size:21px;color:#f5f5f3}
+.final-row.win{border-color:#f5f5f3;background:#26262b}
 .panel .stack{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 /* touch controls: reserved control bar, never overlapping the arena.
    Portrait: bottom bar. Landscape: side columns with arena padded clear. */
@@ -156,7 +156,7 @@ body.touch #touchUI{display:flex;position:absolute;inset:0}
 #cluster2{display:none}
 body.local2p #cluster2{display:block}
 .ctl-label{display:none;position:absolute;top:6px;left:50%;transform:translateX(-50%);
-  font-size:12px;font-weight:900;letter-spacing:.14em;color:rgba(243,236,217,.65);pointer-events:none;white-space:nowrap}
+  font-size:12px;font-weight:900;letter-spacing:.14em;color:rgba(255,255,255,.65);pointer-events:none;white-space:nowrap}
 body.local2p .ctl-label{display:block}
 /* Same-device versus, face to face: the phone sits between the two
    players. Player 1's cluster is at the bottom, upright; player 2's is
@@ -169,8 +169,8 @@ body.touch.local2p #controlBar{inset:0;height:auto;pointer-events:none}
 body.touch.local2p #touchUI{flex-direction:column;justify-content:space-between}
 body.touch.local2p .ctl-cluster{flex:none;width:auto;pointer-events:auto;
   height:calc(132px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-body.touch.local2p #cluster2{order:-1;border-bottom:1.5px dashed rgba(243,236,217,.22)}
-body.touch.local2p #cluster1{border-top:1.5px dashed rgba(243,236,217,.22)}
+body.touch.local2p #cluster2{order:-1;border-bottom:1.5px dashed rgba(255,255,255,.22)}
+body.touch.local2p #cluster1{border-top:1.5px dashed rgba(255,255,255,.22)}
 body.touch.local2p #arenaWrap{
   padding:calc(132px + max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) 0}
 body.touch.local2p #fireBtn,body.touch.local2p #fireBtn2{width:84px;height:84px;font-size:17px}
@@ -230,14 +230,14 @@ body.touch.local2p #toast{
 }
 #joyZone,#joyZone2{position:absolute;inset:0;touch-action:none}
 #joyBase,#joyBase2{position:fixed;width:124px;height:124px;border-radius:50%;z-index:8;
-  border:2.5px solid rgba(243,236,217,.5);background:rgba(18,28,21,.35);
+  border:2.5px solid rgba(255,255,255,.5);background:rgba(10,10,12,.35);
   display:none;transform:translate(-50%,-50%);pointer-events:none}
 #joyKnob,#joyKnob2{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;
-  background:radial-gradient(circle at 35% 30%,#f7e7bd,#dfa62e);box-shadow:0 4px 14px rgba(0,0,0,.5);
+  background:radial-gradient(circle at 35% 30%,#fafafa,#c9c9cd);box-shadow:0 4px 14px rgba(0,0,0,.5);
   transform:translate(-50%,-50%)}
 #joyHint,#joyHint2{position:absolute;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-  width:104px;height:104px;border-radius:50%;border:2.5px dashed rgba(243,236,217,.4);
-  display:flex;align-items:center;justify-content:center;color:rgba(243,236,217,.75);
+  width:104px;height:104px;border-radius:50%;border:2.5px dashed rgba(255,255,255,.4);
+  display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);
   font-size:12.5px;font-weight:800;letter-spacing:.1em;pointer-events:none;text-align:center}
 #joyHint{left:24px}
 #joyHint2{right:24px}
@@ -248,10 +248,10 @@ body.touch.local2p #toast{
 #fireBtn{right:22px}
 #fireBtn2{left:22px;background:radial-gradient(circle at 35% 30%,#7ab8ff,#2f6fd9)}
 #fireBtn:active,#fireBtn2:active{transform:scale(.93)}
-#kbdHint{text-align:center;color:#8fa184;font-size:12.5px;padding:5px 10px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#kbdHint{text-align:center;color:#8b8b91;font-size:12.5px;padding:5px 10px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 body.touch #kbdHint{display:none}
 #rotateHint{display:none;position:absolute;left:50%;transform:translateX(-50%);top:4px;z-index:6;white-space:nowrap;
-  text-align:center;color:#8fa184;font-size:12px;font-weight:700;pointer-events:none}
+  text-align:center;color:#8b8b91;font-size:12px;font-weight:700;pointer-events:none}
 @media (orientation:portrait){body.touch:not(.local2p) #rotateHint{display:block}}
 @media (orientation:landscape){
   #toast{bottom:10px}
@@ -278,19 +278,256 @@ body.touch #kbdHint{display:none}
   .chip .sc{font-size:15px;line-height:1.1}
   .icon-btn{width:40px;height:44px}
 }
+
+/* ---------- main menu: monochrome battlefield ---------- */
+#scrHome{position:relative;overflow:hidden;padding:20px 16px 24px}
+#scrHome .scene{position:fixed;inset:0;z-index:0;pointer-events:none;background:#0a0a0b}
+#scrHome .scene svg{width:100%;height:100%;display:block}
+#scrHome .wrap{position:relative;z-index:1;flex:1;width:min(620px,100%);gap:12px}
+#scrHome .logo{margin:3.2dvh 0 0}
+#scrHome .logo h1{margin:0;font-size:clamp(54px,14.5vw,88px);line-height:1.08;letter-spacing:.15em;
+  color:#fafafa;text-shadow:none;filter:drop-shadow(0 5px 0 rgba(0,0,0,.85)) drop-shadow(0 16px 34px rgba(0,0,0,.8))}
+#scrHome .logo h1 .outline{color:transparent;-webkit-text-stroke:2.5px #e9e9e9}
+#scrHome .logo .rule{display:flex;align-items:center;gap:12px;justify-content:center;
+  margin:16px auto 11px;width:min(430px,82%)}
+#scrHome .logo .rule::before,#scrHome .logo .rule::after{content:"";height:1px;flex:1}
+#scrHome .logo .rule::before{background:linear-gradient(90deg,transparent,#8b8b91)}
+#scrHome .logo .rule::after{background:linear-gradient(90deg,#8b8b91,transparent)}
+#scrHome .logo .rule i{width:7px;height:7px;background:#e9e9e9;transform:rotate(45deg);flex:none}
+#scrHome .logo p{color:#c2c2c7;font-size:13.5px;letter-spacing:.24em;text-shadow:0 2px 10px rgba(0,0,0,.9)}
+.home-bottom{margin-top:auto;display:flex;flex-direction:column;gap:11px}
+#scrHome .card,#scrHome details.help{background:rgba(13,13,15,.78);border:1px solid rgba(255,255,255,.15);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:14px;
+  box-shadow:0 16px 40px rgba(0,0,0,.55)}
+#scrHome .card{padding:14px 16px}
+#scrHome .lbl{color:#a9a9b0;letter-spacing:.14em;font-weight:700}
+#scrHome .txt{background:rgba(0,0,0,.55);border:1.5px solid rgba(255,255,255,.2);color:#fafafa}
+#scrHome .txt:focus{border-color:#fafafa}
+#scrHome .txt::placeholder{color:#6d6d74}
+.mode-list{display:flex;flex-direction:column;gap:10px}
+.mode-row{display:flex;align-items:center;gap:15px;width:100%;text-align:left;color:#f2f2f0;
+  background:rgba(13,13,15,.78);border:1px solid rgba(255,255,255,.16);border-radius:14px;
+  padding:15px 18px;min-height:72px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 14px 34px rgba(0,0,0,.5);transition:background .15s,color .15s,transform .15s}
+.mode-row .idx{font-size:13px;font-weight:900;letter-spacing:.16em;color:#8b8b91;
+  font-variant-numeric:tabular-nums;flex:none}
+.mode-row .mt{font-size:20px;font-weight:900;letter-spacing:.1em;line-height:1.25}
+.mode-row .md{font-size:12.5px;color:#a9a9b0;line-height:1.55;margin-top:2px}
+.mode-row .arr{margin-left:auto;font-size:28px;line-height:1;color:#8b8b91;flex:none;
+  transition:transform .15s,color .15s}
+.mode-row.primary{background:#f4f4f2;color:#0a0a0b;border-color:#f4f4f2}
+.mode-row.primary .md{color:#55555b}
+.mode-row.primary .idx,.mode-row.primary .arr{color:#7d7d84}
+.mode-row:active{transform:scale(.99);background:#e9e9e9;color:#0a0a0b}
+.mode-row:active .md{color:#55555b}
+.mode-row:active .idx,.mode-row:active .arr{color:#7d7d84}
+.mode-row:focus-visible{outline:2px solid #fafafa;outline-offset:3px}
+@media (hover:hover){
+  .mode-row:hover{background:#f4f4f2;color:#0a0a0b;transform:translateX(5px)}
+  .mode-row:hover .md{color:#55555b}
+  .mode-row:hover .idx,.mode-row:hover .arr{color:#7d7d84}
+  .mode-row:hover .arr{transform:translateX(3px)}
+  .mode-row.primary:hover{background:#ffffff}
+}
+#scrHome details.help{padding:2px 16px}
+#scrHome .ver-line{color:#7d7d84}
+#scrHome .ver-line button{background:rgba(13,13,15,.78);border:1.5px solid rgba(255,255,255,.22);
+  color:#ededeb;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.btn.primary{color:#0a0a0b}
+.toggle.on .pill::after{background:#0a0a0b}
+@keyframes smokeDrift{from{transform:translateX(0)}to{transform:translateX(30px)}}
+@keyframes tracerFlow{to{stroke-dashoffset:-36}}
+.scene .smoke{animation:smokeDrift 15s ease-in-out infinite alternate}
+.scene .smoke.s2{animation-duration:21s;animation-direction:alternate-reverse}
+.scene .tracer{animation:tracerFlow 1.5s linear infinite}
+@media (prefers-reduced-motion:reduce){
+  .scene .smoke,.scene .tracer{animation:none}
+  .mode-row{transition:none}
+}
+@media (max-height:640px){
+  #scrHome .logo{margin-top:0}
+  #scrHome .logo h1{font-size:clamp(40px,11vw,56px)}
+  .mode-row{min-height:60px;padding:11px 16px}
+}
+
+#scrHome .scene svg{transform:translateY(-4dvh)}
+#scrHome .logo{margin-top:2dvh}
+#scrHome .logo h1{font-size:clamp(50px,13.5vw,80px)}
+#scrHome .logo .rule{margin:12px auto 9px}
+#scrHome .card{padding:12px 14px}
+#scrHome .txt{padding:9px 12px;font-size:15px}
+#scrHome .swatches{flex:1;flex-wrap:nowrap;gap:6px}
+#scrHome .sw{flex:1;max-width:34px;width:auto;height:auto;aspect-ratio:1}
+.mode-row{padding:12px 16px;min-height:64px}
+.mode-row .mt{font-size:19px}
+#scrHome details.help summary{padding:9px 0;min-height:40px}
+#scrHome .ver-line button{min-height:32px;padding:5px 11px}
+@media (max-height:640px){#scrHome .scene svg{transform:translateY(-2dvh)}}
 </style>
 </head>
 <body>
 
 <!-- ================= HOME ================= -->
 <section class="screen on" id="scrHome">
+  <div class="scene" aria-hidden="true">
+    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" focusable="false">
+      <defs>
+        <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#34343a"/><stop offset=".42" stop-color="#1b1b1f"/>
+          <stop offset=".72" stop-color="#101012"/><stop offset="1" stop-color="#080809"/>
+        </linearGradient>
+        <radialGradient id="moonG" cx=".5" cy=".42" r=".65">
+          <stop offset="0" stop-color="#e3e3e5"/><stop offset=".72" stop-color="#b9b9be"/>
+          <stop offset="1" stop-color="#8f8f96"/>
+        </radialGradient>
+        <radialGradient id="glowG" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#ffffff" stop-opacity=".34"/>
+          <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="vigG" cx=".5" cy=".46" r=".78">
+          <stop offset=".55" stop-color="#000000" stop-opacity="0"/>
+          <stop offset="1" stop-color="#000000" stop-opacity=".62"/>
+        </radialGradient>
+        <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="16"/>
+        </filter>
+        <filter id="grainF"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/>
+          <feColorMatrix type="saturate" values="0"/></filter>
+        <g id="tankSil">
+          <path d="M64 20 L52 -18" stroke="#050506" stroke-width="3" stroke-linecap="round"/>
+          <g transform="rotate(-5 108 26)">
+            <rect x="104" y="22.5" width="98" height="7" rx="3.5" fill="#050506"/>
+            <rect x="188" y="20.5" width="13" height="11" rx="3" fill="#050506"/>
+          </g>
+          <path d="M50 38 L62 20 L106 20 L120 38 Z" fill="#050506"/>
+          <rect x="70" y="13" width="23" height="8" rx="4" fill="#050506"/>
+          <path d="M14 62 L30 40 L124 40 L146 62 Z" fill="#050506"/>
+          <rect x="8" y="58" width="140" height="28" rx="14" fill="#050506"/>
+          <g fill="#26262b">
+            <circle cx="30" cy="72" r="8.5"/><circle cx="56" cy="72" r="8.5"/>
+            <circle cx="82" cy="72" r="8.5"/><circle cx="108" cy="72" r="8.5"/>
+            <circle cx="131" cy="72" r="7.5"/>
+          </g>
+          <path d="M62 20 L106 20 M30 40 L124 40" stroke="rgba(255,255,255,.34)" stroke-width="2"/>
+        </g>
+      </defs>
+
+      <rect width="1440" height="900" fill="url(#skyG)"/>
+      <g fill="#ffffff">
+        <circle cx="180" cy="90" r="1.8" opacity=".5"/><circle cx="420" cy="60" r="1.4" opacity=".4"/>
+        <circle cx="640" cy="110" r="1.6" opacity=".45"/><circle cx="880" cy="70" r="1.4" opacity=".4"/>
+        <circle cx="1120" cy="120" r="1.8" opacity=".5"/><circle cx="1300" cy="70" r="1.4" opacity=".38"/>
+        <circle cx="300" cy="180" r="1.3" opacity=".32"/><circle cx="1020" cy="190" r="1.3" opacity=".3"/>
+      </g>
+      <polygon points="1186,438 742,44 852,26" fill="#ffffff" opacity=".035"/>
+      <polygon points="254,442 548,30 632,48" fill="#ffffff" opacity=".028"/>
+      <g stroke="#5c5c63" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8">
+        <path d="M392 168 q9 -8 18 0 q9 -8 18 0"/><path d="M452 196 q7 -6 14 0 q7 -6 14 0"/>
+        <path d="M986 150 q8 -7 16 0 q8 -7 16 0"/>
+      </g>
+
+      <circle cx="720" cy="432" r="300" fill="url(#glowG)"/>
+      <circle cx="720" cy="432" r="164" fill="url(#moonG)"/>
+      <g fill="#9d9da4" opacity=".5">
+        <circle cx="662" cy="382" r="17"/><circle cx="764" cy="452" r="23"/>
+        <circle cx="716" cy="338" r="11"/><circle cx="800" cy="374" r="12"/>
+      </g>
+      <g class="smoke" filter="url(#soft)" fill="#d8d8da">
+        <ellipse cx="650" cy="392" rx="210" ry="24" opacity=".16"/>
+        <ellipse cx="830" cy="452" rx="240" ry="27" opacity=".13"/>
+      </g>
+
+      <!-- ruined skyline -->
+      <g fill="#232328">
+        <path d="M0 442 L0 300 L52 300 L52 262 L96 262 L96 442 Z"/>
+        <path d="M104 442 L104 348 L150 322 L196 348 L196 442 Z"/>
+        <path d="M330 442 L330 318 L356 318 L356 442 Z"/>
+        <path d="M1084 442 L1084 318 L1110 318 L1110 442 Z"/>
+        <path d="M1244 442 L1244 348 L1290 322 L1336 348 L1336 442 Z"/>
+        <path d="M1344 442 L1344 262 L1388 262 L1388 300 L1440 300 L1440 442 Z"/>
+        <path d="M430 442 L430 386 L486 386 L486 442 Z"/>
+        <path d="M954 442 L954 386 L1010 386 L1010 442 Z"/>
+      </g>
+      <g fill="#d8d8da" opacity=".55">
+        <rect x="24" y="326" width="9" height="13"/><rect x="62" y="356" width="9" height="13"/>
+        <rect x="136" y="372" width="9" height="13"/><rect x="1296" y="372" width="9" height="13"/>
+        <rect x="1368" y="326" width="9" height="13"/><rect x="452" y="402" width="8" height="11"/>
+        <rect x="978" y="402" width="8" height="11"/>
+      </g>
+      <!-- crane + watchtower -->
+      <g stroke="#17171a" stroke-width="7" stroke-linecap="round">
+        <path d="M254 442 L254 268 M254 268 L392 292 M254 268 L196 292 M392 292 L392 336"/>
+        <path d="M1186 442 L1202 336 M1226 442 L1210 336 M1186 442 L1226 442"/>
+      </g>
+      <path d="M1178 336 L1234 336 L1224 306 L1188 306 Z" fill="#17171a"/>
+      <g class="smoke s2" filter="url(#soft)" fill="#c9c9cd">
+        <ellipse cx="343" cy="292" rx="34" ry="52" opacity=".2"/>
+        <ellipse cx="1097" cy="292" rx="34" ry="52" opacity=".18"/>
+      </g>
+      <!-- distant tanks on the ridge -->
+      <use href="#tankSil" transform="translate(196 398) scale(.42)" opacity=".85"/>
+      <use href="#tankSil" transform="translate(1244 398) scale(-.42 .42)" opacity=".85"/>
+
+      <!-- foreground ridge -->
+      <path d="M0 528 Q300 458 520 440 Q720 430 920 440 Q1200 458 1440 528 L1440 900 L0 900 Z" fill="#080809"/>
+      <path d="M0 528 Q300 458 520 440 Q720 430 920 440 Q1200 458 1440 528" fill="none"
+        stroke="rgba(255,255,255,.16)" stroke-width="2"/>
+      <!-- dead trees -->
+      <g stroke="#0d0d0f" stroke-width="6" stroke-linecap="round" fill="none">
+        <path d="M438 448 L446 388 M446 404 L420 378 M446 396 L472 372 M446 388 L440 362"/>
+        <path d="M1002 448 L994 388 M994 404 L1020 378 M994 396 L968 372 M994 388 L1000 362"/>
+      </g>
+      <!-- sandbags -->
+      <g fill="#111113" stroke="#2b2b31" stroke-width="1.6">
+        <ellipse cx="392" cy="452" rx="30" ry="11"/><ellipse cx="444" cy="446" rx="30" ry="11"/>
+        <ellipse cx="418" cy="436" rx="28" ry="10"/>
+        <ellipse cx="996" cy="446" rx="30" ry="11"/><ellipse cx="1048" cy="452" rx="30" ry="11"/>
+        <ellipse cx="1022" cy="436" rx="28" ry="10"/>
+      </g>
+      <!-- barbed wire -->
+      <g stroke="#2e2e34" stroke-width="3" stroke-linecap="round">
+        <path d="M70 586 L70 534 M180 572 L180 528 M290 560 L290 524"/>
+        <path d="M1150 560 L1150 514 M1260 572 L1260 518 M1370 586 L1370 524"/>
+      </g>
+      <path d="M52 540 q32 -16 64 0 t64 0 t64 0 t64 0" fill="none" stroke="#3a3a41" stroke-width="2.4"/>
+      <path d="M1132 520 q32 -16 64 0 t64 0 t64 0 t64 0" fill="none" stroke="#3a3a41" stroke-width="2.4"/>
+      <!-- rubble + craters -->
+      <g fill="#17171a">
+        <polygon points="150,640 196,618 228,646 196,660 158,656"/>
+        <polygon points="1212,646 1252,620 1292,648 1256,664 1220,660"/>
+        <polygon points="330,716 366,698 392,720 360,732 336,728"/>
+        <polygon points="1050,720 1086,700 1112,724 1078,734 1054,730"/>
+      </g>
+      <ellipse cx="520" cy="640" rx="72" ry="13" fill="#101012"/>
+      <ellipse cx="930" cy="668" rx="86" ry="15" fill="#101012"/>
+      <ellipse cx="720" cy="760" rx="110" ry="17" fill="#0e0e10"/>
+
+      <!-- the two tanks, face to face -->
+      <use href="#tankSil" transform="translate(503 352) scale(.92)"/>
+      <use href="#tankSil" transform="translate(937 352) scale(-.92 .92)"/>
+      <!-- ricochet tracer between the barrels -->
+      <polyline class="tracer" points="688,375 720,429 752,375" fill="none"
+        stroke="#ececec" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="2 8" opacity=".6"/>
+      <g stroke="#ececec" stroke-width="2.2" stroke-linecap="round" opacity=".75">
+        <path d="M720 429 l-13 -9 M720 429 l13 -9 M720 429 l0 -15"/>
+      </g>
+      <g class="smoke" filter="url(#soft)" fill="#d8d8da">
+        <ellipse cx="420" cy="500" rx="260" ry="30" opacity=".07"/>
+        <ellipse cx="1040" cy="540" rx="300" ry="34" opacity=".06"/>
+      </g>
+
+      <rect width="1440" height="900" fill="url(#vigG)"/>
+      <rect width="1440" height="900" filter="url(#grainF)" opacity=".05"/>
+    </svg>
+  </div>
   <div class="wrap">
     <div class="logo">
-      <div class="tank-ico" id="logoTank"></div>
-      <h1>坦克<span class="amber">動盪</span></h1>
-      <p>迷宮反彈砲戰 · 單人／同機雙打／連線 · 小心自己的砲彈</p>
+      <h1>坦克<span class="outline">動盪</span></h1>
+      <div class="rule"><i></i></div>
+      <p>迷宮反彈砲戰 · 小心自己的砲彈</p>
     </div>
 
+    <div class="home-bottom">
     <div class="card">
       <div class="row">
         <span class="lbl">你的名字</span>
@@ -303,18 +540,21 @@ body.touch #kbdHint{display:none}
     </div>
 
     <div class="inapp-warn" data-inapp></div>
-    <div class="mode-grid">
-      <button class="mode-card" id="btnGoSolo">
-        <div class="mi">🤖</div><div class="mt">單人對電腦</div>
-        <div class="md">立刻開打，對手是 AI 電腦坦克，可選數量與難度</div>
+    <div class="mode-list">
+      <button class="mode-row" id="btnGoSolo">
+        <span class="idx">01</span>
+        <span><span class="mt">單人對電腦</span><span class="md" style="display:block">AI 電腦坦克，可選數量與難度，含魔王1v1</span></span>
+        <span class="arr">›</span>
       </button>
-      <button class="mode-card" id="btnGoLocal">
-        <div class="mi">👥</div><div class="mt">同機雙打</div>
-        <div class="md">手機放兩人中間對坐玩，上下各一組搖桿加射擊鈕，可加電腦到四人</div>
+      <button class="mode-row" id="btnGoLocal">
+        <span class="idx">02</span>
+        <span><span class="mt">同機雙打</span><span class="md" style="display:block">手機放兩人中間對坐玩，可加電腦到四人</span></span>
+        <span class="arr">›</span>
       </button>
-      <button class="mode-card" id="btnGoOnline" style="grid-column:1/-1">
-        <div class="mi">🌐</div><div class="mt">連線對戰</div>
-        <div class="md">建立房間拿房號，或輸入房號加入朋友的戰場，最多四人</div>
+      <button class="mode-row primary" id="btnGoOnline">
+        <span class="idx">03</span>
+        <span><span class="mt">連線對戰</span><span class="md" style="display:block">建立房間拿房號，或輸入房號加入，最多四人</span></span>
+        <span class="arr">›</span>
       </button>
     </div>
 
@@ -341,6 +581,7 @@ body.touch #kbdHint{display:none}
     </details>
     <div class="ver-line"><span>連線版 <b data-build-ver>v28</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     </div>
+  </div>
 </section>
 
 <!-- ================= SOLO SETUP ================= -->
@@ -475,7 +716,7 @@ body.touch #kbdHint{display:none}
     <div class="status-line" id="joinStatus"></div>
     <div class="diag-line" id="joinDiag"></div>
     <div class="ver-line"><span>連線版 <b data-build-ver>v28</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
-    <div class="status-line">朋友畫面若不是 <b style="color:#eeb84e">v28</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v28 連線全部內建在遊戲裡、<b style="color:#eeb84e">沒有外部連線元件</b>，只走<b style="color:#eeb84e">台灣中繼</b>（Webduino 台灣伺服器 443 埠，mqttgo 台灣備援）或兩支手機<b style="color:#eeb84e">直連</b>，沒有日本／歐洲／美國中繼。客人自己的坦克與子彈在本地即時模擬、不等房主畫面，房主只做校正；按一次發射只出一顆子彈。遊戲畫面上方會顯示「台灣中繼／直連」與延遲 ms。兩邊都要是 v28，混版會卡或不能射擊。</div>
+    <div class="status-line">朋友畫面若不是 <b style="color:#f5f5f3">v28</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v28 連線全部內建在遊戲裡、<b style="color:#f5f5f3">沒有外部連線元件</b>，只走<b style="color:#f5f5f3">台灣中繼</b>（Webduino 台灣伺服器 443 埠，mqttgo 台灣備援）或兩支手機<b style="color:#f5f5f3">直連</b>，沒有日本／歐洲／美國中繼。客人自己的坦克與子彈在本地即時模擬、不等房主畫面，房主只做校正；按一次發射只出一顆子彈。遊戲畫面上方會顯示「台灣中繼／直連」與延遲 ms。兩邊都要是 v28，混版會卡或不能射擊。</div>
   </div>
 </section>
 
@@ -5222,7 +5463,7 @@ function leaveToHome(reason,dest){
   if(reason)toast(reason,4200);
 }
 /* logo tank (inline SVG, original art) */
-$("logoTank").innerHTML=
+if($("logoTank"))$("logoTank").innerHTML=
  '<svg width="92" height="64" viewBox="0 0 92 64" aria-hidden="true">'+
  '<rect x="14" y="8" width="64" height="11" rx="5.5" fill="#2e2c28"/>'+
  '<rect x="14" y="45" width="64" height="11" rx="5.5" fill="#2e2c28"/>'+
@@ -5274,9 +5515,8 @@ segWire("segAiDiff",function(v){
   soloSettings.aiDiff=v;
   $("bossNote").style.display=v>=3?"block":"none";
   $("btnStartSolo").textContent=v>=3?"👹 挑戰魔王":"開始戰鬥";
-  var sp=$("segSoloPlayers");
-  sp.style.opacity=v>=3?"0.35":"";
-  sp.style.pointerEvents=v>=3?"none":"";
+  var sp=$("segSoloPlayers")||$("segAiCount");
+  if(sp){sp.style.opacity=v>=3?"0.35":"";sp.style.pointerEvents=v>=3?"none":""}
 });
 segWire("segSoloTarget",function(v){soloSettings.target=v});
 segWire("segHostPlayers",function(v){
