@@ -339,7 +339,7 @@ body.touch #kbdHint{display:none}
         </div>
       </div>
     </details>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v21</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v22</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     </div>
 </section>
 
@@ -356,7 +356,7 @@ body.touch #kbdHint{display:none}
       <div class="seg" id="segAiDiff">
         <button data-v="0">簡單</button><button data-v="1" class="on">普通</button><button data-v="2">困難</button><button data-v="3">👹 魔王1v1</button>
       </div>
-      <div class="status-line" id="bossNote" style="display:none;margin-top:10px">魔王1v1：與超強電腦單挑（固定 2 人）。它會閃子彈、預判反彈路線、主動進攻，幾乎不可能死——先活下來再想贏。</div>
+      <div class="status-line" id="bossNote" style="display:none;margin-top:10px">魔王1v1：與超強電腦單挑（固定 2 人）。它不會卡牆：會沿迷宮全速追殺、滑順閃子彈、預判反彈路線猛烈進攻，幾乎不可能死——先活下來再想贏。</div>
       <h2 style="margin-top:18px">獲勝目標分數</h2>
       <div class="seg" id="segSoloTarget">
         <button data-v="5">5 分</button><button data-v="10" class="on">10 分</button><button data-v="15">15 分</button>
@@ -415,7 +415,7 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="inapp-warn" data-inapp></div>
     <div class="status-line">兩種都能選 2–4 人；人數不足可以由電腦補滿</div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v21</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v22</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
   </div>
 </section>
 
@@ -450,7 +450,7 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="status-line" id="hostStatus"></div>
     <div class="diag-line" id="hostDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v21</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v22</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     <button class="big-btn" id="btnRoomStart" style="display:none">開始遊戲</button>
   </div>
 </section>
@@ -474,8 +474,8 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="status-line" id="joinStatus"></div>
     <div class="diag-line" id="joinDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v21</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
-    <div class="status-line">朋友畫面若不是 <b style="color:#eeb84e">v21</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v21 加入後會自動建立<b style="color:#eeb84e">直連</b>（兩支手機直接互傳，信令只負責介紹）；直連不成時以<b style="color:#eeb84e">上海中繼</b>為主、亞洲 TURN 備援，持續量測並自動選延遲最低的路，不再退回歐洲中繼打遊戲。遊戲畫面上方會顯示「直連／TURN亞洲／中繼名稱」與延遲 ms。兩邊都要是 v21，混版會卡或不能動。</div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v22</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="status-line">朋友畫面若不是 <b style="color:#eeb84e">v22</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v22 加入後會自動建立<b style="color:#eeb84e">直連</b>（兩支手機直接互傳，信令只負責介紹）；直連不成時以<b style="color:#eeb84e">上海中繼</b>為主、亞洲 TURN 備援，持續量測並自動選延遲最低的路，不再退回歐洲中繼打遊戲。遊戲畫面上方會顯示「直連／TURN亞洲／中繼名稱」與延遲 ms。兩邊都要是 v22，混版會卡或不能動。</div>
   </div>
 </section>
 
@@ -1389,8 +1389,14 @@ function pickupCrate(t,cr){
    Tuned by self-play (2026-12-15): 700+ headless rounds vs
    the hard/normal AI during development; final config won
    104/120 rounds vs hard AI (deaths incl. draws 16/120).
-   Death replays drove fixes for point-blank charges,
-   decision flip-flopping, and standing still after a kill. */
+   Anti-stuck rework (same day, player report: boss ground
+   against walls): string-pulled BFS waypoints with tank
+   clearance, wall-grind + no-progress penalties in the
+   candidate sim, a stuck detector with escape steering,
+   navigation outranking aim when no shot exists, closer
+   attack range and hotter fire discipline. Verified in
+   headless rounds vs still/strafing/charging shooters:
+   no multi-second wall stalls, faster first contact. */
 function bossBulletTrajs(t,steps,sdt){
   var trajs=[];
   for(var i=0;i<G.bullets.length;i++){
@@ -1462,8 +1468,8 @@ function bossShotEval(t,enemy,angle,speed,maxTof){
   if(missTof>2.4)quality*=0.35;
   /* suicide ricochet: comes back at the boss -- never worth it
      unless the kill is near-certain and lands well first */
-  var suicide=selfMiss<C.TANK_R+13&&selfTof<2.3&&
-    !(quality>0.92&&missTof<selfTof-0.6);
+  var suicide=selfMiss<C.TANK_R+25&&selfTof<2.3&&
+    !(quality>0.96&&missTof<selfTof-0.9);
   return{angle:angle,miss:miss,tof:missTof,bounces:bounces,
          quality:suicide?0:quality,suicide:suicide,selfMiss:selfMiss};
 }
@@ -1492,25 +1498,37 @@ function bossWeaponSpeed(w){
   return w==="double"?332:w==="gatling"?385:w==="shotgun"?415:
          w==="homing"?218:315;
 }
+/* Clearance line-of-sight for a tank-sized body: the thin ray in
+   hasLOS slips through wall corners the 34px-wide tank cannot,
+   which used to send the boss grinding into corners. */
+function bossClearLOS(x1,y1,x2,y2){
+  var dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy);
+  if(d<1)return true;
+  var hit=C.rayHit(x1,y1,dx/d,dy/d,d,G.rects,C.TANK_R-3);
+  return !hit||hit.t>=d-6;
+}
 function bossInput(t,dt){
   var ai=t.ai;
   if(!ai.boss)ai.boss={t:0,inp:{turn:0,thrust:0,joyAngle:null,joyMag:0,fire:false},
-    orbit:1,orbitT:0,prevAngle:null,sol:null,solT:0};
+    orbit:1,orbitT:0,prevAngle:null,sol:null,solT:0,hist:[],escapeT:0,escapeA:0,outAngle:null};
   var B=ai.boss;
   B.t-=dt;
   if(B.t>0&&G.state==="play")return B.inp;
-  /* decide every tick while bullets are close, 30Hz otherwise */
-  var dangerClose=G.bullets.some(function(b){
-    return Math.hypot(b.x-t.x,b.y-t.y)<145});
-  B.t=dangerClose?0:1/30;
+  /* decide every tick while bullets are anywhere near (smooth
+     dodging), 30Hz otherwise */
+  var minBulletNow=1e9;
+  G.bullets.forEach(function(b){
+    var d=Math.hypot(b.x-t.x,b.y-t.y);
+    if(d<minBulletNow)minBulletNow=d;
+  });
+  B.t=minBulletNow<230?0:1/30;
   var inp={turn:0,thrust:0,joyAngle:null,joyMag:0,fire:false};
   B.inp=inp;
   if(!t.alive||G.state!=="play")return inp;
   var enemies=aliveTanks().filter(function(o){return o.idx!==t.idx});
   /* Enemy already dead but the round-end delay (0.95s) is still
      running: keep dodging in-flight ricochets instead of
-     standing still and turning a win into a draw (self-play
-     draws were exactly this). No firing, just survival. */
+     standing still and turning a win into a draw. */
   var noEnemy=!enemies.length;
   var enemy=noEnemy?(G.tanks.filter(function(o){return o.idx!==t.idx})[0]||t)
     :enemies.sort(function(a,b){
@@ -1518,68 +1536,148 @@ function bossInput(t,dt){
   var distE=Math.hypot(enemy.x-t.x,enemy.y-t.y);
   var los=C.hasLOS(t.x,t.y,enemy.x,enemy.y,G.rects);
   B.orbitT-=1/30;
-  if(B.orbitT<=0){B.orbitT=0.7+Math.random()*0.9;if(Math.random()<0.75)B.orbit*=-1;
-    B.noise=[];for(var ni=0;ni<16;ni++)B.noise.push((Math.random()-0.5)*90)}
-  /* --- firing solution (10Hz is plenty; angles change slowly) --- */
+  if(B.orbitT<=0){B.orbitT=1.1+Math.random()*1.3;if(Math.random()<0.7)B.orbit*=-1;
+    B.noise=[];for(var ni=0;ni<16;ni++)B.noise.push((Math.random()-0.5)*30)}
+  /* --- firing solution (recomputed ~6Hz; angles change slowly) --- */
   B.solT-=1/30;
   if(B.solT<=0||!B.sol){
     B.solT=0.16;
-    B.sol=(t.weapon==="laser"||t.weapon==="mine")?null:
+    B.sol=(t.weapon==="laser"||t.weapon==="mine"||noEnemy)?null:
       bossAimSolution(t,enemy,bossWeaponSpeed(t.weapon));
   }
   var sol=B.sol;
   var leadTof=distE/bossWeaponSpeed(t.weapon);
   var leadAngle=Math.atan2(enemy.y+enemy.vy*leadTof-t.y,
                            enemy.x+enemy.vx*leadTof-t.x);
-  var aimAngle=(sol&&sol.quality>0.16&&!(los&&distE<230))?sol.angle:leadAngle;
-  /* --- goal: crate / BFS waypoint / enemy --- */
+  /* A long-flight bank solution is a mirage: its quality is
+     inflated by the wide uncertainty cone, and chasing its
+     heading used to drive the boss into walls instead of
+     hunting. Only a short-flight solution earns the heading. */
+  var solUsable=sol&&sol.quality>0.3&&sol.tof<1.45;
+  var aimAngle=(solUsable&&!(los&&distE<230))?sol.angle:leadAngle;
+  var bankChance=solUsable&&sol.bounces>0&&sol.quality>0.55&&sol.tof<1.25&&distE<540;
+  /* a bank ambush that has not produced a shot in 0.75s is
+     just sitting still: cool it down and go hunt instead */
+  B.bankCd=Math.max(0,(B.bankCd||0)-1/30);
+  if(bankChance&&B.bankCd<=0){B.bankT=(B.bankT||0)+1/30;
+    if(B.bankT>0.75){B.bankCd=1.2;B.bankT=0}}
+  else B.bankT=0;
+  if(B.bankCd>0)bankChance=false;
+  /* --- goal: crate / enemy, navigated by string-pulled BFS --- */
   var goal=null,goalIsCrate=false;
-  if(G.crates.length&&(t.weapon==="normal"||t.shield<=0)){
+  if(!noEnemy&&G.crates.length&&(t.weapon==="normal"||t.shield<=0)){
     var cr=G.crates.slice().sort(function(a,b){
       return Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y)})[0];
     var dCr=Math.hypot(cr.x-t.x,cr.y-t.y);
     var eCr=Math.hypot(cr.x-enemy.x,cr.y-enemy.y);
-    if(dCr<560&&(dCr<eCr+130||cr.w==="shield")&&!(los&&distE<200)){
+    if(dCr<560&&(dCr<eCr+130||cr.w==="shield")&&!(los&&distE<210)){
       goal={x:cr.x,y:cr.y};goalIsCrate=true;
     }
   }
   if(!goal)goal={x:enemy.x,y:enemy.y};
-  /* BFS navigation to the goal (enemy or crate) whenever a wall
-     blocks the direct line -- driving straight at a crate
-     behind a wall just grinds against it */
-  if(!C.hasLOS(t.x,t.y,goal.x,goal.y,G.rects)){
-    ai.repath-=1/30;
+  var goalAng=Math.atan2(goal.y-t.y,goal.x-t.x);
+  /* scoring target: a lookahead point ~240px along the path.
+     Scoring against the near waypoint itself rewards parking
+     on it (end-distance ~0) -- a trap the doorway chain made
+     worse. Progress toward the lookahead point is what counts. */
+  var scoreGoal=goal;
+  if(!bossClearLOS(t.x,t.y,goal.x,goal.y)){
     var myCell=[clamp(Math.floor(t.x/C.CELL),0,C.COLS-1),
                 clamp(Math.floor(t.y/C.CELL),0,C.ROWS-1)];
     var gCell=[clamp(Math.floor(goal.x/C.CELL),0,C.COLS-1),
                clamp(Math.floor(goal.y/C.CELL),0,C.ROWS-1)];
-    var goalKey=gCell[0]+","+gCell[1];
+    var goalKey=gCell[0]+","+gCell[1]+(goalIsCrate?"c":"e");
+    ai.repath-=1/30;
     if(ai.repath<=0||!ai.path.length||ai.pathKey!==goalKey){
-      ai.repath=0.4;ai.pathKey=goalKey;
+      ai.repath=0.45;ai.pathKey=goalKey;
       ai.path=C.bfsPath(G.maze,myCell[0],myCell[1],gCell[0],gCell[1])||[];
-      ai.wp=0;
     }
     if(ai.path.length){
-      var idx=Math.min(ai.wp,ai.path.length-1),cell=ai.path[idx];
-      var wp={x:cell[0]*C.CELL+C.CELL/2,y:cell[1]*C.CELL+C.CELL/2};
-      if(Math.hypot(wp.x-t.x,wp.y-t.y)<28&&ai.wp<ai.path.length-1)ai.wp++;
-      if(ai.wp+1<ai.path.length){
-        var nc=ai.path[ai.wp+1];
-        var nx=nc[0]*C.CELL+C.CELL/2,ny=nc[1]*C.CELL+C.CELL/2;
-        if(C.hasLOS(t.x,t.y,nx,ny,G.rects))wp={x:nx,y:ny};
+      /* waypoint chain: doorway centers between path cells, then
+         the goal itself. String-pull from the tank's current
+         position every decision: drive at the furthest point a
+         tank-sized body can actually reach in a straight line.
+         No waypoint index to oscillate around, no corner cuts
+         through gaps narrower than the tank. */
+      var pts=[],prev=myCell;
+      for(var pi=0;pi<ai.path.length;pi++){
+        var cell=ai.path[pi];
+        pts.push({x:(prev[0]+cell[0]+1)/2*C.CELL,
+                  y:(prev[1]+cell[1]+1)/2*C.CELL});
+        prev=cell;
+      }
+      pts.push(goal);
+      var wp=pts[0];
+      for(var pj=pts.length-1;pj>=0;pj--){
+        if(bossClearLOS(t.x,t.y,pts[pj].x,pts[pj].y)){wp=pts[pj];break}
       }
       goal=wp;
+      goalAng=Math.atan2(goal.y-t.y,goal.x-t.x);
+      var cum=0,cx0=t.x,cy0=t.y;
+      scoreGoal=pts[pts.length-1];
+      for(var pk=0;pk<pts.length;pk++){
+        cum+=Math.hypot(pts[pk].x-cx0,pts[pk].y-cy0);
+        cx0=pts[pk].x;cy0=pts[pk].y;
+        if(cum>=240){scoreGoal=pts[pk];break}
+      }
     }
   }
+  /* --- stuck detection: commanded to move but barely moved ---
+     The old boss could grind a wall forever because its cost
+     model never noticed it was not moving. If displacement over
+     the last ~0.45s is tiny while driving hard (and it is not
+     deliberately holding still under fire), break out toward
+     the most open direction that still heads for the goal. */
+  B.hist.push({x:t.x,y:t.y,mag:B.prevMag===undefined?0:B.prevMag});
+  if(B.hist.length>16)B.hist.shift();
+  if(B.escapeT>0)B.escapeT-=1/30;
+  if(B.escapeT<=0&&B.hist.length>=14&&minBulletNow>115){
+    var h0=B.hist[0],dispH=Math.hypot(t.x-h0.x,t.y-h0.y);
+    var driving=B.hist.every(function(h){return h.mag>0.45});
+    if(driving&&dispH<17){
+      var bestEsc=goalAng,bestEscScore=-1e18;
+      for(var ed=0;ed<24;ed++){
+        var ea=ed*Math.PI/12;
+        var eh=C.rayHit(t.x,t.y,Math.cos(ea),Math.sin(ea),170,G.rects,C.TANK_R-3);
+        var clear=eh?eh.t:170;
+        var es=clear*1.6+Math.cos(angDiff(ea,goalAng))*95
+              -Math.abs(angDiff(ea,t.a))*14;
+        if(es>bestEscScore){bestEscScore=es;bestEsc=ea}
+      }
+      B.escapeA=bestEsc;B.escapeT=0.5;
+      B.prevAngle=null;B.outAngle=null;B.hist=[];
+    }
+  }
+  var escaping=B.escapeT>0&&minBulletNow>100;
+  var toEnemy=Math.atan2(enemy.y-t.y,enemy.x-t.x);
+  /* Hunting: no line of sight, no bank shot on, no bullet or
+     mine close. Candidate scoring kept fighting the path here
+     (mobility/aim/orbit terms vs progress around bends), so
+     the boss oscillated in dead ends. Pure path following
+     instead: full speed at the furthest clear doorway, which
+     by construction a tank-sized body can reach. The moment
+     LOS opens or a bullet nears, predictive dodging resumes. */
+  var mineNear=G.mines.some(function(mn){
+    return mn.armed&&Math.hypot(mn.x-t.x,mn.y-t.y)<95});
+  var hunting=!los&&!bankChance&&!noEnemy&&minBulletNow>280&&!mineNear;
+  if(hunting&&!escaping){
+    var hA=goalAng;
+    if(B.outAngle!==null&&B.outAngle!==undefined){
+      var hSwing=angDiff(hA,B.outAngle);
+      if(Math.abs(hSwing)>1.05)hA=B.outAngle+Math.sign(hSwing)*1.05;
+    }
+    B.outAngle=hA;B.prevAngle=goalAng;B.prevMag=1;
+    inp.joyAngle=hA;inp.joyMag=1;
+  }else{
   /* --- candidate moves scored through bullet trajectories --- */
-  var steps=44,sdt=1/30;
+  var steps=40,sdt=1/30;
   var trajs=bossBulletTrajs(t,steps,sdt);
   var shielded=t.shield>0.6;
-  var enemyAiming=(los||distE<280)&&enemy.cool<=0.25&&
+  var enemyAiming=!noEnemy&&(los||distE<280)&&enemy.cool<=0.25&&
     Math.abs(angDiff(enemy.a,Math.atan2(t.y-enemy.y,t.x-enemy.x)))<0.6;
   /* Pre-dodge: if the enemy can fire now and is roughly facing
      us, add its likely shot as a virtual trajectory so the boss
-     is already moving out of the line before the bullet exists. */
+     is already gliding out of the line before the bullet exists. */
   if(enemyAiming&&enemy.weapon!=="laser"&&enemy.weapon!=="mine"){
     var vSpeed=bossWeaponSpeed(enemy.weapon);
     [enemy.a,Math.atan2(t.y+ (t.vy||0)*0.4-enemy.y,t.x+(t.vx||0)*0.4-enemy.x)]
@@ -1596,13 +1694,6 @@ function bossInput(t,dt){
       trajs.push({pts:vpts,r:3.2,kind:"virtual",owner:enemy.idx,age0:0,weight:0.75});
     });
   }
-  var minBulletNow=1e9;
-  G.bullets.forEach(function(b){
-    var d=Math.hypot(b.x-t.x,b.y-t.y);
-    if(d<minBulletNow)minBulletNow=d;
-  });
-  var toEnemy=Math.atan2(enemy.y-t.y,enemy.x-t.x);
-  var goalAng=Math.atan2(goal.y-t.y,goal.x-t.x);
   var cands=[];
   for(var k=0;k<16;k++){
     cands.push({a:k*Math.PI/8,mag:1,noise:B.noise?B.noise[k]:0});
@@ -1613,11 +1704,18 @@ function bossInput(t,dt){
   cands.push({a:aimAngle,mag:0.1});
   cands.push({a:aimAngle,mag:1});
   cands.push({a:goalAng,mag:1});
+  cands.push({a:goalAng+0.4,mag:1});
+  cands.push({a:goalAng-0.4,mag:1});
+  cands.push({a:goalAng+0.85,mag:1});
+  cands.push({a:goalAng-0.85,mag:1});
   cands.push({a:toEnemy+B.orbit*Math.PI/2,mag:1,a2:aimAngle,mag2:0.85});
   cands.push({a:toEnemy-B.orbit*Math.PI/2,mag:1,a2:aimAngle,mag2:0.85});
   cands.push({a:t.a,mag:0});
-  if(B.prevAngle!==null&&B.prevAngle!==undefined)
+  if(B.prevAngle!==null&&B.prevAngle!==undefined){
     cands.push({a:B.prevAngle,mag:B.prevMag===undefined?1:B.prevMag,prev:true});
+    cands.push({a:B.prevAngle+0.32,mag:1});
+    cands.push({a:B.prevAngle-0.32,mag:1});
+  }
   var best=null,bestCost=1e18,prevCand=null,prevCost=1e18;
   /* candidate tank sim only needs walls it can reach this
      horizon -- filtering cuts the per-decision cost ~4x */
@@ -1627,10 +1725,18 @@ function bossInput(t,dt){
     var cand=cands[ci];
     var sim={x:t.x,y:t.y,a:t.a,alive:true,track:0,vx:0,vy:0};
     var cinp={turn:0,thrust:0,joyAngle:cand.a,joyMag:cand.mag,fire:false};
-    var cost=0,dead=false;
+    var cost=0,dead=false,grind=0;
     for(var s=0;s<steps;s++){
       if(cand.a2!==undefined&&s===11){cinp.joyAngle=cand.a2;cinp.joyMag=cand.mag2}
+      var px0=sim.x,py0=sim.y;
       C.stepTank(sim,cinp,sdt,rectsNear);
+      /* wall grinding: driving hard but the wall eats the step.
+         Penalize every ground step after the initial turn-in so
+         a candidate that parks against a wall can never win. */
+      if(s>=7&&cinp.joyMag>0.45){
+        var moved=Math.hypot(sim.x-px0,sim.y-py0);
+        if(moved<2.1)grind+=(2.1-moved)*46;
+      }
       var tw=1/(1+s*0.055);
       for(var bi=0;bi<trajs.length;bi++){
         var tr=trajs[bi];
@@ -1644,10 +1750,10 @@ function bossInput(t,dt){
           cost+=(90000+(steps-s)*2200)*wgt;
           if(wgt>=1){dead=true;break}
         }
-        var dangerR=killR+(tr.kind==="homing"?48:42);
+        var dangerR=killR+(tr.kind==="homing"?48:42)+(tr.owner===t.idx?18:0);
         if(d<dangerR){
-          var pen=(dangerR-d)*(dangerR-d)*(shielded?0.2:3.2)*tw*wgt;
-          if(tr.owner===t.idx)pen*=2; /* own bullets: no excuse */
+          var pen=(dangerR-d)*(dangerR-d)*(shielded?0.2:3.8)*tw*wgt;
+          if(tr.owner===t.idx)pen*=3; /* own bullets: no excuse */
           cost+=pen;
         }
       }
@@ -1663,65 +1769,107 @@ function bossInput(t,dt){
          forbid driving through / camping on the enemy */
       var epx2=enemy.x+enemy.vx*s*sdt,epy2=enemy.y+enemy.vy*s*sdt;
       var dE2=Math.hypot(sim.x-epx2,sim.y-epy2);
-      if(dE2<150)cost+=(150-dE2)*(150-dE2)*0.55*tw;
+      /* only the near term is a real muzzle-death risk; the old
+         150px all-horizon penalty made the boss afraid to close
+         in at all (integral over 40 steps was enormous) */
+      if(s<20&&dE2<118)cost+=(118-dE2)*(118-dE2)*0.35*tw;
       if(s===steps>>1&&(goalIsCrate||!los))
-        cost+=Math.hypot(sim.x-goal.x,sim.y-goal.y)*(goalIsCrate?1.25:0.55);
+        cost+=Math.hypot(sim.x-(goalIsCrate?goal.x:scoreGoal.x),
+                         sim.y-(goalIsCrate?goal.y:scoreGoal.y))*(goalIsCrate?1.5:1.15);
     }
+    var dispEnd=Math.hypot(sim.x-t.x,sim.y-t.y);
+    cand.disp=dispEnd;
+    cost+=grind;
     if(!dead){
+      /* a full-speed candidate that ends where it started was
+         stopped by a wall, whatever its other merits */
+      if(cand.mag>=0.85&&dispEnd<58)cost+=(58-dispEnd)*24;
+      if(cand.mag>=0.5&&dispEnd<30)cost+=(30-dispEnd)*16;
+      /* holding still is only smart under incoming fire
+         (or lining up a laser) */
+      if(cand.mag<0.3&&minBulletNow>135&&!noEnemy&&t.weapon!=="laser")cost+=2200;
       var ePredX=enemy.x+enemy.vx*0.55,ePredY=enemy.y+enemy.vy*0.55;
       var dEnd=Math.hypot(sim.x-ePredX,sim.y-ePredY);
       var endLos=C.hasLOS(sim.x,sim.y,enemy.x,enemy.y,G.rects);
       if(goalIsCrate){
-        cost+=Math.hypot(sim.x-goal.x,sim.y-goal.y)*2.7;
+        cost+=Math.hypot(sim.x-goal.x,sim.y-goal.y)*3.4;
       }else if(los||endLos){
-        cost+=Math.abs(dEnd-212)*0.85+Math.max(0,185-dEnd)*7;
-        if(endLos)cost-=130;
-        else cost+=170;
+        /* attack: close to ~168px and keep the firing line --
+           near enough that shots land before the enemy can
+           react, far enough to dodge the reply */
+        cost+=Math.abs(dEnd-168)*1.0+Math.max(0,150-dEnd)*6
+             +Math.max(0,dEnd-245)*1.7;
+        if(endLos)cost-=190;
+        else cost+=240;
       }else{
-        cost+=Math.hypot(sim.x-goal.x,sim.y-goal.y)*1.35;
+        /* hunting: progress along the path outranks everything
+           except survival -- this is the anti-stuck weight */
+        cost+=Math.hypot(sim.x-scoreGoal.x,sim.y-scoreGoal.y)*3.4;
       }
       /* mobility: prefer spots with room to escape next second */
       var mob=0;
       for(var md=0;md<8;md++){
         var ma=md*Math.PI/4;
-        var mh=C.rayHit(sim.x,sim.y,Math.cos(ma),Math.sin(ma),130,G.rects);
+        var mh=C.rayHit(sim.x,sim.y,Math.cos(ma),Math.sin(ma),130,rectsNear);
         mob+=mh?mh.t:130;
       }
-      cost-=mob*0.55;
-      /* turn onto the firing solution -- unless bullets are
-         close, when survival outranks shooting */
-      var aimW=(sol&&sol.quality>0.35)?340:110;
-      if(minBulletNow<110)aimW*=0.35;
+      cost-=mob*0.5;
+      /* turn onto the firing solution -- but only when a shot
+         actually exists: with no line of sight and no real bank
+         chance, facing the enemy through a wall is worthless
+         and must never outvote navigation */
+      var aimW;
+      if(los||endLos)aimW=(sol&&sol.quality>0.35)?330:130;
+      else if(bankChance)aimW=240;
+      else aimW=26;
+      if(minBulletNow<115)aimW*=0.35;
       cost+=Math.abs(angDiff(sim.a,aimAngle))*aimW;
       if(enemyAiming&&endLos){
         var lineAng=Math.atan2(sim.y-enemy.y,sim.x-enemy.x);
-        if(Math.abs(angDiff(lineAng,enemy.a))<0.08)cost+=1500;
+        if(Math.abs(angDiff(lineAng,enemy.a))<0.14)cost+=2600;
       }
       if(enemy.weapon==="laser"&&endLos)cost+=520;
       if(enemy.weapon==="shotgun"&&endLos&&dEnd<340)cost+=320;
       if(enemy.weapon==="gatling"&&endLos)cost+=260;
-      cost+=Math.abs(Math.abs(angDiff(cand.a,toEnemy))-Math.PI/2)*22;
+      cost+=Math.abs(Math.abs(angDiff(cand.a,toEnemy))-Math.PI/2)*20;
       /* committing to the current heading moves NOW; a candidate
          opposite the heading spends ~0.8s turning in place */
       cost-=Math.cos(angDiff(cand.a,t.a))*26*cand.mag;
-      cost+=Math.hypot(sim.x-C.W/2,sim.y-C.H/2)*0.06;
+      cost+=Math.hypot(sim.x-C.W/2,sim.y-C.H/2)*0.05;
       cost-=cand.mag*7;
+      /* smoothness: prefer continuing the current glide over
+         snapping to a new direction every decision */
       if(B.prevAngle!==null)
-        cost+=Math.abs(angDiff(cand.a,B.prevAngle))*14;
+        cost+=Math.abs(angDiff(cand.a,B.prevAngle))*30;
     }
     cost+=cand.noise||0;
     if(cand.prev){prevCand=cand;prevCost=cost}
     if(cost<bestCost){bestCost=cost;best=cand}
   }
   /* decision commitment: flip-flopping direction every 1/30s
-     leaves the tank turning in place under fire (self-play
-     death replay). Switch only for a clearly better move --
-     unless the previous move now dies in simulation. */
-  if(prevCand&&best!==prevCand&&prevCost<40000&&
+     leaves the tank turning in place under fire. Switch only
+     for a clearly better move -- unless the previous move now
+     dies in simulation or barely moves (wall). */
+  if(prevCand&&best!==prevCand&&prevCost<40000&&prevCand.disp>58&&
      !(bestCost<prevCost*0.93-30))best=prevCand;
-  B.prevAngle=best.a;B.prevMag=best.mag;
-  inp.joyAngle=best.a;inp.joyMag=best.mag;
-  /* --- fire discipline --- */
+  if(escaping){
+    inp.joyAngle=B.escapeA;inp.joyMag=1;
+    B.prevAngle=B.escapeA;B.prevMag=1;B.outAngle=B.escapeA;
+  }else{
+    B.prevAngle=best.a;B.prevMag=best.mag;
+    /* glide: cap how fast the commanded direction may swing
+       between decisions (emergency dodges exempt), so the tank
+       carves smooth arcs instead of jittering */
+    var outA=best.a;
+    if(B.outAngle!==null&&B.outAngle!==undefined&&minBulletNow>125){
+      var swing=angDiff(outA,B.outAngle);
+      if(Math.abs(swing)>1.05)outA=B.outAngle+Math.sign(swing)*1.05;
+    }
+    B.outAngle=outA;
+    inp.joyAngle=outA;inp.joyMag=best.mag;
+  }
+  }
+  /* --- fire discipline: aggressive, but never suicidal --- */
   if(!noEnemy&&t.cool<=0&&G.state==="play"){
     var w=t.weapon;
     if(w==="laser"){
@@ -1739,24 +1887,27 @@ function bossInput(t,dt){
       if(hitE&&!hitSelf)inp.fire=true;
     }else if(w==="mine"){
       var behind=Math.abs(angDiff(t.a,toEnemy))>2.1;
-      if((behind&&distE<200&&los)||(distE<120&&los))inp.fire=true;
+      if((behind&&distE<220&&los)||(distE<130&&los))inp.fire=true;
     }else if(w==="shotgun"){
-      if(los&&distE<305&&Math.abs(angDiff(t.a,leadAngle))<0.2)inp.fire=true;
+      if(los&&distE<335&&Math.abs(angDiff(t.a,leadAngle))<0.27)inp.fire=true;
     }else if(w==="homing"){
-      if(distE>150&&distE<640&&Math.abs(angDiff(t.a,leadAngle))<0.55)inp.fire=true;
+      if(distE>140&&distE<680&&Math.abs(angDiff(t.a,leadAngle))<0.6)inp.fire=true;
     }else{
       /* evaluate the shot we would actually take (heading now) */
       var nowEv=bossShotEval(t,enemy,t.a,bossWeaponSpeed(w),2.6);
       var slots=ownBullets(t.idx,w==="double"?"double":"normal");
-      /* self-imposed caps: a saturated arena kills the boss too
-         (self-play deaths clustered at 7-9 live bullets) */
-      var cap=w==="double"?8:w==="gatling"?14:3;
-      var thresh=w==="gatling"?0.2:w==="double"?0.36:0.5;
-      if(los&&distE<210)thresh=Math.min(thresh,0.2);
-      if(slots<cap&&nowEv.quality>thresh&&nowEv.tof<2.1)inp.fire=true;
-      /* pressure fire only with a real chance and a clear arena */
-      else if(slots<2&&los&&distE<330&&nowEv.quality>0.44&&
-              nowEv.bounces===0)inp.fire=true;
+      /* self-imposed caps: a saturated arena kills the boss too */
+      var cap=w==="double"?8:w==="gatling"?14:4;
+      var thresh=w==="gatling"?0.13:w==="double"?0.25:0.33;
+      if(los&&distE<230)thresh=Math.min(thresh,0.15);
+      if(slots<cap&&nowEv.quality>thresh&&nowEv.tof<1.95&&nowEv.selfMiss>38)inp.fire=true;
+      /* pressure fire: keep the enemy dodging, not aiming */
+      else if(slots<3&&los&&distE<400&&nowEv.quality>0.3&&
+              nowEv.bounces===0&&nowEv.selfMiss>38)inp.fire=true;
+      /* bank-shot ambush around a corner */
+      else if(slots<3&&bankChance&&
+              Math.abs(angDiff(t.a,sol.angle))<0.03&&nowEv.quality>0.5)
+        inp.fire=true;
     }
   }
   return inp;
@@ -2746,7 +2897,7 @@ setInterval(function(){
    prediction + interpolation (see the snapshot section). */
 var PEER_PREFIX="muse-tank-party-";
 /* ================= VERSION / IN-APP BROWSER ================= */
-var BUILD_VERSION="v21";
+var BUILD_VERSION="v22";
 var INAPP_NAME=(function(){
   var ua=navigator.userAgent||"";
   if(/FBAN|FBAV|FB_IAB|FB4A|FBIOS|Messenger/i.test(ua))return "Messenger";
