@@ -922,7 +922,7 @@ body.touch #kbdHint{display:none}
         主選單有<b>👹 魔王1v1</b>：超強電腦每一發都先計算才開火——先算完整條反彈路線、你的可能移動、會不會反彈打到自己，算準了才射，絕不自爆；還會預判閃子彈、繞牆反彈偷襲、主動追殺。<br>
         連線對戰建立房間時可選<b>組隊</b>：同顏色的坦克同一隊，進房間後點顏色就能自己換隊伍；隊友的砲彈不會打死自己人，最後存活的隊伍得 1 分。<br>
         建立房間也可選<b>佔領模式</b>：地圖上有 <b>A、B、C</b> 三個區域，站在區域內讀條佔領，佔領後該區會持續給分，敵人站進去可以搶回去；被擊毀會重生，先達到目標分數獲勝。可與組隊一起開。<br>
-        建立房間也可選<b>奪旗模式</b>：固定<b>紅／藍兩隊</b>，兩隊的家在地圖斜對角（紅隊家左上、藍隊家右下），家裡放著<b>對方的旗子</b>。去對方家搶回<b>自己的旗子</b>、帶回自己家得 1 分（搶到旗子有短暫護盾掩護撤退）；帶旗被擊毀旗子會掉落，隊友可以接手、對手碰到掉落的旗子會把它送回原位，掉太久也會自動回位。被擊毀會在自己家重生，先搶回目標面數獲勝。<br>
+        建立房間也可選<b>奪旗模式</b>：固定<b>紅／藍兩隊</b>，兩隊的家在地圖斜對角（紅隊左上、藍隊右下），<b>自己家裡放自己顏色的旗子</b>。去對方家搶走<b>對方的旗子</b>、帶回自己家得 1 分（搶到旗子有短暫護盾掩護撤退）；帶旗被擊毀旗子會掉落，隊友可以接手；<b>自己家的旗子掉落時，自己隊可以撿起來帶回家放回（不加分）</b>，掉太久也會自動回位。被擊毀會在自己家重生，先奪得目標面數獲勝。電腦補滿時也會以搶旗為目標：去對方家奪旗、帶旗衝回家，路上遇到敵人照樣開火，也會守家、攔截帶旗的敵人；有人被擊毀時，活著的電腦會繼續完成目標，不會發呆。<br>
         砲彈會在牆壁間<b>反彈</b>，場上同時最多 5 發——反彈回來的<b>自己砲彈也會打死自己</b>，一發命中就爆炸。<br>
         <b>手機：</b>拖曳搖桿移動轉向，射擊鈕開火（可按住連發機關槍）。<br>
         <b>同機雙打：</b>手機放兩人中間對坐玩，玩家 1 在下方用搖桿加紅鈕，玩家 2 在上方用搖桿加藍鈕（控制區旋轉 180 度，往哪拖坦克就往哪走）。<br>
@@ -939,7 +939,7 @@ body.touch #kbdHint{display:none}
         </div>
       </div>
     </details>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v30</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v32</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     </div>
   </div>
 </section>
@@ -1031,7 +1031,7 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="inapp-warn" data-inapp></div>
     <div class="status-line">兩種都能選 2–4 人；人數不足可以由電腦補滿</div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v30</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v32</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
   </div>
 </section>
 
@@ -1051,7 +1051,7 @@ body.touch #kbdHint{display:none}
         <button data-v="0" class="on">一般模式</button><button data-v="1">佔領模式</button><button data-v="2">奪旗模式</button>
       </div>
       <div class="status-line" id="hostOccupyNote" style="display:none;margin-top:8px">地圖有 A、B、C 三個區域：站在區域內讀條佔領，佔領後持續得分，敵人能搶回去；被擊毀會重生，先到目標分數獲勝。</div>
-      <div class="status-line" id="hostCtfNote" style="display:none;margin-top:8px">奪旗固定紅／藍兩隊：紅隊家在左上、藍隊家在右下，家裡放著對方的旗子。去對方家搶回自己的旗子、帶回自己家得分（搶到旗子有短暫護盾）；帶旗被擊毀會掉旗，隊友可接手、對手碰到掉落旗會送回原位。被擊毀在自己家重生。</div>
+      <div class="status-line" id="hostCtfNote" style="display:none;margin-top:8px">奪旗固定紅／藍兩隊：紅隊在左上、藍隊在右下，自己家裡放自己顏色的旗子。去對方家搶對方旗子、帶回自己家得分（搶到旗子有短暫護盾）；帶旗被擊毀會掉旗，隊友可接手；自己旗子掉落可撿回家放回（不加分）。被擊毀在自己家重生。電腦會搶旗也會打人，有人死掉會繼續完成目標。</div>
       <div class="lbl" style="margin:14px 0 7px">總人數（2–4 人）</div>
       <div class="seg" id="segHostPlayers">
         <button data-v="2">2 人</button><button data-v="3">3 人</button><button data-v="4" class="on">4 人</button>
@@ -1082,7 +1082,7 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="status-line" id="hostStatus"></div>
     <div class="diag-line" id="hostDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v30</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v32</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     <button class="big-btn" id="btnRoomStart" style="display:none">開始遊戲</button>
   </div>
 </section>
@@ -1111,8 +1111,8 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="status-line" id="joinStatus"></div>
     <div class="diag-line" id="joinDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v30</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
-    <div class="status-line">朋友畫面若不是 <b style="color:#f5f5f3">v30</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v30 連線全部內建在遊戲裡、<b style="color:#f5f5f3">沒有外部連線元件</b>，只走<b style="color:#f5f5f3">台灣中繼</b>（Webduino 台灣伺服器 443 埠，mqttgo 台灣備援）或兩支手機<b style="color:#f5f5f3">直連</b>，沒有日本／歐洲／美國中繼。客人自己的坦克與子彈在本地即時模擬、不等房主畫面，房主只做校正；按一次發射只出一顆子彈。遊戲畫面上方會顯示「台灣中繼／直連」與延遲 ms。兩邊都要是 v30，混版會卡或不能射擊。</div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v32</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="status-line">朋友畫面若不是 <b style="color:#f5f5f3">v32</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v32 連線全部內建在遊戲裡、<b style="color:#f5f5f3">沒有外部連線元件</b>，只走<b style="color:#f5f5f3">台灣中繼</b>（Webduino 台灣伺服器 443 埠，mqttgo 台灣備援）或兩支手機<b style="color:#f5f5f3">直連</b>，沒有日本／歐洲／美國中繼。客人自己的坦克與子彈在本地即時模擬、不等房主畫面，房主只做校正；按一次發射只出一顆子彈。遊戲畫面上方會顯示「台灣中繼／直連」與延遲 ms。兩邊都要是 v32，混版會卡或不能射擊。</div>
   </div>
 </section>
 
@@ -1611,17 +1611,20 @@ function spawnFx(ev){
   }
   else if(ev.k==="flagPickup"||ev.k==="flagDrop"||ev.k==="flagReturn"||ev.k==="flagCapture"){
     var fc=COLORS[ev.team]||COLORS[0];
-    var ftext=ev.k==="flagPickup"?teamName(ev.team)+"搶到自己的旗子！"
-      :ev.k==="flagDrop"?teamName(ev.team)+"的旗子掉了！"
-      :ev.k==="flagReturn"?(ev.reason==="timeout"?teamName(ev.team)+"的旗子自動回位"
-        :teamName(ev.team)+"的旗子被送回原位")
-      :teamName(ev.team)+"搶回旗子 +1！";
+    var flagColName=(COLORS[ev.team]||COLORS[0]).n;
+    var ftext=ev.k==="flagPickup"?(ev.by===ev.team
+        ?teamName(ev.by)+"撿回"+flagColName+"旗，帶回家放回！"
+        :teamName(ev.by)+"搶到"+flagColName+"旗！")
+      :ev.k==="flagDrop"?flagColName+"旗掉了！"
+      :ev.k==="flagReturn"?(ev.reason==="timeout"?flagColName+"旗自動回位"
+        :flagColName+"旗已放回家（不加分）")
+      :teamName(ev.by)+"把"+flagColName+"旗帶回家 +1！";
     G.floaters.push({x:ev.x,y:ev.y-52,text:ftext,t:0,life:1.7,col:fc.d});
     if(ev.k==="flagCapture"){
-      toast(teamName(ev.team)+"搶回自己的旗子，得 1 分！",2800);
-      if(teamOfIdx(myIdx)===ev.team)sndPickup();else sndPop();
+      toast(teamName(ev.by)+"把"+flagColName+"旗帶回自己家，得 1 分！",2800);
+      if(teamOfIdx(myIdx)===ev.by)sndPickup();else sndPop();
     }else if(ev.k==="flagPickup"){
-      if(teamOfIdx(myIdx)===ev.team)sndPickup();else sndPop();
+      if(teamOfIdx(myIdx)===ev.by)sndPickup();else sndPop();
     }else sndPop();
   }
   else if(ev.k==="respawn"){
@@ -1833,13 +1836,6 @@ function drawCtfBases(){
     ctx.fillStyle=col.c+"38";ctx.fillRect(b.x,b.y,b.w,b.h);
     ctx.setLineDash([10,7]);ctx.strokeStyle=col.c;ctx.lineWidth=3.5;
     ctx.strokeRect(b.x+2,b.y+2,b.w-4,b.h-4);ctx.setLineDash([]);
-    ctx.font="900 20px 'Noto Sans TC',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
-    var ly=team===1?b.y+b.h-20:b.y+20;
-    var label="⌂ "+teamName(team)+"家";
-    var lw=ctx.measureText(label).width+22;
-    ctx.fillStyle="rgba(20,18,14,0.72)";
-    rr(b.x+b.w/2-lw/2,ly-15,lw,30,15);ctx.fill();
-    ctx.fillStyle=col.l;ctx.fillText(label,b.x+b.w/2,ly+1);
     ctx.restore();
   });
 }
@@ -2249,14 +2245,15 @@ function updateZones(dt){
 }
 /* ---------- 奪旗模式 (capture the flag): fixed red/blue two
    teams only. Each team's home sits in a diagonal corner (red
-   top-left, blue bottom-right) and holds the OPPONENT's flag:
-   run to the enemy home, grab your own flag and carry it back
+   top-left, blue bottom-right) and holds its OWN-colour flag:
+   run to the enemy home, grab the enemy flag and carry it back
    into your home to score. Carrier killed -> flag drops where
-   they died; a teammate can pick it up and keep going, an
-   opponent touching the dropped flag sends it back to its stand
-   in their home, and an untouched dropped flag auto-returns
-   after 15s. Dead tanks respawn at home; kills score nothing,
-   only captures do. First team to the capture target wins. --- */
+   they died; a teammate can pick it up and keep going, or the
+   flag's owner can pick their dropped flag up and carry it
+   back home to put it back on its stand (no score), and an
+   untouched dropped flag auto-returns after 15s. Dead tanks respawn at home; kills
+   score nothing, only captures do. First team to the capture
+   target wins. Flag f.team is the flag's owner/colour. --- */
 function ctfModeOn(){return !!(settings&&settings.ctfMode)}
 function baseFor(team){
   return team===1
@@ -2270,9 +2267,9 @@ function inBase(t,team){
   var b=baseFor(team);
   return t.x>=b.x&&t.x<=b.x+b.w&&t.y>=b.y&&t.y<=b.y+b.h;
 }
-/* your flag stands in the opponent's home */
+/* your own-colour flag stands in your own home */
 function flagStand(team){
-  var b=baseFor(team===1?2:1);return{x:b.standX,y:b.standY};
+  var b=baseFor(team);return{x:b.standX,y:b.standY};
 }
 function makeFlags(){
   return [1,2].map(function(team){
@@ -2331,14 +2328,15 @@ function dropFlag(f,x,y){
 function returnFlag(f,reason){
   var st=flagStand(f.team);
   f.state="home";f.carrier=-1;f.x=st.x;f.y=st.y;f.returnT=0;f.grace=0;
-  pushEvent({k:"flagReturn",x:f.x,y:f.y,team:f.team,reason:reason||"touch"});
+  pushEvent({k:"flagReturn",x:f.x,y:f.y,team:f.team,reason:reason||"carry"});
+  updateHUD(true);
 }
 function captureFlag(f,carrier){
-  var team=f.team;
+  var team=teamOfIdx(carrier.idx); /* carrier's team scores */
   players.forEach(function(pl,i){if(pl.colorIdx===team)G.scores[i]++});
-  var st=flagStand(team);
+  var st=flagStand(f.team); /* flag returns to its owner's home */
   f.state="home";f.carrier=-1;f.x=st.x;f.y=st.y;f.returnT=0;f.grace=0;
-  pushEvent({k:"flagCapture",x:carrier.x,y:carrier.y,team:team,idx:carrier.idx});
+  pushEvent({k:"flagCapture",x:carrier.x,y:carrier.y,team:f.team,by:team,idx:carrier.idx});
   updateHUD(true);
   if(teamScore(team)>=settings.target){
     G.winnerTeam=team;G.winner=carrier.idx;
@@ -2356,7 +2354,11 @@ function updateFlags(dt){
       var carrier=G.tanks[f.carrier];
       if(!carrier||!carrier.alive){dropFlag(f,f.x,f.y);continue}
       f.x=carrier.x;f.y=carrier.y;
-      if(inBase(carrier,f.team))captureFlag(f,carrier);
+      if(teamOfIdx(carrier.idx)===f.team){
+        /* owner carrying their own dropped flag home: put it
+           back on its stand, no score */
+        if(inBase(carrier,f.team))returnFlag(f,"carry");
+      }else if(inBase(carrier,teamOfIdx(carrier.idx)))captureFlag(f,carrier);
       continue;
     }
     if(f.state==="dropped"){
@@ -2368,66 +2370,92 @@ function updateFlags(dt){
       var t=G.tanks[ti];
       if(!t.alive)continue;
       if(Math.hypot(t.x-f.x,t.y-f.y)>38)continue;
-      if(teamOfIdx(t.idx)===f.team){
-        /* your own flag (in the enemy home, or dropped): grab it.
-           A short shield gives the carrier a chance to escape the
-           enemy home instead of dying on the flag stand. */
+      if(f.state==="dropped"||teamOfIdx(t.idx)!==f.team){
+        /* enemy flag on its stand: steal it. Dropped flag: the
+           stealing team picks it up to keep going, the owner
+           picks it up to carry it home and put it back (no
+           score). A short shield gives the carrier a chance to
+           escape instead of dying on the spot. */
         f.state="carried";f.carrier=t.idx;f.returnT=0;f.x=t.x;f.y=t.y;
         t.shield=Math.max(t.shield,2.5);
-        pushEvent({k:"flagPickup",x:t.x,y:t.y,team:f.team,idx:t.idx});
-        break;
-      }else if(f.state==="dropped"){
-        /* opponent touching your dropped flag sends it back to
-           its stand in their home */
-        returnFlag(f,"touch");
+        pushEvent({k:"flagPickup",x:t.x,y:t.y,team:f.team,by:teamOfIdx(t.idx),idx:t.idx});
         break;
       }
-      /* opponent flag still on its stand in your home: defend it,
+      /* your own flag still on its stand in your home: defend it,
          touching it does nothing */
     }
   }
 }
-/* bot objective in CTF: carrier runs home, first bot attacks the
-   enemy home for its flag, second bot defends / intercepts */
+/* bot objective in CTF: the flag comes first. Carrier runs home,
+   first bot attacks the enemy home to steal the enemy flag,
+   second bot defends / intercepts whoever is carrying our flag,
+   and a free bot escorts a teammate who is bringing the flag
+   home. Fighting is layered on top in aiInput: bots shoot and
+   engage enemies they meet on the way, they just don't abandon
+   the flag to chase someone across the map. */
 function ctfGoal(t,enemies){
   var team=teamOfIdx(t.idx);
   if(team!==1&&team!==2)return null;
   var myFlag=flagFor(team),oppFlag=flagFor(team===1?2:1);
-  if(myFlag&&myFlag.state==="carried"&&myFlag.carrier===t.idx){
+  if(oppFlag&&oppFlag.state==="carried"&&oppFlag.carrier===t.idx){
     var home=baseCenter(team);
     return{x:home.x,y:home.y,flagRun:true,carry:true};
   }
-  var bots=G.tanks.filter(function(o){return o.bot&&teamOfIdx(o.idx)===team});
-  var defender=bots.length>1&&bots[1].idx===t.idx;
-  if(myFlag&&myFlag.state==="dropped")
-    return{x:myFlag.x,y:myFlag.y,flagRun:true};
-  if(oppFlag&&oppFlag.state==="carried"&&(defender||bots.length<=1)){
-    var carrier=G.tanks[oppFlag.carrier];
-    if(carrier&&carrier.alive)return{x:carrier.x,y:carrier.y,intercept:true};
+  if(myFlag&&myFlag.state==="carried"&&myFlag.carrier===t.idx){
+    /* picked our dropped flag up: carry it home to put it back */
+    var home3=baseCenter(team);
+    return{x:home3.x,y:home3.y,flagRun:true,carry:true};
   }
-  if(oppFlag&&oppFlag.state==="dropped"&&(defender||bots.length<=1))
-    return{x:oppFlag.x,y:oppFlag.y,flagRun:true};
+  /* fixed roles (first bot attacks, second defends) so a death
+     doesn't send both bots walking past each other: the defender
+     keeps guarding / intercepting while the attacker respawns,
+     and if the defender is the one down, the attacker temporarily
+     covers intercepting our stolen flag and retrieving it */
+  var bots=G.tanks.filter(function(o){
+    return o.bot&&teamOfIdx(o.idx)===team});
+  var defender=bots.length>1&&bots[1].idx===t.idx;
+  var coverDefense=defender||bots.length<=1||!bots[1].alive;
+  if(oppFlag&&oppFlag.state==="dropped")
+    return{x:oppFlag.x,y:oppFlag.y,flagRun:true,grab:true};
+  if(myFlag&&myFlag.state==="carried"&&coverDefense){
+    var carrier=G.tanks[myFlag.carrier];
+    /* intercept only an enemy carrier, not a teammate bringing
+       our flag back home; cut them off on their way home
+       instead of tail-chasing at the same speed */
+    if(carrier&&carrier.alive&&teamOfIdx(carrier.idx)!==team){
+      var eHome=baseCenter(teamOfIdx(carrier.idx));
+      var lead=clamp(Math.hypot(carrier.x-t.x,carrier.y-t.y)/220,0,1.8);
+      var px=clamp(carrier.x+carrier.vx*lead,30,C.W-30);
+      var py=clamp(carrier.y+carrier.vy*lead,30,C.H-30);
+      return{x:px+(eHome.x-px)*0.3,y:py+(eHome.y-py)*0.3,intercept:true};
+    }
+  }
+  if(myFlag&&myFlag.state==="dropped"&&coverDefense)
+    return{x:myFlag.x,y:myFlag.y,flagRun:true,grab:true};
   if(defender){
     var hc=baseCenter(team);
     var near=enemies.filter(function(e){
       return Math.hypot(e.x-hc.x,e.y-hc.y)<300})[0];
     if(near)return{x:near.x,y:near.y};
-    var b=baseFor(team);
-    return{x:b.standX+(team===1?58:-58),y:b.standY+(team===1?58:-58),stay:true};
+    /* patrol between the two approach corridors instead of
+       sitting still on the flag */
+    var b=baseFor(team),sx=team===1?1:-1;
+    var post=(Math.floor(Date.now()/4200)+t.idx)%2;
+    return post
+      ?{x:b.standX+sx*104,y:b.standY+sx*30,stay:true}
+      :{x:b.standX+sx*30,y:b.standY+sx*104,stay:true};
   }
-  if(myFlag&&myFlag.state==="carried"){
-    /* teammate is bringing it home: head home to cover the capture */
-    var home2=baseCenter(team);
+  if(oppFlag&&oppFlag.state==="carried"){
+    /* teammate is bringing the enemy flag home: escort them,
+       partway between the carrier and home, and fight off
+       whoever is chasing them */
+    var mate=G.tanks[oppFlag.carrier],home2=baseCenter(team);
+    if(mate&&mate.alive)
+      return{x:mate.x+(home2.x-mate.x)*0.4,
+             y:mate.y+(home2.y-mate.y)*0.4,flagRun:true,cover:true};
     return{x:home2.x,y:home2.y,flagRun:true};
   }
-  if(myFlag&&myFlag.state==="home"){
-    /* clear the guard camping the flag stand before grabbing */
-    var guard=enemies.filter(function(e){
-      return Math.hypot(e.x-myFlag.x,e.y-myFlag.y)<230})[0];
-    if(guard&&Math.hypot(t.x-myFlag.x,t.y-myFlag.y)<300)
-      return{x:guard.x,y:guard.y};
-  }
-  if(myFlag)return{x:myFlag.x,y:myFlag.y,flagRun:true};
+  if(oppFlag)return{x:oppFlag.x,y:oppFlag.y,flagRun:true,grab:true};
   return null;
 }
 function respawnTank(t){
@@ -3818,11 +3846,25 @@ function aiInput(t,dt){
   if(!t.alive||G.state!=="play")return inp;
   var enemies=aliveTanks().filter(function(o){
     return o.idx!==t.idx&&!sameTeam(t.idx,o.idx)});
-  if(!enemies.length)return inp;
-  var enemy=enemies.sort(function(a,b){
-    return Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y)})[0];
-  var distE=Math.hypot(enemy.x-t.x,enemy.y-t.y);
-  var los=C.hasLOS(t.x,t.y,enemy.x,enemy.y,G.rects);
+  var ctf=ctfModeOn()&&G.flags&&G.flags.length;
+  /* in CTF / 佔領 the objective stands even while every enemy is
+     dead and waiting to respawn: keep running for the flag / zone
+     instead of standing idle until they come back */
+  if(!enemies.length&&!ctf&&!occupyModeOn())return inp;
+  enemies.sort(function(a,b){
+    return Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y)});
+  var enemy=enemies[0]||null;
+  if(ctf){
+    /* whoever is carrying our flag is the one to shoot first */
+    var myFlagF=flagFor(teamOfIdx(t.idx));
+    if(myFlagF&&myFlagF.state==="carried"){
+      var flagThief=enemies.filter(function(e){
+        return e.idx===myFlagF.carrier})[0];
+      if(flagThief)enemy=flagThief;
+    }
+  }
+  var distE=enemy?Math.hypot(enemy.x-t.x,enemy.y-t.y):1e9;
+  var los=enemy?C.hasLOS(t.x,t.y,enemy.x,enemy.y,G.rects):false;
   /* dodge incoming bullets */
   ai.dodgeT-=dt;
   if(ai.dodgeT<=0){
@@ -3884,14 +3926,36 @@ function aiInput(t,dt){
       return Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y)})[0];
     if(cr&&Math.hypot(cr.x-t.x,cr.y-t.y)<330)goal={x:cr.x,y:cr.y,crate:true};
   }
-  if(!goal)goal={x:enemy.x,y:enemy.y};
-  var aimAngle=Math.atan2(enemy.y-t.y,enemy.x-t.x);
-  if(P.lead>0&&los){
+  if(!goal&&enemy)goal={x:enemy.x,y:enemy.y};
+  if(!goal)return inp;
+  var aimAngle=enemy?Math.atan2(enemy.y-t.y,enemy.x-t.x)
+                    :Math.atan2(goal.y-t.y,goal.x-t.x);
+  if(enemy&&P.lead>0&&los){
     var tof=distE/315;
     aimAngle=Math.atan2(enemy.y+enemy.vy*tof*P.lead-t.y,enemy.x+enemy.vx*tof*P.lead-t.x);
   }
   ai.reactT-=dt;
-  if(los&&distE<580&&!(goal&&goal.flagRun)){
+  /* fight or run for the flag? Outside CTF, seeing an enemy means
+     fighting. In CTF the flag stays the objective, but bots still
+     fight people they meet: a flag runner engages an enemy who is
+     close or guarding the flag they're heading for (unless the
+     flag itself is right there to grab), an interceptor closes in
+     before stopping to shoot, and a carrier keeps running home
+     unless a guard is camping our doorstep. Enemies outside those
+     bounds get drive-by shots while navigating, below. */
+  var goalDist=Math.hypot(goal.x-t.x,goal.y-t.y);
+  var engage=false;
+  if(enemy&&los){
+    if(goal.carry)engage=distE<300&&goalDist<280;
+    else if(goal.intercept)engage=distE<320;
+    else if(goal.flagRun)
+      /* escort fights pursuers off; a flag runner only stops to
+         fight an enemy right on top of them, otherwise they keep
+         running and shoot on the move (below) */
+      engage=goal.cover?distE<320:distE<150;
+    else engage=distE<580;
+  }
+  if(engage){
     /* combat: stop & aim to shoot, move/strafe while cannon cools */
     ai.strafeT-=dt;
     if(ai.strafeT<=0){ai.strafeT=0.7+Math.random()*1.1;ai.strafe=[-1,0,0,1][Math.floor(Math.random()*4)]}
@@ -3908,6 +3972,11 @@ function aiInput(t,dt){
     }else{
       desired=aimAngle;mag=distE>190?P.mag:0.2;
     }
+    /* a bot fighting on its way to the flag (or chasing the flag
+       thief) shoots on the advance instead of stopping to duel:
+       the flag is still the objective */
+    if(distE>=140&&goal.flagRun&&!goal.carry)mag=Math.max(mag,0.78);
+    if(distE>=140&&goal.intercept)mag=Math.max(mag,0.85);
     inp.joyAngle=desired;inp.joyMag=mag;
     var diff=Math.abs(angDiff(t.a,aimAngle+(ai.aimErr||0)));
     var wallAhead=C.rayHit(t.x,t.y,Math.cos(t.a),Math.sin(t.a),60,G.rects);
@@ -3932,7 +4001,12 @@ function aiInput(t,dt){
   }
   ai.aimT=0;
   ai.reactT=Math.max(ai.reactT,P.react*0.5);
-  /* navigate via BFS */
+  /* navigate via BFS; a changed objective (flag grabbed/dropped,
+     carrier killed, teammate down) repaths at once instead of
+     walking the old route or standing around */
+  var goalKey=Math.round(goal.x/C.CELL)+","+Math.round(goal.y/C.CELL)+
+    (goal.flagRun?"f":"")+(goal.intercept?"i":"")+(goal.carry?"c":"");
+  if(ai.goalKey!==goalKey){ai.goalKey=goalKey;ai.repath=0}
   ai.repath-=dt;
   var myCell=[clamp(Math.floor(t.x/C.CELL),0,C.COLS-1),clamp(Math.floor(t.y/C.CELL),0,C.ROWS-1)];
   var goalCell=[clamp(Math.floor(goal.x/C.CELL),0,C.COLS-1),clamp(Math.floor(goal.y/C.CELL),0,C.ROWS-1)];
@@ -3956,8 +4030,20 @@ function aiInput(t,dt){
   }
   inp.joyAngle=Math.atan2(target.y-t.y,target.x-t.x);
   inp.joyMag=P.mag;
-  if(goal&&goal.carry&&los&&distE<440&&t.cool<=0&&t.weapon!=="mine"&&
-     Math.abs(angDiff(t.a,aimAngle))<P.align)inp.fire=true;
+  /* running for the flag doesn't mean holding fire: shoot on the
+     move whenever the hull happens to line up with an enemy —
+     the carrier clearing blockers ahead, the attacker trading
+     shots on the way in, the escort covering the carrier */
+  if((goal.flagRun||goal.intercept)&&enemy&&los&&distE<470&&
+     t.cool<=0&&t.weapon!=="mine"){
+    var aimDiff=Math.abs(angDiff(t.a,aimAngle));
+    var wallNear2=C.rayHit(t.x,t.y,Math.cos(t.a),Math.sin(t.a),44,G.rects);
+    if(!wallNear2||wallNear2.t>40){
+      if(t.weapon==="laser"){if(aimDiff<0.045)inp.fire=true}
+      else if(t.weapon==="homing"){if(distE>140&&aimDiff<0.42)inp.fire=true}
+      else if(aimDiff<Math.max(P.align,0.16))inp.fire=true;
+    }
+  }
   /* opportunistic bank shot around corners */
   if(distE<270&&t.weapon==="normal"&&t.cool<=0){
     var toEnemy=Math.atan2(enemy.y-t.y,enemy.x-t.x);
@@ -4719,7 +4805,7 @@ function updateHUD(force){
   $("scoreboard1").innerHTML=boardHtml;
   $("scoreboard2").innerHTML=boardHtml;
   $("roundInfo").textContent=ctfModeOn()
-    ?"奪旗模式 · 紅藍兩隊 · 先搶回 "+settings.target+" 面旗"+
+    ?"奪旗模式 · 紅藍兩隊 · 先奪得 "+settings.target+" 面旗"+
       (transportLabel()?" · "+transportLabel():"")+
       (mode==="guest"&&netRttMs?" "+Math.round(netRttMs)+"ms":
        mode==="host"&&hostRttMs?" "+Math.round(hostRttMs)+"ms":"")
@@ -4737,9 +4823,9 @@ function updateHUD(force){
     zb.className="on";
     zb.innerHTML=G.flags.map(function(f){
       var col=COLORS[f.team]||COLORS[0];
-      var status=f.state==="carried"?"運送中"
+      var status=f.state==="carried"?(teamOfIdx(f.carrier)===f.team?"帶回中":"被搶走")
         :f.state==="dropped"?"掉落 "+Math.max(0,Math.ceil(f.returnT||0))+"s"
-        :"在"+teamName(f.team===1?2:1)+"家";
+        :"在家中";
       var fillW=f.state==="carried"?100
         :f.state==="dropped"?Math.round(clamp((f.returnT||0)/15,0,1)*100):0;
       return '<div class="zone-pill flag-pill" style="border-color:'+col.c+'">'+
@@ -4776,7 +4862,7 @@ function syncBanner(force){
     $("bannerTitle").textContent=ctfModeOn()?"奪旗模式"
       :occupyModeOn()?"佔領模式":"第 "+G.roundNo+" 局";
     $("bannerSub").textContent=ctfModeOn()
-      ?"去對方家搶回自己的旗子，帶回自己家得分 · 先搶回 "+settings.target+" 面旗"
+      ?"自己家放自己顏色的旗子，去對方家搶對方旗子帶回自己家得分 · 先奪得 "+settings.target+" 面旗"
       :occupyModeOn()
       ?"佔領 A、B、C 區域得分 · 先到 "+settings.target+" 分獲勝"
       :"先到 "+settings.target+" 分獲勝 · "+scoreLine();
@@ -4847,7 +4933,7 @@ function showEndOverlay(){
     $("endTitle").textContent=weWin?"🏆 你們"+teamName(champTeam.colorIdx)+"贏了！":
       "🏆 "+(champTeam?teamName(champTeam.colorIdx):"")+" 獲勝";
     $("endSub").textContent=ctfModeOn()
-      ?"奪旗模式 · 先搶回 "+settings.target+" 面旗"
+      ?"奪旗模式 · 先奪得 "+settings.target+" 面旗"
       :(occupyModeOn()?"佔領模式 · ":"組隊 · ")+"先達到 "+settings.target+" 分"+
       (occupyModeOn()?"":" · 共打了 "+G.roundNo+" 局");
     $("finalList").innerHTML=teams.map(function(tm,rank){
@@ -5097,7 +5183,7 @@ setInterval(function(){
    press = one numbered shot token = one bullet.
    Relay topics: .../h (guests->host), .../g (host->guests). */
 /* ================= VERSION / IN-APP BROWSER ================= */
-var BUILD_VERSION="v30";
+var BUILD_VERSION="v32";
 var INAPP_NAME=(function(){
   var ua=navigator.userAgent||"";
   if(/FBAN|FBAV|FB_IAB|FB4A|FBIOS|Messenger/i.test(ua))return "Messenger";
@@ -5887,7 +5973,7 @@ function teamSummaryText(){
     else if(players.length>=2)
       text+="（至少要有兩隊才能開始，請有人換隊伍顏色）";
   }
-  if(ctfModeOn())text+="（紅隊家左上、藍隊家右下）";
+  if(ctfModeOn())text+="（紅隊左上、藍隊右下）";
   return text;
 }
 function syncHomeColorPick(){
@@ -6637,8 +6723,8 @@ function guestOnData(msg){
 }
 function updateJoinSettings(){
   $("joinSettings").textContent=settings.ctfMode
-    ?"房主設定：奪旗模式（紅／藍兩隊，紅隊家左上、藍隊家右下）"+
-      " · 總人數 "+settings.totalPlayers+" 人 · 先搶回 "+settings.target+" 面旗獲勝"
+    ?"房主設定：奪旗模式（紅／藍兩隊，紅隊左上、藍隊右下）"+
+      " · 總人數 "+settings.totalPlayers+" 人 · 先奪得 "+settings.target+" 面旗獲勝"
     :"房主設定："+(settings.teamMode?"組隊（同色一隊）":"不組隊")+
       " · "+(settings.occupyMode?"佔領模式":"一般模式")+
       " · 總人數 "+settings.totalPlayers+" 人 · 先到 "+settings.target+" 分獲勝";
