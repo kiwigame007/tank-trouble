@@ -358,6 +358,11 @@ body.touch #kbdHint{display:none}
 .mode-row .arr{margin-left:auto;font-size:28px;line-height:1;color:#8b8b91;flex:none;
   transition:transform .15s,color .15s}
 .mode-row.primary{background:#f4f4f2;color:#0a0a0b;border-color:#f4f4f2}
+.mode-row.boss{background:linear-gradient(135deg,rgba(74,14,22,.92),rgba(28,5,9,.92));
+  border-color:rgba(214,69,84,.55);color:#ffe9e4}
+.mode-row.boss .mt{color:#ffb3a3}
+.mode-row.boss .md{color:#d8a7a0}
+.mode-row.boss .idx,.mode-row.boss .arr{color:#e06a76}
 .mode-row.primary .md{color:#55555b}
 .mode-row.primary .idx,.mode-row.primary .arr{color:#7d7d84}
 .mode-row:active{transform:scale(.99);background:#e9e9e9;color:#0a0a0b}
@@ -370,6 +375,9 @@ body.touch #kbdHint{display:none}
   .mode-row:hover .idx,.mode-row:hover .arr{color:#7d7d84}
   .mode-row:hover .arr{transform:translateX(3px)}
   .mode-row.primary:hover{background:#ffffff}
+  .mode-row.boss:hover{background:linear-gradient(135deg,#6b1420,#2c070d);color:#ffe9e4}
+  .mode-row.boss:hover .md{color:#e8bcb4}
+  .mode-row.boss:hover .idx,.mode-row.boss:hover .arr{color:#ff8a96}
 }
 #scrHome details.help{padding:2px 16px}
 #scrHome .ver-line{color:#7d7d84}
@@ -504,6 +512,68 @@ body.touch #kbdHint{display:none}
 #scrLocal #colorPick2 .sw .sw-dot{width:min(32px,100%);height:auto;aspect-ratio:1;flex:none}
 #scrLocal #colorPick2 .sw.sel{border:none;box-shadow:none}
 #scrLocal #colorPick2 .sw.sel .sw-dot{box-shadow:0 0 0 2px #101012,0 0 0 4.5px #fafafa}
+
+/* ---------- team mode (online rooms): same colour = same team ---------- */
+.team-pick{margin-top:16px}
+.team-pick .lbl{display:block;margin-bottom:7px}
+.team-swatches{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.team-swatches .sw{width:auto;height:46px;border:none;border-radius:13px;position:relative;
+  background:transparent;box-shadow:none;padding:0;
+  display:flex;align-items:center;justify-content:center}
+.team-swatches .sw .sw-dot{width:min(32px,100%);height:auto;aspect-ratio:1;flex:none}
+.team-swatches .sw.sel{border:none;box-shadow:none}
+.team-swatches .sw.sel .sw-dot{box-shadow:0 0 0 2px #101012,0 0 0 4.5px #fafafa}
+.team-swatches .team-count{position:absolute;top:0;right:1px;background:#f5f5f3;color:#0a0a0b;
+  border-radius:10px;font-size:10.5px;font-weight:900;padding:0 5px;line-height:16px;pointer-events:none}
+.roster .team-tag{margin-left:auto;font-size:11px;font-weight:900;border:1.5px solid;
+  border-radius:20px;padding:2px 9px;white-space:nowrap}
+.roster .team-tag+.tag{margin-left:0}
+.boss-desc{font-size:14.5px;line-height:1.85;color:#c9c9cd;margin:0}
+.boss-desc b{color:#f5f5f3}
+
+/* ---------- 佔領模式: A/B/C zone pills with capture progress ---------- */
+#zoneBar{position:absolute;top:56px;left:50%;transform:translateX(-50%);z-index:6;
+  display:none;gap:7px;pointer-events:none}
+#zoneBar.on{display:flex}
+.zone-pill{position:relative;overflow:hidden;width:74px;height:30px;border-radius:10px;
+  background:rgba(15,15,17,.88);border:1.5px solid #4a4a50;color:#f2f2f0;
+  font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;gap:5px}
+.zone-pill .zfill{position:absolute;left:0;top:0;bottom:0;width:0;opacity:.55}
+.zone-pill .zlabel{position:relative;z-index:1;letter-spacing:.08em;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.zone-pill.contested{border-color:#f5f5f3;animation:zonePulse .5s ease-in-out infinite alternate}
+@keyframes zonePulse{from{box-shadow:0 0 0 0 rgba(255,255,255,.0)}to{box-shadow:0 0 0 3px rgba(255,255,255,.45)}}
+@media (prefers-reduced-motion:reduce){.zone-pill.contested{animation:none}}
+@media (max-width:620px){.zone-pill{width:62px;height:27px;font-size:12.5px}}
+@media (max-width:620px) and (orientation:portrait){
+  #zoneBar{top:54px}
+  body.occupy #weaponBar{top:90px} /* below the A/B/C pills, no overlap */
+}
+
+/* main menu now has four modes: keep all of them on one phone screen */
+.mode-row{min-height:60px}
+@media (orientation:portrait){
+  .mode-row{min-height:58px;padding:9px 16px}
+  .mode-row .mt{font-size:20px}
+  .mode-list{gap:8px}
+  .home-bottom{gap:8px}
+  .hero{min-height:96px;flex-basis:108px}
+  #scrHome .logo h1{font-size:clamp(46px,13vw,60px)}
+  #scrHome .card{padding:10px 14px}
+  #scrHome .txt{min-height:46px}
+  #scrHome .sw{height:38px}
+  #scrHome .sw .sw-dot{width:27px;height:27px}
+  #scrHome details.help summary{padding:9px 0;min-height:44px}
+}
+@media (orientation:landscape){
+  /* four mode rows make the bottom block taller: lift the
+     battlefield scene so the tanks stay clear of the card */
+  #scrHome .scene svg{transform:translateY(-10dvh)}
+  .mode-row{min-height:58px;padding:10px 16px}
+}
+@media (orientation:portrait) and (max-height:740px){
+  .mode-row{min-height:56px;padding:9px 15px}
+  .hero{min-height:90px;flex-basis:94px}
+}
 </style>
 </head>
 <body>
@@ -800,7 +870,7 @@ body.touch #kbdHint{display:none}
     <div class="mode-list">
       <button class="mode-row" id="btnGoSolo">
         <span class="idx">01</span>
-        <span><span class="mt">單人對電腦</span><span class="md" style="display:block">AI 電腦坦克，可選數量與難度，含魔王1v1</span></span>
+        <span><span class="mt">單人對電腦</span><span class="md" style="display:block">AI 電腦坦克，可選數量與難度</span></span>
         <span class="arr">›</span>
       </button>
       <button class="mode-row" id="btnGoLocal">
@@ -810,7 +880,12 @@ body.touch #kbdHint{display:none}
       </button>
       <button class="mode-row primary" id="btnGoOnline">
         <span class="idx">03</span>
-        <span><span class="mt">連線對戰</span><span class="md" style="display:block">建立房間拿房號，或輸入房號加入，最多四人</span></span>
+        <span><span class="mt">連線對戰</span><span class="md" style="display:block">建立房間拿房號，不組隊或組隊</span></span>
+        <span class="arr">›</span>
+      </button>
+      <button class="mode-row boss" id="btnGoBoss">
+        <span class="idx">04</span>
+        <span><span class="mt">👹 魔王1v1</span><span class="md" style="display:block">超強電腦先算彈道才開火，絕不自爆</span></span>
         <span class="arr">›</span>
       </button>
     </div>
@@ -819,7 +894,9 @@ body.touch #kbdHint{display:none}
       <summary>玩法說明</summary>
       <div class="hb">
         在隨機迷宮裡駕駛坦克，<b>最後存活的坦克得 1 分</b>，先達到目標分數獲勝。<br>
-        單人模式有<b>👹 魔王1v1</b>：超強電腦每一發都先計算才開火——先算完整條反彈路線、你的可能移動、會不會反彈打到自己，算準了才射，絕不自爆；還會預判閃子彈、繞牆反彈偷襲、主動追殺。<br>
+        主選單有<b>👹 魔王1v1</b>：超強電腦每一發都先計算才開火——先算完整條反彈路線、你的可能移動、會不會反彈打到自己，算準了才射，絕不自爆；還會預判閃子彈、繞牆反彈偷襲、主動追殺。<br>
+        連線對戰建立房間時可選<b>組隊</b>：同顏色的坦克同一隊，進房間後點顏色就能自己換隊伍；隊友的砲彈不會打死自己人，最後存活的隊伍得 1 分。<br>
+        建立房間也可選<b>佔領模式</b>：地圖上有 <b>A、B、C</b> 三個區域，站在區域內讀條佔領，佔領後該區會持續給分，敵人站進去可以搶回去；被擊毀會重生，先達到目標分數獲勝。可與組隊一起開。<br>
         砲彈會在牆壁間<b>反彈</b>，場上同時最多 5 發——反彈回來的<b>自己砲彈也會打死自己</b>，一發命中就爆炸。<br>
         <b>手機：</b>拖曳搖桿移動轉向，射擊鈕開火（可按住連發機關槍）。<br>
         <b>同機雙打：</b>手機放兩人中間對坐玩，玩家 1 在下方用搖桿加紅鈕，玩家 2 在上方用搖桿加藍鈕（控制區旋轉 180 度，往哪拖坦克就往哪走）。<br>
@@ -836,7 +913,7 @@ body.touch #kbdHint{display:none}
         </div>
       </div>
     </details>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v28</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v29</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     </div>
   </div>
 </section>
@@ -852,15 +929,30 @@ body.touch #kbdHint{display:none}
       </div>
       <h2 style="margin-top:18px">電腦難度</h2>
       <div class="seg" id="segAiDiff">
-        <button data-v="0">簡單</button><button data-v="1" class="on">普通</button><button data-v="2">困難</button><button data-v="3">👹 魔王1v1</button>
+        <button data-v="0">簡單</button><button data-v="1" class="on">普通</button><button data-v="2">困難</button>
       </div>
-      <div class="status-line" id="bossNote" style="display:none;margin-top:10px">魔王1v1：與超強電腦單挑（固定 2 人）。它開火前會先算完整條反彈路線與你的可能移動，算準了才射、絕不自爆；還會預判閃子彈、沿迷宮全速追殺、繞牆反彈偷襲——先活下來再想贏。</div>
       <h2 style="margin-top:18px">獲勝目標分數</h2>
       <div class="seg" id="segSoloTarget">
         <button data-v="5">5 分</button><button data-v="10" class="on">10 分</button><button data-v="15">15 分</button>
       </div>
     </div>
     <button class="big-btn" id="btnStartSolo">開始戰鬥</button>
+  </div>
+</section>
+
+<!-- ================= BOSS 1v1 SETUP ================= -->
+<section class="screen" id="scrBoss">
+  <div class="back-row"><button class="back-btn" data-back>‹</button><h2>👹 魔王1v1</h2></div>
+  <div class="wrap" style="margin-top:14px">
+    <div class="card">
+      <h2>與超強電腦單挑</h2>
+      <p class="boss-desc">魔王每一發都<b>先計算才開火</b>：先算完整條反彈路線、你的可能移動、會不會反彈打到自己，算準了才射，<b>絕不自爆</b>。它還會預判閃子彈、沿迷宮全速追殺、繞牆反彈偷襲——先活下來再想贏。</p>
+      <h2 style="margin-top:18px">獲勝目標分數</h2>
+      <div class="seg" id="segBossTarget">
+        <button data-v="5">5 分</button><button data-v="10" class="on">10 分</button><button data-v="15">15 分</button>
+      </div>
+    </div>
+    <button class="big-btn" id="btnStartBoss">👹 挑戰魔王</button>
   </div>
 </section>
 
@@ -904,7 +996,7 @@ body.touch #kbdHint{display:none}
     <div class="mode-grid">
       <button class="mode-card" id="btnGoHost">
         <div class="mi">🏠</div><div class="mt">建立房間</div>
-        <div class="md">拿到六碼房號邀朋友加入，最多四人同場混戰</div>
+        <div class="md">拿到六碼房號邀朋友加入，可選不組隊／組隊、一般／佔領模式，最多四人</div>
       </button>
       <button class="mode-card" id="btnGoJoin">
         <div class="mi">🔑</div><div class="mt">加入房間</div>
@@ -913,7 +1005,7 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="inapp-warn" data-inapp></div>
     <div class="status-line">兩種都能選 2–4 人；人數不足可以由電腦補滿</div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v28</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v29</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
   </div>
 </section>
 
@@ -923,7 +1015,17 @@ body.touch #kbdHint{display:none}
   <div class="wrap" style="margin-top:14px">
     <div class="card">
       <h2>房間設定</h2>
-      <div class="lbl" style="margin-bottom:7px">總人數（2–4 人）</div>
+      <div class="lbl" style="margin-bottom:7px">組隊</div>
+      <div class="seg" id="segHostMode">
+        <button data-v="0" class="on">不組隊</button><button data-v="1">組隊</button>
+      </div>
+      <div class="status-line" id="hostModeNote" style="display:none;margin-top:8px">同顏色的坦克同一隊，進房間後每個人都能點顏色自己換隊伍；隊友的砲彈不會打死自己人，最後存活的隊伍得 1 分。</div>
+      <div class="lbl" style="margin:14px 0 7px">玩法</div>
+      <div class="seg" id="segHostOccupy">
+        <button data-v="0" class="on">一般模式</button><button data-v="1">佔領模式</button>
+      </div>
+      <div class="status-line" id="hostOccupyNote" style="display:none;margin-top:8px">地圖有 A、B、C 三個區域：站在區域內讀條佔領，佔領後持續得分，敵人能搶回去；被擊毀會重生，先到目標分數獲勝。</div>
+      <div class="lbl" style="margin:14px 0 7px">總人數（2–4 人）</div>
       <div class="seg" id="segHostPlayers">
         <button data-v="2">2 人</button><button data-v="3">3 人</button><button data-v="4" class="on">4 人</button>
       </div>
@@ -945,10 +1047,15 @@ body.touch #kbdHint{display:none}
       </div>
       <h2 style="margin-top:18px">房間成員</h2>
       <ul class="roster" id="hostRoster"></ul>
+      <div class="team-pick" id="hostTeamPick" style="display:none">
+        <span class="lbl">選擇你的隊伍（點顏色換隊，同色一隊）</span>
+        <div class="swatches team-swatches" id="hostTeamSwatches"></div>
+      </div>
+      <div class="status-line" id="hostTeamSummary" style="margin-top:10px"></div>
     </div>
     <div class="status-line" id="hostStatus"></div>
     <div class="diag-line" id="hostDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v28</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v29</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     <button class="big-btn" id="btnRoomStart" style="display:none">開始遊戲</button>
   </div>
 </section>
@@ -968,12 +1075,17 @@ body.touch #kbdHint{display:none}
     <div class="card" id="joinBox" style="display:none">
       <h2>房間成員</h2>
       <ul class="roster" id="joinRoster"></ul>
+      <div class="team-pick" id="joinTeamPick" style="display:none">
+        <span class="lbl">選擇你的隊伍（點顏色換隊，同色一隊）</span>
+        <div class="swatches team-swatches" id="joinTeamSwatches"></div>
+      </div>
+      <div class="status-line" id="joinTeamSummary" style="margin-top:10px"></div>
       <div class="status-line" id="joinSettings" style="margin-top:10px"></div>
     </div>
     <div class="status-line" id="joinStatus"></div>
     <div class="diag-line" id="joinDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v28</b>（2026-12-15）</span><button type="button" data-force-update>強制更新到最新版</button></div>
-    <div class="status-line">朋友畫面若不是 <b style="color:#f5f5f3">v28</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v28 連線全部內建在遊戲裡、<b style="color:#f5f5f3">沒有外部連線元件</b>，只走<b style="color:#f5f5f3">台灣中繼</b>（Webduino 台灣伺服器 443 埠，mqttgo 台灣備援）或兩支手機<b style="color:#f5f5f3">直連</b>，沒有日本／歐洲／美國中繼。客人自己的坦克與子彈在本地即時模擬、不等房主畫面，房主只做校正；按一次發射只出一顆子彈。遊戲畫面上方會顯示「台灣中繼／直連」與延遲 ms。兩邊都要是 v28，混版會卡或不能射擊。</div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v29</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="status-line">朋友畫面若不是 <b style="color:#f5f5f3">v29</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v29 連線全部內建在遊戲裡、<b style="color:#f5f5f3">沒有外部連線元件</b>，只走<b style="color:#f5f5f3">台灣中繼</b>（Webduino 台灣伺服器 443 埠，mqttgo 台灣備援）或兩支手機<b style="color:#f5f5f3">直連</b>，沒有日本／歐洲／美國中繼。客人自己的坦克與子彈在本地即時模擬、不等房主畫面，房主只做校正；按一次發射只出一顆子彈。遊戲畫面上方會顯示「台灣中繼／直連」與延遲 ms。兩邊都要是 v29，混版會卡或不能射擊。</div>
   </div>
 </section>
 
@@ -986,6 +1098,7 @@ body.touch #kbdHint{display:none}
     <button class="icon-btn" id="btnMute" title="音效">🔊</button>
     <button class="icon-btn" id="btnPause" title="選單">☰</button>
   </div>
+  <div id="zoneBar"></div>
   <div id="arenaWrap">
     <canvas id="cv" width="960" height="640"></canvas>
     <div id="banner"><div class="bt" id="bannerTitle"></div><div class="bs" id="bannerSub"></div></div>
@@ -1294,8 +1407,12 @@ var me={name:"",colorIdx:0};
 var mode="home"; /* solo | local | host | guest */
 var players=[];  /* meta: {name,colorIdx,bot,cid,peerId} */
 var myIdx=0,isHost=true,inMatch=false;
-var settings={target:10,totalPlayers:4,fillAi:true,aiDiff:1};
+var settings={target:10,totalPlayers:4,fillAi:true,aiDiff:1,teamMode:false,occupyMode:false};
 var soloSettings={totalPlayers:3,aiDiff:1,target:10};
+var bossSettings={target:10};
+var hostTeamMode=false; /* create-room choice: 不組隊 / 組隊 */
+var hostOccupyMode=false; /* create-room choice: 一般模式 / 佔領模式 */
+var hostTargetBase=10; /* target seg value; 佔領模式 scores x10 (50/100/150) */
 var localSettings={totalPlayers:2,aiDiff:1,target:10};
 var me2={colorIdx:1};
 var G=null,paused=false,muted=false;
@@ -1303,7 +1420,7 @@ var bulletSeq=1;
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function myName(){var n=$("nameInput").value.trim().slice(0,8);return n||("坦克手"+Math.floor(10+Math.random()*90))}
 function showScreen(id){
-  ["scrHome","scrSolo","scrLocal","scrOnline","scrHost","scrJoin","scrGame"].forEach(function(s){$(s).classList.toggle("on",s===id)});
+  ["scrHome","scrSolo","scrBoss","scrLocal","scrOnline","scrHost","scrJoin","scrGame"].forEach(function(s){$(s).classList.toggle("on",s===id)});
   if(id==="scrGame")requestAnimationFrame(resizeCanvas);
 }
 var toastTimer=null;
@@ -1450,6 +1567,19 @@ function spawnFx(ev){
   }
   else if(ev.k==="die"){
     G.floaters.push({x:ev.x,y:ev.y-34,text:ev.text,t:0,life:1.5,col:"#a8321f"});
+  }
+  else if(ev.k==="zoneCap"){
+    var zc=zoneKeyColor(ev.key);
+    G.floaters.push({x:ev.x,y:ev.y-56,text:ev.id+" 區佔領！",t:0,life:1.6,
+      col:zc?zc.d:"#5a5142"});
+    if(zoneKeyOf(myIdx)===ev.key)sndPickup();
+  }
+  else if(ev.k==="zoneNeutral"){
+    G.floaters.push({x:ev.x,y:ev.y-56,text:ev.id+" 區被中和",t:0,life:1.3,col:"#5a5142"});
+  }
+  else if(ev.k==="respawn"){
+    for(var i5=0;i5<12;i5++){var a5=Math.random()*Math.PI*2;
+      G.particles.push({x:ev.x,y:ev.y,vx:Math.cos(a5)*70,vy:Math.sin(a5)*70-20,life:0.45,t:0,r:2.4,col:"#7fd4ff",drag:2,grav:0});}
   }
 }
 function pushEvent(ev){if(G)G.events.push(ev);spawnFx(ev)}
@@ -1658,6 +1788,35 @@ function draw(){
   buildLayers();
   if(floorLayer)ctx.drawImage(floorLayer,0,0,C.W,C.H);
   else{ctx.fillStyle="#eee5cf";ctx.fillRect(0,0,C.W,C.H)}
+  /* 佔領模式 zones */
+  if(G.zones)G.zones.forEach(function(z){
+    var ownerCol=zoneKeyColor(z.owner),capCol=zoneKeyColor(z.cap);
+    ctx.save();
+    ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,Math.PI*2);
+    ctx.fillStyle=ownerCol?ownerCol.c+"2e":"rgba(90,84,70,0.10)";
+    ctx.fill();
+    ctx.setLineDash(ownerCol?[]:[9,7]);
+    ctx.strokeStyle=z.contested?(Math.floor(time/240)%2?"#ffffff":(ownerCol?ownerCol.c:"#8a8272"))
+      :(ownerCol?ownerCol.c:"rgba(110,102,84,0.75)");
+    ctx.lineWidth=3.5;ctx.stroke();ctx.setLineDash([]);
+    if(z.prog>0&&capCol){
+      /* capture progress ring */
+      ctx.beginPath();
+      ctx.arc(z.x,z.y,z.r-7,-Math.PI/2,-Math.PI/2+z.prog*Math.PI*2);
+      ctx.strokeStyle=capCol.c;ctx.lineWidth=7;ctx.lineCap="round";ctx.stroke();
+    }
+    ctx.font="900 44px 'Noto Sans TC',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.lineWidth=6;ctx.strokeStyle="rgba(255,250,235,0.85)";
+    ctx.strokeText(z.id,z.x,z.y-2);
+    ctx.fillStyle=ownerCol?ownerCol.d:"#7a7260";
+    ctx.fillText(z.id,z.x,z.y-2);
+    if(z.contested){
+      ctx.font="900 16px 'Noto Sans TC',sans-serif";
+      ctx.lineWidth=4;ctx.strokeText("搶奪中",z.x,z.y+34);
+      ctx.fillStyle="#a8321f";ctx.fillText("搶奪中",z.x,z.y+34);
+    }
+    ctx.restore();
+  });
   /* crates & mines */
   G.crates.forEach(function(cr){drawCrate(cr,time)});
   G.mines.forEach(function(mn){
@@ -1750,7 +1909,8 @@ function draw(){
 function newGame(){
   G={state:"count",stateT:1.15,roundNo:1,maze:null,rects:[],mzCode:"",
      tanks:[],bullets:[],mines:[],crates:[],particles:[],floaters:[],beams:[],
-     scores:players.map(function(){return 0}),crateT:5,events:[],winner:-1,endT:-1,shake:0,snapT:0};
+     scores:players.map(function(){return 0}),crateT:5,events:[],winner:-1,winnerTeam:-1,endT:-1,shake:0,snapT:0,
+     zones:occupyModeOn()?makeZones():[],zoneTickT:2.5};
   startRound();
 }
 function pickSpawns(n,rnd){
@@ -1775,7 +1935,8 @@ function startRound(){
   var seed=Math.floor(Math.random()*1e9);
   G.maze=C.genMaze(seed);G.rects=C.wallRects(G.maze);G.mzCode=C.encodeMaze(G.maze);
   makeFloorDots(G.mzCode);layerKey="";
-  G.bullets=[];G.mines=[];G.crates=[];G.beams=[];G.winner=-1;G.endT=-1;
+  G.bullets=[];G.mines=[];G.crates=[];G.beams=[];G.winner=-1;G.winnerTeam=-1;G.endT=-1;
+  G.zones=occupyModeOn()?makeZones():[];G.zoneTickT=2.5;
   G.crateT=3+Math.random()*2.5;
   var rnd=C.mulberry(seed^0x9e37);
   var spawns=pickSpawns(players.length,rnd);
@@ -1784,7 +1945,7 @@ function startRound(){
     var x=cell[0]*C.CELL+C.CELL/2,y=cell[1]*C.CELL+C.CELL/2;
     return{idx:i,x:x,y:y,vx:0,vy:0,
       a:Math.atan2(C.H/2-y,C.W/2-x)+(rnd()-0.5)*0.8,
-      alive:true,weapon:"normal",ammo:0,cool:0,shield:0,track:0,
+      alive:true,weapon:"normal",ammo:0,cool:0,shield:0,track:0,respawnT:0,
       input:{turn:0,thrust:0,joyAngle:null,joyMag:0,fire:false},wasFire:false,
       bot:!!p.bot,diff:settings.aiDiff,altSide:1,lastInputAt:Date.now(),
       ai:{path:[],wp:0,repath:Math.random()*0.3,strafe:0,strafeT:0,dodgeT:0,dodgeA:0,aimErr:0,reactT:0}};
@@ -1793,6 +1954,180 @@ function startRound(){
   syncBanner(true);updateHUD(true);
 }
 function aliveTanks(){return G.tanks.filter(function(t){return t.alive})}
+/* ---------- team mode (online rooms): same colour = same team.
+   Every member carries the team's score in G.scores, so snapshots
+   and the match-end check keep working unchanged. Teammates cannot
+   kill each other (bullets/laser/mines pass them by); your own
+   ricochet can still kill you. A round ends when one team is left. */
+function teamModeOn(){return !!(settings&&settings.teamMode)}
+function teamOfIdx(i){var pl=players[i];return pl?pl.colorIdx:-1}
+function sameTeam(aIdx,bIdx){
+  return teamModeOn()&&aIdx!==bIdx&&teamOfIdx(aIdx)>=0&&teamOfIdx(aIdx)===teamOfIdx(bIdx);
+}
+function teamName(ci){return (COLORS[ci]?COLORS[ci].n:"")+"隊"}
+function teamList(){
+  var teams=[],byColor={};
+  players.forEach(function(pl,i){
+    var ci=pl.colorIdx;
+    if(!byColor[ci]){byColor[ci]={colorIdx:ci,members:[],score:0,alive:0};teams.push(byColor[ci])}
+    var tm=byColor[ci];tm.members.push(i);
+    if(G){tm.score=Math.max(tm.score,G.scores[i]||0);
+      if(G.tanks[i]&&G.tanks[i].alive)tm.alive++;}
+  });
+  return teams;
+}
+function teamScore(ci){
+  var best=0;
+  players.forEach(function(pl,i){
+    if(pl.colorIdx===ci&&G)best=Math.max(best,G.scores[i]||0);
+  });
+  return best;
+}
+function aliveTeamColors(){
+  var seen={},out=[];
+  aliveTanks().forEach(function(t){
+    var ci=teamOfIdx(t.idx);
+    if(ci>=0&&!seen[ci]){seen[ci]=1;out.push(ci)}
+  });
+  return out;
+}
+function distinctTeamCount(list){
+  var seen={},n=0;
+  (list||players).forEach(function(pl){
+    if(!seen[pl.colorIdx]){seen[pl.colorIdx]=1;n++}
+  });
+  return n;
+}
+/* colour for a bot / late joiner: join the smallest team, or start
+   an opposing team when everyone is on one side */
+function smallestTeamColor(list){
+  var counts={},order=[];
+  (list||players).forEach(function(pl){
+    if(counts[pl.colorIdx]===undefined){counts[pl.colorIdx]=0;order.push(pl.colorIdx)}
+    counts[pl.colorIdx]++;
+  });
+  if(order.length<=1){
+    var pref=[1,2,0,3,4,5,6,7];
+    for(var i=0;i<pref.length;i++)if(counts[pref[i]]===undefined)return pref[i];
+    return 0;
+  }
+  var best=order[0];
+  order.forEach(function(ci){if(counts[ci]<counts[best])best=ci});
+  return best;
+}
+/* ---------- 佔領模式 (domination): A/B/C zones, stand inside to
+   capture (progress bar), owned zones tick score, enemies can
+   neutralise and steal them back, dead tanks respawn, first to the
+   target score wins. Combines with 組隊: the capturing key is the
+   team colour when teaming, otherwise the player index. ---------- */
+function occupyModeOn(){return !!(settings&&settings.occupyMode)}
+function zoneKeyOf(idx){return teamModeOn()?teamOfIdx(idx):idx}
+function zoneKeyColor(key){
+  if(key<0)return null;
+  var ci=teamModeOn()?key:(players[key]?players[key].colorIdx:0);
+  return COLORS[ci]||COLORS[0];
+}
+function makeZones(){
+  return [{id:"A",x:160,y:C.H/2,r:78,owner:-1,cap:-1,prog:0,contested:false},
+          {id:"B",x:C.W/2,y:C.H/2,r:78,owner:-1,cap:-1,prog:0,contested:false},
+          {id:"C",x:C.W-160,y:C.H/2,r:78,owner:-1,cap:-1,prog:0,contested:false}];
+}
+function addZoneScore(key,pts){
+  if(key<0)return;
+  if(teamModeOn())players.forEach(function(pl,i){
+    if(pl.colorIdx===key)G.scores[i]+=pts;
+  });
+  else if(G.scores[key]!==undefined)G.scores[key]+=pts;
+  checkOccupyEnd();
+}
+function checkOccupyEnd(){
+  if(!occupyModeOn()||!G||G.state!=="play")return;
+  var entries=teamModeOn()
+    ?teamList().map(function(tm){return{key:tm.colorIdx,score:tm.score}})
+    :players.map(function(pl,i){return{key:i,score:G.scores[i]||0}});
+  entries.sort(function(a,b){return b.score-a.score});
+  if(!entries.length||entries[0].score<settings.target)return;
+  if(entries.length>1&&entries[1].score>=entries[0].score)return; /* tied at target: next point decides */
+  var champ=entries[0];
+  if(teamModeOn()){G.winnerTeam=champ.key;
+    G.winner=players.findIndex(function(pl){return pl.colorIdx===champ.key});}
+  else{G.winner=champ.key;G.winnerTeam=-1}
+  G.state="matchEnd";showEndOverlay();sndWin();
+  if(mode==="host")broadcastSnap(true);
+}
+function updateZones(dt){
+  if(!occupyModeOn()||!G.zones||G.state!=="play")return;
+  G.zones.forEach(function(z){
+    var keys={},counts={};
+    G.tanks.forEach(function(t){
+      if(!t.alive)return;
+      if(Math.hypot(t.x-z.x,t.y-z.y)<=z.r){
+        var k=zoneKeyOf(t.idx);keys[k]=1;counts[k]=(counts[k]||0)+1;
+      }
+    });
+    var present=Object.keys(keys).map(Number);
+    z.contested=present.length>1;
+    if(z.contested)return; /* both sides inside: progress freezes */
+    if(!present.length){
+      /* nobody inside: unfinished capture slowly decays */
+      if(z.prog>0){z.prog=Math.max(0,z.prog-dt/6);if(z.prog<=0)z.cap=-1}
+      return;
+    }
+    var k=present[0];
+    if(z.owner===k){
+      /* owner defending alone drains the enemy's progress fast */
+      if(z.prog>0){z.prog=Math.max(0,z.prog-dt/1.5);if(z.prog<=0)z.cap=-1}
+      return;
+    }
+    if(z.cap!==k){
+      if(z.prog>0){ /* someone else's progress must drain first */
+        z.prog=Math.max(0,z.prog-dt/2);
+        if(z.prog<=0)z.cap=k;
+        return;
+      }
+      z.cap=k;
+    }
+    var phaseTime=z.owner>=0?2.2:3; /* neutralise faster than capture */
+    var rate=(1/phaseTime)*(1+0.35*Math.min(2,counts[k]-1));
+    z.prog+=rate*dt;
+    if(z.prog>=1){
+      if(z.owner>=0){ /* neutralised: now capture it */
+        z.owner=-1;z.prog=0;z.cap=k;
+        pushEvent({k:"zoneNeutral",x:z.x,y:z.y,id:z.id});
+      }else{
+        z.owner=k;z.prog=0;z.cap=-1;
+        pushEvent({k:"zoneCap",x:z.x,y:z.y,id:z.id,key:k});
+        /* no capture bonus, no kill score: points only tick
+           while a zone is held */
+      }
+    }
+  });
+  if(G.state!=="play")return; /* capture bonus may have ended it */
+  G.zoneTickT=(G.zoneTickT===undefined?2.5:G.zoneTickT)-dt;
+  if(G.zoneTickT<=0){
+    G.zoneTickT+=2.5;
+    G.zones.forEach(function(z){if(z.owner>=0)addZoneScore(z.owner,1)});
+  }
+}
+function respawnTank(t){
+  var best=null,bestScore=-1;
+  for(var i=0;i<30;i++){
+    var cx=Math.floor(Math.random()*C.COLS),cy=Math.floor(Math.random()*C.ROWS);
+    var x=cx*C.CELL+C.CELL/2,y=cy*C.CELL+C.CELL/2,minD=1e9;
+    G.tanks.forEach(function(o){
+      if(o.alive&&zoneKeyOf(o.idx)!==zoneKeyOf(t.idx))
+        minD=Math.min(minD,Math.hypot(o.x-x,o.y-y));
+    });
+    var score=minD+Math.random()*120;
+    if(score>bestScore){bestScore=score;best={x:x,y:y}}
+  }
+  t.x=best.x;t.y=best.y;t.vx=t.vy=0;
+  t.a=Math.atan2(C.H/2-t.y,C.W/2-t.x);
+  t.alive=true;t.weapon="normal";t.ammo=0;t.cool=0;t.shield=1.5;t.respawnT=0;
+  t.input={turn:0,thrust:0,joyAngle:null,joyMag:0,fire:false};t.wasFire=false;
+  if(t.ai){t.ai.path=[];t.ai.wp=0;t.ai.repath=0}
+  pushEvent({k:"respawn",x:t.x,y:t.y,idx:t.idx});
+}
 function ownBullets(idx,kind){
   return G.bullets.filter(function(b){return b.owner===idx&&(!kind||b.kind===kind)}).length;
 }
@@ -1850,6 +2185,7 @@ function tryFire(t,fs){
         travelled+=segLen/steps;
         for(var j=0;j<G.tanks.length;j++){
           var o=G.tanks[j];if(!o.alive)continue;
+          if(sameTeam(t.idx,o.idx))continue; /* beam passes teammates */
           if(o.idx===t.idx&&travelled<46)continue;
           var d=Math.hypot(px-o.x,py-o.y);
           if(o.shield>0&&d<30){cutPts.push({x:px,y:py});blocked=true;
@@ -1901,11 +2237,14 @@ function killTank(victim,killerIdx,cause){
   else if(cause==="mine")text="踩到地雷！";
   else text=(players[killerIdx]?players[killerIdx].name:"")+" 擊毀！";
   pushEvent({k:"die",x:victim.x,y:victim.y,text:text});
-  if(G.state==="play"&&aliveTanks().length<=1&&G.endT<0)G.endT=0.95;
+  if(occupyModeOn()){victim.respawnT=3;return}
+  if(G.state==="play"&&G.endT<0&&
+     (teamModeOn()?aliveTeamColors().length<=1:aliveTanks().length<=1))G.endT=0.95;
 }
 function explodeMine(mn){
   pushEvent({k:"mineBoom",x:mn.x,y:mn.y});
   G.tanks.forEach(function(t){
+    if(sameTeam(mn.owner,t.idx))return; /* teammates are safe from the blast */
     if(t.alive&&t.shield<=0&&Math.hypot(t.x-mn.x,t.y-mn.y)<56)killTank(t,mn.owner,"mine");
   });
 }
@@ -3132,7 +3471,8 @@ function aiInput(t,dt){
   var P=AI_PARAMS[t.diff]||AI_PARAMS[1],ai=t.ai;
   var inp={turn:0,thrust:0,joyAngle:null,joyMag:0,fire:false};
   if(!t.alive||G.state!=="play")return inp;
-  var enemies=aliveTanks().filter(function(o){return o.idx!==t.idx});
+  var enemies=aliveTanks().filter(function(o){
+    return o.idx!==t.idx&&!sameTeam(t.idx,o.idx)});
   if(!enemies.length)return inp;
   var enemy=enemies.sort(function(a,b){
     return Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y)})[0];
@@ -3144,6 +3484,7 @@ function aiInput(t,dt){
     for(var i=0;i<G.bullets.length;i++){
       var b=G.bullets[i];
       if(b.owner===t.idx&&b.age<0.4)continue;
+      if(sameTeam(b.owner,t.idx))continue; /* teammate bullets cannot hurt */
       var rx=t.x-b.x,ry=t.y-b.y,sp=Math.hypot(b.vx,b.vy);
       if(sp<1)continue;
       var tca=(rx*b.vx+ry*b.vy)/(sp*sp);
@@ -3161,9 +3502,30 @@ function aiInput(t,dt){
     inp.joyAngle=ai.dodgeA;inp.joyMag=1;
     return inp;
   }
-  /* choose goal: crate if handy & unarmed, else enemy */
+  /* choose goal: in 佔領模式 head for a zone we don't own (or hold
+     the one we're standing in); else crate if handy, else enemy */
   var goal=null;
-  if(t.weapon==="normal"&&G.crates.length){
+  if(occupyModeOn()&&G.zones&&G.zones.length){
+    var myKey=zoneKeyOf(t.idx);
+    var here=G.zones.filter(function(z){
+      return Math.hypot(t.x-z.x,t.y-z.y)<=z.r})[0];
+    if(here&&here.owner!==myKey)goal={x:here.x,y:here.y,zone:true,stay:true};
+    else{
+      var targets=G.zones.filter(function(z){return z.owner!==myKey});
+      if(targets.length){
+        var zt=targets.sort(function(a,b){
+          return Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y)})[0];
+        goal={x:zt.x,y:zt.y,zone:true};
+      }else if(here)goal={x:here.x,y:here.y,zone:true,stay:true};
+    }
+    if(goal&&goal.stay&&Math.hypot(goal.x-t.x,goal.y-t.y)<34&&!los){
+      /* inside the zone and capturing: hold position, face outward */
+      inp.joyAngle=Math.atan2(t.y-goal.y,t.x-goal.x)+Math.PI/2;
+      inp.joyMag=0.12;
+      return inp;
+    }
+  }
+  if(!goal&&t.weapon==="normal"&&G.crates.length){
     var cr=G.crates.slice().sort(function(a,b){
       return Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y)})[0];
     if(cr&&Math.hypot(cr.x-t.x,cr.y-t.y)<330)goal={x:cr.x,y:cr.y,crate:true};
@@ -3285,6 +3647,13 @@ function stepGame(dt){
     return;
   }
   if(G.state!=="play")return;
+  /* 佔領模式 respawns */
+  if(occupyModeOn())G.tanks.forEach(function(t){
+    if(!t.alive&&t.respawnT>0){
+      t.respawnT-=dt;
+      if(t.respawnT<=0)respawnTank(t);
+    }
+  });
   /* inputs */
   G.tanks.forEach(function(t){
     if(t.bot)t.input=aiInput(t,dt);
@@ -3335,7 +3704,8 @@ function stepGame(dt){
     b.age+=dt;b.life-=dt;b.shieldCd=Math.max(0,b.shieldCd-dt);
     if(b.life<=0){deadBullets[b.id]=1;return}
     if(b.kind==="homing"&&b.age>0.55){
-      var targets=aliveTanks().filter(function(t){return b.age>1.9||t.idx!==b.owner});
+      var targets=aliveTanks().filter(function(t){
+        return !sameTeam(b.owner,t.idx)&&(b.age>1.9||t.idx!==b.owner)});
       if(targets.length){
         var tgt=targets.sort(function(p,q){
           return Math.hypot(p.x-b.x,p.y-b.y)-Math.hypot(q.x-b.x,q.y-b.y)})[0];
@@ -3358,6 +3728,7 @@ function stepGame(dt){
     for(var k=0;k<G.tanks.length;k++){
       var t=G.tanks[k];
       if(!t.alive)continue;
+      if(sameTeam(b.owner,t.idx))continue; /* bullet passes teammates (and their shield) */
       var d=Math.hypot(b.x-t.x,b.y-t.y);
       if(t.shield>0&&d<30+b.r&&b.shieldCd<=0){
         var nx=(b.x-t.x)/(d||1),ny=(b.y-t.y)/(d||1);
@@ -3392,7 +3763,8 @@ function stepGame(dt){
     if(!mn.armed){mn.armT-=dt;if(mn.armT<=0)mn.armed=true;return}
     if(mn.trigT>=0){mn.trigT-=dt;if(mn.trigT<=0)boomMines.push(mn);return}
     var stepped=G.tanks.some(function(t){
-      return t.alive&&Math.hypot(t.x-mn.x,t.y-mn.y)<C.TANK_R+4});
+      return t.alive&&!sameTeam(mn.owner,t.idx)&&
+        Math.hypot(t.x-mn.x,t.y-mn.y)<C.TANK_R+4});
     if(stepped)mn.trigT=0.32;
   });
   boomMines.forEach(function(mn){
@@ -3411,13 +3783,25 @@ function stepGame(dt){
     if(picker){pickupCrate(picker,cr);return false}
     return true;
   });
+  /* 佔領模式 zones (capture progress + score ticks) */
+  if(occupyModeOn()){updateZones(dt);if(G.state!=="play")return}
   /* round end */
   if(G.endT>=0){
     G.endT-=dt;
     if(G.endT<0&&G.state==="play"){
       var alive=aliveTanks();
-      G.winner=alive.length===1?alive[0].idx:-1;
-      if(G.winner>=0)G.scores[G.winner]++;
+      if(teamModeOn()){
+        var teamsLeft=aliveTeamColors();
+        G.winnerTeam=teamsLeft.length===1?teamsLeft[0]:-1;
+        G.winner=G.winnerTeam>=0&&alive.length?alive[0].idx:-1;
+        if(G.winnerTeam>=0)players.forEach(function(pl,i){
+          if(pl.colorIdx===G.winnerTeam)G.scores[i]++;
+        });
+      }else{
+        G.winner=alive.length===1?alive[0].idx:-1;
+        G.winnerTeam=-1;
+        if(G.winner>=0)G.scores[G.winner]++;
+      }
       G.state="roundEnd";G.stateT=2.5;
       syncBanner(true);updateHUD(true);
       if(mode==="host")broadcastSnap(true);
@@ -3471,18 +3855,21 @@ function makeSnap(full){
       WEAPON_CODES.indexOf(t.weapon),t.ammo,+t.shield.toFixed(1),Math.round(t.vx),Math.round(t.vy),
       inp.turn||0,inp.thrust||0,
       (inp.joyAngle===null||inp.joyAngle===undefined)?999:Math.round(inp.joyAngle*100),
-      Math.round((inp.joyMag||0)*100)]}),
+      Math.round((inp.joyMag||0)*100),Math.round((t.respawnT||0)*10)]}),
     fsAck:players.map(function(p){return p.shotAck||0}),
     bl:G.bullets.map(function(b){return[b.id,Math.round(b.x),Math.round(b.y),Math.round(b.vx),Math.round(b.vy),
       b.owner,WEAPON_CODES.indexOf(b.kind)===-1?0:WEAPON_CODES.indexOf(b.kind),Math.round(b.r*10),b.fs||0]}),
     mn:G.mines.map(function(m){return[Math.round(m.x),Math.round(m.y),m.owner,m.armed?1:0]}),
+    zn:(G.zones||[]).map(function(z){return[z.owner,z.cap,Math.round(z.prog*100),z.contested?1:0]}),
     cr:G.crates.map(function(c){return[Math.round(c.x),Math.round(c.y),c.w]})};
   if(G.winner>=0)snap.wn=G.winner;
+  if(G.winnerTeam>=0)snap.wt=G.winnerTeam;
   if(G.events.length)snap.ev=G.events;
-  var sig=JSON.stringify(pl)+"|"+G.mzCode+"|"+settings.target;
+  var sig=JSON.stringify(pl)+"|"+G.mzCode+"|"+settings.target+"|"+(settings.teamMode?1:0)+"|"+(settings.occupyMode?1:0);
   var now=Date.now();
   if(full!==false||sig!==lastSnapPlSig||now-lastFullSnapAt>2000){
-    snap.pl=pl;snap.mz=G.mzCode;snap.tg=settings.target;
+    snap.pl=pl;snap.mz=G.mzCode;snap.tg=settings.target;snap.tm=settings.teamMode?1:0;
+    snap.om=settings.occupyMode?1:0;
     if(full===false){lastSnapPlSig=sig;lastFullSnapAt=now}
   }
   return snap;
@@ -3544,13 +3931,24 @@ function applySnap(msg){
   if(!G){
     G={state:msg.st,stateT:0,roundNo:msg.r,maze:null,rects:[],mzCode:"",
        tanks:[],bullets:[],mines:[],crates:[],particles:[],floaters:[],beams:[],
-       scores:[],crateT:0,events:[],winner:-1,endT:-1,shake:0,snapT:0};
+       scores:[],crateT:0,events:[],winner:-1,winnerTeam:-1,endT:-1,shake:0,snapT:0,
+       zones:[],zoneTickT:2.5};
   }
   var stateChanged=G.state!==msg.st||G.roundNo!==msg.r;
   G.state=msg.st;G.roundNo=msg.r;
   msgStateNotPlay=(msg.st!=="play");
   G.winner=(typeof msg.wn==="number")?msg.wn:-1;
+  G.winnerTeam=(typeof msg.wt==="number")?msg.wt:-1;
   if(msg.tg)settings.target=msg.tg;
+  if(typeof msg.tm!=="undefined")settings.teamMode=!!msg.tm;
+  if(typeof msg.om!=="undefined")settings.occupyMode=!!msg.om;
+  if(msg.zn){
+    if(!G.zones||G.zones.length!==msg.zn.length)G.zones=makeZones();
+    msg.zn.forEach(function(a,i){
+      var z=G.zones[i];if(!z)return;
+      z.owner=a[0];z.cap=a[1];z.prog=(a[2]||0)/100;z.contested=!!a[3];
+    });
+  }
   if(msg.mz&&msg.mz!==G.mzCode){
     G.mzCode=msg.mz;G.maze=C.decodeMaze(msg.mz);G.rects=C.wallRects(G.maze);
     makeFloorDots(msg.mz);layerKey="";G.bullets=[];G.beams=[];G.snapBuf=[];
@@ -3608,6 +4006,7 @@ function applySnap(msg){
     var wasAlive=t.alive;
     t.tx=a[0];t.ty=a[1];t.ta=a[2];t.snapAt=nowMs;t.alive=!!a[3];
     t.weapon=WEAPON_CODES[a[4]]||"normal";t.ammo=a[5];t.shield=a[6];t.hvx=a[7];t.hvy=a[8];
+    t.respawnT=(a[13]||0)/10;
     /* v25: host-side input rides the snapshot so the guest can
        simulate remote tanks locally at 60Hz between snapshots
        (dead reckoning) instead of rendering them one-way+interp
@@ -3918,43 +4317,82 @@ function updateHUD(force){
   var sig=players.map(function(p,i){
     var t=G.tanks[i];
     return p.name+p.colorIdx+(G.scores[i]||0)+(t&&t.alive?1:0);
-  }).join("|")+G.roundNo+settings.target+myIdx+transportLabel()+
+  }).join("|")+G.roundNo+settings.target+(settings.teamMode?"T":"")+(settings.occupyMode?"O":"")+
+    (G.zones||[]).map(function(z){
+      return z.owner+","+z.cap+","+Math.round(z.prog*20)+","+(z.contested?1:0)}).join(";")+
+    myIdx+transportLabel()+
     (mode==="guest"&&netRttMs?Math.round(netRttMs/10):
      mode==="host"&&hostRttMs?Math.round(hostRttMs/10):"");
   if(!force&&sig===hudSig)return;
   hudSig=sig;
-  var boardHtml=players.map(function(p,i){
-    var t=G.tanks[i],col=COLORS[p.colorIdx]||COLORS[0];
-    return '<div class="chip'+(i===myIdx||(mode==="local"&&i===1)?" me":"")+(t&&!t.alive?" dead":"")+'">'+
-      '<span class="dot" style="background:'+col.c+'"></span>'+
-      '<span class="nm">'+esc(p.name.replace("（電腦）",""))+'</span>'+
-      '<span class="sc">'+(G.scores[i]||0)+'</span></div>';
-  }).join("");
+  var boardHtml;
+  if(teamModeOn()){
+    boardHtml=teamList().map(function(tm){
+      var col=COLORS[tm.colorIdx]||COLORS[0];
+      return '<div class="chip'+(tm.colorIdx===teamOfIdx(myIdx)?" me":"")+(tm.alive?"":" dead")+'">'+
+        '<span class="dot" style="background:'+col.c+'"></span>'+
+        '<span class="nm">'+teamName(tm.colorIdx)+'</span>'+
+        '<span class="sc">'+tm.score+'</span></div>';
+    }).join("");
+  }else{
+    boardHtml=players.map(function(p,i){
+      var t=G.tanks[i],col=COLORS[p.colorIdx]||COLORS[0];
+      return '<div class="chip'+(i===myIdx||(mode==="local"&&i===1)?" me":"")+(t&&!t.alive?" dead":"")+'">'+
+        '<span class="dot" style="background:'+col.c+'"></span>'+
+        '<span class="nm">'+esc(p.name.replace("（電腦）",""))+'</span>'+
+        '<span class="sc">'+(G.scores[i]||0)+'</span></div>';
+    }).join("");
+  }
   $("scoreboard").innerHTML=boardHtml;
   /* face-to-face mirrors inside each player's control cluster */
   $("scoreboard1").innerHTML=boardHtml;
   $("scoreboard2").innerHTML=boardHtml;
-  $("roundInfo").textContent="第 "+G.roundNo+" 局 · 先到 "+settings.target+" 分"+
+  $("roundInfo").textContent=(occupyModeOn()?"佔領模式":"第 "+G.roundNo+" 局")+" · "+
+    (teamModeOn()?"組隊 · ":"")+"先到 "+settings.target+" 分"+
     (transportLabel()?" · "+transportLabel():"")+
     (mode==="guest"&&netRttMs?" "+Math.round(netRttMs)+"ms":
      mode==="host"&&hostRttMs?" "+Math.round(hostRttMs)+"ms":"");
+  /* A/B/C pills: owner colour fills the pill, capture progress
+     fills it in the capturer's colour while reading */
+  var zb=$("zoneBar");
+  document.body.classList.toggle("occupy",occupyModeOn());
+  if(occupyModeOn()&&G.zones&&G.zones.length){
+    zb.className="on";
+    zb.innerHTML=G.zones.map(function(z){
+      var ownerCol=zoneKeyColor(z.owner),capCol=zoneKeyColor(z.cap);
+      var fillCol=capCol&&z.prog>0?capCol:ownerCol;
+      var fillW=z.prog>0?Math.round(z.prog*100):(ownerCol?100:0);
+      return '<div class="zone-pill'+(z.contested?" contested":"")+'"'+
+        (ownerCol?' style="border-color:'+ownerCol.c+'"':"")+'>'+
+        '<span class="zfill" style="width:'+fillW+'%'+
+        (fillCol?';background:'+fillCol.c:"")+'"></span>'+
+        '<span class="zlabel">'+z.id+(z.contested?" 搶奪中":"")+'</span></div>';
+    }).join("");
+  }else{zb.className="";zb.innerHTML=""}
 }
 function scoreLine(){
+  if(teamModeOn())
+    return teamList().map(function(tm){return teamName(tm.colorIdx)+" "+tm.score}).join("　");
   return players.map(function(p,i){return p.name+" "+(G.scores[i]||0)}).join("　");
 }
 var bannerSig="";
 function syncBanner(force){
   if(!G)return;
-  var sig=G.state+"|"+G.roundNo+"|"+G.winner+"|"+(G.scores||[]).join(",");
+  var sig=G.state+"|"+G.roundNo+"|"+G.winner+"|"+G.winnerTeam+"|"+(G.scores||[]).join(",");
   if(!force&&sig===bannerSig){updateWeaponBar();return}
   bannerSig=sig;
   var b=$("banner");
   if(G.state==="count"){
-    $("bannerTitle").textContent="第 "+G.roundNo+" 局";
-    $("bannerSub").textContent="先到 "+settings.target+" 分獲勝 · "+scoreLine();
+    $("bannerTitle").textContent=occupyModeOn()?"佔領模式":"第 "+G.roundNo+" 局";
+    $("bannerSub").textContent=occupyModeOn()
+      ?"佔領 A、B、C 區域得分 · 先到 "+settings.target+" 分獲勝"
+      :"先到 "+settings.target+" 分獲勝 · "+scoreLine();
     b.style.display="flex";
   }else if(G.state==="roundEnd"){
-    if(G.winner>=0){
+    if(teamModeOn()&&G.winnerTeam>=0){
+      $("bannerTitle").textContent=teamName(G.winnerTeam)+" 得分！";
+      $("bannerTitle").style.color=(COLORS[G.winnerTeam]||COLORS[0]).l;
+    }else if(G.winner>=0&&!teamModeOn()){
       var wp=players[G.winner];
       $("bannerTitle").textContent=(wp?wp.name:"")+" 得分！";
       $("bannerTitle").style.color=(COLORS[(wp||{}).colorIdx]||COLORS[0]).l;
@@ -3983,7 +4421,9 @@ function updateWeaponBar(){
     name="P1 "+(t.alive?WEAPONS[t.weapon].name:"已擊毀")+" · P2 "+(t2.alive?WEAPONS[t2.weapon].name:"已擊毀");
     ammo="";
   }else if(!t.alive){
-    name="已被擊毀 · 觀戰中";ammo="";
+    name=occupyModeOn()
+      ?"已被擊毀 · "+Math.max(1,Math.ceil(t.respawnT||0))+" 秒後重生"
+      :"已被擊毀 · 觀戰中";ammo="";
   }else{
     name=WEAPONS[t.weapon].name;
     if(t.weapon==="normal"){
@@ -4007,20 +4447,39 @@ function updateWeaponBar(){
 }
 function showEndOverlay(){
   if(!G)return;
-  var order=players.map(function(p,i){return{i:i,score:G.scores[i]||0}})
-    .sort(function(a,b){return b.score-a.score});
-  var champ=order[0];
-  var iWin=champ&&champ.i===myIdx;
-  $("endTitle").textContent=(iWin&&mode!=="local")?"🏆 你贏了！":
-    "🏆 "+(players[champ.i]?players[champ.i].name:"")+" 獲勝";
-  $("endSub").textContent="先達到 "+settings.target+" 分 · 共打了 "+G.roundNo+" 局";
-  $("finalList").innerHTML=order.map(function(o,rank){
-    var p=players[o.i],col=COLORS[p.colorIdx]||COLORS[0];
-    return '<div class="final-row'+(rank===0?" win":"")+'">'+
-      '<span>'+(rank+1)+'.</span><span class="dot" style="background:'+col.c+'"></span>'+
-      esc(p.name)+(p.bot?' <span style="color:#8fa184;font-size:12px">電腦</span>':"")+
-      '<span class="fs">'+o.score+'</span></div>';
-  }).join("");
+  if(teamModeOn()){
+    var teams=teamList().sort(function(a,b){return b.score-a.score});
+    var champTeam=teams[0];
+    var weWin=champTeam&&champTeam.colorIdx===teamOfIdx(myIdx);
+    $("endTitle").textContent=weWin?"🏆 你們"+teamName(champTeam.colorIdx)+"贏了！":
+      "🏆 "+(champTeam?teamName(champTeam.colorIdx):"")+" 獲勝";
+    $("endSub").textContent=(occupyModeOn()?"佔領模式 · ":"組隊 · ")+"先達到 "+settings.target+" 分"+
+      (occupyModeOn()?"":" · 共打了 "+G.roundNo+" 局");
+    $("finalList").innerHTML=teams.map(function(tm,rank){
+      var col=COLORS[tm.colorIdx]||COLORS[0];
+      var names=tm.members.map(function(i){return esc(players[i].name)}).join("、");
+      return '<div class="final-row'+(rank===0?" win":"")+'">'+
+        '<span>'+(rank+1)+'.</span><span class="dot" style="background:'+col.c+'"></span>'+
+        '<span>'+teamName(tm.colorIdx)+' <span style="color:#9c9ca3;font-size:12.5px">'+names+'</span></span>'+
+        '<span class="fs">'+tm.score+'</span></div>';
+    }).join("");
+  }else{
+    var order=players.map(function(p,i){return{i:i,score:G.scores[i]||0}})
+      .sort(function(a,b){return b.score-a.score});
+    var champ=order[0];
+    var iWin=champ&&champ.i===myIdx;
+    $("endTitle").textContent=(iWin&&mode!=="local")?"🏆 你贏了！":
+      "🏆 "+(players[champ.i]?players[champ.i].name:"")+" 獲勝";
+    $("endSub").textContent=(occupyModeOn()?"佔領模式 · ":"")+"先達到 "+settings.target+" 分"+
+      (occupyModeOn()?"":" · 共打了 "+G.roundNo+" 局");
+    $("finalList").innerHTML=order.map(function(o,rank){
+      var p=players[o.i],col=COLORS[p.colorIdx]||COLORS[0];
+      return '<div class="final-row'+(rank===0?" win":"")+'">'+
+        '<span>'+(rank+1)+'.</span><span class="dot" style="background:'+col.c+'"></span>'+
+        esc(p.name)+(p.bot?' <span style="color:#8fa184;font-size:12px">電腦</span>':"")+
+        '<span class="fs">'+o.score+'</span></div>';
+    }).join("");
+  }
   var btn=$("btnRematch");
   if(mode==="guest"){btn.textContent="等待房主再開一場…";btn.disabled=true}
   else{btn.textContent="再來一場";btn.disabled=false}
@@ -4197,6 +4656,9 @@ function frame(now){
   var me=G.tanks[myIdx];
   var useOff=mode==="guest"&&me&&(predOff.x||predOff.y||predOff.a);
   if(useOff){me.x+=predOff.x;me.y+=predOff.y;me.a+=predOff.a}
+  if(mode==="guest"&&G.state==="play")G.tanks.forEach(function(t){
+    if(!t.alive&&t.respawnT>0)t.respawnT=Math.max(0,t.respawnT-dt);
+  });
   draw();
   if(useOff){me.x-=predOff.x;me.y-=predOff.y;me.a-=predOff.a}
   updateHUD(false);updateWeaponBar();
@@ -4240,7 +4702,7 @@ setInterval(function(){
    press = one numbered shot token = one bullet.
    Relay topics: .../h (guests->host), .../g (host->guests). */
 /* ================= VERSION / IN-APP BROWSER ================= */
-var BUILD_VERSION="v28";
+var BUILD_VERSION="v29";
 var INAPP_NAME=(function(){
   var ua=navigator.userAgent||"";
   if(/FBAN|FBAV|FB_IAB|FB4A|FBIOS|Messenger/i.test(ua))return "Messenger";
@@ -5000,13 +5462,98 @@ function closeAllHostRtc(){
 function publicPlayers(){
   return players.map(function(p){return{name:p.name,colorIdx:p.colorIdx,bot:!!p.bot}});
 }
-function settingsPayload(){return{target:settings.target,totalPlayers:settings.totalPlayers}}
+function settingsPayload(){
+  return{target:settings.target,totalPlayers:settings.totalPlayers,
+    teamMode:settings.teamMode?1:0,occupyMode:settings.occupyMode?1:0,
+    fillAi:settings.fillAi?1:0};
+}
+function applySettingsPayload(st){
+  if(!st)return;
+  settings.target=st.target;settings.totalPlayers=st.totalPlayers;
+  settings.teamMode=!!st.teamMode;
+  settings.occupyMode=!!st.occupyMode;
+  if(typeof st.fillAi!=="undefined")settings.fillAi=!!st.fillAi;
+}
 function broadcastRoster(){broadcast({t:"roster",players:publicPlayers(),settings:settingsPayload()})}
+function teamSummaryText(){
+  if(!teamModeOn()||!players.length)return "";
+  var counts={},order=[];
+  players.forEach(function(pl){
+    if(counts[pl.colorIdx]===undefined){counts[pl.colorIdx]=0;order.push(pl.colorIdx)}
+    counts[pl.colorIdx]++;
+  });
+  var text=order.map(function(ci){
+    return teamName(ci)+" "+counts[ci]+" 人"}).join("　·　");
+  if(order.length<=1){
+    if(settings.fillAi&&players.length<(settings.totalPlayers||4))
+      text+="（電腦補滿時會自動補上另一隊）";
+    else if(players.length>=2)
+      text+="（至少要有兩隊才能開始，請有人換隊伍顏色）";
+  }
+  return text;
+}
+function syncHomeColorPick(){
+  Array.prototype.forEach.call($("colorPick").children,function(el){
+    el.classList.toggle("sel",+el.dataset.ci===me.colorIdx);
+  });
+}
+function renderTeamPickers(){
+  var show=teamModeOn();
+  $("hostTeamPick").style.display=show?"block":"none";
+  $("joinTeamPick").style.display=show?"block":"none";
+  if(!show)return;
+  var counts={};
+  players.forEach(function(pl){counts[pl.colorIdx]=(counts[pl.colorIdx]||0)+1});
+  var myP=players[myIdx],sel=myP?myP.colorIdx:me.colorIdx;
+  var html=COLORS.map(function(c,i){
+    return '<button class="sw'+(i===sel?" sel":"")+'" data-ci="'+i+'" title="'+c.n+'隊"'+
+      ' aria-label="'+c.n+'隊"><span class="sw-dot" style="background:radial-gradient(circle at 35% 30%,'+
+      c.l+','+c.c+' 60%,'+c.d+')"></span>'+
+      (counts[i]?'<span class="team-count">'+counts[i]+'</span>':"")+'</button>';
+  }).join("");
+  $("hostTeamSwatches").innerHTML=html;
+  $("joinTeamSwatches").innerHTML=html;
+}
+/* pick a team colour in the lobby: host applies locally, guest asks
+   the host (authoritative) and shows it optimistically until the
+   roster broadcast confirms */
+function pickTeam(ci){
+  if(inMatch||!teamModeOn())return;
+  audioInit();sndClick();
+  me.colorIdx=ci;syncHomeColorPick();
+  if(mode==="host"){
+    if(players[0])players[0].colorIdx=ci;
+    renderRosters();broadcastRoster();
+  }else if(mode==="guest"){
+    if(players[myIdx])players[myIdx].colorIdx=ci;
+    renderRosters();
+    sendHost({t:"team",colorIdx:ci});
+  }
+}
+function dedupePlayerColors(){
+  /* switching back to 不組隊: duplicate team colours become
+     individual colours again so tanks stay distinguishable */
+  var used={};
+  players.forEach(function(pl,i){
+    if(used[pl.colorIdx]){
+      for(var ci=0;ci<COLORS.length;ci++)if(!used[ci]){pl.colorIdx=ci;break}
+    }
+    used[pl.colorIdx]=1;
+    if(i===0){me.colorIdx=pl.colorIdx;syncHomeColorPick()}
+  });
+}
+function updateHostModeNote(){
+  $("hostModeNote").style.display=hostTeamMode?"block":"none";
+}
 function renderRosters(){
   function html(){
     var rows=players.map(function(p,i){
-      return '<li><span class="dot" style="background:'+(COLORS[p.colorIdx]||COLORS[0]).c+'"></span>'+
-        esc(p.name)+(i===0?'<span class="tag">房主</span>':p.bot?'<span class="tag bot">電腦</span>':
+      var col=COLORS[p.colorIdx]||COLORS[0];
+      return '<li><span class="dot" style="background:'+col.c+'"></span>'+
+        esc(p.name)+
+        (teamModeOn()?'<span class="team-tag" style="color:'+col.l+';border-color:'+col.c+'">'+
+          teamName(p.colorIdx)+'</span>':"")+
+        (i===0?'<span class="tag">房主</span>':p.bot?'<span class="tag bot">電腦</span>':
         i===myIdx&&mode==="guest"?'<span class="tag">你</span>':"")+"</li>";
     });
     var total=settings.totalPlayers||4;
@@ -5016,6 +5563,9 @@ function renderRosters(){
   }
   $("hostRoster").innerHTML=html();
   $("joinRoster").innerHTML=html();
+  $("hostTeamSummary").textContent=teamSummaryText();
+  $("joinTeamSummary").textContent=teamSummaryText();
+  renderTeamPickers();
   if(mode==="host"&&roomEstablished){
     $("btnRoomStart").style.display="block";
     $("btnRoomStart").textContent="開始遊戲（目前 "+players.length+" / "+settings.totalPlayers+" 人）";
@@ -5119,6 +5669,9 @@ function startHostMqtt(){
 function createRoom(){
   stopNetworking();
   mode="host";isHost=true;myIdx=0;inMatch=false;roomEstablished=false;
+  settings.teamMode=hostTeamMode;
+  settings.occupyMode=hostOccupyMode;
+  settings.target=hostTargetBase*(hostOccupyMode?10:1);
     netInfo={signal:"tw-webduino443+mqttgo+rtc-direct",stage:"idle",lastError:null,round:0};
   roomCode=makeCode();
   players=[{name:myName(),colorIdx:me.colorIdx,bot:false,cid:myClientId,conn:null,lastSeen:Date.now()}];
@@ -5264,21 +5817,31 @@ function hostOnData(conn,msg){
     if(players.length>=settings.totalPlayers){
       idx=players.findIndex(function(p,i){return i>0&&p.bot});
       if(idx<0){conn.send({t:"full"});return}
+      /* taking over a bot slot mid-match: inherit its team colour
+         so the sides and the team score stay as they were */
+      var inheritColor=players[idx].colorIdx;
       players[idx]={name:String(msg.name||"玩家").slice(0,8),
-        colorIdx:clamp(msg.colorIdx|0,0,COLORS.length-1),bot:false,
+        colorIdx:settings.teamMode?inheritColor:clamp(msg.colorIdx|0,0,COLORS.length-1),bot:false,
         relayLabel:"",
         cid:String(msg.cid||"").slice(0,24),conn:conn,altConns:[conn],attempt:msg.attempt,joinedAt:Date.now(),lastSeen:Date.now()};
       if(G&&G.tanks[idx])G.tanks[idx].bot=false;
     }else{
       idx=players.length;
+      /* joining mid-match in team mode: slot into the smallest team
+         (they never saw the lobby picker); in the lobby their home
+         colour is their starting team and they can change it there */
+      var joinColor=clamp(msg.colorIdx|0,0,COLORS.length-1),joinScore=0;
+      if(inMatch&&settings.teamMode){
+        joinColor=smallestTeamColor();joinScore=teamScore(joinColor);
+      }
       players.push({name:String(msg.name||"玩家").slice(0,8),
-        colorIdx:clamp(msg.colorIdx|0,0,COLORS.length-1),bot:false,
+        colorIdx:joinColor,bot:false,
         relayLabel:"",
         cid:String(msg.cid||"").slice(0,24),conn:conn,altConns:[conn],attempt:msg.attempt,joinedAt:Date.now(),lastSeen:Date.now()});
       if(inMatch&&G){
-        G.scores.push(0);
+        G.scores.push(joinScore);
         G.tanks.push({idx:idx,x:C.W/2,y:C.H/2,a:0,vx:0,vy:0,alive:false,weapon:"normal",ammo:0,
-          cool:0,shield:0,track:0,bot:false,diff:settings.aiDiff,altSide:1,lastInputAt:Date.now(),
+          cool:0,shield:0,track:0,respawnT:occupyModeOn()?1:0,bot:false,diff:settings.aiDiff,altSide:1,lastInputAt:Date.now(),
           input:{turn:0,thrust:0,joyAngle:null,joyMag:0,fire:false},wasFire:false,
           ai:{path:[],wp:0,repath:0,strafe:0,strafeT:0,dodgeT:0,dodgeA:0,aimErr:0,reactT:0}});
       }
@@ -5329,6 +5892,14 @@ function hostOnData(conn,msg){
         sp.shotQ.sort(function(a,b){return a.fs-b.fs});
       }
       players[si].lastSeen=Date.now();
+    }
+  }
+  else if(msg.t==="team"){
+    var ti=knownIdx>0?knownIdx:playerIndexByConn(conn);
+    if(ti>0&&settings.teamMode&&!inMatch){
+      players[ti].colorIdx=clamp(msg.colorIdx|0,0,COLORS.length-1);
+      players[ti].lastSeen=Date.now();
+      broadcastRoster();renderRosters();hostWaitingStatus();
     }
   }
   else if(msg.t==="rtc"){
@@ -5592,14 +6163,14 @@ function guestOnData(msg){
     myIdx=msg.idx;
     if(msg.ver&&msg.ver!==BUILD_VERSION)
       toast("房主是 "+msg.ver+"，你是 "+BUILD_VERSION+"：請雙方都按「強制更新到最新版」，混版不能射擊",4500);
-    if(msg.settings){settings.target=msg.settings.target;settings.totalPlayers=msg.settings.totalPlayers}
+    applySettingsPayload(msg.settings);
     if(msg.players&&!inMatch){
       players=msg.players.map(function(p){return{name:p.name,colorIdx:p.colorIdx,bot:!!p.bot}});
     }
     renderRosters();updateJoinSettings();
   }
   else if(msg.t==="roster"){
-    if(msg.settings){settings.target=msg.settings.target;settings.totalPlayers=msg.settings.totalPlayers}
+    applySettingsPayload(msg.settings);
     if(!inMatch){
       players=(msg.players||[]).map(function(p){return{name:p.name,colorIdx:p.colorIdx,bot:!!p.bot}});
       renderRosters();
@@ -5644,7 +6215,9 @@ function guestOnData(msg){
   else if(msg.t==="hostLeft"){leaveToHome("房主已離開，房間關閉")}
 }
 function updateJoinSettings(){
-  $("joinSettings").textContent="房主設定：總人數 "+settings.totalPlayers+" 人 · 先到 "+settings.target+" 分獲勝";
+  $("joinSettings").textContent="房主設定："+(settings.teamMode?"組隊（同色一隊）":"不組隊")+
+    " · "+(settings.occupyMode?"佔領模式":"一般模式")+
+    " · 總人數 "+settings.totalPlayers+" 人 · 先到 "+settings.target+" 分獲勝";
 }
 function stopGuestTransports(){
   closeGuestRtc();guestMqttCand=null;guestRtcRetryMs=3000;guestRtcAttempts=0;guestRelayRtt={};
@@ -5742,8 +6315,15 @@ function makeBots(count){
   for(var i=0;i<count;i++){
     var name=AI_NAMES.find(function(n){return usedNames.indexOf(n+"（電腦）")<0})||("電腦"+(i+1));
     name=name+"（電腦）";usedNames.push(name);
-    var ci=COLORS.findIndex(function(_,idx){return usedColors.indexOf(idx)<0});
-    if(ci<0)ci=(players.length+i)%COLORS.length;
+    var ci;
+    if(teamModeOn()){
+      /* fill the smallest team; if everyone is on one side the
+         first bot starts the opposing team (2v2, 2v1, ...) */
+      ci=smallestTeamColor(players.concat(bots));
+    }else{
+      ci=COLORS.findIndex(function(_,idx){return usedColors.indexOf(idx)<0});
+      if(ci<0)ci=(players.length+i)%COLORS.length;
+    }
     usedColors.push(ci);
     bots.push({name:name,colorIdx:ci,bot:true,cid:"",conn:null,lastSeen:Date.now()});
   }
@@ -5764,7 +6344,9 @@ function leaveToHome(reason,dest){
   if(mode==="guest")sendHost({t:"leave"});
   stopNetworking(true);
   mode="home";G=null;inMatch=false;paused=false;roomCode="";
+  settings.teamMode=false;settings.occupyMode=false;
   document.body.classList.remove("local2p");
+  document.body.classList.remove("occupy");
   $("roomBox").style.display="none";
   $("btnCreate").disabled=false;$("btnCreate").textContent="建立房間";
   $("btnRoomStart").style.display="none";
@@ -5813,6 +6395,12 @@ $("colorPick2").addEventListener("click",function(e){
     el.classList.toggle("sel",+el.dataset.ci===me2.colorIdx);
   });
 });
+$("hostTeamSwatches").addEventListener("click",function(e){
+  var b=e.target.closest(".sw");if(b)pickTeam(+b.dataset.ci);
+});
+$("joinTeamSwatches").addEventListener("click",function(e){
+  var b=e.target.closest(".sw");if(b)pickTeam(+b.dataset.ci);
+});
 function segWire(id,fn){
   var el=$(id);
   el.addEventListener("click",function(e){
@@ -5825,21 +6413,38 @@ segWire("segAiCount",function(v){soloSettings.totalPlayers=v});
 segWire("segLocalCount",function(v){localSettings.totalPlayers=v});
 segWire("segLocalDiff",function(v){localSettings.aiDiff=v});
 segWire("segLocalTarget",function(v){localSettings.target=v});
-segWire("segAiDiff",function(v){
-  soloSettings.aiDiff=v;
-  $("bossNote").style.display=v>=3?"block":"none";
-  $("btnStartSolo").textContent=v>=3?"👹 挑戰魔王":"開始戰鬥";
-  var sp=$("segSoloPlayers")||$("segAiCount");
-  if(sp){sp.style.opacity=v>=3?"0.35":"";sp.style.pointerEvents=v>=3?"none":""}
-});
+segWire("segAiDiff",function(v){soloSettings.aiDiff=v});
 segWire("segSoloTarget",function(v){soloSettings.target=v});
+segWire("segBossTarget",function(v){bossSettings.target=v});
+segWire("segHostMode",function(v){
+  var wasTeam=settings.teamMode;
+  hostTeamMode=!!v;
+  settings.teamMode=hostTeamMode;
+  if(!hostTeamMode&&wasTeam&&mode==="host")dedupePlayerColors();
+  updateHostModeNote();renderRosters();
+  if(mode==="host"&&roomEstablished){broadcastRoster();hostWaitingStatus()}
+});
 segWire("segHostPlayers",function(v){
   settings.totalPlayers=v;renderRosters();
   if(mode==="host"&&roomEstablished){broadcastRoster();hostWaitingStatus()}
 });
+function updateHostOccupyUI(){
+  $("hostOccupyNote").style.display=hostOccupyMode?"block":"none";
+  Array.prototype.forEach.call($("segHostTarget").children,function(b){
+    b.textContent=(+b.dataset.v*(hostOccupyMode?10:1))+" 分";
+  });
+}
 segWire("segHostTarget",function(v){
-  settings.target=v;
+  hostTargetBase=v;
+  settings.target=v*(hostOccupyMode?10:1);
   if(mode==="host"&&roomEstablished)broadcastRoster();
+});
+segWire("segHostOccupy",function(v){
+  hostOccupyMode=!!v;
+  settings.occupyMode=hostOccupyMode;
+  settings.target=hostTargetBase*(hostOccupyMode?10:1);
+  updateHostOccupyUI();renderRosters();
+  if(mode==="host"&&roomEstablished){broadcastRoster();hostWaitingStatus()}
 });
 function toggleWire(id,fn){
   var el=$(id);
@@ -5847,7 +6452,10 @@ function toggleWire(id,fn){
     el.classList.toggle("on");audioInit();sndClick();fn(el.classList.contains("on"));
   });
 }
-toggleWire("tglFillAi",function(on){settings.fillAi=on});
+toggleWire("tglFillAi",function(on){
+  settings.fillAi=on;renderRosters();
+  if(mode==="host"&&roomEstablished)broadcastRoster();
+});
 var hostAiDiff=1;
 $("tglAllowAiDiff").addEventListener("click",function(){
   hostAiDiff=(hostAiDiff+1)%3;
@@ -5858,6 +6466,7 @@ $("tglAllowAiDiff").addEventListener("click",function(){
 $("tglAllowAiDiff").classList.add("on");
 /* navigation */
 $("btnGoSolo").onclick=function(){audioInit();sndClick();showScreen("scrSolo")};
+$("btnGoBoss").onclick=function(){audioInit();sndClick();showScreen("scrBoss")};
 $("btnGoLocal").onclick=function(){audioInit();sndClick();showScreen("scrLocal")};
 $("btnGoOnline").onclick=function(){audioInit();sndClick();showScreen("scrOnline")};
 $("btnGoHost").onclick=function(){audioInit();sndClick();showScreen("scrHost")};
@@ -5876,20 +6485,25 @@ $("btnStartSolo").onclick=function(){
   audioInit();sndPop();
   stopNetworking(true);
   mode="solo";isHost=true;myIdx=0;
-  var bossMode=soloSettings.aiDiff>=3;
-  settings={target:soloSettings.target,
-    totalPlayers:bossMode?2:soloSettings.totalPlayers,
-    fillAi:true,aiDiff:soloSettings.aiDiff};
+  settings={target:soloSettings.target,totalPlayers:soloSettings.totalPlayers,
+    fillAi:true,aiDiff:soloSettings.aiDiff,teamMode:false,occupyMode:false};
   players=[{name:myName(),colorIdx:me.colorIdx,bot:false,cid:myClientId,conn:null}];
-  if(bossMode){
-    players.push({name:"👹魔王",colorIdx:me.colorIdx===1?4:1,bot:true,
-      cid:"",conn:null,lastSeen:Date.now()});
-  }else{
-    players=players.concat(makeBots(soloSettings.totalPlayers-1));
-  }
+  players=players.concat(makeBots(soloSettings.totalPlayers-1));
   newGame();startMatchUI();
-  toast(bossMode?"魔王1v1 開始：它每一發都先算過、不會自爆，先到 "+settings.target+" 分獲勝！"
-                :"第 1 局開始，先到 "+settings.target+" 分獲勝！");
+  toast("第 1 局開始，先到 "+settings.target+" 分獲勝！");
+};
+/* boss 1v1 (main-menu entry) */
+$("btnStartBoss").onclick=function(){
+  audioInit();sndPop();
+  stopNetworking(true);
+  mode="solo";isHost=true;myIdx=0;
+  settings={target:bossSettings.target,totalPlayers:2,
+    fillAi:true,aiDiff:3,teamMode:false,occupyMode:false};
+  players=[{name:myName(),colorIdx:me.colorIdx,bot:false,cid:myClientId,conn:null},
+    {name:"👹魔王",colorIdx:me.colorIdx===1?4:1,bot:true,
+      cid:"",conn:null,lastSeen:Date.now()}];
+  newGame();startMatchUI();
+  toast("魔王1v1 開始：它每一發都先算過、不會自爆，先到 "+settings.target+" 分獲勝！");
 };
 /* local 2P */
 $("btnStartLocal").onclick=function(){
@@ -5897,7 +6511,7 @@ $("btnStartLocal").onclick=function(){
   stopNetworking(true);
   mode="local";isHost=true;myIdx=0;
   settings={target:localSettings.target,totalPlayers:localSettings.totalPlayers,
-    fillAi:true,aiDiff:localSettings.aiDiff};
+    fillAi:true,aiDiff:localSettings.aiDiff,teamMode:false,occupyMode:false};
   var name2=$("name2Input").value.trim().slice(0,8)||"玩家2";
   players=[{name:myName(),colorIdx:me.colorIdx,bot:false,cid:myClientId,conn:null},
            {name:name2,colorIdx:me2.colorIdx,bot:false,cid:"local2",conn:null}];
@@ -5910,6 +6524,9 @@ $("btnStartLocal").onclick=function(){
 $("btnCreate").onclick=function(){
   audioInit();sndClick();
   settings.aiDiff=hostAiDiff;
+  settings.teamMode=hostTeamMode;
+  settings.occupyMode=hostOccupyMode;
+  settings.target=hostTargetBase*(hostOccupyMode?10:1);
   createRoom();
 };
 $("btnCopyCode").onclick=function(){
@@ -5929,7 +6546,20 @@ $("btnRoomStart").onclick=function(){
   if(mode!=="host"||!roomEstablished)return;
   audioInit();sndPop();
   settings.aiDiff=hostAiDiff;
+  settings.teamMode=hostTeamMode;
+  settings.occupyMode=hostOccupyMode;
+  settings.target=hostTargetBase*(hostOccupyMode?10:1);
   players=players.filter(function(p,i){return i===0||!p.bot||players.length<=settings.totalPlayers});
+  if(settings.teamMode&&distinctTeamCount(players)<=1){
+    var willFill=settings.fillAi?Math.max(0,settings.totalPlayers-players.length)
+      :(players.length<2?1:0);
+    if(!willFill){
+      renderRosters();
+      setStatus("hostStatus","組隊至少要有兩隊才能開始：請有人點顏色換到另一隊，或開啟電腦補滿。","err");
+      toast("大家都在同一隊，請有人換隊伍顏色");
+      return;
+    }
+  }
   if(settings.fillAi&&players.length<settings.totalPlayers)
     players=players.concat(makeBots(settings.totalPlayers-players.length));
   if(players.length<2)players=players.concat(makeBots(1));
@@ -5957,7 +6587,7 @@ $("joinCode").addEventListener("keydown",function(e){
 /* in-game menu */
 $("btnPause").onclick=function(){
   audioInit();sndClick();
-  $("menuSub").textContent=mode==="solo"?"單人模式已暫停":
+  $("menuSub").textContent=mode==="solo"?(settings.aiDiff>=3?"魔王1v1 已暫停":"單人模式已暫停"):
     mode==="local"?"同機雙打已暫停":
     mode==="host"?"房號 "+roomCode+" · 連線對戰不會暫停":"連線對戰不會暫停";
   $("tglTouch").classList.toggle("on",document.body.classList.contains("touch"));
@@ -6017,7 +6647,10 @@ try{
 }catch(e){}
 /* small debug/test hook */
 window.TankGame={core:C,_closeRtc:function(){closeGuestRtc();closeAllHostRtc()},
-  state:function(){return{mode:mode,myIdx:myIdx,players:players.map(function(p){return p.name}),
+  state:function(){return{mode:mode,myIdx:myIdx,teamMode:!!settings.teamMode,
+    occupyMode:!!settings.occupyMode,target:settings.target,
+    players:players.map(function(p){return p.name}),
+    teams:players.map(function(p){return p.colorIdx}),
     roomCode:roomCode,roomEstablished:roomEstablished,channels:channelsUpCount(),net:netInfo,joining:joining,version:BUILD_VERSION,inapp:INAPP_NAME,
     transport:transportLabel(),
     nostr:(mode==="host"?hostMqtt:(joinCtx?joinCtx.mqttSlots:[])).map(function(slot){
@@ -6033,9 +6666,11 @@ window.TankGame={core:C,_closeRtc:function(){closeGuestRtc();closeAllHostRtc()},
     net2:{rtt:Math.round(netRttMs),snaps:netStats.snaps,corr:+netStats.corrEma.toFixed(1),
       corrMax:+netStats.corrMax.toFixed(1),interp:Math.round(netStats.interpDelay),
       jitter:Math.round(netStats.jitterEma),ack:netStats.lastAck,inputSeq:inputSeq,fps:netStats.fps},
-    game:G?{state:G.state,round:G.roundNo,scores:G.scores.slice(),
+    game:G?{state:G.state,round:G.roundNo,scores:G.scores.slice(),winnerTeam:G.winnerTeam,
       tanks:G.tanks.map(function(t){return{x:Math.round(t.x),y:Math.round(t.y),alive:t.alive,weapon:t.weapon}}),
       bullets:G.bullets.length,crates:G.crates.length,
+      zones:(G.zones||[]).map(function(z){
+        return{id:z.id,owner:z.owner,cap:z.cap,prog:+z.prog.toFixed(2),contested:z.contested}}),
       bulletList:G.bullets.map(function(b){return{id:b.id,owner:b.owner,fs:b.fs||0,kind:b.kind}}),
       shotSeq:shotSeq,shotAck:lastShotAck,
       shotQ:players.map(function(p){return p.shotQ?p.shotQ.length:0}),
