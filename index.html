@@ -541,6 +541,14 @@ body.touch #kbdHint{display:none}
 .zone-pill .zfill{position:absolute;left:0;top:0;bottom:0;width:0;opacity:.55}
 .zone-pill .zlabel{position:relative;z-index:1;letter-spacing:.08em;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 .zone-pill.contested{border-color:#f5f5f3;animation:zonePulse .5s ease-in-out infinite alternate}
+#zoneBar .flag-pill{width:auto;min-width:118px;padding:0 10px}
+@media (max-width:620px){#zoneBar .flag-pill{min-width:104px;font-size:11.5px;padding:0 7px}}
+.team-swatches.ctf{grid-template-columns:1fr 1fr}
+.team-swatches.ctf .sw{height:54px;border:1.5px solid #34343a;background:#17171a;
+  font-weight:900;gap:9px;color:#f2f2f0}
+.team-swatches.ctf .sw.sel{border-color:#f5f5f3;background:#222227}
+.team-swatches .team-name{font-size:16px;letter-spacing:.06em}
+.seg button:disabled{opacity:.35}
 @keyframes zonePulse{from{box-shadow:0 0 0 0 rgba(255,255,255,.0)}to{box-shadow:0 0 0 3px rgba(255,255,255,.45)}}
 @media (prefers-reduced-motion:reduce){.zone-pill.contested{animation:none}}
 @media (max-width:620px){
@@ -914,6 +922,7 @@ body.touch #kbdHint{display:none}
         主選單有<b>👹 魔王1v1</b>：超強電腦每一發都先計算才開火——先算完整條反彈路線、你的可能移動、會不會反彈打到自己，算準了才射，絕不自爆；還會預判閃子彈、繞牆反彈偷襲、主動追殺。<br>
         連線對戰建立房間時可選<b>組隊</b>：同顏色的坦克同一隊，進房間後點顏色就能自己換隊伍；隊友的砲彈不會打死自己人，最後存活的隊伍得 1 分。<br>
         建立房間也可選<b>佔領模式</b>：地圖上有 <b>A、B、C</b> 三個區域，站在區域內讀條佔領，佔領後該區會持續給分，敵人站進去可以搶回去；被擊毀會重生，先達到目標分數獲勝。可與組隊一起開。<br>
+        建立房間也可選<b>奪旗模式</b>：固定<b>紅／藍兩隊</b>，兩隊的家在地圖斜對角（紅隊家左上、藍隊家右下），家裡放著<b>對方的旗子</b>。去對方家搶回<b>自己的旗子</b>、帶回自己家得 1 分（搶到旗子有短暫護盾掩護撤退）；帶旗被擊毀旗子會掉落，隊友可以接手、對手碰到掉落的旗子會把它送回原位，掉太久也會自動回位。被擊毀會在自己家重生，先搶回目標面數獲勝。<br>
         砲彈會在牆壁間<b>反彈</b>，場上同時最多 5 發——反彈回來的<b>自己砲彈也會打死自己</b>，一發命中就爆炸。<br>
         <b>手機：</b>拖曳搖桿移動轉向，射擊鈕開火（可按住連發機關槍）。<br>
         <b>同機雙打：</b>手機放兩人中間對坐玩，玩家 1 在下方用搖桿加紅鈕，玩家 2 在上方用搖桿加藍鈕（控制區旋轉 180 度，往哪拖坦克就往哪走）。<br>
@@ -930,7 +939,7 @@ body.touch #kbdHint{display:none}
         </div>
       </div>
     </details>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v29</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v30</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     </div>
   </div>
 </section>
@@ -1013,7 +1022,7 @@ body.touch #kbdHint{display:none}
     <div class="mode-grid">
       <button class="mode-card" id="btnGoHost">
         <div class="mi">🏠</div><div class="mt">建立房間</div>
-        <div class="md">拿到六碼房號邀朋友加入，可選不組隊／組隊、一般／佔領模式，最多四人</div>
+        <div class="md">拿到六碼房號邀朋友加入，可選不組隊／組隊、一般／佔領／奪旗模式，最多四人</div>
       </button>
       <button class="mode-card" id="btnGoJoin">
         <div class="mi">🔑</div><div class="mt">加入房間</div>
@@ -1022,7 +1031,7 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="inapp-warn" data-inapp></div>
     <div class="status-line">兩種都能選 2–4 人；人數不足可以由電腦補滿</div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v29</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v30</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
   </div>
 </section>
 
@@ -1039,9 +1048,10 @@ body.touch #kbdHint{display:none}
       <div class="status-line" id="hostModeNote" style="display:none;margin-top:8px">同顏色的坦克同一隊，進房間後每個人都能點顏色自己換隊伍；隊友的砲彈不會打死自己人，最後存活的隊伍得 1 分。</div>
       <div class="lbl" style="margin:14px 0 7px">玩法</div>
       <div class="seg" id="segHostOccupy">
-        <button data-v="0" class="on">一般模式</button><button data-v="1">佔領模式</button>
+        <button data-v="0" class="on">一般模式</button><button data-v="1">佔領模式</button><button data-v="2">奪旗模式</button>
       </div>
       <div class="status-line" id="hostOccupyNote" style="display:none;margin-top:8px">地圖有 A、B、C 三個區域：站在區域內讀條佔領，佔領後持續得分，敵人能搶回去；被擊毀會重生，先到目標分數獲勝。</div>
+      <div class="status-line" id="hostCtfNote" style="display:none;margin-top:8px">奪旗固定紅／藍兩隊：紅隊家在左上、藍隊家在右下，家裡放著對方的旗子。去對方家搶回自己的旗子、帶回自己家得分（搶到旗子有短暫護盾）；帶旗被擊毀會掉旗，隊友可接手、對手碰到掉落旗會送回原位。被擊毀在自己家重生。</div>
       <div class="lbl" style="margin:14px 0 7px">總人數（2–4 人）</div>
       <div class="seg" id="segHostPlayers">
         <button data-v="2">2 人</button><button data-v="3">3 人</button><button data-v="4" class="on">4 人</button>
@@ -1072,7 +1082,7 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="status-line" id="hostStatus"></div>
     <div class="diag-line" id="hostDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v29</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v30</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     <button class="big-btn" id="btnRoomStart" style="display:none">開始遊戲</button>
   </div>
 </section>
@@ -1101,8 +1111,8 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="status-line" id="joinStatus"></div>
     <div class="diag-line" id="joinDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v29</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
-    <div class="status-line">朋友畫面若不是 <b style="color:#f5f5f3">v29</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v29 連線全部內建在遊戲裡、<b style="color:#f5f5f3">沒有外部連線元件</b>，只走<b style="color:#f5f5f3">台灣中繼</b>（Webduino 台灣伺服器 443 埠，mqttgo 台灣備援）或兩支手機<b style="color:#f5f5f3">直連</b>，沒有日本／歐洲／美國中繼。客人自己的坦克與子彈在本地即時模擬、不等房主畫面，房主只做校正；按一次發射只出一顆子彈。遊戲畫面上方會顯示「台灣中繼／直連」與延遲 ms。兩邊都要是 v29，混版會卡或不能射擊。</div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v30</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="status-line">朋友畫面若不是 <b style="color:#f5f5f3">v30</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v30 連線全部內建在遊戲裡、<b style="color:#f5f5f3">沒有外部連線元件</b>，只走<b style="color:#f5f5f3">台灣中繼</b>（Webduino 台灣伺服器 443 埠，mqttgo 台灣備援）或兩支手機<b style="color:#f5f5f3">直連</b>，沒有日本／歐洲／美國中繼。客人自己的坦克與子彈在本地即時模擬、不等房主畫面，房主只做校正；按一次發射只出一顆子彈。遊戲畫面上方會顯示「台灣中繼／直連」與延遲 ms。兩邊都要是 v30，混版會卡或不能射擊。</div>
   </div>
 </section>
 
@@ -1424,12 +1434,17 @@ var me={name:"",colorIdx:0};
 var mode="home"; /* solo | local | host | guest */
 var players=[];  /* meta: {name,colorIdx,bot,cid,peerId} */
 var myIdx=0,isHost=true,inMatch=false;
-var settings={target:10,totalPlayers:4,fillAi:true,aiDiff:1,teamMode:false,occupyMode:false};
+var settings={target:10,totalPlayers:4,fillAi:true,aiDiff:1,teamMode:false,occupyMode:false,ctfMode:false};
 var soloSettings={totalPlayers:3,aiDiff:1,target:10};
 var bossSettings={target:10};
 var hostTeamMode=false; /* create-room choice: 不組隊 / 組隊 */
-var hostOccupyMode=false; /* create-room choice: 一般模式 / 佔領模式 */
+var hostOccupyMode=false; /* create-room choice: 一般 / 佔領 / 奪旗 */
+var hostCtfMode=false; /* 奪旗模式: fixed red/blue two teams */
 var hostTargetBase=10; /* target seg value; 佔領模式 scores x10 (50/100/150) */
+var hostCtfTarget=3; /* 奪旗 target: captures to win (2/3/5) */
+function hostTargetValue(){
+  return hostCtfMode?hostCtfTarget:hostTargetBase*(hostOccupyMode?10:1);
+}
 var localSettings={totalPlayers:2,aiDiff:1,target:10};
 var me2={colorIdx:1};
 var G=null,paused=false,muted=false;
@@ -1593,6 +1608,21 @@ function spawnFx(ev){
   }
   else if(ev.k==="zoneNeutral"){
     G.floaters.push({x:ev.x,y:ev.y-56,text:ev.id+" 區被中和",t:0,life:1.3,col:"#5a5142"});
+  }
+  else if(ev.k==="flagPickup"||ev.k==="flagDrop"||ev.k==="flagReturn"||ev.k==="flagCapture"){
+    var fc=COLORS[ev.team]||COLORS[0];
+    var ftext=ev.k==="flagPickup"?teamName(ev.team)+"搶到自己的旗子！"
+      :ev.k==="flagDrop"?teamName(ev.team)+"的旗子掉了！"
+      :ev.k==="flagReturn"?(ev.reason==="timeout"?teamName(ev.team)+"的旗子自動回位"
+        :teamName(ev.team)+"的旗子被送回原位")
+      :teamName(ev.team)+"搶回旗子 +1！";
+    G.floaters.push({x:ev.x,y:ev.y-52,text:ftext,t:0,life:1.7,col:fc.d});
+    if(ev.k==="flagCapture"){
+      toast(teamName(ev.team)+"搶回自己的旗子，得 1 分！",2800);
+      if(teamOfIdx(myIdx)===ev.team)sndPickup();else sndPop();
+    }else if(ev.k==="flagPickup"){
+      if(teamOfIdx(myIdx)===ev.team)sndPickup();else sndPop();
+    }else sndPop();
   }
   else if(ev.k==="respawn"){
     for(var i5=0;i5<12;i5++){var a5=Math.random()*Math.PI*2;
@@ -1796,6 +1826,78 @@ function drawCrate(cr,time){
     ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill();}
   ctx.restore();
 }
+function drawCtfBases(){
+  [1,2].forEach(function(team){
+    var b=baseFor(team),col=COLORS[team];
+    ctx.save();
+    ctx.fillStyle=col.c+"38";ctx.fillRect(b.x,b.y,b.w,b.h);
+    ctx.setLineDash([10,7]);ctx.strokeStyle=col.c;ctx.lineWidth=3.5;
+    ctx.strokeRect(b.x+2,b.y+2,b.w-4,b.h-4);ctx.setLineDash([]);
+    ctx.font="900 20px 'Noto Sans TC',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    var ly=team===1?b.y+b.h-20:b.y+20;
+    var label="⌂ "+teamName(team)+"家";
+    var lw=ctx.measureText(label).width+22;
+    ctx.fillStyle="rgba(20,18,14,0.72)";
+    rr(b.x+b.w/2-lw/2,ly-15,lw,30,15);ctx.fill();
+    ctx.fillStyle=col.l;ctx.fillText(label,b.x+b.w/2,ly+1);
+    ctx.restore();
+  });
+}
+function drawFlagShape(x,y,team,time){
+  var col=COLORS[team]||COLORS[0];
+  var wave=Math.sin(time/160+x*0.05)*3;
+  ctx.save();
+  ctx.fillStyle="rgba(60,50,30,0.3)";
+  ctx.beginPath();ctx.ellipse(x+2,y+17,13,4.5,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#3a352c";ctx.lineWidth=3.8;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(x,y+18);ctx.lineTo(x,y-32);ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x,y-32);
+  ctx.quadraticCurveTo(x+20,y-30+wave,x+38,y-22+wave);
+  ctx.quadraticCurveTo(x+20,y-16+wave,x,y-12);
+  ctx.closePath();
+  ctx.fillStyle=col.c;ctx.fill();
+  ctx.strokeStyle="rgba(255,250,235,0.95)";ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle="#fff7e0";ctx.beginPath();ctx.arc(x,y-32,3.8,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+function drawCtfFlags(time){
+  if(!G.flags)return;
+  G.flags.forEach(function(f){
+    var col=COLORS[f.team]||COLORS[0];
+    if(f.state==="carried"){
+      var t=G.tanks[f.carrier];
+      if(!t)return;
+      ctx.save();
+      ctx.strokeStyle=col.c;ctx.lineWidth=3;
+      ctx.setLineDash([7,6]);ctx.lineDashOffset=-time/40;
+      ctx.beginPath();ctx.arc(t.x,t.y,27+Math.sin(time/200)*2,0,Math.PI*2);ctx.stroke();
+      ctx.restore();
+      drawFlagShape(t.x+15,t.y-20,f.team,time);
+      return;
+    }
+    /* stand / dropped marker ring */
+    ctx.save();
+    var pulse=0.5+0.5*Math.sin(time/230);
+    ctx.strokeStyle=col.c;ctx.lineWidth=3;
+    if(f.state==="dropped")ctx.setLineDash([6,5]);
+    ctx.beginPath();ctx.arc(f.x,f.y+8,f.state==="dropped"?24+3*pulse:21,0,Math.PI*2);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle=col.c+"33";
+    ctx.beginPath();ctx.arc(f.x,f.y+8,19,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    drawFlagShape(f.x,f.y,f.team,time);
+    if(f.state==="dropped"){
+      ctx.save();
+      ctx.font="900 19px 'Noto Sans TC',sans-serif";ctx.textAlign="center";
+      ctx.lineWidth=4;ctx.strokeStyle="rgba(255,250,235,0.92)";
+      var txt=Math.max(0,Math.ceil(f.returnT||0))+"s 回位";
+      ctx.strokeText(txt,f.x,f.y+46);
+      ctx.fillStyle=col.d;ctx.fillText(txt,f.x,f.y+46);
+      ctx.restore();
+    }
+  });
+}
 function draw(){
   if(!G)return;
   ctx.setTransform(cvScale,0,0,cvScale,0,0);
@@ -1834,6 +1936,7 @@ function draw(){
     }
     ctx.restore();
   });
+  if(ctfModeOn())drawCtfBases();
   /* crates & mines */
   G.crates.forEach(function(cr){drawCrate(cr,time)});
   G.mines.forEach(function(mn){
@@ -1902,6 +2005,7 @@ function draw(){
      except tank name labels would hide — so walls before floaters, tanks already drawn: wall caps
      overlapping a hugging tank read as depth, acceptable and classic) */
   if(wallLayer)ctx.drawImage(wallLayer,0,0,C.W,C.H);
+  if(ctfModeOn())drawCtfFlags(time);
   /* particles */
   G.particles.forEach(function(p){
     ctx.save();ctx.globalAlpha=clamp(1-p.t/p.life,0,1);ctx.fillStyle=p.col;
@@ -1927,7 +2031,8 @@ function newGame(){
   G={state:"count",stateT:1.15,roundNo:1,maze:null,rects:[],mzCode:"",
      tanks:[],bullets:[],mines:[],crates:[],particles:[],floaters:[],beams:[],
      scores:players.map(function(){return 0}),crateT:5,events:[],winner:-1,winnerTeam:-1,endT:-1,shake:0,snapT:0,
-     zones:occupyModeOn()?makeZones():[],zoneTickT:2.5};
+     zones:occupyModeOn()?makeZones():[],zoneTickT:2.5,
+     flags:ctfModeOn()?makeFlags():[]};
   startRound();
 }
 function pickSpawns(n,rnd){
@@ -1954,12 +2059,21 @@ function startRound(){
   makeFloorDots(G.mzCode);layerKey="";
   G.bullets=[];G.mines=[];G.crates=[];G.beams=[];G.winner=-1;G.winnerTeam=-1;G.endT=-1;
   G.zones=occupyModeOn()?makeZones():[];G.zoneTickT=2.5;
+  G.flags=ctfModeOn()?makeFlags():[];
   G.crateT=3+Math.random()*2.5;
   var rnd=C.mulberry(seed^0x9e37);
   var spawns=pickSpawns(players.length,rnd);
+  var ctfSpawnUsed={1:0,2:0};
   G.tanks=players.map(function(p,i){
     var cell=spawns[i];
     var x=cell[0]*C.CELL+C.CELL/2,y=cell[1]*C.CELL+C.CELL/2;
+    if(ctfModeOn()){
+      /* spawn inside your own home (diagonal corners) */
+      var pts=ctfSpawnPoints(p.colorIdx);
+      var pt=pts[Math.min(ctfSpawnUsed[p.colorIdx]||0,pts.length-1)];
+      ctfSpawnUsed[p.colorIdx]=(ctfSpawnUsed[p.colorIdx]||0)+1;
+      x=pt[0];y=pt[1];
+    }
     return{idx:i,x:x,y:y,vx:0,vy:0,
       a:Math.atan2(C.H/2-y,C.W/2-x)+(rnd()-0.5)*0.8,
       alive:true,weapon:"normal",ammo:0,cool:0,shield:0,track:0,respawnT:0,
@@ -2018,6 +2132,13 @@ function distinctTeamCount(list){
 /* colour for a bot / late joiner: join the smallest team, or start
    an opposing team when everyone is on one side */
 function smallestTeamColor(list){
+  if(ctfModeOn()){
+    var c1=0,c2=0;
+    (list||players).forEach(function(pl){
+      if(pl.colorIdx===1)c1++;else if(pl.colorIdx===2)c2++;
+    });
+    return c1<=c2?1:2;
+  }
   var counts={},order=[];
   (list||players).forEach(function(pl){
     if(counts[pl.colorIdx]===undefined){counts[pl.colorIdx]=0;order.push(pl.colorIdx)}
@@ -2126,7 +2247,208 @@ function updateZones(dt){
     G.zones.forEach(function(z){if(z.owner>=0)addZoneScore(z.owner,1)});
   }
 }
+/* ---------- 奪旗模式 (capture the flag): fixed red/blue two
+   teams only. Each team's home sits in a diagonal corner (red
+   top-left, blue bottom-right) and holds the OPPONENT's flag:
+   run to the enemy home, grab your own flag and carry it back
+   into your home to score. Carrier killed -> flag drops where
+   they died; a teammate can pick it up and keep going, an
+   opponent touching the dropped flag sends it back to its stand
+   in their home, and an untouched dropped flag auto-returns
+   after 15s. Dead tanks respawn at home; kills score nothing,
+   only captures do. First team to the capture target wins. --- */
+function ctfModeOn(){return !!(settings&&settings.ctfMode)}
+function baseFor(team){
+  return team===1
+    ?{team:1,x:0,y:0,w:160,h:160,standX:40,standY:40}
+    :{team:2,x:C.W-160,y:C.H-160,w:160,h:160,standX:C.W-40,standY:C.H-40};
+}
+function baseCenter(team){
+  var b=baseFor(team);return{x:b.x+b.w/2,y:b.y+b.h/2};
+}
+function inBase(t,team){
+  var b=baseFor(team);
+  return t.x>=b.x&&t.x<=b.x+b.w&&t.y>=b.y&&t.y<=b.y+b.h;
+}
+/* your flag stands in the opponent's home */
+function flagStand(team){
+  var b=baseFor(team===1?2:1);return{x:b.standX,y:b.standY};
+}
+function makeFlags(){
+  return [1,2].map(function(team){
+    var st=flagStand(team);
+    return{team:team,state:"home",carrier:-1,x:st.x,y:st.y,returnT:0,grace:0};
+  });
+}
+function flagFor(team){
+  if(!G||!G.flags)return null;
+  for(var i=0;i<G.flags.length;i++)if(G.flags[i].team===team)return G.flags[i];
+  return null;
+}
+function flagCarriedBy(idx){
+  if(!G||!G.flags)return null;
+  for(var i=0;i<G.flags.length;i++)
+    if(G.flags[i].state==="carried"&&G.flags[i].carrier===idx)return G.flags[i];
+  return null;
+}
+function ctfSpawnPoints(team){
+  return team===1
+    ?[[120,120],[120,40],[40,120]]
+    :[[C.W-120,C.H-120],[C.W-120,C.H-40],[C.W-40,C.H-120]];
+}
+/* force a lobby into the two CTF teams: red/blue choices are kept,
+   anyone on another colour joins the smaller side (a lobby with
+   no red/blue at all splits alternately so both sides exist) */
+function normalizeCtfTeams(list){
+  list=list||players;
+  var counts={1:0,2:0},others=[];
+  list.forEach(function(pl){
+    if(pl.colorIdx===1||pl.colorIdx===2)counts[pl.colorIdx]++;
+    else others.push(pl);
+  });
+  if(!counts[1]&&!counts[2]){
+    list.forEach(function(pl,i){pl.colorIdx=i%2?2:1});
+    return;
+  }
+  others.forEach(function(pl){
+    var ci=counts[1]<=counts[2]?1:2;
+    pl.colorIdx=ci;counts[ci]++;
+  });
+}
+function ctfJoinColor(){
+  var c1=0,c2=0;
+  players.forEach(function(pl){
+    if(pl.colorIdx===1)c1++;else if(pl.colorIdx===2)c2++;
+  });
+  return c1<=c2?1:2;
+}
+function dropFlag(f,x,y){
+  f.state="dropped";f.carrier=-1;
+  f.x=clamp(x,26,C.W-26);f.y=clamp(y,26,C.H-26);
+  f.returnT=15;f.grace=0.7;
+  pushEvent({k:"flagDrop",x:f.x,y:f.y,team:f.team});
+}
+function returnFlag(f,reason){
+  var st=flagStand(f.team);
+  f.state="home";f.carrier=-1;f.x=st.x;f.y=st.y;f.returnT=0;f.grace=0;
+  pushEvent({k:"flagReturn",x:f.x,y:f.y,team:f.team,reason:reason||"touch"});
+}
+function captureFlag(f,carrier){
+  var team=f.team;
+  players.forEach(function(pl,i){if(pl.colorIdx===team)G.scores[i]++});
+  var st=flagStand(team);
+  f.state="home";f.carrier=-1;f.x=st.x;f.y=st.y;f.returnT=0;f.grace=0;
+  pushEvent({k:"flagCapture",x:carrier.x,y:carrier.y,team:team,idx:carrier.idx});
+  updateHUD(true);
+  if(teamScore(team)>=settings.target){
+    G.winnerTeam=team;G.winner=carrier.idx;
+    G.state="matchEnd";showEndOverlay();sndWin();
+  }
+  if(mode==="host")broadcastSnap(true);
+}
+function updateFlags(dt){
+  if(!ctfModeOn()||!G.flags||G.state!=="play")return;
+  for(var fi=0;fi<G.flags.length;fi++){
+    var f=G.flags[fi];
+    if(G.state!=="play")return;
+    if(f.grace>0)f.grace-=dt;
+    if(f.state==="carried"){
+      var carrier=G.tanks[f.carrier];
+      if(!carrier||!carrier.alive){dropFlag(f,f.x,f.y);continue}
+      f.x=carrier.x;f.y=carrier.y;
+      if(inBase(carrier,f.team))captureFlag(f,carrier);
+      continue;
+    }
+    if(f.state==="dropped"){
+      f.returnT-=dt;
+      if(f.returnT<=0){returnFlag(f,"timeout");continue}
+    }
+    if(f.grace>0)continue;
+    for(var ti=0;ti<G.tanks.length;ti++){
+      var t=G.tanks[ti];
+      if(!t.alive)continue;
+      if(Math.hypot(t.x-f.x,t.y-f.y)>38)continue;
+      if(teamOfIdx(t.idx)===f.team){
+        /* your own flag (in the enemy home, or dropped): grab it.
+           A short shield gives the carrier a chance to escape the
+           enemy home instead of dying on the flag stand. */
+        f.state="carried";f.carrier=t.idx;f.returnT=0;f.x=t.x;f.y=t.y;
+        t.shield=Math.max(t.shield,2.5);
+        pushEvent({k:"flagPickup",x:t.x,y:t.y,team:f.team,idx:t.idx});
+        break;
+      }else if(f.state==="dropped"){
+        /* opponent touching your dropped flag sends it back to
+           its stand in their home */
+        returnFlag(f,"touch");
+        break;
+      }
+      /* opponent flag still on its stand in your home: defend it,
+         touching it does nothing */
+    }
+  }
+}
+/* bot objective in CTF: carrier runs home, first bot attacks the
+   enemy home for its flag, second bot defends / intercepts */
+function ctfGoal(t,enemies){
+  var team=teamOfIdx(t.idx);
+  if(team!==1&&team!==2)return null;
+  var myFlag=flagFor(team),oppFlag=flagFor(team===1?2:1);
+  if(myFlag&&myFlag.state==="carried"&&myFlag.carrier===t.idx){
+    var home=baseCenter(team);
+    return{x:home.x,y:home.y,flagRun:true,carry:true};
+  }
+  var bots=G.tanks.filter(function(o){return o.bot&&teamOfIdx(o.idx)===team});
+  var defender=bots.length>1&&bots[1].idx===t.idx;
+  if(myFlag&&myFlag.state==="dropped")
+    return{x:myFlag.x,y:myFlag.y,flagRun:true};
+  if(oppFlag&&oppFlag.state==="carried"&&(defender||bots.length<=1)){
+    var carrier=G.tanks[oppFlag.carrier];
+    if(carrier&&carrier.alive)return{x:carrier.x,y:carrier.y,intercept:true};
+  }
+  if(oppFlag&&oppFlag.state==="dropped"&&(defender||bots.length<=1))
+    return{x:oppFlag.x,y:oppFlag.y,flagRun:true};
+  if(defender){
+    var hc=baseCenter(team);
+    var near=enemies.filter(function(e){
+      return Math.hypot(e.x-hc.x,e.y-hc.y)<300})[0];
+    if(near)return{x:near.x,y:near.y};
+    var b=baseFor(team);
+    return{x:b.standX+(team===1?58:-58),y:b.standY+(team===1?58:-58),stay:true};
+  }
+  if(myFlag&&myFlag.state==="carried"){
+    /* teammate is bringing it home: head home to cover the capture */
+    var home2=baseCenter(team);
+    return{x:home2.x,y:home2.y,flagRun:true};
+  }
+  if(myFlag&&myFlag.state==="home"){
+    /* clear the guard camping the flag stand before grabbing */
+    var guard=enemies.filter(function(e){
+      return Math.hypot(e.x-myFlag.x,e.y-myFlag.y)<230})[0];
+    if(guard&&Math.hypot(t.x-myFlag.x,t.y-myFlag.y)<300)
+      return{x:guard.x,y:guard.y};
+  }
+  if(myFlag)return{x:myFlag.x,y:myFlag.y,flagRun:true};
+  return null;
+}
 function respawnTank(t){
+  if(ctfModeOn()){
+    var pts=ctfSpawnPoints(teamOfIdx(t.idx)),bestPt=pts[0],bestScore2=-1;
+    pts.forEach(function(pt){
+      var minD=1e9;
+      G.tanks.forEach(function(o){
+        if(o.alive&&o.idx!==t.idx)minD=Math.min(minD,Math.hypot(o.x-pt[0],o.y-pt[1]));
+      });
+      var score=minD+Math.random()*60;
+      if(score>bestScore2){bestScore2=score;bestPt=pt}
+    });
+    t.x=bestPt[0];t.y=bestPt[1];t.vx=t.vy=0;
+    t.a=Math.atan2(C.H/2-t.y,C.W/2-t.x);
+    t.alive=true;t.weapon="normal";t.ammo=0;t.cool=0;t.shield=1.5;t.respawnT=0;
+    t.input={turn:0,thrust:0,joyAngle:null,joyMag:0,fire:false};t.wasFire=false;
+    if(t.ai){t.ai.path=[];t.ai.wp=0;t.ai.repath=0}
+    pushEvent({k:"respawn",x:t.x,y:t.y,idx:t.idx});
+    return;
+  }
   var best=null,bestScore=-1;
   for(var i=0;i<30;i++){
     var cx=Math.floor(Math.random()*C.COLS),cy=Math.floor(Math.random()*C.ROWS);
@@ -2254,6 +2576,11 @@ function killTank(victim,killerIdx,cause){
   else if(cause==="mine")text="踩到地雷！";
   else text=(players[killerIdx]?players[killerIdx].name:"")+" 擊毀！";
   pushEvent({k:"die",x:victim.x,y:victim.y,text:text});
+  if(ctfModeOn()){
+    var carried=flagCarriedBy(victim.idx);
+    if(carried)dropFlag(carried,victim.x,victim.y);
+    victim.respawnT=4;return;
+  }
   if(occupyModeOn()){victim.respawnT=3;return}
   if(G.state==="play"&&G.endT<0&&
      (teamModeOn()?aliveTeamColors().length<=1:aliveTanks().length<=1))G.endT=0.95;
@@ -2270,7 +2597,8 @@ function spawnCrate(){
     var cx=Math.floor(Math.random()*C.COLS),cy=Math.floor(Math.random()*C.ROWS);
     var x=cx*C.CELL+C.CELL/2+(Math.random()-0.5)*22,y=cy*C.CELL+C.CELL/2+(Math.random()-0.5)*22;
     var bad=G.crates.some(function(c){return Math.hypot(c.x-x,c.y-y)<70})||
-            G.tanks.some(function(t){return t.alive&&Math.hypot(t.x-x,t.y-y)<56});
+            G.tanks.some(function(t){return t.alive&&Math.hypot(t.x-x,t.y-y)<56})||
+            (ctfModeOn()&&(inBase({x:x,y:y},1)||inBase({x:x,y:y},2)));
     if(bad)continue;
     var weights={laser:3,shotgun:3,double:3,gatling:3,homing:2,mine:2,shield:2};
     var bag=[];CRATE_TYPES.forEach(function(w){for(var i=0;i<weights[w];i++)bag.push(w)});
@@ -3522,6 +3850,15 @@ function aiInput(t,dt){
   /* choose goal: in 佔領模式 head for a zone we don't own (or hold
      the one we're standing in); else crate if handy, else enemy */
   var goal=null;
+  if(ctfModeOn()&&G.flags&&G.flags.length){
+    goal=ctfGoal(t,enemies);
+    if(goal&&goal.stay&&Math.hypot(goal.x-t.x,goal.y-t.y)<30&&!los){
+      /* defending home: hold position, watch the diagonal approach */
+      inp.joyAngle=Math.atan2(C.H/2-t.y,C.W/2-t.x);
+      inp.joyMag=0.1;
+      return inp;
+    }
+  }
   if(occupyModeOn()&&G.zones&&G.zones.length){
     var myKey=zoneKeyOf(t.idx);
     var here=G.zones.filter(function(z){
@@ -3554,7 +3891,7 @@ function aiInput(t,dt){
     aimAngle=Math.atan2(enemy.y+enemy.vy*tof*P.lead-t.y,enemy.x+enemy.vx*tof*P.lead-t.x);
   }
   ai.reactT-=dt;
-  if(los&&distE<580){
+  if(los&&distE<580&&!(goal&&goal.flagRun)){
     /* combat: stop & aim to shoot, move/strafe while cannon cools */
     ai.strafeT-=dt;
     if(ai.strafeT<=0){ai.strafeT=0.7+Math.random()*1.1;ai.strafe=[-1,0,0,1][Math.floor(Math.random()*4)]}
@@ -3619,6 +3956,8 @@ function aiInput(t,dt){
   }
   inp.joyAngle=Math.atan2(target.y-t.y,target.x-t.x);
   inp.joyMag=P.mag;
+  if(goal&&goal.carry&&los&&distE<440&&t.cool<=0&&t.weapon!=="mine"&&
+     Math.abs(angDiff(t.a,aimAngle))<P.align)inp.fire=true;
   /* opportunistic bank shot around corners */
   if(distE<270&&t.weapon==="normal"&&t.cool<=0){
     var toEnemy=Math.atan2(enemy.y-t.y,enemy.x-t.x);
@@ -3664,8 +4003,8 @@ function stepGame(dt){
     return;
   }
   if(G.state!=="play")return;
-  /* 佔領模式 respawns */
-  if(occupyModeOn())G.tanks.forEach(function(t){
+  /* 佔領 / 奪旗 respawns */
+  if(occupyModeOn()||ctfModeOn())G.tanks.forEach(function(t){
     if(!t.alive&&t.respawnT>0){
       t.respawnT-=dt;
       if(t.respawnT<=0)respawnTank(t);
@@ -3802,6 +4141,8 @@ function stepGame(dt){
   });
   /* 佔領模式 zones (capture progress + score ticks) */
   if(occupyModeOn()){updateZones(dt);if(G.state!=="play")return}
+  /* 奪旗模式 flags (pickup / drop / return / capture) */
+  if(ctfModeOn()){updateFlags(dt);if(G.state!=="play")return}
   /* round end */
   if(G.endT>=0){
     G.endT-=dt;
@@ -3878,15 +4219,17 @@ function makeSnap(full){
       b.owner,WEAPON_CODES.indexOf(b.kind)===-1?0:WEAPON_CODES.indexOf(b.kind),Math.round(b.r*10),b.fs||0]}),
     mn:G.mines.map(function(m){return[Math.round(m.x),Math.round(m.y),m.owner,m.armed?1:0]}),
     zn:(G.zones||[]).map(function(z){return[z.owner,z.cap,Math.round(z.prog*100),z.contested?1:0]}),
+    fg:(G.flags||[]).map(function(f){return[f.team,f.state,f.carrier,
+      Math.round(f.x),Math.round(f.y),Math.round((f.returnT||0)*10)]}),
     cr:G.crates.map(function(c){return[Math.round(c.x),Math.round(c.y),c.w]})};
   if(G.winner>=0)snap.wn=G.winner;
   if(G.winnerTeam>=0)snap.wt=G.winnerTeam;
   if(G.events.length)snap.ev=G.events;
-  var sig=JSON.stringify(pl)+"|"+G.mzCode+"|"+settings.target+"|"+(settings.teamMode?1:0)+"|"+(settings.occupyMode?1:0);
+  var sig=JSON.stringify(pl)+"|"+G.mzCode+"|"+settings.target+"|"+(settings.teamMode?1:0)+"|"+(settings.occupyMode?1:0)+"|"+(settings.ctfMode?1:0);
   var now=Date.now();
   if(full!==false||sig!==lastSnapPlSig||now-lastFullSnapAt>2000){
     snap.pl=pl;snap.mz=G.mzCode;snap.tg=settings.target;snap.tm=settings.teamMode?1:0;
-    snap.om=settings.occupyMode?1:0;
+    snap.om=settings.occupyMode?1:0;snap.cm=settings.ctfMode?1:0;
     if(full===false){lastSnapPlSig=sig;lastFullSnapAt=now}
   }
   return snap;
@@ -3949,7 +4292,7 @@ function applySnap(msg){
     G={state:msg.st,stateT:0,roundNo:msg.r,maze:null,rects:[],mzCode:"",
        tanks:[],bullets:[],mines:[],crates:[],particles:[],floaters:[],beams:[],
        scores:[],crateT:0,events:[],winner:-1,winnerTeam:-1,endT:-1,shake:0,snapT:0,
-       zones:[],zoneTickT:2.5};
+       zones:[],zoneTickT:2.5,flags:[]};
   }
   var stateChanged=G.state!==msg.st||G.roundNo!==msg.r;
   G.state=msg.st;G.roundNo=msg.r;
@@ -3959,6 +4302,15 @@ function applySnap(msg){
   if(msg.tg)settings.target=msg.tg;
   if(typeof msg.tm!=="undefined")settings.teamMode=!!msg.tm;
   if(typeof msg.om!=="undefined")settings.occupyMode=!!msg.om;
+  if(typeof msg.cm!=="undefined")settings.ctfMode=!!msg.cm;
+  if(msg.fg){
+    if(!G.flags||G.flags.length!==msg.fg.length)G.flags=makeFlags();
+    msg.fg.forEach(function(a,i){
+      var f=G.flags[i];if(!f)return;
+      f.team=a[0];f.state=a[1];f.carrier=a[2];f.x=a[3];f.y=a[4];
+      f.returnT=(a[5]||0)/10;
+    });
+  }else if(ctfModeOn()&&(!G.flags||!G.flags.length))G.flags=makeFlags();
   if(msg.zn){
     if(!G.zones||G.zones.length!==msg.zn.length)G.zones=makeZones();
     msg.zn.forEach(function(a,i){
@@ -4334,9 +4686,11 @@ function updateHUD(force){
   var sig=players.map(function(p,i){
     var t=G.tanks[i];
     return p.name+p.colorIdx+(G.scores[i]||0)+(t&&t.alive?1:0);
-  }).join("|")+G.roundNo+settings.target+(settings.teamMode?"T":"")+(settings.occupyMode?"O":"")+
+  }).join("|")+G.roundNo+settings.target+(settings.teamMode?"T":"")+(settings.occupyMode?"O":"")+(settings.ctfMode?"F":"")+
     (G.zones||[]).map(function(z){
       return z.owner+","+z.cap+","+Math.round(z.prog*20)+","+(z.contested?1:0)}).join(";")+
+    (G.flags||[]).map(function(f){
+      return f.team+f.state+f.carrier+Math.ceil(f.returnT||0)}).join(";")+
     myIdx+transportLabel()+
     (mode==="guest"&&netRttMs?Math.round(netRttMs/10):
      mode==="host"&&hostRttMs?Math.round(hostRttMs/10):"");
@@ -4364,7 +4718,12 @@ function updateHUD(force){
   /* face-to-face mirrors inside each player's control cluster */
   $("scoreboard1").innerHTML=boardHtml;
   $("scoreboard2").innerHTML=boardHtml;
-  $("roundInfo").textContent=(occupyModeOn()?"佔領模式":"第 "+G.roundNo+" 局")+" · "+
+  $("roundInfo").textContent=ctfModeOn()
+    ?"奪旗模式 · 紅藍兩隊 · 先搶回 "+settings.target+" 面旗"+
+      (transportLabel()?" · "+transportLabel():"")+
+      (mode==="guest"&&netRttMs?" "+Math.round(netRttMs)+"ms":
+       mode==="host"&&hostRttMs?" "+Math.round(hostRttMs)+"ms":"")
+    :(occupyModeOn()?"佔領模式":"第 "+G.roundNo+" 局")+" · "+
     (teamModeOn()?"組隊 · ":"")+"先到 "+settings.target+" 分"+
     (transportLabel()?" · "+transportLabel():"")+
     (mode==="guest"&&netRttMs?" "+Math.round(netRttMs)+"ms":
@@ -4373,7 +4732,21 @@ function updateHUD(force){
      fills it in the capturer's colour while reading */
   var zb=$("zoneBar");
   document.body.classList.toggle("occupy",occupyModeOn());
-  if(occupyModeOn()&&G.zones&&G.zones.length){
+  document.body.classList.toggle("ctf",ctfModeOn());
+  if(ctfModeOn()&&G.flags&&G.flags.length){
+    zb.className="on";
+    zb.innerHTML=G.flags.map(function(f){
+      var col=COLORS[f.team]||COLORS[0];
+      var status=f.state==="carried"?"運送中"
+        :f.state==="dropped"?"掉落 "+Math.max(0,Math.ceil(f.returnT||0))+"s"
+        :"在"+teamName(f.team===1?2:1)+"家";
+      var fillW=f.state==="carried"?100
+        :f.state==="dropped"?Math.round(clamp((f.returnT||0)/15,0,1)*100):0;
+      return '<div class="zone-pill flag-pill" style="border-color:'+col.c+'">'+
+        '<span class="zfill" style="width:'+fillW+'%;background:'+col.c+'"></span>'+
+        '<span class="zlabel">🚩'+COLORS[f.team].n+'旗 '+status+'</span></div>';
+    }).join("");
+  }else if(occupyModeOn()&&G.zones&&G.zones.length){
     zb.className="on";
     zb.innerHTML=G.zones.map(function(z){
       var ownerCol=zoneKeyColor(z.owner),capCol=zoneKeyColor(z.cap);
@@ -4400,8 +4773,11 @@ function syncBanner(force){
   bannerSig=sig;
   var b=$("banner");
   if(G.state==="count"){
-    $("bannerTitle").textContent=occupyModeOn()?"佔領模式":"第 "+G.roundNo+" 局";
-    $("bannerSub").textContent=occupyModeOn()
+    $("bannerTitle").textContent=ctfModeOn()?"奪旗模式"
+      :occupyModeOn()?"佔領模式":"第 "+G.roundNo+" 局";
+    $("bannerSub").textContent=ctfModeOn()
+      ?"去對方家搶回自己的旗子，帶回自己家得分 · 先搶回 "+settings.target+" 面旗"
+      :occupyModeOn()
       ?"佔領 A、B、C 區域得分 · 先到 "+settings.target+" 分獲勝"
       :"先到 "+settings.target+" 分獲勝 · "+scoreLine();
     b.style.display="flex";
@@ -4438,8 +4814,8 @@ function updateWeaponBar(){
     name="P1 "+(t.alive?WEAPONS[t.weapon].name:"已擊毀")+" · P2 "+(t2.alive?WEAPONS[t2.weapon].name:"已擊毀");
     ammo="";
   }else if(!t.alive){
-    name=occupyModeOn()
-      ?"已被擊毀 · "+Math.max(1,Math.ceil(t.respawnT||0))+" 秒後重生"
+    name=(occupyModeOn()||ctfModeOn())
+      ?"已被擊毀 · "+Math.max(1,Math.ceil(t.respawnT||0))+" 秒後"+(ctfModeOn()?"在自己家":"")+"重生"
       :"已被擊毀 · 觀戰中";ammo="";
   }else{
     name=WEAPONS[t.weapon].name;
@@ -4470,7 +4846,9 @@ function showEndOverlay(){
     var weWin=champTeam&&champTeam.colorIdx===teamOfIdx(myIdx);
     $("endTitle").textContent=weWin?"🏆 你們"+teamName(champTeam.colorIdx)+"贏了！":
       "🏆 "+(champTeam?teamName(champTeam.colorIdx):"")+" 獲勝";
-    $("endSub").textContent=(occupyModeOn()?"佔領模式 · ":"組隊 · ")+"先達到 "+settings.target+" 分"+
+    $("endSub").textContent=ctfModeOn()
+      ?"奪旗模式 · 先搶回 "+settings.target+" 面旗"
+      :(occupyModeOn()?"佔領模式 · ":"組隊 · ")+"先達到 "+settings.target+" 分"+
       (occupyModeOn()?"":" · 共打了 "+G.roundNo+" 局");
     $("finalList").innerHTML=teams.map(function(tm,rank){
       var col=COLORS[tm.colorIdx]||COLORS[0];
@@ -4719,7 +5097,7 @@ setInterval(function(){
    press = one numbered shot token = one bullet.
    Relay topics: .../h (guests->host), .../g (host->guests). */
 /* ================= VERSION / IN-APP BROWSER ================= */
-var BUILD_VERSION="v29";
+var BUILD_VERSION="v30";
 var INAPP_NAME=(function(){
   var ua=navigator.userAgent||"";
   if(/FBAN|FBAV|FB_IAB|FB4A|FBIOS|Messenger/i.test(ua))return "Messenger";
@@ -5482,6 +5860,7 @@ function publicPlayers(){
 function settingsPayload(){
   return{target:settings.target,totalPlayers:settings.totalPlayers,
     teamMode:settings.teamMode?1:0,occupyMode:settings.occupyMode?1:0,
+    ctfMode:settings.ctfMode?1:0,
     fillAi:settings.fillAi?1:0};
 }
 function applySettingsPayload(st){
@@ -5489,6 +5868,7 @@ function applySettingsPayload(st){
   settings.target=st.target;settings.totalPlayers=st.totalPlayers;
   settings.teamMode=!!st.teamMode;
   settings.occupyMode=!!st.occupyMode;
+  settings.ctfMode=!!st.ctfMode;
   if(typeof st.fillAi!=="undefined")settings.fillAi=!!st.fillAi;
 }
 function broadcastRoster(){broadcast({t:"roster",players:publicPlayers(),settings:settingsPayload()})}
@@ -5507,6 +5887,7 @@ function teamSummaryText(){
     else if(players.length>=2)
       text+="（至少要有兩隊才能開始，請有人換隊伍顏色）";
   }
+  if(ctfModeOn())text+="（紅隊家左上、藍隊家右下）";
   return text;
 }
 function syncHomeColorPick(){
@@ -5522,7 +5903,19 @@ function renderTeamPickers(){
   var counts={};
   players.forEach(function(pl){counts[pl.colorIdx]=(counts[pl.colorIdx]||0)+1});
   var myP=players[myIdx],sel=myP?myP.colorIdx:me.colorIdx;
-  var html=COLORS.map(function(c,i){
+  var pickLabel=ctfModeOn()?"選擇你的隊伍（奪旗固定紅／藍兩隊）"
+    :"選擇你的隊伍（點顏色換隊，同色一隊）";
+  $("hostTeamPick").querySelector(".lbl").textContent=pickLabel;
+  $("joinTeamPick").querySelector(".lbl").textContent=pickLabel;
+  $("hostTeamSwatches").className="swatches team-swatches"+(ctfModeOn()?" ctf":"");
+  $("joinTeamSwatches").className="swatches team-swatches"+(ctfModeOn()?" ctf":"");
+  var html=ctfModeOn()?[1,2].map(function(i){
+    var c=COLORS[i];
+    return '<button class="sw'+(i===sel?" sel":"")+'" data-ci="'+i+'" title="'+c.n+'隊"'+
+      ' aria-label="'+c.n+'隊"><span class="sw-dot" style="background:radial-gradient(circle at 35% 30%,'+
+      c.l+','+c.c+' 60%,'+c.d+')"></span><span class="team-name">'+c.n+'隊</span>'+
+      (counts[i]?'<span class="team-count">'+counts[i]+'</span>':"")+'</button>';
+  }).join(""):COLORS.map(function(c,i){
     return '<button class="sw'+(i===sel?" sel":"")+'" data-ci="'+i+'" title="'+c.n+'隊"'+
       ' aria-label="'+c.n+'隊"><span class="sw-dot" style="background:radial-gradient(circle at 35% 30%,'+
       c.l+','+c.c+' 60%,'+c.d+')"></span>'+
@@ -5536,6 +5929,7 @@ function renderTeamPickers(){
    roster broadcast confirms */
 function pickTeam(ci){
   if(inMatch||!teamModeOn())return;
+  if(ctfModeOn()&&ci!==1&&ci!==2)return;
   audioInit();sndClick();
   me.colorIdx=ci;syncHomeColorPick();
   if(mode==="host"){
@@ -5560,7 +5954,7 @@ function dedupePlayerColors(){
   });
 }
 function updateHostModeNote(){
-  $("hostModeNote").style.display=hostTeamMode?"block":"none";
+  $("hostModeNote").style.display=(hostTeamMode&&!hostCtfMode)?"block":"none";
 }
 function renderRosters(){
   function html(){
@@ -5686,12 +6080,17 @@ function startHostMqtt(){
 function createRoom(){
   stopNetworking();
   mode="host";isHost=true;myIdx=0;inMatch=false;roomEstablished=false;
-  settings.teamMode=hostTeamMode;
+  settings.teamMode=hostCtfMode?true:hostTeamMode;
   settings.occupyMode=hostOccupyMode;
-  settings.target=hostTargetBase*(hostOccupyMode?10:1);
+  settings.ctfMode=hostCtfMode;
+  settings.target=hostTargetValue();
     netInfo={signal:"tw-webduino443+mqttgo+rtc-direct",stage:"idle",lastError:null,round:0};
   roomCode=makeCode();
   players=[{name:myName(),colorIdx:me.colorIdx,bot:false,cid:myClientId,conn:null,lastSeen:Date.now()}];
+  if(settings.ctfMode){
+    normalizeCtfTeams(players);
+    me.colorIdx=players[0].colorIdx;syncHomeColorPick();
+  }
   $("btnCreate").disabled=true;$("btnCreate").textContent="建立中…";
   diagSet("連接中繼中…");
   setStatus("hostStatus","正在建立房間…","warn");
@@ -5848,7 +6247,9 @@ function hostOnData(conn,msg){
          (they never saw the lobby picker); in the lobby their home
          colour is their starting team and they can change it there */
       var joinColor=clamp(msg.colorIdx|0,0,COLORS.length-1),joinScore=0;
-      if(inMatch&&settings.teamMode){
+      if(settings.ctfMode){
+        joinColor=ctfJoinColor();joinScore=teamScore(joinColor);
+      }else if(inMatch&&settings.teamMode){
         joinColor=smallestTeamColor();joinScore=teamScore(joinColor);
       }
       players.push({name:String(msg.name||"玩家").slice(0,8),
@@ -5858,7 +6259,7 @@ function hostOnData(conn,msg){
       if(inMatch&&G){
         G.scores.push(joinScore);
         G.tanks.push({idx:idx,x:C.W/2,y:C.H/2,a:0,vx:0,vy:0,alive:false,weapon:"normal",ammo:0,
-          cool:0,shield:0,track:0,respawnT:occupyModeOn()?1:0,bot:false,diff:settings.aiDiff,altSide:1,lastInputAt:Date.now(),
+          cool:0,shield:0,track:0,respawnT:(occupyModeOn()||ctfModeOn())?1:0,bot:false,diff:settings.aiDiff,altSide:1,lastInputAt:Date.now(),
           input:{turn:0,thrust:0,joyAngle:null,joyMag:0,fire:false},wasFire:false,
           ai:{path:[],wp:0,repath:0,strafe:0,strafeT:0,dodgeT:0,dodgeA:0,aimErr:0,reactT:0}});
       }
@@ -5914,9 +6315,12 @@ function hostOnData(conn,msg){
   else if(msg.t==="team"){
     var ti=knownIdx>0?knownIdx:playerIndexByConn(conn);
     if(ti>0&&settings.teamMode&&!inMatch){
-      players[ti].colorIdx=clamp(msg.colorIdx|0,0,COLORS.length-1);
-      players[ti].lastSeen=Date.now();
-      broadcastRoster();renderRosters();hostWaitingStatus();
+      var tci=clamp(msg.colorIdx|0,0,COLORS.length-1);
+      if(!settings.ctfMode||tci===1||tci===2){
+        players[ti].colorIdx=tci;
+        players[ti].lastSeen=Date.now();
+        broadcastRoster();renderRosters();hostWaitingStatus();
+      }
     }
   }
   else if(msg.t==="rtc"){
@@ -6232,9 +6636,12 @@ function guestOnData(msg){
   else if(msg.t==="hostLeft"){leaveToHome("房主已離開，房間關閉")}
 }
 function updateJoinSettings(){
-  $("joinSettings").textContent="房主設定："+(settings.teamMode?"組隊（同色一隊）":"不組隊")+
-    " · "+(settings.occupyMode?"佔領模式":"一般模式")+
-    " · 總人數 "+settings.totalPlayers+" 人 · 先到 "+settings.target+" 分獲勝";
+  $("joinSettings").textContent=settings.ctfMode
+    ?"房主設定：奪旗模式（紅／藍兩隊，紅隊家左上、藍隊家右下）"+
+      " · 總人數 "+settings.totalPlayers+" 人 · 先搶回 "+settings.target+" 面旗獲勝"
+    :"房主設定："+(settings.teamMode?"組隊（同色一隊）":"不組隊")+
+      " · "+(settings.occupyMode?"佔領模式":"一般模式")+
+      " · 總人數 "+settings.totalPlayers+" 人 · 先到 "+settings.target+" 分獲勝";
 }
 function stopGuestTransports(){
   closeGuestRtc();guestMqttCand=null;guestRtcRetryMs=3000;guestRtcAttempts=0;guestRelayRtt={};
@@ -6361,9 +6768,10 @@ function leaveToHome(reason,dest){
   if(mode==="guest")sendHost({t:"leave"});
   stopNetworking(true);
   mode="home";G=null;inMatch=false;paused=false;roomCode="";
-  settings.teamMode=false;settings.occupyMode=false;
+  settings.teamMode=false;settings.occupyMode=false;settings.ctfMode=false;
   document.body.classList.remove("local2p");
   document.body.classList.remove("occupy");
+  document.body.classList.remove("ctf");
   $("roomBox").style.display="none";
   $("btnCreate").disabled=false;$("btnCreate").textContent="建立房間";
   $("btnRoomStart").style.display="none";
@@ -6434,6 +6842,9 @@ segWire("segAiDiff",function(v){soloSettings.aiDiff=v});
 segWire("segSoloTarget",function(v){soloSettings.target=v});
 segWire("segBossTarget",function(v){bossSettings.target=v});
 segWire("segHostMode",function(v){
+  if(hostCtfMode){ /* 奪旗固定兩隊，不能切回不組隊 */
+    hostTeamMode=true;settings.teamMode=true;updateHostOccupyUI();return;
+  }
   var wasTeam=settings.teamMode;
   hostTeamMode=!!v;
   settings.teamMode=hostTeamMode;
@@ -6447,19 +6858,36 @@ segWire("segHostPlayers",function(v){
 });
 function updateHostOccupyUI(){
   $("hostOccupyNote").style.display=hostOccupyMode?"block":"none";
-  Array.prototype.forEach.call($("segHostTarget").children,function(b){
-    b.textContent=(+b.dataset.v*(hostOccupyMode?10:1))+" 分";
+  $("hostCtfNote").style.display=hostCtfMode?"block":"none";
+  var vals=hostCtfMode?[2,3,5]:[5,10,15];
+  Array.prototype.forEach.call($("segHostTarget").children,function(b,i){
+    b.dataset.v=vals[i];
+    b.textContent=vals[i]*(hostOccupyMode?10:1)+(hostCtfMode?" 面旗":" 分");
+    b.classList.toggle("on",vals[i]===(hostCtfMode?hostCtfTarget:hostTargetBase));
   });
+  /* 奪旗固定組隊：鎖住「不組隊」 */
+  Array.prototype.forEach.call($("segHostMode").children,function(b){
+    b.disabled=hostCtfMode&&+b.dataset.v===0;
+    b.classList.toggle("on",+b.dataset.v===(hostTeamMode?1:0));
+  });
+  updateHostModeNote();
 }
 segWire("segHostTarget",function(v){
-  hostTargetBase=v;
-  settings.target=v*(hostOccupyMode?10:1);
+  if(hostCtfMode)hostCtfTarget=v;else hostTargetBase=v;
+  settings.target=hostTargetValue();
   if(mode==="host"&&roomEstablished)broadcastRoster();
 });
 segWire("segHostOccupy",function(v){
-  hostOccupyMode=!!v;
+  hostOccupyMode=v===1;
+  hostCtfMode=v===2;
+  if(hostCtfMode){
+    hostTeamMode=true;settings.teamMode=true;
+    normalizeCtfTeams(players);
+    if(players[0]&&mode==="host"){me.colorIdx=players[0].colorIdx;syncHomeColorPick()}
+  }
   settings.occupyMode=hostOccupyMode;
-  settings.target=hostTargetBase*(hostOccupyMode?10:1);
+  settings.ctfMode=hostCtfMode;
+  settings.target=hostTargetValue();
   updateHostOccupyUI();renderRosters();
   if(mode==="host"&&roomEstablished){broadcastRoster();hostWaitingStatus()}
 });
@@ -6503,7 +6931,7 @@ $("btnStartSolo").onclick=function(){
   stopNetworking(true);
   mode="solo";isHost=true;myIdx=0;
   settings={target:soloSettings.target,totalPlayers:soloSettings.totalPlayers,
-    fillAi:true,aiDiff:soloSettings.aiDiff,teamMode:false,occupyMode:false};
+    fillAi:true,aiDiff:soloSettings.aiDiff,teamMode:false,occupyMode:false,ctfMode:false};
   players=[{name:myName(),colorIdx:me.colorIdx,bot:false,cid:myClientId,conn:null}];
   players=players.concat(makeBots(soloSettings.totalPlayers-1));
   newGame();startMatchUI();
@@ -6515,7 +6943,7 @@ $("btnStartBoss").onclick=function(){
   stopNetworking(true);
   mode="solo";isHost=true;myIdx=0;
   settings={target:bossSettings.target,totalPlayers:2,
-    fillAi:true,aiDiff:3,teamMode:false,occupyMode:false};
+    fillAi:true,aiDiff:3,teamMode:false,occupyMode:false,ctfMode:false};
   players=[{name:myName(),colorIdx:me.colorIdx,bot:false,cid:myClientId,conn:null},
     {name:"👹魔王",colorIdx:me.colorIdx===1?4:1,bot:true,
       cid:"",conn:null,lastSeen:Date.now()}];
@@ -6528,7 +6956,7 @@ $("btnStartLocal").onclick=function(){
   stopNetworking(true);
   mode="local";isHost=true;myIdx=0;
   settings={target:localSettings.target,totalPlayers:localSettings.totalPlayers,
-    fillAi:true,aiDiff:localSettings.aiDiff,teamMode:false,occupyMode:false};
+    fillAi:true,aiDiff:localSettings.aiDiff,teamMode:false,occupyMode:false,ctfMode:false};
   var name2=$("name2Input").value.trim().slice(0,8)||"玩家2";
   players=[{name:myName(),colorIdx:me.colorIdx,bot:false,cid:myClientId,conn:null},
            {name:name2,colorIdx:me2.colorIdx,bot:false,cid:"local2",conn:null}];
@@ -6541,9 +6969,10 @@ $("btnStartLocal").onclick=function(){
 $("btnCreate").onclick=function(){
   audioInit();sndClick();
   settings.aiDiff=hostAiDiff;
-  settings.teamMode=hostTeamMode;
+  settings.teamMode=hostCtfMode?true:hostTeamMode;
   settings.occupyMode=hostOccupyMode;
-  settings.target=hostTargetBase*(hostOccupyMode?10:1);
+  settings.ctfMode=hostCtfMode;
+  settings.target=hostTargetValue();
   createRoom();
 };
 $("btnCopyCode").onclick=function(){
@@ -6563,17 +6992,24 @@ $("btnRoomStart").onclick=function(){
   if(mode!=="host"||!roomEstablished)return;
   audioInit();sndPop();
   settings.aiDiff=hostAiDiff;
-  settings.teamMode=hostTeamMode;
+  settings.teamMode=hostCtfMode?true:hostTeamMode;
   settings.occupyMode=hostOccupyMode;
-  settings.target=hostTargetBase*(hostOccupyMode?10:1);
+  settings.ctfMode=hostCtfMode;
+  settings.target=hostTargetValue();
   players=players.filter(function(p,i){return i===0||!p.bot||players.length<=settings.totalPlayers});
+  if(settings.ctfMode){
+    normalizeCtfTeams(players);
+    me.colorIdx=players[0].colorIdx;syncHomeColorPick();
+  }
   if(settings.teamMode&&distinctTeamCount(players)<=1){
     var willFill=settings.fillAi?Math.max(0,settings.totalPlayers-players.length)
       :(players.length<2?1:0);
     if(!willFill){
       renderRosters();
-      setStatus("hostStatus","組隊至少要有兩隊才能開始：請有人點顏色換到另一隊，或開啟電腦補滿。","err");
-      toast("大家都在同一隊，請有人換隊伍顏色");
+      setStatus("hostStatus",settings.ctfMode
+        ?"奪旗要紅、藍兩隊都有人才能開始：請有人換到另一隊，或開啟電腦補滿。"
+        :"組隊至少要有兩隊才能開始：請有人點顏色換到另一隊，或開啟電腦補滿。","err");
+      toast(settings.ctfMode?"大家都在同一隊，請有人換到另一隊":"大家都在同一隊，請有人換隊伍顏色");
       return;
     }
   }
@@ -6665,7 +7101,7 @@ try{
 /* small debug/test hook */
 window.TankGame={core:C,_closeRtc:function(){closeGuestRtc();closeAllHostRtc()},
   state:function(){return{mode:mode,myIdx:myIdx,teamMode:!!settings.teamMode,
-    occupyMode:!!settings.occupyMode,target:settings.target,
+    occupyMode:!!settings.occupyMode,ctfMode:!!settings.ctfMode,target:settings.target,
     players:players.map(function(p){return p.name}),
     teams:players.map(function(p){return p.colorIdx}),
     roomCode:roomCode,roomEstablished:roomEstablished,channels:channelsUpCount(),net:netInfo,joining:joining,version:BUILD_VERSION,inapp:INAPP_NAME,
@@ -6688,6 +7124,9 @@ window.TankGame={core:C,_closeRtc:function(){closeGuestRtc();closeAllHostRtc()},
       bullets:G.bullets.length,crates:G.crates.length,
       zones:(G.zones||[]).map(function(z){
         return{id:z.id,owner:z.owner,cap:z.cap,prog:+z.prog.toFixed(2),contested:z.contested}}),
+      flags:(G.flags||[]).map(function(f){
+        return{team:f.team,state:f.state,carrier:f.carrier,
+          x:Math.round(f.x),y:Math.round(f.y),returnT:+(f.returnT||0).toFixed(1)}}),
       bulletList:G.bullets.map(function(b){return{id:b.id,owner:b.owner,fs:b.fs||0,kind:b.kind}}),
       shotSeq:shotSeq,shotAck:lastShotAck,
       shotQ:players.map(function(p){return p.shotQ?p.shotQ.length:0}),
