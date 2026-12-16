@@ -935,11 +935,11 @@ body.touch #kbdHint{display:none}
           <span>機關槍</span><span>按住射擊高速連發，共 30 發</span>
           <span>追蹤飛彈</span><span>自動追最近的坦克，久了連發射者都追</span>
           <span>地雷</span><span>放下隱形陷阱，坦克壓過就爆炸，共 3 顆</span>
-          <span>護盾</span><span>6 秒內彈開所有砲彈與光束</span>
+          <span>護盾</span><span>6 秒內擋下所有砲彈與光束，子彈碰到直接消失、不反彈</span>
         </div>
       </div>
     </details>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v32</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v33</b>（2026-12-17）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     </div>
   </div>
 </section>
@@ -1031,7 +1031,7 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="inapp-warn" data-inapp></div>
     <div class="status-line">兩種都能選 2–4 人；人數不足可以由電腦補滿</div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v32</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v33</b>（2026-12-17）</span><button type="button" data-force-update>強制更新到最新版</button></div>
   </div>
 </section>
 
@@ -1083,7 +1083,7 @@ body.touch #kbdHint{display:none}
     <div class="status-line" id="hostStatus"></div>
     <div class="diag-line" id="hostDiag"></div>
     <button class="big-btn" id="btnRoomStart" style="display:none">開始遊戲</button>
-    <div class="ver-line" style="margin-top:10px"><span>連線版 <b data-build-ver>v32</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line" style="margin-top:10px"><span>連線版 <b data-build-ver>v33</b>（2026-12-17）</span><button type="button" data-force-update>強制更新到最新版</button></div>
   </div>
 </section>
 
@@ -1111,8 +1111,8 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="status-line" id="joinStatus"></div>
     <div class="diag-line" id="joinDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v32</b>（2026-12-16）</span><button type="button" data-force-update>強制更新到最新版</button></div>
-    <div class="status-line">朋友畫面若不是 <b style="color:#f5f5f3">v32</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v32 連線全部內建在遊戲裡、<b style="color:#f5f5f3">沒有外部連線元件</b>，只走<b style="color:#f5f5f3">台灣中繼</b>（Webduino 台灣伺服器 443 埠，mqttgo 台灣備援）或兩支手機<b style="color:#f5f5f3">直連</b>，沒有日本／歐洲／美國中繼。客人自己的坦克與子彈在本地即時模擬、不等房主畫面，房主只做校正；按一次發射只出一顆子彈。遊戲畫面上方會顯示「台灣中繼／直連」與延遲 ms。兩邊都要是 v32，混版會卡或不能射擊。</div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v33</b>（2026-12-17）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="status-line">朋友畫面若不是 <b style="color:#f5f5f3">v33</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v33 連線全部內建在遊戲裡、<b style="color:#f5f5f3">沒有外部連線元件</b>，只走<b style="color:#f5f5f3">台灣中繼</b>（Webduino 台灣伺服器 443 埠，mqttgo 台灣備援）或兩支手機<b style="color:#f5f5f3">直連</b>，沒有日本／歐洲／美國中繼。客人自己的坦克與子彈在本地即時模擬、不等房主畫面，房主只做校正；按一次發射只出一顆子彈。遊戲畫面上方會顯示「台灣中繼／直連」與延遲 ms。兩邊都要是 v33，混版會卡或不能射擊。</div>
   </div>
 </section>
 
@@ -2596,6 +2596,9 @@ function tryFire(t,fs){
 }
 function killTank(victim,killerIdx,cause){
   if(!victim.alive)return;
+  /* no friendly fire: in team mode a teammate's bullet / beam /
+     mine can never kill you (they pass through harmlessly) */
+  if(killerIdx!==victim.idx&&sameTeam(killerIdx,victim.idx))return;
   victim.alive=false;victim.vx=victim.vy=0;
   pushEvent({k:"boom",x:victim.x,y:victim.y,idx:victim.idx});
   var text;
@@ -2645,12 +2648,12 @@ function pickupCrate(t,cr){
    - Every shot is calculated BEFORE firing: the exact projectile
      (real muzzle, real safeSpawn clamp, real stepBullet physics,
      spread cone for shotgun/gatling, homing steering, shield
-     deflection, mine triggering) is simulated over its flight
+     absorption, mine triggering) is simulated over its flight
      against several predicted enemy futures (continue / stop /
      strafe L / strafe R / retreat, all wall-aware) and against
      the boss's own planned path. A shot that can come back and
      kill the boss -- wall-hug ricochet, bank return, shield
-     deflection, homing turning on its owner, bullet-triggered
+     absorption, homing turning on its owner, bullet-triggered
      mine -- is vetoed, no exceptions. Only shots with a real
      computed hit probability are fired.
    - Aim solutions search 96+ angles over analytic reflections
@@ -2658,7 +2661,7 @@ function pickupCrate(t,cr){
      1-3 bounce banks), then refine; the firing heading itself is
      re-verified with exact physics at the moment of firing.
    - Movement: every decision simulates all bullets' ricochet
-     trajectories (homing steering and shield deflection included)
+     trajectories (homing steering and shield absorption included)
      plus the enemy's likely next shot (turn-to-aim time included),
      then scores ~40 candidate moves by simulating the boss through
      them for 1.4s. Lethal / grazing / own-bullet / mine / enemy
@@ -3002,7 +3005,7 @@ function bossAimSolution(t,enemy,speed,futures,bulletR){
   return best;
 }
 /* Simulate every live bullet's ricochet trajectory (homing
-   steering + shield deflection included) at 30Hz. */
+   steering + shield absorption included) at 30Hz. */
 function bossBulletTrajs(t,enemy,steps,sdt){
   var trajs=[],tight=bossGrid().tight;
   for(var i=0;i<G.bullets.length;i++){
@@ -3027,20 +3030,24 @@ function bossBulletTrajs(t,enemy,steps,sdt){
         }
       }
       C.stepBullet(c,sdt,tight[Math.min(C.ROWS-1,Math.max(0,(c.y*0.0125)|0))*C.COLS+Math.min(C.COLS-1,Math.max(0,(c.x*0.0125)|0))]);
-      /* shield deflection (boss's own shield, and the enemy's for
-         the boss's returning bullets) */
+      /* shield absorption (boss's own shield, and the enemy's for
+         the boss's returning bullets): the bullet disappears, so
+         its trajectory ends here. The owner's fresh shot moving
+         outward through its own shield is not absorbed. */
       var shields=[];
       if(t.shield>tt)shields.push(t);
       if(enemy&&enemy.alive&&enemy.shield>tt)shields.push(enemy);
+      var absorbed=false;
       for(var k=0;k<shields.length;k++){
         var sh=shields[k];
         var ddx=c.x-sh.x,ddy=c.y-sh.y,d=Math.hypot(ddx,ddy);
         if(d<30+c.r&&d>0.01){
-          var nx=ddx/d,ny=ddy/d,dot=c.vx*nx+c.vy*ny;
-          if(dot<0){c.vx-=2*dot*nx;c.vy-=2*dot*ny}
-          c.x=sh.x+nx*(30+c.r+1);c.y=sh.y+ny*(30+c.r+1);
+          var dot=(c.vx*ddx+c.vy*ddy)/d;
+          if(c.owner===sh.idx&&dot>0)continue;
+          absorbed=true;break;
         }
       }
+      if(absorbed){c.life=0;pts[s*2]=-9999;pts[s*2+1]=-9999;continue}
       pts[s*2]=c.x;pts[s*2+1]=c.y;
     }
     trajs.push({pts:pts,r:b.r,kind:b.kind,owner:b.owner,age0:b.age,weight:1});
@@ -3051,7 +3058,7 @@ function bossBulletTrajs(t,enemy,steps,sdt){
    Simulate the actual projectile(s) this weapon would spawn --
    same muzzle, same safeSpawn clamp, same stepBullet physics at
    the game's 60Hz, spread cone edges for shotgun/gatling, homing
-   steering, shield deflection on both tanks, bullet-triggered
+   steering, shield absorption on both tanks, bullet-triggered
    mines -- against the predicted enemy futures and the boss's
    own planned path (bossPts, 30Hz samples). Returns the computed
    hit probability and whether the shot can possibly kill the
@@ -3124,25 +3131,20 @@ function bossVerifyShot(t,enemy,angle,futures,bossPts){
       }
       C.stepBullet(b,dt,tight[Math.min(C.ROWS-1,Math.max(0,(b.y*0.0125)|0))*C.COLS+Math.min(C.COLS-1,Math.max(0,(b.x*0.0125)|0))]);
       bossAt(tt);
-      /* enemy shield deflection (continue-future position) */
+      /* enemy shield absorption (continue-future position):
+         the shot disappears into the shield, no reflection */
       if(enemy.shield>tt){
         bossFutureXY(futures,futures.list[0],tt,ep);
         var edx=b.x-ep.x,edy=b.y-ep.y,ed=Math.hypot(edx,edy);
-        if(ed<30+b.r&&ed>0.01){
-          var enx=edx/ed,eny=edy/ed,edot=b.vx*enx+b.vy*eny;
-          if(edot<0){b.vx-=2*edot*enx;b.vy-=2*edot*eny}
-          b.x=ep.x+enx*(30+b.r+1);b.y=ep.y+eny*(30+b.r+1);
-        }
+        if(ed<30+b.r)dead=true;
       }
-      /* boss shield deflection */
-      if(t.shield>tt){
+      /* boss shield absorption: our own returning bullet
+         disappears into our shield (fresh outward shot passes) */
+      if(!dead&&t.shield>tt){
         var bdx=b.x-bp.x,bdy=b.y-bp.y,bd=Math.hypot(bdx,bdy);
-        if(bd<30+b.r&&bd>0.01){
-          var bnx=bdx/bd,bny=bdy/bd,bdot=b.vx*bnx+b.vy*bny;
-          if(bdot<0){b.vx-=2*bdot*bnx;b.vy-=2*bdot*bny}
-          b.x=bp.x+bnx*(30+b.r+1);b.y=bp.y+bny*(30+b.r+1);
-        }
+        if(bd<30+b.r&&bd>0.01&&(b.vx*bdx+b.vy*bdy)/bd<0)dead=true;
       }
+      if(dead)break;
       /* self-hit: exact game rule (owner grace 0.12s, shield) */
       var sdx=b.x-bp.x,sdy=b.y-bp.y,sd=Math.hypot(sdx,sdy);
       if(b.age>=0.12&&tt>=t.shield){
@@ -4165,18 +4167,21 @@ function stepGame(dt){
       for(var s2=0;s2<3;s2++)G.particles.push({x:b.x,y:b.y,
         vx:(Math.random()-0.5)*90,vy:(Math.random()-0.5)*90,life:0.18,t:0,r:1.7,col:"#ffd97a",drag:3,grav:0});
     }
-    /* shield deflect */
+    /* shield absorbs: a bullet that touches a shield simply
+       disappears -- no reflection. The owner's own fresh shot
+       spawns inside its shield moving outward, so that passes;
+       the same bullet coming back inward is absorbed. Teammate
+       bullets pass through teammates and their shields. */
     for(var k=0;k<G.tanks.length;k++){
       var t=G.tanks[k];
       if(!t.alive)continue;
       if(sameTeam(b.owner,t.idx))continue; /* bullet passes teammates (and their shield) */
       var d=Math.hypot(b.x-t.x,b.y-t.y);
-      if(t.shield>0&&d<30+b.r&&b.shieldCd<=0){
+      if(t.shield>0&&d<30+b.r){
         var nx=(b.x-t.x)/(d||1),ny=(b.y-t.y)/(d||1);
         var dot=b.vx*nx+b.vy*ny;
-        if(dot<0){b.vx-=2*dot*nx;b.vy-=2*dot*ny}
-        b.x=t.x+nx*(30+b.r+1);b.y=t.y+ny*(30+b.r+1);
-        b.shieldCd=0.25;
+        if(b.owner===t.idx&&dot>0)continue;
+        deadBullets[b.id]=1;
         pushEvent({k:"shieldHit",x:b.x,y:b.y});
         break;
       }
@@ -5182,7 +5187,7 @@ setInterval(function(){
    press = one numbered shot token = one bullet.
    Relay topics: .../h (guests->host), .../g (host->guests). */
 /* ================= VERSION / IN-APP BROWSER ================= */
-var BUILD_VERSION="v32";
+var BUILD_VERSION="v33";
 var INAPP_NAME=(function(){
   var ua=navigator.userAgent||"";
   if(/FBAN|FBAV|FB_IAB|FB4A|FBIOS|Messenger/i.test(ua))return "Messenger";
