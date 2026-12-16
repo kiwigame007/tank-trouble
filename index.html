@@ -922,7 +922,7 @@ body.touch #kbdHint{display:none}
         主選單有<b>👹 魔王1v1</b>：超強電腦每一發都先計算才開火——先算完整條反彈路線、你的可能移動、會不會反彈打到自己，算準了才射，絕不自爆；還會預判閃子彈、繞牆反彈偷襲、主動追殺。<br>
         連線對戰建立房間時可選<b>組隊</b>：同顏色的坦克同一隊，進房間後點顏色就能自己換隊伍；隊友的砲彈不會打死自己人，最後存活的隊伍得 1 分。<br>
         建立房間也可選<b>佔領模式</b>：地圖上有 <b>A、B、C</b> 三個區域，站在區域內讀條佔領，佔領後該區會持續給分，敵人站進去可以搶回去；被擊毀會重生，先達到目標分數獲勝。可與組隊一起開。<br>
-        建立房間也可選<b>奪旗模式</b>：固定<b>紅／藍兩隊</b>，兩隊的家在地圖斜對角（紅隊左上、藍隊右下），<b>自己家裡放自己顏色的旗子</b>。去對方家搶走<b>對方的旗子</b>、帶回自己家得 1 分（搶到旗子有短暫護盾掩護撤退）；帶旗被擊毀旗子會掉落，隊友可以接手；<b>自己家的旗子掉落時，自己隊可以撿起來帶回家放回（不加分）</b>，掉太久也會自動回位。被擊毀會在自己家重生，先奪得目標面數獲勝。電腦補滿時也會以搶旗為目標：去對方家奪旗、帶旗衝回家，路上遇到敵人照樣開火，也會守家、攔截帶旗的敵人；有人被擊毀時，活著的電腦會繼續完成目標，不會發呆。<br>
+        建立房間也可選<b>奪旗模式</b>：固定<b>紅／藍兩隊</b>，兩隊的家在地圖斜對角（紅隊左上、藍隊右下），<b>自己家裡放自己顏色的旗子</b>。去對方家搶走<b>對方的旗子</b>、帶回自己家得 1 分；帶旗被擊毀旗子會掉落，隊友可以接手；<b>自己家的旗子掉落時，自己隊可以撿起來帶回家放回（不加分）</b>，掉太久也會自動回位。被擊毀會在自己家重生，先奪得目標面數獲勝。電腦補滿時也會以搶旗為目標：去對方家奪旗、帶旗衝回家，路上遇到敵人照樣開火，也會守家、攔截帶旗的敵人；有人被擊毀時，活著的電腦會繼續完成目標，不會發呆。<br>
         砲彈會在牆壁間<b>反彈</b>，場上同時最多 5 發——反彈回來的<b>自己砲彈也會打死自己</b>，一發命中就爆炸。<br>
         <b>手機：</b>拖曳搖桿移動轉向，射擊鈕開火（可按住連發機關槍）。<br>
         <b>同機雙打：</b>手機放兩人中間對坐玩，玩家 1 在下方用搖桿加紅鈕，玩家 2 在上方用搖桿加藍鈕（控制區旋轉 180 度，往哪拖坦克就往哪走）。<br>
@@ -1051,7 +1051,7 @@ body.touch #kbdHint{display:none}
         <button data-v="0" class="on">一般模式</button><button data-v="1">佔領模式</button><button data-v="2">奪旗模式</button>
       </div>
       <div class="status-line" id="hostOccupyNote" style="display:none;margin-top:8px">地圖有 A、B、C 三個區域：站在區域內讀條佔領，佔領後持續得分，敵人能搶回去；被擊毀會重生，先到目標分數獲勝。</div>
-      <div class="status-line" id="hostCtfNote" style="display:none;margin-top:8px">奪旗固定紅／藍兩隊：紅隊在左上、藍隊在右下，自己家裡放自己顏色的旗子。去對方家搶對方旗子、帶回自己家得分（搶到旗子有短暫護盾）；帶旗被擊毀會掉旗，隊友可接手；自己旗子掉落可撿回家放回（不加分）。被擊毀在自己家重生。電腦會搶旗也會打人，有人死掉會繼續完成目標。</div>
+      <div class="status-line" id="hostCtfNote" style="display:none;margin-top:8px">奪旗固定紅／藍兩隊：紅隊在左上、藍隊在右下，自己家裡放自己顏色的旗子。去對方家搶對方旗子、帶回自己家得分；帶旗被擊毀會掉旗，隊友可接手；自己旗子掉落可撿回家放回（不加分）。被擊毀在自己家重生。電腦會搶旗也會打人，有人死掉會繼續完成目標。</div>
       <div class="lbl" style="margin:14px 0 7px">總人數（2–4 人）</div>
       <div class="seg" id="segHostPlayers">
         <button data-v="2">2 人</button><button data-v="3">3 人</button><button data-v="4" class="on">4 人</button>
@@ -2374,10 +2374,9 @@ function updateFlags(dt){
         /* enemy flag on its stand: steal it. Dropped flag: the
            stealing team picks it up to keep going, the owner
            picks it up to carry it home and put it back (no
-           score). A short shield gives the carrier a chance to
-           escape instead of dying on the spot. */
+           score). No shield on pickup: bullets hit the carrier
+           normally and never bounce off. */
         f.state="carried";f.carrier=t.idx;f.returnT=0;f.x=t.x;f.y=t.y;
-        t.shield=Math.max(t.shield,2.5);
         pushEvent({k:"flagPickup",x:t.x,y:t.y,team:f.team,by:teamOfIdx(t.idx),idx:t.idx});
         break;
       }
