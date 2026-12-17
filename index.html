@@ -922,7 +922,7 @@ body.touch #kbdHint{display:none}
         主選單有<b>👹 魔王1v1</b>：超強電腦每一發都先計算才開火——先算完整條反彈路線、你的可能移動、會不會反彈打到自己，算準了才射，絕不自爆；還會預判閃子彈、繞牆反彈偷襲、主動追殺。<br>
         連線對戰建立房間時可選<b>組隊</b>：同顏色的坦克同一隊，進房間後點顏色就能自己換隊伍；隊友的砲彈不會打死自己人，最後存活的隊伍得 1 分。<br>
         建立房間也可選<b>佔領模式</b>：地圖上有 <b>A、B、C</b> 三個區域，站在區域內讀條佔領，佔領後該區會持續給分，敵人站進去可以搶回去；被擊毀會重生，先達到目標分數獲勝。可與組隊一起開。<br>
-        建立房間也可選<b>奪旗模式</b>：固定<b>紅／藍兩隊</b>，兩隊的家在地圖斜對角（紅隊左上、藍隊右下），<b>自己家裡放自己顏色的旗子</b>。去對方家搶走<b>對方的旗子</b>、帶回自己家得 1 分；帶旗被擊毀旗子會掉落，隊友可以接手；<b>自己家的旗子掉落時，自己隊可以撿起來帶回家放回（不加分）</b>，掉太久也會自動回位。被擊毀會在自己家重生，先奪得目標面數獲勝。電腦補滿時也會以搶旗為目標：去對方家奪旗、帶旗衝回家，路上遇到敵人照樣開火，也會守家、攔截帶旗的敵人；有人被擊毀時，活著的電腦會繼續完成目標，不會發呆。<br>
+        建立房間也可選<b>奪旗模式</b>：固定<b>紅／藍兩隊</b>，兩隊的家在地圖斜對角（紅隊左上、藍隊右下），<b>自己家裡放自己顏色的旗子</b>。去對方家搶走<b>對方的旗子</b>、帶回自己家得 1 分；帶旗被擊毀旗子會掉落，隊友可以接手；<b>自己家的旗子掉落時，自己隊可以撿起來帶回家放回（不加分）</b>，掉太久也會自動回位。被擊毀後 8 秒在自己家重生，先奪得目標面數獲勝。電腦補滿時也會以搶旗為目標：去對方家奪旗、帶旗衝回家，路上遇到敵人照樣開火，也會守家、攔截帶旗的敵人；有人被擊毀時，活著的電腦會繼續完成目標，不會發呆。<br>
         砲彈會在牆壁間<b>反彈</b>，場上同時最多 5 發——反彈回來的<b>自己砲彈也會打死自己</b>，一發命中就爆炸。<br>
         <b>手機：</b>拖曳搖桿移動轉向，射擊鈕開火（可按住連發機關槍）。<br>
         <b>同機雙打：</b>手機放兩人中間對坐玩，玩家 1 在下方用搖桿加紅鈕，玩家 2 在上方用搖桿加藍鈕（控制區旋轉 180 度，往哪拖坦克就往哪走）。<br>
@@ -939,7 +939,7 @@ body.touch #kbdHint{display:none}
         </div>
       </div>
     </details>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v33</b>（2026-12-17）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v34</b>（2026-12-17）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     </div>
   </div>
 </section>
@@ -1031,7 +1031,7 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="inapp-warn" data-inapp></div>
     <div class="status-line">兩種都能選 2–4 人；人數不足可以由電腦補滿</div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v33</b>（2026-12-17）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v34</b>（2026-12-17）</span><button type="button" data-force-update>強制更新到最新版</button></div>
   </div>
 </section>
 
@@ -1051,7 +1051,7 @@ body.touch #kbdHint{display:none}
         <button data-v="0" class="on">一般模式</button><button data-v="1">佔領模式</button><button data-v="2">奪旗模式</button>
       </div>
       <div class="status-line" id="hostOccupyNote" style="display:none;margin-top:8px">地圖有 A、B、C 三個區域：站在區域內讀條佔領，佔領後持續得分，敵人能搶回去；被擊毀會重生，先到目標分數獲勝。</div>
-      <div class="status-line" id="hostCtfNote" style="display:none;margin-top:8px">奪旗固定紅／藍兩隊：紅隊在左上、藍隊在右下，自己家裡放自己顏色的旗子。去對方家搶對方旗子、帶回自己家得分；帶旗被擊毀會掉旗，隊友可接手；自己旗子掉落可撿回家放回（不加分）。被擊毀在自己家重生。電腦會搶旗也會打人，有人死掉會繼續完成目標。</div>
+      <div class="status-line" id="hostCtfNote" style="display:none;margin-top:8px">奪旗固定紅／藍兩隊：紅隊在左上、藍隊在右下，自己家裡放自己顏色的旗子。去對方家搶對方旗子、帶回自己家得分；帶旗被擊毀會掉旗，隊友可接手；自己旗子掉落可撿回家放回（不加分）。被擊毀後 8 秒在自己家重生。電腦會搶旗也會打人，有人死掉會繼續完成目標。</div>
       <div class="lbl" style="margin:14px 0 7px">總人數（2–4 人）</div>
       <div class="seg" id="segHostPlayers">
         <button data-v="2">2 人</button><button data-v="3">3 人</button><button data-v="4" class="on">4 人</button>
@@ -1083,7 +1083,7 @@ body.touch #kbdHint{display:none}
     <div class="status-line" id="hostStatus"></div>
     <div class="diag-line" id="hostDiag"></div>
     <button class="big-btn" id="btnRoomStart" style="display:none">開始遊戲</button>
-    <div class="ver-line" style="margin-top:10px"><span>連線版 <b data-build-ver>v33</b>（2026-12-17）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line" style="margin-top:10px"><span>連線版 <b data-build-ver>v34</b>（2026-12-17）</span><button type="button" data-force-update>強制更新到最新版</button></div>
   </div>
 </section>
 
@@ -1111,8 +1111,8 @@ body.touch #kbdHint{display:none}
     </div>
     <div class="status-line" id="joinStatus"></div>
     <div class="diag-line" id="joinDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v33</b>（2026-12-17）</span><button type="button" data-force-update>強制更新到最新版</button></div>
-    <div class="status-line">朋友畫面若不是 <b style="color:#f5f5f3">v33</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v33 連線全部內建在遊戲裡、<b style="color:#f5f5f3">沒有外部連線元件</b>，只走<b style="color:#f5f5f3">台灣中繼</b>（Webduino 台灣伺服器 443 埠，mqttgo 台灣備援）或兩支手機<b style="color:#f5f5f3">直連</b>，沒有日本／歐洲／美國中繼。客人自己的坦克與子彈在本地即時模擬、不等房主畫面，房主只做校正；按一次發射只出一顆子彈。遊戲畫面上方會顯示「台灣中繼／直連」與延遲 ms。兩邊都要是 v33，混版會卡或不能射擊。</div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v34</b>（2026-12-17）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="status-line">朋友畫面若不是 <b style="color:#f5f5f3">v34</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v34 連線全部內建在遊戲裡、<b style="color:#f5f5f3">沒有外部連線元件</b>，只走<b style="color:#f5f5f3">台灣中繼</b>（Webduino 台灣伺服器 443 埠，mqttgo 台灣備援）或兩支手機<b style="color:#f5f5f3">直連</b>，沒有日本／歐洲／美國中繼。客人自己的坦克與子彈在本地即時模擬、不等房主畫面，房主只做校正；按一次發射只出一顆子彈。遊戲畫面上方會顯示「台灣中繼／直連」與延遲 ms。兩邊都要是 v34，混版會卡或不能射擊。</div>
   </div>
 </section>
 
@@ -2609,7 +2609,7 @@ function killTank(victim,killerIdx,cause){
   if(ctfModeOn()){
     var carried=flagCarriedBy(victim.idx);
     if(carried)dropFlag(carried,victim.x,victim.y);
-    victim.respawnT=4;return;
+    victim.respawnT=8;return;
   }
   if(occupyModeOn()){victim.respawnT=3;return}
   if(G.state==="play"&&G.endT<0&&
@@ -5187,7 +5187,7 @@ setInterval(function(){
    press = one numbered shot token = one bullet.
    Relay topics: .../h (guests->host), .../g (host->guests). */
 /* ================= VERSION / IN-APP BROWSER ================= */
-var BUILD_VERSION="v33";
+var BUILD_VERSION="v34";
 var INAPP_NAME=(function(){
   var ua=navigator.userAgent||"";
   if(/FBAN|FBAV|FB_IAB|FB4A|FBIOS|Messenger/i.test(ua))return "Messenger";
