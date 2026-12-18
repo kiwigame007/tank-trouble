@@ -3028,8 +3028,10 @@ function setupDarkRound(){
   }
   /* computer survivors switch their flashlights ON while the
      killer is still waiting outside, to find a hiding spot;
-     the moment he enters they go dark (see darkAiInput).
-     A human survivor's light stays under their own control. */
+     once a bot reaches its spot it switches the light OFF right
+     away -- it does not wait for the killer to enter (see
+     darkAiInput). A human survivor's light stays under their
+     own control. */
   surv.forEach(function(s){s.flash=!!s.bot});
   myFlash=false;syncFlashUI();
 }
@@ -3384,12 +3386,12 @@ function darkAiInput(t,dt){
     return inp;
   }
   /* survivor bot -- three phases, flashlight discipline first:
-     1. Killer still waiting outside: light ON, hurry to a scored
-        hiding spot (far from his entry point, out of his future
-        line of sight, reachable before he enters, spread out
-        from the other survivors) and settle in facing the
-        entrance. He sees only the opaque countdown veil, so
-        the beam gives nothing away yet.
+     1. Killer still waiting outside: light ON while hurrying to
+        a scored hiding spot (far from his entry point, out of
+        his future line of sight, reachable before he enters,
+        spread out from the other survivors); the moment it
+        arrives and settles in facing the entrance, light OFF --
+        no waiting for the killer to enter first.
      2. Killer in, survivors unarmed: light OFF, always -- a lit
         beam is visible to everyone and a computer killer hunts
         it directly. Stay put in the dark while undiscovered;
@@ -3422,8 +3424,10 @@ function darkAiInput(t,dt){
   if(kKnown){ai.kX=kt.x;ai.kY=kt.y;ai.kT=4}
   else ai.kT=Math.max(0,(ai.kT||0)-dt);
   if(!d.armed&&d.killerWaitT>0){
-    /* phase 1: lights on, find a place to hide */
-    t.flash=true;
+    /* phase 1: light on only while still travelling to the
+       hiding spot; 躲好了就關手電筒 -- once settled, switch it
+       off immediately instead of waiting for the killer to
+       enter, so the beam never gives the spot away */
     if(ai.hideX===undefined){
       var entryX=kt?kt.x:C.W/2,entryY=kt?kt.y:C.H/2;
       var spot=darkPickSpot(t,entryX,entryY,{
@@ -3432,9 +3436,13 @@ function darkAiInput(t,dt){
       ai.hideX=spot.x;ai.hideY=spot.y;
       ai.hideFace=darkHideFace(spot,entryX,entryY);
     }
-    if(Math.hypot(ai.hideX-t.x,ai.hideY-t.y)>20)
+    if(Math.hypot(ai.hideX-t.x,ai.hideY-t.y)>20){
+      t.flash=true;
       return darkNav(t,ai.hideX,ai.hideY,14,1);
-    /* settled: watch the entrance, light still on until he enters */
+    }
+    /* settled in the hiding spot: lights out now, watch the
+       entrance in the dark */
+    t.flash=false;
     inp.joyAngle=ai.hideFace;inp.joyMag=0;
     return inp;
   }
