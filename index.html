@@ -979,7 +979,7 @@ body.touch.darkmode:not(.local2p) #flashBtn{display:block}
         </div>
       </div>
     </details>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v41</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v42</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     </div>
   </div>
 </section>
@@ -1092,7 +1092,7 @@ body.touch.darkmode:not(.local2p) #flashBtn{display:block}
     </div>
     <div class="inapp-warn" data-inapp></div>
     <div class="status-line">兩種都能選 2–4 人；人數不足可以由電腦補滿</div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v41</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v42</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
   </div>
 </section>
 
@@ -1156,7 +1156,7 @@ body.touch.darkmode:not(.local2p) #flashBtn{display:block}
     <div class="status-line" id="hostStatus"></div>
     <div class="diag-line" id="hostDiag"></div>
     <button class="big-btn" id="btnRoomStart" style="display:none">開始遊戲</button>
-    <div class="ver-line" style="margin-top:10px"><span>連線版 <b data-build-ver>v41</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line" style="margin-top:10px"><span>連線版 <b data-build-ver>v42</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
   </div>
 </section>
 
@@ -1191,8 +1191,8 @@ body.touch.darkmode:not(.local2p) #flashBtn{display:block}
     </div>
     <div class="status-line" id="joinStatus"></div>
     <div class="diag-line" id="joinDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v41</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
-    <div class="status-line">朋友畫面若不是 <b style="color:#f5f5f3">v41</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v41 連線全部內建在遊戲裡、<b style="color:#f5f5f3">沒有外部連線元件</b>，只走<b style="color:#f5f5f3">台灣中繼</b>（Webduino 台灣伺服器 443 埠，mqttgo 台灣備援）或兩支手機<b style="color:#f5f5f3">直連</b>，沒有日本／歐洲／美國中繼。客人自己的坦克與子彈在本地即時模擬、不等房主畫面，房主只做校正；按一次發射只出一顆子彈。遊戲畫面上方會顯示「台灣中繼／直連」與延遲 ms。兩邊都要是 v41，混版會卡或不能射擊。</div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v42</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="status-line">朋友畫面若不是 <b style="color:#f5f5f3">v42</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v42 連線全部內建在遊戲裡、<b style="color:#f5f5f3">沒有外部連線元件</b>，只走<b style="color:#f5f5f3">台灣中繼</b>（Webduino 台灣伺服器 443 埠，mqttgo 台灣備援）或兩支手機<b style="color:#f5f5f3">直連</b>，沒有日本／歐洲／美國中繼。客人自己的坦克與子彈在本地即時模擬、不等房主畫面，房主只做校正；按一次發射只出一顆子彈。遊戲畫面上方會顯示「台灣中繼／直連」與延遲 ms。兩邊都要是 v42，混版會卡或不能射擊。</div>
   </div>
 </section>
 
@@ -3145,9 +3145,40 @@ function darkAiInput(t,dt){
     Math.abs(angDiff(Math.atan2(t.y-kt.y,t.x-kt.x),kt.a))<0.45));
   if(kKnown){ai.kX=kt.x;ai.kY=kt.y;ai.kT=3}
   else ai.kT=Math.max(0,(ai.kT||0)-dt);
+  /* Before arming, a computer survivor mostly hides dark but
+     occasionally flicks its flashlight on for a short peek --
+     to find its way to a hiding spot, or to look around while
+     waiting -- then switches it off again. The beam is visible
+     to everyone (drawDarkness punches every lit sector into
+     every player's black, walls blocking it), so a peek can
+     give the bot away: a computer killer already hunts lit
+     beams, and a human killer sees the light too. Each bot
+     runs its own randomised timer, so they don't blink in
+     sync. The moment the killer is known to be close the
+     light goes straight off and stays off a while. While the
+     killer is still waiting outside (he sees only the opaque
+     countdown veil) peeks come a little more often. */
+  if(!d.armed){
+    if(ai.dkFlashT===undefined){
+      ai.dkFlashOn=false;
+      ai.dkFlashT=1.2+Math.random()*4.5;
+    }
+    if(kKnown&&kDist<380){
+      ai.dkFlashOn=false;
+      ai.dkFlashT=Math.max(ai.dkFlashT,2.5+Math.random()*2);
+    }else{
+      ai.dkFlashT-=dt;
+      if(ai.dkFlashT<=0){
+        ai.dkFlashOn=!ai.dkFlashOn;
+        ai.dkFlashT=ai.dkFlashOn
+          ?1+Math.random()
+          :(d.killerWaitT>0?2.5+Math.random()*3.5:6.5+Math.random()*7);
+      }
+    }
+    t.flash=!!ai.dkFlashOn;
+  }
   var dodgeS=darkDodge(t,dt);if(dodgeS)return dodgeS;
   if(!d.armed){
-    t.flash=false; /* hide dark: a lit beam gives you away */
     if(kKnown&&kDist<320){
       var away=Math.atan2(t.y-kt.y,t.x-kt.x)+
         (ai.fleeSide||(ai.fleeSide=Math.random()<0.5?0.7:-0.7));
@@ -3172,7 +3203,7 @@ function darkAiInput(t,dt){
     }
     if(Math.hypot(ai.hideX-t.x,ai.hideY-t.y)>36)
       return darkNav(t,ai.hideX,ai.hideY,30,0.96);
-    return inp; /* hidden: stay put, light off */
+    return inp; /* hidden: stay put, light mostly off (occasional peek above) */
   }
   /* armed: hunt the killer down and counter-kill */
   t.flash=true;
@@ -6090,7 +6121,7 @@ setInterval(function(){
    press = one numbered shot token = one bullet.
    Relay topics: .../h (guests->host), .../g (host->guests). */
 /* ================= VERSION / IN-APP BROWSER ================= */
-var BUILD_VERSION="v41";
+var BUILD_VERSION="v42";
 var INAPP_NAME=(function(){
   var ua=navigator.userAgent||"";
   if(/FBAN|FBAV|FB_IAB|FB4A|FBIOS|Messenger/i.test(ua))return "Messenger";
