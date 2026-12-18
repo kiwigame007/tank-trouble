@@ -2098,7 +2098,11 @@ function drawDarkness(time){
       }
     }
   }
-  /* killer waiting outside the trial: countdown veil */
+  /* killer waiting outside the trial: countdown veil.
+     (d must be read from G.dark here: an undefined d threw every
+     frame for the waiting killer, freezing the HUD pills at
+     15秒進入 / 拿子彈 60秒 and never drawing this veil) */
+  var d=G.dark;
   if(me&&me.dkState==="wait"&&d&&d.killerWaitT>0){
     ctx.save();ctx.textAlign="center";
     /* opaque: the waiting killer must not glimpse survivors'
@@ -3072,16 +3076,33 @@ function darkAiInput(t,dt){
   var kt=G.tanks[killerIdx()];
   if(t.role==="killer"){
     t.flash=true;
-    var prey=darkAliveSurvivors().sort(function(a,b){
-      return Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y)})[0];
-    if(!prey)return inp;
-    var preyDist=Math.hypot(prey.x-t.x,prey.y-t.y);
-    var los=C.hasLOS(t.x,t.y,prey.x,prey.y,G.rects);
-    /* seen only in the flashlight sector, by their own lit beam,
-       or point-blank -- hiding in the dark with the light off works */
-    var inBeam=preyDist<285&&
-      Math.abs(angDiff(Math.atan2(prey.y-t.y,prey.x-t.x),t.a))<0.42;
-    var preySeen=los&&(inBeam||(prey.flash&&preyDist<500)||preyDist<85);
+    /* A lit flashlight is visible to everyone (drawDarkness punches
+       every lit sector into every player's black), so a computer
+       killer sees survivors' flashlights exactly like a human
+       killer does: any lit beam, anywhere on the map, even with a
+       wall between him and the survivor -- the beam gives away
+       where its owner is, and he hunts straight for the light.
+       Light off still hides you: unlit survivors are only spotted
+       inside his own beam or point-blank. Priority: someone right
+       in his beam first, then the nearest lit flashlight. */
+    var cands=darkAliveSurvivors().map(function(s){
+      var dist=Math.hypot(s.x-t.x,s.y-t.y);
+      var sLos=C.hasLOS(t.x,t.y,s.x,s.y,G.rects);
+      var inBeam=dist<285&&
+        Math.abs(angDiff(Math.atan2(s.y-t.y,s.x-t.x),t.a))<0.42;
+      return{s:s,dist:dist,los:sLos,
+        direct:sLos&&(inBeam||dist<85),
+        beam:!!s.flash};
+    }).sort(function(a,b){return a.dist-b.dist});
+    if(!cands.length)return inp;
+    var pick=cands.filter(function(c){return c.direct})[0]||
+             cands.filter(function(c){return c.beam})[0]||cands[0];
+    var prey=pick.s,preyDist=pick.dist,los=pick.los;
+    /* seen = in his beam / point-blank, or their flashlight is on.
+       Shooting still needs line of sight to the tank itself: a
+       beam seen through a wall is chased, never shot through it. */
+    var preySeen=pick.direct||pick.beam;
+    var preyShootable=los&&(pick.direct||pick.beam);
     if(preySeen){ai.seenX=prey.x;ai.seenY=prey.y;ai.seenT=3.5}
     else ai.seenT=Math.max(0,(ai.seenT||0)-dt);
     var dodgeK=darkDodge(t,dt);if(dodgeK)return dodgeK;
@@ -3103,9 +3124,12 @@ function darkAiInput(t,dt){
     var lead=clamp(preyDist/315,0,0.8);
     var chaseX=preySeen?prey.x+prey.vx*lead*0.6:ai.seenX;
     var chaseY=preySeen?prey.y+prey.vy*lead*0.6:ai.seenY;
-    inp=darkNav(t,chaseX,chaseY,52,1);
+    /* following a beam from behind a wall: don't stop 52px short
+       on the wrong side of it -- keep navigating round to the
+       light until the tank itself is in sight */
+    inp=darkNav(t,chaseX,chaseY,los?52:18,1);
     var aim=Math.atan2(prey.y+prey.vy*lead*0.7-t.y,prey.x+prey.vx*lead*0.7-t.x);
-    if(preySeen&&preyDist<340&&t.cool<=0&&ai.reactT<=0&&
+    if(preyShootable&&preyDist<340&&t.cool<=0&&ai.reactT<=0&&
        Math.abs(angDiff(t.a,aim))<0.11&&darkShotSafe(t,prey)){
       inp.fire=true;ai.reactT=0.55+Math.random()*0.45;
     }
@@ -6021,9 +6045,11 @@ function frame(now){
     }else G.dark.time+=dt;
     if(G.dark.time>=DARK_ARM_TIME)G.dark.armed=true;
   }
+  /* HUD first: the dark-mode countdown pills (秒進入 / 拿子彈)
+     must tick every second even if a draw ever throws */
+  updateHUD(false);updateWeaponBar();
   draw();
   if(useOff){me.x-=predOff.x;me.y-=predOff.y;me.a-=predOff.a}
-  updateHUD(false);updateWeaponBar();
   if(G.state==="count"||G.state==="roundEnd")syncBanner(false);
 }
 requestAnimationFrame(frame);
