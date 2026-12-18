@@ -960,27 +960,27 @@ body.touch.darkmode:not(.local2p) #flashBtn{display:block}
       <div class="hb">
         在隨機迷宮裡駕駛坦克，<b>最後存活的坦克得 1 分</b>，先達到目標分數獲勝。<br>
         <b>魔王1v1</b>：超強電腦先算好反彈路線才開火，絕不自爆，還會閃子彈、追殺你。<br>
-        連線可選<b>組隊</b>：同顏色同一隊，點顏色換隊，隊友砲彈不傷自己人，最後存活的隊伍得分。<br>
+        連線可選<b>組隊</b>：同顏色同一隊，點顏色換隊，最後存活的隊伍得分；組隊時可選<b>開啟／關閉同隊傷害</b>（預設關閉，隊友砲彈不傷自己人）。<br>
         <b>佔領模式</b>（單人／同機／連線）：站進 <b>A、B、C</b> 區域讀條佔領，佔領後持續得分，可被搶回；被擊毀會重生，先到目標分數獲勝。<br>
         <b>黑暗模式</b>（單人／連線）：地圖完全黑暗，只能用<b>手電筒</b>照（別人也看得到光），沒開燈只看得到自己一小圈。固定 1 名追殺者 15 秒後進入，反噬從進入後開始算：撐過 1 分鐘拿到子彈反殺，一發命中就倒下。<br>
         <b>奪旗模式</b>（單人／連線）：紅／藍兩隊，家在斜對角。搶對方旗帶回自己家得分，自己旗掉了可撿回（不加分）；7 秒重生，先奪到目標面數獲勝。<br>
-        砲彈會在牆壁間<b>反彈</b>，場上同時最多 5 發——反彈回來的<b>自己砲彈也會打死自己</b>，一發命中就爆炸。<br>
+        砲彈會在牆壁間<b>反彈</b>，場上同時最多 5 發，一發命中就爆炸。各模式可選<b>開啟／關閉自爆</b>（預設開啟）：開啟時反彈回來的自己砲彈也會打死自己，關閉時自己武器不會傷自己。<br>
         <b>手機：</b>拖曳搖桿移動轉向，射擊鈕開火（可按住連發機關槍）。<br>
         <b>同機雙打：</b>手機放兩人中間對坐玩，玩家 1 在下方用搖桿加紅鈕，玩家 2 在上方用搖桿加藍鈕（控制區旋轉 180 度，往哪拖坦克就往哪走）。<br>
         <b>電腦：</b>WASD／方向鍵移動轉向，空白鍵射擊；同機雙打時玩家 2 用方向鍵加 Enter。<br>
         場上會掉落武器箱，開過去撿起來換武器：
         <div class="weapon-table">
-          <span>雷射</span><span>出現瞄準線，瞬間光束沿反彈路徑貫穿（也會反彈回來打自己）</span>
+          <span>雷射</span><span>出現瞄準線，瞬間光束沿反彈路徑貫穿（自爆開啟時也會反彈回來打自己）</span>
           <span>散彈</span><span>近距離噴出大片彈丸，共 3 發</span>
           <span>雙管</span><span>左右雙管交替射擊，共 10 發</span>
           <span>機關槍</span><span>按住射擊高速連發，共 30 發</span>
-          <span>追蹤飛彈</span><span>自動追最近的坦克，久了連發射者都追</span>
+          <span>追蹤飛彈</span><span>自動追最近的坦克，久了連發射者都追（關閉自爆時不追自己）</span>
           <span>地雷</span><span>放下隱形陷阱，坦克壓過就爆炸，共 3 顆</span>
           <span>護盾</span><span>6 秒內擋下所有砲彈與光束，子彈碰到直接消失、不反彈</span>
         </div>
       </div>
     </details>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v47</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v48</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     </div>
   </div>
 </section>
@@ -1018,6 +1018,10 @@ body.touch.darkmode:not(.local2p) #flashBtn{display:block}
         <button data-v="5">5 分</button><button data-v="10" class="on">10 分</button><button data-v="15">15 分</button>
       </div>
       </div>
+      <h2 style="margin-top:18px">自爆</h2>
+      <div class="seg" id="segSoloSelfKill">
+        <button data-v="1" class="on">開啟自爆</button><button data-v="0">關閉自爆</button>
+      </div>
     </div>
     <button class="big-btn" id="btnStartSolo">開始戰鬥</button>
   </div>
@@ -1033,6 +1037,10 @@ body.touch.darkmode:not(.local2p) #flashBtn{display:block}
       <h2 style="margin-top:18px">獲勝目標分數</h2>
       <div class="seg" id="segBossTarget">
         <button data-v="5">5 分</button><button data-v="10" class="on">10 分</button><button data-v="15">15 分</button>
+      </div>
+      <h2 style="margin-top:18px">自爆</h2>
+      <div class="seg" id="segBossSelfKill">
+        <button data-v="1" class="on">開啟自爆</button><button data-v="0">關閉自爆</button>
       </div>
     </div>
     <button class="big-btn" id="btnStartBoss">挑戰魔王</button>
@@ -1071,6 +1079,10 @@ body.touch.darkmode:not(.local2p) #flashBtn{display:block}
       <div class="seg" id="segLocalTarget">
         <button data-v="5">5 分</button><button data-v="10" class="on">10 分</button><button data-v="15">15 分</button>
       </div>
+      <h2 style="margin-top:18px">自爆</h2>
+      <div class="seg" id="segLocalSelfKill">
+        <button data-v="1" class="on">開啟自爆</button><button data-v="0">關閉自爆</button>
+      </div>
     </div>
     <div class="status-line">手機放兩人中間對坐玩：玩家 1 在下方（紅色射擊鈕），玩家 2 在上方（藍色射擊鈕，控制區上下顛倒）</div>
     <button class="big-btn" id="btnStartLocal">開始雙打</button>
@@ -1093,7 +1105,7 @@ body.touch.darkmode:not(.local2p) #flashBtn{display:block}
     </div>
     <div class="inapp-warn" data-inapp></div>
     <div class="status-line">兩種都能選 2–4 人；人數不足可以由電腦補滿</div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v47</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v48</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
   </div>
 </section>
 
@@ -1109,7 +1121,13 @@ body.touch.darkmode:not(.local2p) #flashBtn{display:block}
         <button data-v="0" class="on">不組隊</button><button data-v="1">組隊</button>
       </div>
       </div>
-      <div class="status-line" id="hostModeNote" style="display:none;margin-top:8px">同顏色同一隊，進房間後點顏色自己換隊；隊友砲彈不傷自己人，最後存活的隊伍得 1 分。</div>
+      <div class="status-line" id="hostModeNote" style="display:none;margin-top:8px">同顏色同一隊，進房間後點顏色自己換隊；最後存活的隊伍得 1 分。</div>
+      <div id="hostFriendlyFireWrap" style="display:none">
+      <div class="lbl" style="margin:14px 0 7px">同隊傷害</div>
+      <div class="seg" id="segHostFriendlyFire">
+        <button data-v="1">開啟同隊傷害</button><button data-v="0" class="on">關閉同隊傷害</button>
+      </div>
+      </div>
       <div class="lbl" style="margin:14px 0 7px">玩法</div>
       <div class="seg" id="segHostOccupy">
         <button data-v="0" class="on">一般</button><button data-v="1">佔領</button><button data-v="2">奪旗</button><button data-v="3" class="dark-opt">黑暗</button>
@@ -1126,6 +1144,10 @@ body.touch.darkmode:not(.local2p) #flashBtn{display:block}
       <div class="seg" id="segHostTarget">
         <button data-v="5">5 分</button><button data-v="10" class="on">10 分</button><button data-v="15">15 分</button>
       </div>
+      </div>
+      <div class="lbl" style="margin:14px 0 7px">自爆</div>
+      <div class="seg" id="segHostSelfKill">
+        <button data-v="1" class="on">開啟自爆</button><button data-v="0">關閉自爆</button>
       </div>
       <div style="height:12px"></div>
       <button class="toggle on" id="tglFillAi">人數不足時用電腦補滿至設定人數<span class="pill"></span></button>
@@ -1157,7 +1179,7 @@ body.touch.darkmode:not(.local2p) #flashBtn{display:block}
     <div class="status-line" id="hostStatus"></div>
     <div class="diag-line" id="hostDiag"></div>
     <button class="big-btn" id="btnRoomStart" style="display:none">開始遊戲</button>
-    <div class="ver-line" style="margin-top:10px"><span>連線版 <b data-build-ver>v47</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line" style="margin-top:10px"><span>連線版 <b data-build-ver>v48</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
   </div>
 </section>
 
@@ -1192,8 +1214,8 @@ body.touch.darkmode:not(.local2p) #flashBtn{display:block}
     </div>
     <div class="status-line" id="joinStatus"></div>
     <div class="diag-line" id="joinDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v47</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
-    <div class="status-line">朋友畫面若不是 <b style="color:#f5f5f3">v47</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v47 連線全部內建在遊戲裡、<b style="color:#f5f5f3">沒有外部連線元件</b>，只走<b style="color:#f5f5f3">台灣中繼</b>（Webduino 台灣伺服器 443 埠，mqttgo 台灣備援）或兩支手機<b style="color:#f5f5f3">直連</b>，沒有日本／歐洲／美國中繼。客人自己的坦克與子彈在本地即時模擬、不等房主畫面，房主只做校正；按一次發射只出一顆子彈。遊戲畫面上方會顯示「台灣中繼／直連」與延遲 ms。兩邊都要是 v47，混版會卡或不能射擊。</div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v48</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="status-line">朋友畫面若不是 <b style="color:#f5f5f3">v48</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v48 連線全部內建在遊戲裡、<b style="color:#f5f5f3">沒有外部連線元件</b>，只走<b style="color:#f5f5f3">台灣中繼</b>（Webduino 台灣伺服器 443 埠，mqttgo 台灣備援）或兩支手機<b style="color:#f5f5f3">直連</b>，沒有日本／歐洲／美國中繼。客人自己的坦克與子彈在本地即時模擬、不等房主畫面，房主只做校正；按一次發射只出一顆子彈。遊戲畫面上方會顯示「台灣中繼／直連」與延遲 ms。兩邊都要是 v48，混版會卡或不能射擊。</div>
   </div>
 </section>
 
@@ -1516,22 +1538,29 @@ var me={name:"",colorIdx:0};
 var mode="home"; /* solo | local | host | guest */
 var players=[];  /* meta: {name,colorIdx,bot,cid,peerId} */
 var myIdx=0,isHost=true,inMatch=false;
-var settings={target:10,totalPlayers:4,fillAi:true,aiDiff:1,teamMode:false,occupyMode:false,ctfMode:false,darkMode:false};
-var soloSettings={totalPlayers:3,aiDiff:1,target:10,mode:0,ctfTarget:3,role:"survivor"};
+var settings={target:10,totalPlayers:4,fillAi:true,aiDiff:1,teamMode:false,occupyMode:false,ctfMode:false,darkMode:false,selfKill:true,friendlyFire:false};
+/* 自爆 (default ON): your own ricochet / laser / mine / homing can
+   kill you. OFF: your own weapons pass through you harmlessly
+   (and can still hit everyone else). Missing = ON, so an old
+   payload can never silently turn it off. */
+function selfKillOn(){return !settings||settings.selfKill!==false}
+var soloSettings={totalPlayers:3,aiDiff:1,target:10,mode:0,ctfTarget:3,role:"survivor",selfKill:true};
 /* solo mode: 0 一般 / 1 佔領 / 2 奪旗 / 3 黑暗 (same numbering as
    the host room seg); target is the base value, 佔領 scores x10 */
-var bossSettings={target:10};
+var bossSettings={target:10,selfKill:true};
 var hostTeamMode=false; /* create-room choice: 不組隊 / 組隊 */
 var hostOccupyMode=false; /* create-room choice: 一般 / 佔領 / 奪旗 */
 var hostCtfMode=false; /* 奪旗模式: fixed red/blue two teams */
 var hostDarkMode=false; /* 黑暗模式: Slasher-style 1 killer vs survivors */
+var hostSelfKill=true; /* create-room choice: 開啟自爆 (default) / 關閉自爆 */
+var hostFriendlyFire=false; /* 組隊 only: 開啟同隊傷害 / 關閉同隊傷害 (default) */
 var myFlash=false; /* my flashlight toggle (dark mode) */
 var hostTargetBase=10; /* target seg value; 佔領模式 scores x10 (50/100/150) */
 var hostCtfTarget=3; /* 奪旗 target: captures to win (2/3/5) */
 function hostTargetValue(){
   return hostCtfMode?hostCtfTarget:hostTargetBase*(hostOccupyMode?10:1);
 }
-var localSettings={totalPlayers:2,aiDiff:1,target:10,mode:0};
+var localSettings={totalPlayers:2,aiDiff:1,target:10,mode:0,selfKill:true};
 /* local 2P mode: 0 一般 / 1 佔領; target base, 佔領 scores x10 */
 var me2={colorIdx:1};
 var G=null,paused=false,muted=false;
@@ -2420,6 +2449,11 @@ function teamOfIdx(i){var pl=players[i];return pl?pl.colorIdx:-1}
 function sameTeam(aIdx,bIdx){
   return teamModeOn()&&aIdx!==bIdx&&teamOfIdx(aIdx)>=0&&teamOfIdx(aIdx)===teamOfIdx(bIdx);
 }
+/* 同隊傷害 (online team rooms, default OFF): OFF = teammate
+   bullets/laser/mines pass through teammates; ON = they hurt
+   teammates exactly like enemies. Team identity/scoring and bot
+   targeting are unchanged either way. */
+function friendlyFireOn(){return !!(settings&&settings.friendlyFire&&settings.teamMode)}
 function teamName(ci){return (COLORS[ci]?COLORS[ci].n:"")+"隊"}
 function teamList(){
   var teams=[],byColor={};
@@ -2986,6 +3020,7 @@ function darkCheckEnd(){
 }
 function darkKillTank(t,byIdx){
   if(t.dkState==="dead")return;
+  if(byIdx===t.idx&&!selfKillOn())return; /* 關閉自爆 */
   t.dkState="dead";t.alive=false;t.flash=false;t.vx=t.vy=0;
   pushEvent({k:"boom",x:t.x,y:t.y,idx:t.idx});
   if(t.role==="killer"){
@@ -3007,6 +3042,7 @@ function darkBulletHit(t,b){
      Survivors' bullets pass through fellow survivors. */
   var owner=G.tanks[b.owner];
   if(!owner||t.dkState!=="active")return false;
+  if(owner.idx===t.idx&&!selfKillOn())return false; /* own bullet passes through */
   if(owner.idx!==t.idx&&owner.role===t.role)return false;
   darkKillTank(t,b.owner);
   return true;
@@ -3099,7 +3135,7 @@ function darkDodge(t,dt){
   var threat=null,threatTca=1e9;
   for(var i=0;i<G.bullets.length;i++){
     var b=G.bullets[i],o=G.tanks[b.owner];
-    if(b.owner===t.idx&&b.age<0.35)continue;
+    if(b.owner===t.idx&&(!selfKillOn()||b.age<0.35))continue;
     if(o&&o.idx!==t.idx&&o.role===t.role)continue;
     var rx=t.x-b.x,ry=t.y-b.y,sp=Math.hypot(b.vx,b.vy);
     if(sp<1)continue;
@@ -3425,7 +3461,8 @@ function tryFire(t,fs){
         travelled+=segLen/steps;
         for(var j=0;j<G.tanks.length;j++){
           var o=G.tanks[j];if(!o.alive)continue;
-          if(sameTeam(t.idx,o.idx))continue; /* beam passes teammates */
+          if(o.idx===t.idx&&!selfKillOn())continue; /* beam passes owner */
+          if(sameTeam(t.idx,o.idx)&&!friendlyFireOn())continue; /* beam passes teammates */
           if(o.idx===t.idx&&travelled<46)continue;
           var d=Math.hypot(px-o.x,py-o.y);
           if(o.shield>0&&d<30){cutPts.push({x:px,y:py});blocked=true;
@@ -3473,7 +3510,8 @@ function killTank(victim,killerIdx,cause){
   if(!victim.alive)return;
   /* no friendly fire: in team mode a teammate's bullet / beam /
      mine can never kill you (they pass through harmlessly) */
-  if(killerIdx!==victim.idx&&sameTeam(killerIdx,victim.idx))return;
+  if(killerIdx!==victim.idx&&sameTeam(killerIdx,victim.idx)&&!friendlyFireOn())return;
+  if(killerIdx===victim.idx&&!selfKillOn())return; /* 關閉自爆 */
   victim.alive=false;victim.vx=victim.vy=0;
   pushEvent({k:"boom",x:victim.x,y:victim.y,idx:victim.idx});
   var text;
@@ -3493,7 +3531,7 @@ function killTank(victim,killerIdx,cause){
 function explodeMine(mn){
   pushEvent({k:"mineBoom",x:mn.x,y:mn.y});
   G.tanks.forEach(function(t){
-    if(sameTeam(mn.owner,t.idx))return; /* teammates are safe from the blast */
+    if(sameTeam(mn.owner,t.idx)&&!friendlyFireOn())return; /* teammates safe from blast */
     if(t.alive&&t.shield<=0&&Math.hypot(t.x-mn.x,t.y-mn.y)<56)killTank(t,mn.owner,"mine");
   });
 }
@@ -4747,8 +4785,8 @@ function aiInput(t,dt){
   if(ai.dodgeT<=0){
     for(var i=0;i<G.bullets.length;i++){
       var b=G.bullets[i];
-      if(b.owner===t.idx&&b.age<0.4)continue;
-      if(sameTeam(b.owner,t.idx))continue; /* teammate bullets cannot hurt */
+      if(b.owner===t.idx&&(!selfKillOn()||b.age<0.4))continue;
+      if(sameTeam(b.owner,t.idx)&&!friendlyFireOn())continue; /* teammate bullets cannot hurt */
       var rx=t.x-b.x,ry=t.y-b.y,sp=Math.hypot(b.vx,b.vy);
       if(sp<1)continue;
       var tca=(rx*b.vx+ry*b.vy)/(sp*sp);
@@ -5034,7 +5072,8 @@ function stepGame(dt){
     if(b.life<=0){deadBullets[b.id]=1;return}
     if(b.kind==="homing"&&b.age>0.55){
       var targets=aliveTanks().filter(function(t){
-        return !sameTeam(b.owner,t.idx)&&(b.age>1.9||t.idx!==b.owner)});
+        return (friendlyFireOn()||!sameTeam(b.owner,t.idx))&&
+          (t.idx!==b.owner||(selfKillOn()&&b.age>1.9))});
       if(targets.length){
         var tgt=targets.sort(function(p,q){
           return Math.hypot(p.x-b.x,p.y-b.y)-Math.hypot(q.x-b.x,q.y-b.y)})[0];
@@ -5061,7 +5100,8 @@ function stepGame(dt){
     for(var k=0;k<G.tanks.length;k++){
       var t=G.tanks[k];
       if(!t.alive)continue;
-      if(sameTeam(b.owner,t.idx))continue; /* bullet passes teammates (and their shield) */
+      if(sameTeam(b.owner,t.idx)&&!friendlyFireOn())continue; /* bullet passes teammates (and their shield) */
+      if(b.owner===t.idx&&!selfKillOn())continue; /* 關閉自爆: passes owner + own shield */
       var d=Math.hypot(b.x-t.x,b.y-t.y);
       if(t.shield>0&&d<30+b.r){
         var nx=(b.x-t.x)/(d||1),ny=(b.y-t.y)/(d||1);
@@ -5099,7 +5139,8 @@ function stepGame(dt){
     if(!mn.armed){mn.armT-=dt;if(mn.armT<=0)mn.armed=true;return}
     if(mn.trigT>=0){mn.trigT-=dt;if(mn.trigT<=0)boomMines.push(mn);return}
     var stepped=G.tanks.some(function(t){
-      return t.alive&&!sameTeam(mn.owner,t.idx)&&
+      return t.alive&&(friendlyFireOn()||!sameTeam(mn.owner,t.idx))&&
+        (selfKillOn()||mn.owner!==t.idx)&&
         Math.hypot(t.x-mn.x,t.y-mn.y)<C.TANK_R+4});
     if(stepped)mn.trigT=0.32;
   });
@@ -5215,11 +5256,12 @@ function makeSnap(full){
   if(G.winner>=0)snap.wn=G.winner;
   if(G.winnerTeam>=0)snap.wt=G.winnerTeam;
   if(G.events.length)snap.ev=G.events;
-  var sig=JSON.stringify(pl)+"|"+G.mzCode+"|"+settings.target+"|"+(settings.teamMode?1:0)+"|"+(settings.occupyMode?1:0)+"|"+(settings.ctfMode?1:0)+"|"+(settings.darkMode?1:0);
+  var sig=JSON.stringify(pl)+"|"+G.mzCode+"|"+settings.target+"|"+(settings.teamMode?1:0)+"|"+(settings.occupyMode?1:0)+"|"+(settings.ctfMode?1:0)+"|"+(settings.darkMode?1:0)+"|"+(selfKillOn()?1:0)+"|"+(friendlyFireOn()?1:0);
   var now=Date.now();
   if(full!==false||sig!==lastSnapPlSig||now-lastFullSnapAt>2000){
     snap.pl=pl;snap.mz=G.mzCode;snap.tg=settings.target;snap.tm=settings.teamMode?1:0;
     snap.om=settings.occupyMode?1:0;snap.cm=settings.ctfMode?1:0;snap.dm=settings.darkMode?1:0;
+    snap.sk=selfKillOn()?1:0;snap.ff=friendlyFireOn()?1:0;
     if(full===false){lastSnapPlSig=sig;lastFullSnapAt=now}
   }
   return snap;
@@ -5294,6 +5336,8 @@ function applySnap(msg){
   if(typeof msg.om!=="undefined")settings.occupyMode=!!msg.om;
   if(typeof msg.cm!=="undefined")settings.ctfMode=!!msg.cm;
   if(typeof msg.dm!=="undefined")settings.darkMode=!!msg.dm;
+  if(typeof msg.sk!=="undefined")settings.selfKill=!!msg.sk;
+  if(typeof msg.ff!=="undefined")settings.friendlyFire=!!msg.ff;
   if(msg.dk){
     var dk=msg.dk;
     if(!G.dark)G.dark={killerWaitT:0,time:0,armed:false,kills:0,over:false,result:""};
@@ -6215,7 +6259,7 @@ setInterval(function(){
    press = one numbered shot token = one bullet.
    Relay topics: .../h (guests->host), .../g (host->guests). */
 /* ================= VERSION / IN-APP BROWSER ================= */
-var BUILD_VERSION="v47";
+var BUILD_VERSION="v48";
 var INAPP_NAME=(function(){
   var ua=navigator.userAgent||"";
   if(/FBAN|FBAV|FB_IAB|FB4A|FBIOS|Messenger/i.test(ua))return "Messenger";
@@ -6979,6 +7023,7 @@ function settingsPayload(){
   return{target:settings.target,totalPlayers:settings.totalPlayers,
     teamMode:settings.teamMode?1:0,occupyMode:settings.occupyMode?1:0,
     ctfMode:settings.ctfMode?1:0,darkMode:settings.darkMode?1:0,
+    selfKill:selfKillOn()?1:0,friendlyFire:friendlyFireOn()?1:0,
     fillAi:settings.fillAi?1:0};
 }
 function applySettingsPayload(st){
@@ -6988,6 +7033,8 @@ function applySettingsPayload(st){
   settings.occupyMode=!!st.occupyMode;
   settings.ctfMode=!!st.ctfMode;
   settings.darkMode=!!st.darkMode;
+  settings.selfKill=(typeof st.selfKill==="undefined")?true:!!st.selfKill;
+  settings.friendlyFire=!!st.friendlyFire;
   if(typeof st.fillAi!=="undefined")settings.fillAi=!!st.fillAi;
 }
 function broadcastRoster(){broadcast({t:"roster",players:publicPlayers(),settings:settingsPayload()})}
@@ -7083,6 +7130,7 @@ function dedupePlayerColors(){
 }
 function updateHostModeNote(){
   $("hostModeNote").style.display=(hostTeamMode&&!hostCtfMode&&!hostDarkMode)?"block":"none";
+  $("hostFriendlyFireWrap").style.display=(hostTeamMode&&!hostDarkMode)?"block":"none";
 }
 function renderRolePickers(){
   var show=darkModeOn();
@@ -7253,6 +7301,8 @@ function createRoom(){
   settings.teamMode=hostDarkMode?false:(hostCtfMode?true:hostTeamMode);
   settings.occupyMode=hostDarkMode?false:hostOccupyMode;
   settings.ctfMode=hostDarkMode?false:hostCtfMode;
+  settings.selfKill=hostSelfKill;
+  settings.friendlyFire=!!(hostFriendlyFire&&settings.teamMode);
   settings.target=hostTargetValue();
     netInfo={signal:"tw-webduino443+mqttgo+rtc-direct",stage:"idle",lastError:null,round:0};
   roomCode=makeCode();
@@ -7826,7 +7876,10 @@ function guestOnData(msg){
   else if(msg.t==="hostLeft"){leaveToHome("房主已離開，房間關閉")}
 }
 function updateJoinSettings(){
-  $("joinSettings").textContent=settings.darkMode
+  var sk=" · "+(selfKillOn()?"開啟自爆":"關閉自爆")+
+    ((settings.teamMode||settings.ctfMode)
+      ?" · "+(friendlyFireOn()?"開啟同隊傷害":"關閉同隊傷害"):"");
+  $("joinSettings").textContent=(settings.darkMode
     ?"房主設定：黑暗模式（1 名追殺者獵殺逃亡者，開局 "+KILLER_WAIT+" 秒後追殺者才進入；逃亡者撐過 1 分鐘拿到子彈反殺）"+
       " · 總人數 "+settings.totalPlayers+" 人 · 在下方選你的身分"
     :settings.ctfMode
@@ -7834,7 +7887,7 @@ function updateJoinSettings(){
       " · 總人數 "+settings.totalPlayers+" 人 · 先奪得 "+settings.target+" 面旗獲勝"
     :"房主設定："+(settings.teamMode?"組隊（同色一隊）":"不組隊")+
       " · "+(settings.occupyMode?"佔領模式":"一般模式")+
-      " · 總人數 "+settings.totalPlayers+" 人 · 先到 "+settings.target+" 分獲勝";
+      " · 總人數 "+settings.totalPlayers+" 人 · 先到 "+settings.target+" 分獲勝")+sk;
 }
 function stopGuestTransports(){
   closeGuestRtc();guestMqttCand=null;guestRtcRetryMs=3000;guestRtcAttempts=0;guestRelayRtt={};
@@ -7955,7 +8008,8 @@ function startMatchUI(){
     "WASD／方向鍵 移動 · 空白鍵 射擊 · F 開關手電筒（開燈別人也看得到光）":
     mode==="local"?
     "玩家 1：WASD + 空白鍵射擊 · 玩家 2：方向鍵 + Enter 射擊":
-    "WASD／方向鍵 移動轉向 · 空白鍵 射擊 · 小心反彈回來的自己的砲彈";
+    selfKillOn()?"WASD／方向鍵 移動轉向 · 空白鍵 射擊 · 小心反彈回來的自己的砲彈"
+      :"WASD／方向鍵 移動轉向 · 空白鍵 射擊 · 關閉自爆：自己砲彈不會傷自己";
   $("ovEnd").classList.remove("on");$("ovMenu").classList.remove("on");
   showScreen("scrGame");
   resizeCanvas();
@@ -7965,7 +8019,7 @@ function leaveToHome(reason,dest){
   if(mode==="guest")sendHost({t:"leave"});
   stopNetworking(true);
   mode="home";G=null;inMatch=false;paused=false;roomCode="";
-  settings.teamMode=false;settings.occupyMode=false;settings.ctfMode=false;settings.darkMode=false;
+  settings.teamMode=false;settings.occupyMode=false;settings.ctfMode=false;settings.darkMode=false;settings.friendlyFire=false;
   document.body.classList.remove("local2p");
   document.body.classList.remove("occupy");
   document.body.classList.remove("ctf");
@@ -8099,6 +8153,18 @@ function updateLocalModeUI(){
 }
 segWire("segLocalMode",function(v){localSettings.mode=v;updateLocalModeUI()});
 segWire("segBossTarget",function(v){bossSettings.target=v});
+segWire("segSoloSelfKill",function(v){soloSettings.selfKill=!!v});
+segWire("segBossSelfKill",function(v){bossSettings.selfKill=!!v});
+segWire("segLocalSelfKill",function(v){localSettings.selfKill=!!v});
+segWire("segHostFriendlyFire",function(v){
+  hostFriendlyFire=!!v;
+  settings.friendlyFire=!!(hostFriendlyFire&&settings.teamMode);
+  if(mode==="host"&&roomEstablished)broadcastRoster();
+});
+segWire("segHostSelfKill",function(v){
+  hostSelfKill=!!v;settings.selfKill=hostSelfKill;
+  if(mode==="host"&&roomEstablished)broadcastRoster();
+});
 segWire("segHostMode",function(v){
   if(hostCtfMode||hostDarkMode){ /* 奪旗／黑暗固定組隊，不能切回不組隊 */
     hostTeamMode=true;settings.teamMode=hostDarkMode?false:true;updateHostOccupyUI();return;
@@ -8151,6 +8217,8 @@ segWire("segHostOccupy",function(v){
   settings.teamMode=hostDarkMode?false:(hostCtfMode?true:hostTeamMode);
   settings.occupyMode=hostDarkMode?false:hostOccupyMode;
   settings.ctfMode=hostDarkMode?false:hostCtfMode;
+  settings.selfKill=hostSelfKill;
+  settings.friendlyFire=!!(hostFriendlyFire&&settings.teamMode);
   settings.target=hostTargetValue();
   updateHostOccupyUI();renderRosters();
   if(mode==="host"&&roomEstablished){broadcastRoster();hostWaitingStatus()}
@@ -8198,7 +8266,7 @@ $("btnStartSolo").onclick=function(){
   settings={target:sm===2?soloSettings.ctfTarget:soloSettings.target*(sm===1?10:1),
     totalPlayers:soloSettings.totalPlayers,
     fillAi:true,aiDiff:soloSettings.aiDiff,teamMode:sm===2,
-    occupyMode:sm===1,ctfMode:sm===2,darkMode:sm===3};
+    occupyMode:sm===1,ctfMode:sm===2,darkMode:sm===3,selfKill:soloSettings.selfKill,friendlyFire:false};
   players=[{name:myName(),colorIdx:me.colorIdx,bot:false,role:soloSettings.role,cid:myClientId,conn:null}];
   players=players.concat(makeBots(soloSettings.totalPlayers-1));
   if(sm===2)normalizeCtfTeams(players); /* red/blue split incl. me */
@@ -8218,7 +8286,8 @@ $("btnStartBoss").onclick=function(){
   stopNetworking(true);
   mode="solo";isHost=true;myIdx=0;
   settings={target:bossSettings.target,totalPlayers:2,
-    fillAi:true,aiDiff:3,teamMode:false,occupyMode:false,ctfMode:false,darkMode:false};
+    fillAi:true,aiDiff:3,teamMode:false,occupyMode:false,ctfMode:false,darkMode:false,
+    selfKill:bossSettings.selfKill,friendlyFire:false};
   players=[{name:myName(),colorIdx:me.colorIdx,bot:false,cid:myClientId,conn:null},
     {name:"魔王",colorIdx:me.colorIdx===1?4:1,bot:true,
       cid:"",conn:null,lastSeen:Date.now()}];
@@ -8232,7 +8301,8 @@ $("btnStartLocal").onclick=function(){
   mode="local";isHost=true;myIdx=0;
   var lm=localSettings.mode;
   settings={target:localSettings.target*(lm===1?10:1),totalPlayers:localSettings.totalPlayers,
-    fillAi:true,aiDiff:localSettings.aiDiff,teamMode:false,occupyMode:lm===1,ctfMode:false,darkMode:false};
+    fillAi:true,aiDiff:localSettings.aiDiff,teamMode:false,occupyMode:lm===1,ctfMode:false,darkMode:false,
+    selfKill:localSettings.selfKill,friendlyFire:false};
   var name2=$("name2Input").value.trim().slice(0,8)||"玩家2";
   players=[{name:myName(),colorIdx:me.colorIdx,bot:false,cid:myClientId,conn:null},
            {name:name2,colorIdx:me2.colorIdx,bot:false,cid:"local2",conn:null}];
@@ -8251,6 +8321,8 @@ $("btnCreate").onclick=function(){
   settings.teamMode=hostDarkMode?false:(hostCtfMode?true:hostTeamMode);
   settings.occupyMode=hostDarkMode?false:hostOccupyMode;
   settings.ctfMode=hostDarkMode?false:hostCtfMode;
+  settings.selfKill=hostSelfKill;
+  settings.friendlyFire=!!(hostFriendlyFire&&settings.teamMode);
   settings.target=hostTargetValue();
   createRoom();
 };
@@ -8275,6 +8347,8 @@ $("btnRoomStart").onclick=function(){
   settings.teamMode=hostDarkMode?false:(hostCtfMode?true:hostTeamMode);
   settings.occupyMode=hostDarkMode?false:hostOccupyMode;
   settings.ctfMode=hostDarkMode?false:hostCtfMode;
+  settings.selfKill=hostSelfKill;
+  settings.friendlyFire=!!(hostFriendlyFire&&settings.teamMode);
   settings.target=hostTargetValue();
   players=players.filter(function(p,i){return i===0||!p.bot||players.length<=settings.totalPlayers});
   if(settings.ctfMode){
@@ -8383,6 +8457,7 @@ try{
 window.TankGame={core:C,_closeRtc:function(){closeGuestRtc();closeAllHostRtc()},
   state:function(){return{mode:mode,myIdx:myIdx,teamMode:!!settings.teamMode,
     occupyMode:!!settings.occupyMode,ctfMode:!!settings.ctfMode,darkMode:!!settings.darkMode,
+    selfKill:selfKillOn(),friendlyFire:friendlyFireOn(),
     roles:players.map(function(p){return p.role||"survivor"}),target:settings.target,
     players:players.map(function(p){return p.name}),
     teams:players.map(function(p){return p.colorIdx}),
