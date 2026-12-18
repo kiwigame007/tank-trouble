@@ -980,7 +980,7 @@ body.touch.darkmode:not(.local2p) #flashBtn{display:block}
         </div>
       </div>
     </details>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v46</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v47</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
     </div>
   </div>
 </section>
@@ -1093,7 +1093,7 @@ body.touch.darkmode:not(.local2p) #flashBtn{display:block}
     </div>
     <div class="inapp-warn" data-inapp></div>
     <div class="status-line">兩種都能選 2–4 人；人數不足可以由電腦補滿</div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v46</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v47</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
   </div>
 </section>
 
@@ -1157,7 +1157,7 @@ body.touch.darkmode:not(.local2p) #flashBtn{display:block}
     <div class="status-line" id="hostStatus"></div>
     <div class="diag-line" id="hostDiag"></div>
     <button class="big-btn" id="btnRoomStart" style="display:none">開始遊戲</button>
-    <div class="ver-line" style="margin-top:10px"><span>連線版 <b data-build-ver>v46</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="ver-line" style="margin-top:10px"><span>連線版 <b data-build-ver>v47</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
   </div>
 </section>
 
@@ -1192,8 +1192,8 @@ body.touch.darkmode:not(.local2p) #flashBtn{display:block}
     </div>
     <div class="status-line" id="joinStatus"></div>
     <div class="diag-line" id="joinDiag"></div>
-    <div class="ver-line"><span>連線版 <b data-build-ver>v46</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
-    <div class="status-line">朋友畫面若不是 <b style="color:#f5f5f3">v46</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v46 連線全部內建在遊戲裡、<b style="color:#f5f5f3">沒有外部連線元件</b>，只走<b style="color:#f5f5f3">台灣中繼</b>（Webduino 台灣伺服器 443 埠，mqttgo 台灣備援）或兩支手機<b style="color:#f5f5f3">直連</b>，沒有日本／歐洲／美國中繼。客人自己的坦克與子彈在本地即時模擬、不等房主畫面，房主只做校正；按一次發射只出一顆子彈。遊戲畫面上方會顯示「台灣中繼／直連」與延遲 ms。兩邊都要是 v46，混版會卡或不能射擊。</div>
+    <div class="ver-line"><span>連線版 <b data-build-ver>v47</b>（2026-12-18）</span><button type="button" data-force-update>強制更新到最新版</button></div>
+    <div class="status-line">朋友畫面若不是 <b style="color:#f5f5f3">v47</b>，代表他還在舊版：請他關閉分頁、重新點開最新連結，或按上方「強制更新到最新版」。v47 連線全部內建在遊戲裡、<b style="color:#f5f5f3">沒有外部連線元件</b>，只走<b style="color:#f5f5f3">台灣中繼</b>（Webduino 台灣伺服器 443 埠，mqttgo 台灣備援）或兩支手機<b style="color:#f5f5f3">直連</b>，沒有日本／歐洲／美國中繼。客人自己的坦克與子彈在本地即時模擬、不等房主畫面，房主只做校正；按一次發射只出一顆子彈。遊戲畫面上方會顯示「台灣中繼／直連」與延遲 ms。兩邊都要是 v47，混版會卡或不能射擊。</div>
   </div>
 </section>
 
@@ -1594,13 +1594,14 @@ function sndWin(){[523,659,784,1046].forEach(function(f,i){setTimeout(function()
 /* ---------- background music: relaxing retro game-console loop ----------
    Slow chiptune arpeggio (square wave through a soft low-pass, gentle
    echo) over Cmaj7-Am7-Fmaj7-G6, synthesized live -- no audio file.
-   Starts on the first tap (autoplay rules), loops quietly under the
+   Starts on the first tap (autoplay rules), loops under the
    sound effects, and can be switched off in the in-game menu.
    黑暗模式開打後換成緊張配樂（見 musicScheduleDark）：低音半音逼近
    的 ostinato + 三全音 drone + 稀疏高音，追殺者等待時慢而沉、
    進場追殺後加快、逃亡者拿到子彈反噬後再更急；離開黑暗模式
    自動切回放鬆音樂。 */
 var musicOn=true,musicGain=null,musicTimer=null,musicStep=0,musicNextT=0;
+var MUSIC_VOL=2; /* 音樂總音量（一般＋黑暗模式都走 musicGain；音效走 masterGain 不受影響） */
 var MUSIC_STEP=60/76/2; /* eighth note at 76bpm */
 var MUSIC_CHORDS=[
   {bass:48,arp:[60,64,67,71],mel:{0:76,4:74}},  /* Cmaj7 */
@@ -1700,7 +1701,7 @@ function musicTick(){
 }
 function musicStart(){
   if(!AC||musicTimer)return;
-  musicGain=AC.createGain();musicGain.gain.value=musicOn?1:0;
+  musicGain=AC.createGain();musicGain.gain.value=musicOn?MUSIC_VOL:0;
   var f=AC.createBiquadFilter();f.type="lowpass";f.frequency.value=2400;
   musicGain.connect(f);f.connect(masterGain);
   var dly=AC.createDelay(1);dly.delayTime.value=0.29;
@@ -1713,7 +1714,7 @@ function musicStart(){
 function setMusic(on){
   musicOn=on;
   var el=$("tglMusic");if(el)el.classList.toggle("on",on);
-  if(AC){musicStart();if(musicGain)musicGain.gain.setTargetAtTime(on?1:0,AC.currentTime,0.12)}
+  if(AC){musicStart();if(musicGain)musicGain.gain.setTargetAtTime(on?MUSIC_VOL:0,AC.currentTime,0.12)}
 }
 
 /* ---------- fx ---------- */
@@ -6214,7 +6215,7 @@ setInterval(function(){
    press = one numbered shot token = one bullet.
    Relay topics: .../h (guests->host), .../g (host->guests). */
 /* ================= VERSION / IN-APP BROWSER ================= */
-var BUILD_VERSION="v46";
+var BUILD_VERSION="v47";
 var INAPP_NAME=(function(){
   var ua=navigator.userAgent||"";
   if(/FBAN|FBAV|FB_IAB|FB4A|FBIOS|Messenger/i.test(ua))return "Messenger";
