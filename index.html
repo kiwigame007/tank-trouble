@@ -3013,7 +3013,7 @@ function setupDarkRound(){
     kills:0,over:false,result:""};
   var surv=G.tanks.filter(function(t){return t.role!=="killer"});
   /* killer spawns far from the survivors and waits outside;
-     survivors keep their spread spawns, flashlights off */
+     survivors keep their spread spawns */
   var ki=killerIdx(),kt=G.tanks[ki];
   if(kt){
     var best=null,bestScore=-1;
@@ -3026,6 +3026,11 @@ function setupDarkRound(){
     kt.x=best.x;kt.y=best.y;kt.a=Math.atan2(C.H/2-kt.y,C.W/2-kt.x);
     kt.dkState="wait";kt.flash=!!kt.bot;
   }
+  /* computer survivors switch their flashlights ON while the
+     killer is still waiting outside, to find a hiding spot;
+     the moment he enters they go dark (see darkAiInput).
+     A human survivor's light stays under their own control. */
+  surv.forEach(function(s){s.flash=!!s.bot});
   myFlash=false;syncFlashUI();
 }
 function darkSurvivors(){return G.tanks.filter(function(t){return t.role!=="killer"})}
@@ -3229,6 +3234,88 @@ function darkShotSafe(t,target){
   }
   return true;
 }
+/* Score every cell as a hiding / fleeing spot for a computer
+   survivor and take the best: far from the threat, not in the
+   threat's line of sight (a straight corridor he can shoot
+   down), not a wide-open crossroads (two exits is ideal -- one
+   to watch, one to slip out of; a dead end is fine if far),
+   reachable in time, and not clustered with the other
+   survivors. opts: threatW / travelW weights, losPenalty,
+   minThreat (hard-ish minimum distance), reachT (seconds left
+   to get there), avoidPath (the route itself must not run past
+   the threat), stickX/stickY (prefer staying near the spot
+   already chosen, so re-picks don't flip direction). */
+function darkPickSpot(t,threatX,threatY,opts){
+  opts=opts||{};
+  var myCx=clamp(Math.floor(t.x/C.CELL),0,C.COLS-1),
+      myCy=clamp(Math.floor(t.y/C.CELL),0,C.ROWS-1);
+  var best=null,bestScore=-1e18;
+  for(var cy=0;cy<C.ROWS;cy++)for(var cx=0;cx<C.COLS;cx++){
+    var hx=cx*C.CELL+C.CELL/2,hy=cy*C.CELL+C.CELL/2;
+    var exits=C.neighbors(G.maze,cx,cy).length;
+    var score=exits===2?80:exits===1?55:exits===3?-20:-55;
+    if(cx===0||cy===0||cx===C.COLS-1||cy===C.ROWS-1)score+=14;
+    var threatDist=Math.hypot(hx-threatX,hy-threatY);
+    score+=Math.min(threatDist,720)*(opts.threatW||0.55);
+    if(opts.minThreat&&threatDist<opts.minThreat)
+      score-=(opts.minThreat-threatDist)*1.4;
+    if(C.hasLOS(threatX,threatY,hx,hy,G.rects))
+      score-=(threatDist<560?(opts.losPenalty||150):60);
+    /* long straight corridors through the spot are exposed:
+       someone down the corridor sees straight in */
+    var dirs=[[250,0],[-250,0],[0,250],[0,-250]];
+    for(var di=0;di<4;di++)
+      if(C.hasLOS(hx,hy,clamp(hx+dirs[di][0],20,C.W-20),
+                  clamp(hy+dirs[di][1],20,C.H-20),G.rects))score-=18;
+    var path=C.bfsPath(G.maze,myCx,myCy,cx,cy);
+    var pathLen=path?path.length*C.CELL:9999;
+    score-=pathLen*(opts.travelW||0.32);
+    /* phase 1: actually go and find a hiding place instead of
+       sitting on the spawn cell with the light on */
+    if(opts.minTravel&&pathLen<opts.minTravel)
+      score-=(opts.minTravel-pathLen)*0.9;
+    if(opts.reachT!==undefined){
+      var reach=opts.reachT*122; /* effective speed with turns */
+      if(pathLen>reach)score-=(pathLen-reach)*1.1;
+    }
+    if(opts.avoidPath&&path){
+      var minPath=Math.hypot(t.x-threatX,t.y-threatY);
+      for(var pi=0;pi<path.length;pi++)
+        minPath=Math.min(minPath,Math.hypot(
+          path[pi][0]*C.CELL+C.CELL/2-threatX,
+          path[pi][1]*C.CELL+C.CELL/2-threatY));
+      if(minPath<175)score-=(175-minPath)*1.2;
+    }
+    var minMate=1e9;
+    darkAliveSurvivors().forEach(function(o){
+      if(o.idx===t.idx)return;
+      minMate=Math.min(minMate,Math.hypot(o.x-hx,o.y-hy));
+      if(o.ai&&o.ai.hideX!==undefined&&
+         Math.hypot(o.ai.hideX-hx,o.ai.hideY-hy)<185)score-=95;
+    });
+    if(minMate<1e8)score+=Math.min(minMate,340)*0.20;
+    if(opts.stickX!==undefined)
+      score-=Math.hypot(hx-opts.stickX,hy-opts.stickY)*0.16;
+    score+=Math.random()*26;
+    if(score>bestScore){bestScore=score;best={x:hx,y:hy,cx:cx,cy:cy}}
+  }
+  return best;
+}
+/* facing while hidden: watch the opening the threat would come
+   through (the exit pointing most toward the threat side), so
+   the tank is already turned to slip away / watch the entrance */
+function darkHideFace(spot,threatX,threatY){
+  var ns=C.neighbors(G.maze,spot.cx,spot.cy);
+  if(!ns.length)return Math.atan2(threatY-spot.y,threatX-spot.x);
+  var bestA=0,bestDot=-1e9;
+  var tx=threatX-spot.x,ty=threatY-spot.y,tl=Math.hypot(tx,ty)||1;
+  ns.forEach(function(n){
+    var dx=n[0]-spot.cx,dy=n[1]-spot.cy;
+    var dot=(dx*tx+dy*ty)/tl;
+    if(dot>bestDot){bestDot=dot;bestA=Math.atan2(dy,dx)}
+  });
+  return bestA;
+}
 function darkAiInput(t,dt){
   var inp={turn:0,thrust:0,joyAngle:null,joyMag:0,fire:false};
   var d=G.dark;if(!d||G.state!=="play"||t.dkState!=="active")return inp;
@@ -3296,85 +3383,140 @@ function darkAiInput(t,dt){
     }
     return inp;
   }
-  /* survivor bot */
+  /* survivor bot -- three phases, flashlight discipline first:
+     1. Killer still waiting outside: light ON, hurry to a scored
+        hiding spot (far from his entry point, out of his future
+        line of sight, reachable before he enters, spread out
+        from the other survivors) and settle in facing the
+        entrance. He sees only the opaque countdown veil, so
+        the beam gives nothing away yet.
+     2. Killer in, survivors unarmed: light OFF, always -- a lit
+        beam is visible to everyone and a computer killer hunts
+        it directly. Stay put in the dark while undiscovered;
+        only move when he is actually a threat: caught in his
+        beam or point-blank -> flee to a spot far from him with
+        no line of sight back and a route that doesn't run past
+        him; seen/heard approaching -> quietly relocate out of
+        his sightline before he gets close. If he passes by
+        without looking this way, freeze -- an unlit tank outside
+        his beam is invisible, moving only risks crossing it.
+     3. Armed (反噬): light back ON and hunt him down. */
   var kActive=kt&&kt.dkState==="active";
   var kDist=kActive?Math.hypot(kt.x-t.x,kt.y-t.y):1e9;
   var kLos=kActive&&C.hasLOS(t.x,t.y,kt.x,kt.y,G.rects);
-  /* knows the killer is there when caught in his beam, or close
-     enough to see the glow / hear him */
-  var kKnown=kLos&&(kDist<260||(kt.flash&&kDist<430&&
-    Math.abs(angDiff(Math.atan2(t.y-kt.y,t.x-kt.x),kt.a))<0.45));
-  if(kKnown){ai.kX=kt.x;ai.kY=kt.y;ai.kT=3}
+  /* sensing: caught in his beam, his lit beam/tank visible down
+     a corridor (the sector is punched into everyone's black, so
+     a human survivor spots it the same way), or close enough to
+     hear him / feel the heartbeat */
+  var inBeam=kActive&&kLos&&kDist<290&&
+    Math.abs(angDiff(Math.atan2(t.y-kt.y,t.x-kt.x),kt.a))<0.42;
+  /* closing speed: >0 means he is coming at me */
+  var closing=kActive&&kDist>1?
+    -((kt.vx*(t.x-kt.x)+kt.vy*(t.y-kt.y))/kDist):0;
+  /* heartbeat range: he is near and coming this way even behind
+     a wall -- a smart survivor slips away before the beam
+     rounds the corner, not after it lands on them */
+  var heardApproach=kActive&&kDist<252&&closing>45;
+  var kKnown=inBeam||(kActive&&kt.flash&&kLos&&kDist<540)||
+    (kActive&&kDist<150)||heardApproach;
+  if(kKnown){ai.kX=kt.x;ai.kY=kt.y;ai.kT=4}
   else ai.kT=Math.max(0,(ai.kT||0)-dt);
-  /* Before arming, a computer survivor mostly hides dark but
-     occasionally flicks its flashlight on for a short peek --
-     to find its way to a hiding spot, or to look around while
-     waiting -- then switches it off again. The beam is visible
-     to everyone (drawDarkness punches every lit sector into
-     every player's black, walls blocking it), so a peek can
-     give the bot away: a computer killer already hunts lit
-     beams, and a human killer sees the light too. Each bot
-     runs its own randomised timer, so they don't blink in
-     sync. The moment the killer is known to be close the
-     light goes straight off and stays off a while. While the
-     killer is still waiting outside (he sees only the opaque
-     countdown veil) peeks come a little more often. */
-  if(!d.armed){
-    if(ai.dkFlashT===undefined){
-      ai.dkFlashOn=false;
-      ai.dkFlashT=1.2+Math.random()*4.5;
+  if(!d.armed&&d.killerWaitT>0){
+    /* phase 1: lights on, find a place to hide */
+    t.flash=true;
+    if(ai.hideX===undefined){
+      var entryX=kt?kt.x:C.W/2,entryY=kt?kt.y:C.H/2;
+      var spot=darkPickSpot(t,entryX,entryY,{
+        threatW:0.55,travelW:0.16,losPenalty:130,minThreat:340,
+        minTravel:160,reachT:Math.max(2,d.killerWaitT-1)});
+      ai.hideX=spot.x;ai.hideY=spot.y;
+      ai.hideFace=darkHideFace(spot,entryX,entryY);
     }
-    if(kKnown&&kDist<380){
-      ai.dkFlashOn=false;
-      ai.dkFlashT=Math.max(ai.dkFlashT,2.5+Math.random()*2);
-    }else{
-      ai.dkFlashT-=dt;
-      if(ai.dkFlashT<=0){
-        ai.dkFlashOn=!ai.dkFlashOn;
-        ai.dkFlashT=ai.dkFlashOn
-          ?1+Math.random()
-          :(d.killerWaitT>0?2.5+Math.random()*3.5:6.5+Math.random()*7);
-      }
-    }
-    t.flash=!!ai.dkFlashOn;
+    if(Math.hypot(ai.hideX-t.x,ai.hideY-t.y)>20)
+      return darkNav(t,ai.hideX,ai.hideY,14,1);
+    /* settled: watch the entrance, light still on until he enters */
+    inp.joyAngle=ai.hideFace;inp.joyMag=0;
+    return inp;
   }
-  var dodgeS=darkDodge(t,dt);if(dodgeS)return dodgeS;
   if(!d.armed){
-    if(kKnown&&kDist<320){
-      var away=Math.atan2(t.y-kt.y,t.x-kt.x)+
-        (ai.fleeSide||(ai.fleeSide=Math.random()<0.5?0.7:-0.7));
-      if(Math.random()<dt*0.25)ai.fleeSide*=-1;
-      return darkNav(t,clamp(t.x+Math.cos(away)*330,40,C.W-40),
-        clamp(t.y+Math.sin(away)*330,40,C.H-40),24,1);
-    }
-    /* pick a hiding spot away from the killer's last known
-       position, go there and sit still in the dark */
-    ai.hideT=(ai.hideT||0)-dt;
-    if(ai.hideX===undefined||ai.hideT<=0){
-      var kx=ai.kX!==undefined?ai.kX:C.W/2,ky=ai.kY!==undefined?ai.kY:C.H/2;
-      var bestScore=-1e9;
-      for(var j=0;j<14;j++){
-        var hx=Math.floor(Math.random()*C.COLS)*C.CELL+C.CELL/2;
-        var hy=Math.floor(Math.random()*C.ROWS)*C.CELL+C.CELL/2;
-        var score=Math.hypot(hx-kx,hy-ky)-Math.hypot(hx-t.x,hy-t.y)*0.25+
-          Math.random()*80;
-        if(score>bestScore){bestScore=score;ai.hideX=hx;ai.hideY=hy}
+    /* phase 2: killer is in -- lights out, hide or flee */
+    t.flash=false;
+    var dodgeS=darkDodge(t,dt);if(dodgeS)return dodgeS;
+    var spotted=inBeam||(kActive&&kDist<92);
+    var danger=spotted||(kKnown&&kDist<250&&closing>35)||
+      (kKnown&&kDist<175)||(kActive&&kDist<185&&closing>60);
+    ai.dkFleeT=danger?1.6:Math.max(0,(ai.dkFleeT||0)-dt);
+    if(ai.dkFleeT>0&&kActive){
+      /* flee: re-pick as he moves, but stick near the last pick
+         so the escape route doesn't flip back and forth */
+      ai.dkFleePickT=(ai.dkFleePickT||0)-dt;
+      var fleeReached=ai.dkFleeX!==undefined&&
+        Math.hypot(ai.dkFleeX-t.x,ai.dkFleeY-t.y)<42;
+      if(ai.dkFleeX===undefined||ai.dkFleePickT<=0||fleeReached){
+        var px=kt.x+kt.vx*0.5,py=kt.y+kt.vy*0.5;
+        var fSpot=darkPickSpot(t,px,py,{
+          threatW:0.85,travelW:0.18,losPenalty:260,minThreat:420,
+          avoidPath:true,
+          stickX:ai.dkFleeX,stickY:ai.dkFleeY});
+        ai.dkFleeX=fSpot.x;ai.dkFleeY=fSpot.y;
+        ai.hideX=fSpot.x;ai.hideY=fSpot.y;
+        ai.hideFace=darkHideFace(fSpot,px,py);
+        ai.dkFleePickT=1.4;
       }
-      ai.hideT=14;
+      if(Math.hypot(ai.dkFleeX-t.x,ai.dkFleeY-t.y)>34)
+        return darkNav(t,ai.dkFleeX,ai.dkFleeY,26,1);
+      inp.joyAngle=ai.hideFace;inp.joyMag=0;
+      return inp;
     }
-    if(Math.hypot(ai.hideX-t.x,ai.hideY-t.y)>36)
-      return darkNav(t,ai.hideX,ai.hideY,30,0.96);
-    return inp; /* hidden: stay put, light mostly off (occasional peek above) */
+    ai.dkFleeX=undefined;
+    /* not spotted, but he is near and coming this way with a
+       sightline to me: slip away quietly before the beam lands.
+       Behind a wall or with him heading away: freeze. */
+    var relocate=kKnown&&kDist<390&&(kLos||kDist<240||heardApproach)&&
+      (kDist<285?closing>-35:closing>15);
+    if(relocate){
+      ai.dkRelocT=(ai.dkRelocT||0)-dt;
+      if(ai.dkRelocT<=0||ai.hideX===undefined){
+        var rSpot=darkPickSpot(t,kt.x+kt.vx*0.4,kt.y+kt.vy*0.4,{
+          threatW:0.7,travelW:0.30,losPenalty:220,minThreat:380,
+          avoidPath:true,stickX:ai.hideX,stickY:ai.hideY});
+        ai.hideX=rSpot.x;ai.hideY=rSpot.y;
+        ai.hideFace=darkHideFace(rSpot,kt.x,kt.y);
+        ai.dkRelocT=2;
+      }
+      if(Math.hypot(ai.hideX-t.x,ai.hideY-t.y)>34)
+        return darkNav(t,ai.hideX,ai.hideY,26,0.98);
+      inp.joyAngle=ai.hideFace;inp.joyMag=0;
+      return inp;
+    }
+    /* undiscovered: get to the hiding spot if not there yet
+       (picked against his entry point, or against his last
+       known position if this bot never got a phase-1 pick),
+       then sit still in the dark -- no wandering, no light */
+    if(ai.hideX===undefined){
+      var hx2=ai.kT>0?ai.kX:C.W/2,hy2=ai.kT>0?ai.kY:C.H/2;
+      var hSpot=darkPickSpot(t,hx2,hy2,{
+        threatW:0.6,travelW:0.30,losPenalty:180,minThreat:360});
+      ai.hideX=hSpot.x;ai.hideY=hSpot.y;
+      ai.hideFace=darkHideFace(hSpot,hx2,hy2);
+    }
+    if(Math.hypot(ai.hideX-t.x,ai.hideY-t.y)>20)
+      return darkNav(t,ai.hideX,ai.hideY,14,0.96);
+    inp.joyAngle=ai.hideFace;inp.joyMag=0;
+    return inp;
   }
-  /* armed: hunt the killer down and counter-kill */
+  /* phase 3, armed: light on, hunt the killer down and
+     counter-kill -- the beam both finds him and tells the
+     other survivors where the fight is */
   t.flash=true;
+  var dodgeA=darkDodge(t,dt);if(dodgeA)return dodgeA;
   if(!kActive)return inp;
-  if(kLos&&kDist<360){
+  if(kLos&&kDist<370){
     var leadS=clamp(kDist/315,0,0.8);
     var aimS=Math.atan2(kt.y+kt.vy*leadS*0.7-t.y,kt.x+kt.vx*leadS*0.7-t.x);
     if(t.cool<=0.06&&ai.reactT<=0){
       inp.joyAngle=aimS;inp.joyMag=kDist>300?0.95:0.14;
-      if(kDist<350&&Math.abs(angDiff(t.a,aimS))<0.16&&darkShotSafe(t,kt)){
+      if(kDist<355&&Math.abs(angDiff(t.a,aimS))<0.15&&darkShotSafe(t,kt)){
         inp.fire=true;ai.reactT=0.5;
       }
     }else{
@@ -3386,12 +3528,12 @@ function darkAiInput(t,dt){
     }
     return inp;
   }
-  if(ai.kT>0)return darkNav(t,ai.kX,ai.kY,36,0.98);
+  if(ai.kT>0&&Math.hypot(ai.kX-t.x,ai.kY-t.y)>60)
+    return darkNav(t,ai.kX,ai.kY,36,0.98);
   /* no sighting yet: converge on the killer's area to flush him
      out (shots still need line of sight, above) */
-  return darkNav(t,kt.x,kt.y,170,0.97);
+  return darkNav(t,kt.x,kt.y,130,0.97);
 }
-
 function respawnTank(t){
   if(ctfModeOn()){
     var pts=ctfSpawnPoints(teamOfIdx(t.idx)),bestPt=pts[0],bestScore2=-1;
