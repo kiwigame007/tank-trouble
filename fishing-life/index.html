@@ -3057,10 +3057,11 @@ function schoolInfo(s){
  var dx=s.position.x-boat.x,dz=s.position.z-boat.z;
  var dist=Math.sqrt(dx*dx+dz*dz);
  var bearing=Math.atan2(dx,dz); /* 世界方位 */
- var rel=((bearing-boat.heading)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI;
+ /* rel=0 正前、rel>0 右舷側。航向 f=(sin h,cos h) 中 h 增加是向左，
+    所以相對方位要取 heading-bearing，之前反了、雷達左右鏡像。 */
+ var rel=((boat.heading-bearing)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI;
  var dirs=["正前方","右前方","右側","右後方","正後方","左後方","左側","左前方"];
  var dirName=dirs[Math.round(((rel+Math.PI)/(Math.PI/4)))%8===0?0:Math.round((rel)/(Math.PI/4))+0]||"";
- /* rel=0 正前，rel>0 右側（依 heading 定義近似） */
  var idx=Math.round(rel/(Math.PI/4));
  dirName=dirs[((idx%8)+8)%8];
  return{school:s,dist:dist,rel:rel,dirName:dirName,
@@ -4531,8 +4532,11 @@ function moveBoat(dt,t,anchored){
   var turnAuthority=(0.15+0.85*Math.pow(spdFrac,1.2))*st.turn;
   boat.turnVel=lerp(boat.turnVel,steer*turnAuthority,
    Math.min(1,dt*(1.6+Math.abs(boat.speed)*0.08)));
-  /* 前進：舵右轉船頭向右、舵左轉船頭向左；倒退：舵效反向，船尾擺向舵側 */
-  boat.heading+=boat.turnVel*dt*(boat.speed<0?-1:1);
+  /* 前進：舵順時針（右舵，turnVel>0）船頭向右、逆時針船頭向左；
+     倒退：舵效反向，船尾擺向舵側。
+     注意航向定義 f=(sin h, cos h)：h 增加時船頭其實向左轉（+Z 轉向 +X，
+     而面朝 +Z 時右手邊是 -X），所以右舵必須讓 h 減少，之前用 += 整個反了。 */
+  boat.heading-=boat.turnVel*dt*(boat.speed<0?-1:1);
  }
  boat.x+=Math.sin(boat.heading)*boat.speed*dt;
  boat.z+=Math.cos(boat.heading)*boat.speed*dt;
@@ -4667,7 +4671,7 @@ function moveBoat(dt,t,anchored){
  var stable=st.stable;
  boatMesh.position.set(boat.x,(hBow+hStern+hSideP+hSideS)/4*0.82,boat.z);
  /* 船頭朝移動方向（船模 +X 為船頭）；俯仰/橫搖平滑跟隨波浪 */
- var yawRate=boat.turnVel*(boat.speed<0?-1:1); /* 倒退時舵效反向，傾斜跟實際偏航 */
+ var yawRate=-boat.turnVel*(boat.speed<0?-1:1); /* 實際 dh/dt（右舵為負）；倒退舵效反向，傾斜跟實際偏航、往轉向側倒 */
  var targetRoll=Math.atan2(hSideP-hSideS,hullW*1.1)/stable-yawRate*0.11;
  var targetPitch=Math.atan2(hBow-hStern,hullL*0.72)/stable+boat.speed*0.0011
   +clamp(Math.abs(boat.speed)/16,0,1)*0.022; /* 航行時船頭微抬 */
