@@ -23,11 +23,12 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 ::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:rgba(244,234,216,.25);border-radius:3px}
 /* ---------- 主選單 ---------- */
 #menu{position:fixed;inset:0;z-index:20;pointer-events:none;transition:opacity .55s ease,transform .55s ease}
+#menu::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 62% 42%,transparent 52%,rgba(16,20,34,.34) 100%),linear-gradient(180deg,rgba(20,24,44,.14),transparent 22%,transparent 78%,rgba(12,18,30,.28))}
 #menu.leaving{opacity:0;transform:translateX(-26px);pointer-events:none!important}
 #menu.leaving *{pointer-events:none!important}
 /* 橫式／桌面／平板：左約30%選單，右70%即時3D漁港 */
 #menuLeft{position:absolute;left:0;top:0;bottom:0;width:30%;min-width:232px;max-width:360px;pointer-events:auto;
- background:linear-gradient(90deg,rgba(13,24,36,.86) 0%,rgba(13,24,36,.62) 76%,rgba(13,24,36,0) 100%);
+ background:linear-gradient(90deg,rgba(14,22,36,.78) 0%,rgba(14,22,36,.52) 72%,rgba(14,22,36,0) 100%);
  padding:max(18px,env(safe-area-inset-top)) 36px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) 26px;
  display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none}
 #menuLeft::-webkit-scrollbar{display:none}
@@ -37,12 +38,12 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 .logo .sub{font-size:12px;color:rgba(244,234,216,.72);margin-top:5px;letter-spacing:.08em}
 .logo svg{display:block;margin-bottom:6px}
 #menuNav{margin-top:20px;display:flex;flex-direction:column;gap:2px}
-.mbtn{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:none;border:none;border-radius:10px;
+.mbtn{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid rgba(244,234,216,.09);border-radius:4px;
  padding:11px 12px;font-size:16.5px;letter-spacing:.12em;color:#f0e6d2;min-height:46px;transition:background .18s,transform .18s}
 .mbtn svg{flex:0 0 auto;opacity:.85}
-.mbtn small{margin-left:auto;font-size:11px;color:rgba(244,234,216,.55);letter-spacing:.05em}
+.mbtn{text-shadow:0 1px 8px rgba(8,14,24,.75)}.mbtn small{margin-left:auto;font-size:11px;color:rgba(244,234,216,.78);letter-spacing:.05em}
 .mbtn:hover,.mbtn:active{background:rgba(244,234,216,.13);transform:translateX(3px)}
-.mbtn.primary{color:#ffe9bd}
+.mbtn.primary{color:#ffe9bd;font-weight:700}.mbtn.primary svg{color:#e8c98a}
 #menuFoot{margin-top:auto;padding-top:18px;font-size:11.5px;line-height:1.7;color:rgba(244,234,216,.6);letter-spacing:.05em}
 #playerChip{pointer-events:auto;margin-top:16px;
  background:rgba(13,24,36,.5);border:1px solid rgba(244,234,216,.16);border-radius:14px;padding:10px 14px;
@@ -190,16 +191,19 @@ select{background:rgba(30,48,66,.95);border:1px solid rgba(244,234,216,.3);borde
   background:linear-gradient(180deg,rgba(13,24,36,.55),rgba(13,24,36,0))}
  .logo h1{font-size:27px}.logo .en{font-size:9.5px}.logo .sub{font-size:11.5px}
  .logo svg{width:36px;height:25px}
- #playerChip{grid-area:2/1;align-self:start;justify-self:start;margin:2px 0 0 20px;
-  padding:8px 12px;min-width:158px;max-width:48vw;background:rgba(13,24,36,.58)}
+ #playerChip{grid-area:2/1;align-self:start;justify-self:start;margin:2px 0 0 16px;
+  padding:7px 11px;min-width:0;width:196px;max-width:54vw;background:rgba(13,24,36,.58)}
  #playerChip .avatar{width:27px;height:27px}
  #playerChip .pname{font-size:13px}#playerChip .plv{font-size:10.5px}
  #playerChip .row2{font-size:11px;gap:8px}
- #menuNav{grid-area:4/1/5/3;pointer-events:auto;margin:0;gap:1px;
-  padding:12px 18px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-  background:linear-gradient(180deg,rgba(13,24,36,0),rgba(13,24,36,.6) 30%,rgba(13,24,36,.88));
+ #menuNav{grid-area:4/1/5/3;pointer-events:auto;margin:0;gap:2px 10px;
+  display:grid;grid-template-columns:1fr 1fr;
+  padding:10px 18px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:linear-gradient(180deg,rgba(13,24,36,0),rgba(13,24,36,.55) 26%,rgba(13,24,36,.86));
   border-top:1px solid rgba(244,234,216,.12);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
- .mbtn{font-size:16px;padding:8px 12px;gap:12px;min-height:43px}
+ .mbtn{font-size:15.5px;padding:8px 10px;gap:10px;min-height:44px}
+ .mbtn.primary{grid-column:1/3;font-size:17px}
+ .mbtn small{display:none}
  .mbtn:active{background:rgba(244,234,216,.16);transform:none}
  #menuFoot{display:none}
  #minimap{width:86px;height:86px}
@@ -250,7 +254,7 @@ body.sailing #fsBtn{right:calc(14px + 102px + 10px)}
     </div>
     <div id="playerChip"></div>
     <nav id="menuNav"></nav>
-    <div id="menuFoot">開船探索五片海域，釣魚、賣魚、升級你的小船。<br><span id="saveNote"></span></div>
+    <div id="menuFoot"><span id="saveNote"></span></div>
   </div>
 </div>
 <button id="fsBtn" title="全螢幕" aria-label="全螢幕切換"></button>
@@ -401,7 +405,7 @@ var BOATS=[
  {name:"大型遠洋漁船",price:27000,lv:13,speed:17,accel:3.3,turn:0.95,stable:1.45,cap:50,desc:"深藍外海也如履平地。"},
  {name:"豪華遠洋探險船",price:72000,lv:18,speed:19.6,accel:3.7,turn:1.05,stable:1.7,cap:80,desc:"寒霧海域的雪山為你敞開。"}];
 var PAINTS=[
- {name:"漁港深紅",c:0x6e2f28,price:0},{name:"暖白",c:0xf2ead8,price:300},{name:"海軍藍",c:0x2e4a66,price:400},{name:"夕陽橘",c:0xd97a4a,price:400},
+ {name:"漁港紅褐",c:0x74332a,price:0},{name:"暖白",c:0xf2ead8,price:300},{name:"海軍藍",c:0x2e4a66,price:400},{name:"夕陽橘",c:0xd97a4a,price:400},
  {name:"翡翠綠",c:0x3a7a68,price:600},{name:"深海黑",c:0x232a32,price:800},{name:"櫻花粉",c:0xe2a8b4,price:800}];
 var BOAT_ACCS=[
  {id:"engine",name:"強化引擎",price:1800,lv:4,desc:"最高速度與加速 +20%。"},
@@ -603,9 +607,11 @@ var _seed=987654321;
 function srand(){_seed=(_seed*1103515245+12345)%2147483648;return _seed/2147483648}
 function srandR(a,b){return a+srand()*(b-a)}
 function waveHeight(x,z,t){
- return Math.sin(x*0.045+t*0.95)*waveAmp*0.52
-      + Math.sin(z*0.062-t*0.75+x*0.018)*waveAmp*0.38
-      + Math.sin((x+z)*0.024+t*0.45)*waveAmp*0.46;
+ return Math.sin(x*0.045+t*0.9)*waveAmp*0.5
+      + Math.sin(z*0.062-t*0.72+x*0.018)*waveAmp*0.36
+      + Math.sin((x+z)*0.024+t*0.42)*waveAmp*0.44
+      + Math.sin((x*0.7-z)*0.11-t*1.25)*waveAmp*0.13
+      + Math.sin((z*0.8+x*0.35)*0.16+t*1.6)*waveAmp*0.07;
 }
 function mat(c,opts){return new THREE.MeshLambertMaterial(Object.assign({color:c,flatShading:true},opts||{}))}
 var _glowTex=null;
@@ -653,12 +659,16 @@ function buildWorld(){
    "varying vec3 vW;uniform vec3 top;uniform vec3 mid;uniform vec3 bot;uniform vec3 sunDir;uniform vec3 sunCol;uniform float uNight;uniform float uTime;",
    "float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}",
    "void main(){vec3 d=normalize(vW);float h=clamp(d.y,-0.06,1.0);",
-   "vec3 c=h<0.2?mix(bot,mid,smoothstep(-0.02,0.2,h)):mix(mid,top,smoothstep(0.2,0.68,h));",
+   "vec3 c=h<0.14?mix(bot,mid,smoothstep(-0.02,0.14,h)):mix(mid,top,smoothstep(0.1,0.38,h));",
    /* 手繪多邊形切面：方位/高度分格的微小明暗差 */
    "vec2 cell=vec2(floor(atan(d.x,d.z)*11.0+floor(h*22.0)*1.7),floor(h*22.0));",
-   "c*=0.986+hash(cell)*0.028;",
+   "c*=0.982+hash(cell)*0.036;",
+   /* 層狀手繪雲帶：高度分層的明暗條紋，越近地平線越暖 */
+   "float band=sin(h*46.0+hash(vec2(floor(atan(d.x,d.z)*7.0),3.0))*2.4);",
+   "c*=1.0+band*0.016*smoothstep(0.55,0.08,h);",
+   "c=mix(c,mid*1.06+vec3(0.05,0.01,0.03),smoothstep(0.34,0.16,h)*smoothstep(0.02,0.12,h)*0.35);",
    "float s=max(dot(d,normalize(sunDir)),0.0);",
-   "c+=sunCol*(pow(s,650.0)*1.05+pow(s,90.0)*0.26+pow(s,5.0)*0.13);",
+   "c+=sunCol*(pow(s,900.0)*1.1+pow(s,140.0)*0.22+pow(s,6.0)*0.13+pow(s,2.0)*0.05);",
    /* 夜星 */
    "vec2 sp=floor(d.xz/(0.012+abs(d.y)*0.02));",
    "float star=step(0.997,hash(sp))*smoothstep(0.12,0.45,h);",
@@ -675,11 +685,11 @@ function buildWorld(){
    uFogColor:{value:new THREE.Color(0xe0a37c)},uFogNear:{value:260},uFogFar:{value:1650},
    uNight:{value:0}},
   vertexShader:[
-   "varying vec3 vWorld;",
-   "void main(){vec4 wp=modelMatrix*vec4(position,1.0);vWorld=wp.xyz;",
+   "varying vec3 vWorld;varying float vY;",
+   "void main(){vec4 wp=modelMatrix*vec4(position,1.0);vWorld=wp.xyz;vY=position.y;",
    "gl_Position=projectionMatrix*viewMatrix*wp;}"].join("\n"),
   fragmentShader:[
-   "varying vec3 vWorld;",
+   "varying vec3 vWorld;varying float vY;",
    "uniform vec3 uDeep;uniform vec3 uShallow;uniform vec3 uSunDir;uniform vec3 uSunCol;",
    "uniform vec3 uHorizon;uniform float uTime;uniform vec3 uFogColor;",
    "uniform float uFogNear;uniform float uFogFar;uniform float uNight;",
@@ -698,23 +708,24 @@ function buildWorld(){
    "vec3 V=normalize(cameraPosition-vWorld);",
    "float fres=pow(1.0-max(dot(N,V),0.0),3.0);",
    "float painted=mix(patchN,floor(patchN*5.0)/5.0,0.45);",
-   "vec3 base=mix(uDeep,uShallow,clamp(painted*0.62+patchM*0.34,0.0,1.0));",
+   "vec3 base=mix(uDeep,uShallow,clamp(painted*0.72+patchM*0.4,0.0,1.0));",
    "base*=0.8+patchM*0.34+patchS*0.12;",
    "vec3 R=reflect(-V,N);",
    "float sd=max(dot(R,normalize(uSunDir)),0.0);",
    /* 夕陽光帶：連續光暈 + 平滑碎光 */
    "float sparkle=0.62+0.75*vnoise(rp*1.25+vec2(uTime*0.65,-uTime*0.45));",
-   "float spec=(pow(sd,340.0)*1.15*sparkle+pow(sd,52.0)*0.24+pow(sd,7.0)*0.09);",
+   "float spec=(pow(sd,340.0)*1.9*sparkle+pow(sd,52.0)*0.55+pow(sd,7.0)*0.2+pow(sd,3.0)*0.07);",
    "float dist0=length(cameraPosition-vWorld);",
-   "base*=mix(0.76,1.04,smoothstep(0.0,460.0,dist0));",
+   "base*=mix(0.94,1.1,smoothstep(0.0,460.0,dist0));",
    "vec3 col=base+uSunCol*spec;",
-   "col+=vec3(0.9,0.94,0.92)*smoothstep(0.78,0.95,patchS)*0.045;",
-   "col=mix(col,uHorizon,fres*0.34);",
+   "col+=vec3(0.9,0.94,0.92)*(smoothstep(0.78,0.95,patchS)*0.05+smoothstep(0.34,0.62,vY)*smoothstep(0.55,0.85,patchM)*0.07);",
+   "col=mix(col,uHorizon,fres*0.4);",
+   "col=mix(col,uHorizon*0.96,smoothstep(520.0,1500.0,dist0)*0.42);",
    "col*=1.0-uNight*0.25;",
    "float dist=length(cameraPosition-vWorld);",
    "col=mix(col,uFogColor,smoothstep(uFogNear,uFogFar,dist));",
    "gl_FragColor=vec4(col,1.0);}"].join("\n")});
- var seg=96;
+ var seg=112;
  oceanGeo=new THREE.PlaneGeometry(1200,1200,seg,seg);
  oceanGeo.rotateX(-Math.PI/2);
  ocean=new THREE.Mesh(oceanGeo,oceanMat);
@@ -730,38 +741,48 @@ function buildClouds(){
  var geo=new THREE.IcosahedronGeometry(1,1);
  var pos=geo.attributes.position;
  for(var i=0;i<pos.count;i++){
-  pos.setXYZ(i,pos.getX(i)*srandR(0.92,1.1),pos.getY(i)*srandR(0.85,1.05),pos.getZ(i)*srandR(0.92,1.1));
+  var jx=1+Math.sin(pos.getY(i)*7.3+pos.getZ(i)*5.1)*0.07;
+  pos.setXYZ(i,pos.getX(i)*jx,pos.getY(i)*(1+Math.sin(pos.getX(i)*6.2)*0.06),pos.getZ(i)*jx);
  }
  geo.computeVertexNormals();
  cloudMats=[0,1,2].map(function(){
   return new THREE.MeshLambertMaterial({color:0xf2c4a4,flatShading:true,
-   emissive:0x8a5a44,emissiveIntensity:0.62,fog:false});
+   emissive:0x8a5a44,emissiveIntensity:0.58,fog:false});
  });
  var puffs=[[],[],[]];
  function addCloud(cx,cy,cz,scale,shadeBase){
-  var n=7+Math.floor(srand()*5);
+  var n=6+Math.floor(srand()*5);
   for(var j=0;j<n;j++){
-   var shade=clamp(shadeBase+(srand()<0.3?(srand()<0.5?1:-1):0),0,2);
-   puffs[shade].push({
-    x:cx+(j-(n-1)/2)*scale*srandR(0.42,0.72)+srandR(-6,6),
-    y:cy+srandR(-5,7),z:cz+srandR(-16,16),
-    sx:scale*srandR(0.66,1.1),sy:scale*srandR(0.24,0.38),sz:scale*srandR(0.42,0.66),
-    ry:srandR(0,Math.PI),speed:srandR(1.1,2.6)});
+   var px=cx+(j-(n-1)/2)*scale*srandR(0.44,0.74)+srandR(-6,6);
+   var pz=cz+srandR(-18,18),sp=srandR(1.0,2.4);
+   /* 灰紫平底層（中間色為主，偶爾深一階） */
+   puffs[srand()<0.3?2:1].push({x:px,y:cy-scale*0.1+srandR(-3,3),z:pz,
+    sx:scale*srandR(0.7,1.1),sy:scale*srandR(0.17,0.25),sz:scale*srandR(0.44,0.68),
+    ry:srandR(0,Math.PI),speed:sp});
+   /* 中層 */
+   var shade=clamp(shadeBase+(srand()<0.35?(srand()<0.5?1:-1):0),0,2);
+   puffs[shade].push({x:px+srandR(-8,8),y:cy+scale*0.08+srandR(-4,6),z:pz+srandR(-10,10),
+    sx:scale*srandR(0.62,1.0),sy:scale*srandR(0.22,0.32),sz:scale*srandR(0.42,0.66),
+    ry:srandR(0,Math.PI),speed:sp});
+   /* 頂部受光層（暖粉） */
+   if(srand()<0.72)puffs[0].push({x:px+srandR(-10,10),y:cy+scale*srandR(0.22,0.36),z:pz+srandR(-12,12),
+    sx:scale*srandR(0.42,0.72),sy:scale*srandR(0.18,0.3),sz:scale*srandR(0.36,0.56),
+    ry:srandR(0,Math.PI),speed:sp});
   }
  }
  var i,a,r;
  /* 高層雲帶（遠景大片手繪雲） */
- for(i=0;i<15;i++){
+ for(i=0;i<19;i++){
   a=srandR(0,Math.PI*2);r=srandR(1050,1550);
   addCloud(Math.cos(a)*r,srandR(280,430),Math.sin(a)*r,srandR(52,88),srand()<0.5?1:2);
  }
  /* 中層雲 */
- for(i=0;i<18;i++){
+ for(i=0;i<22;i++){
   a=srandR(0,Math.PI*2);r=srandR(700,1150);
   addCloud(Math.cos(a)*r,srandR(190,310),Math.sin(a)*r,srandR(30,56),srand()<0.55?0:1);
  }
  /* 近地平線雲條 */
- for(i=0;i<11;i++){
+ for(i=0;i<14;i++){
   a=srandR(0,Math.PI*2);r=srandR(1200,1650);
   addCloud(Math.cos(a)*r,srandR(84,140),Math.sin(a)*r,srandR(66,112),0);
  }
@@ -857,7 +878,7 @@ function island(x,z,r,h,style,opts){
   var fh=(cy+h/2)/h;
   var rn=srand();
   if(fh<0.1)tmpC.copy(cSand);
-  else if(rn<0.2&&fh<0.72)tmpC.copy(cRock);
+  else if((rn<0.2||Math.abs(fh*5-Math.floor(fh*5)-0.5)<0.09)&&fh<0.78)tmpC.copy(cRock);
   else if(fh<0.42)tmpC.copy(cLow);
   else if(fh<0.75)tmpC.copy(cMid);
   else tmpC.copy(cHigh);
@@ -933,11 +954,41 @@ function buildZones(){
  addIsland(-640,650,78,32,"frost");addIsland(-800,440,50,21,"frost");
  addIsland(-480,430,40,16,"frost");addIsland(-520,700,34,13,"frost");
  /* 遠山剪影（切面錐體） */
- [[-1050,-900,250,95],[1150,-700,290,110],[900,700,270,88],[-1250,150,310,100],[150,-1480,330,115],[-700,-1250,280,95]].forEach(function(m){
-  var geo=new THREE.ConeGeometry(m[2],m[3],18,3,true);
-  var hill=new THREE.Mesh(geo,mat(0x5f7082));
-  hill.position.set(m[0],m[3]/2-4,m[1]);scene.add(hill);
+ [[-1050,-900,250,95],[1150,-700,290,110],[900,700,270,88],[-1250,150,310,100],[150,-1480,330,115],[-700,-1250,280,95]].forEach(function(m,mi){
+  [0,1].forEach(function(k){
+   var geo=new THREE.ConeGeometry(m[2]*(k?0.62:1),m[3]*(k?0.72:1),20,4,true);
+   var mp=geo.attributes.position;
+   for(var vi=0;vi<mp.count;vi++){
+    var vx=mp.getX(vi),vy=mp.getY(vi),vz=mp.getZ(vi);
+    var vd=Math.sqrt(vx*vx+vz*vz),va=Math.atan2(vz,vx);
+    var vn=1+Math.sin(va*3+mi*2+k)*0.14+Math.sin(va*7+mi)*0.08;
+    if(vd>1){mp.setX(vi,vx*vn);mp.setZ(vi,vz*vn)}
+    if(vy>-m[3]/2+2)mp.setY(vi,vy+Math.sin(va*5+mi*3)*m[3]*0.03);
+   }
+   geo.computeVertexNormals();
+   var hill=new THREE.Mesh(geo,mat(k?0x6d7d92:0x5d6f86));
+   hill.position.set(m[0]+k*m[2]*0.55,m[3]*(k?0.36:0.5)-4,m[1]+k*40);
+   scene.add(hill);
+  });
  });
+ /* 遠方貨船剪影（緩慢橫越地平線） */
+ var farShip=new THREE.Group();
+ var fsHull=new THREE.Mesh(new THREE.BoxGeometry(64,7,11),mat(0x44536a));
+ fsHull.position.y=2.5;farShip.add(fsHull);
+ var fsBow=new THREE.Mesh(new THREE.ConeGeometry(5.5,16,4),mat(0x44536a));
+ fsBow.rotation.z=-Math.PI/2;fsBow.scale.y=1;fsBow.position.set(39,2.5,0);farShip.add(fsBow);
+ var fsCab=new THREE.Mesh(new THREE.BoxGeometry(10,13,10),mat(0x8a94a4));
+ fsCab.position.set(-24,11,0);farShip.add(fsCab);
+ [-8,6,20].forEach(function(cx,i){
+  var cont=new THREE.Mesh(new THREE.BoxGeometry(12,5.5,9.5),
+   mat([0x9a6a5c,0x5c7a7e,0x7e8a6a][i]));
+  cont.position.set(cx,8.6,0);farShip.add(cont);
+ });
+ var fsLamp=new THREE.Mesh(new THREE.SphereGeometry(0.9,8,8),
+  new THREE.MeshBasicMaterial({color:0xffe2ae}));
+ fsLamp.position.set(-24,18.6,0);farShip.add(fsLamp);lamps.push(fsLamp);
+ farShip.position.set(-700,0,-980);scene.add(farShip);
+ window._farShip=farShip;
  /* 航道浮標 */
  ZONES.forEach(function(z){
   for(var i=0;i<3;i++){
@@ -1091,11 +1142,11 @@ function buildPort(){
  var quayTop=new THREE.Mesh(new THREE.BoxGeometry(24.6,0.4,17.6),mat(0xb0a294));
  quayTop.position.set(-12,2.7,26);quayTop.receiveShadow=true;scene.add(quayTop);
  /* 木碼頭：向西伸入海中 */
- var dock=new THREE.Group(),wood=mat(0x7a5a40),wood2=mat(0x644832),woodDark=mat(0x4e3826);
+ var dock=new THREE.Group(),wood=mat(0x8a6f52),wood2=mat(0x77593f),woodDark=mat(0x55402c);
  var dockLen=46;
- for(var di=0;di<22;di++){
-  var plank=new THREE.Mesh(new THREE.BoxGeometry(2.0,0.3,7.4),di%2?wood:wood2);
-  plank.position.set(-di*2.12,2.62,srandR(-0.04,0.04));
+ for(var di=0;di<44;di++){
+  var plank=new THREE.Mesh(new THREE.BoxGeometry(0.96,0.3,7.4),di%3?wood:wood2);
+  plank.position.set(-di*1.06,2.62,srandR(-0.04,0.04));
   plank.castShadow=true;plank.receiveShadow=true;dock.add(plank);
  }
  [-3.55,3.55].forEach(function(bz){
@@ -1131,7 +1182,7 @@ function buildPort(){
  dock.position.set(-22,0,26);scene.add(dock);
  for(var ci=0;ci<6;ci++)colliders.push({x:-26-ci*8.4,z:26,r:5.2,dock:1});
  /* 碼頭路燈 */
- [-12,-30].forEach(function(lx){
+ [-6,-38].forEach(function(lx){
   var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.16,4.8,7),mat(0x333e48));
   pole.position.set(-22+lx,5.1,29.3);pole.castShadow=true;scene.add(pole);
   var shade=new THREE.Mesh(new THREE.ConeGeometry(0.62,0.55,9),mat(0x2e3438));
@@ -1167,7 +1218,7 @@ function buildPort(){
    band.rotation.x=Math.PI/2;band.position.set(c[0],by,c[1]);scene.add(band);
   });
  });
- var netPile=new THREE.Mesh(new THREE.TorusGeometry(1.5,0.55,8,16),mat(0x5e7263));
+ var netPile=new THREE.Mesh(new THREE.TorusGeometry(1.05,0.38,8,16),mat(0x5e7263));
  netPile.rotation.x=Math.PI/2;netPile.position.set(-9,3.25,24);netPile.castShadow=true;scene.add(netPile);
  /* 碼頭邊漁市小屋（中景港口建築） */
  house(-9,31.5,0.12,0xf2e4cc,0x9a5e4a,0.62,2.9);
@@ -1183,7 +1234,7 @@ function buildPort(){
   var band2=new THREE.Mesh(new THREE.TorusGeometry(0.87,0.05,5,16),mat(0x3a3430));
   band2.rotation.x=Math.PI/2;band2.position.set(c[0],4.1,c[1]);scene.add(band2);
  });
- var netPile2=new THREE.Mesh(new THREE.TorusGeometry(1.35,0.5,8,16),mat(0x5e7263));
+ var netPile2=new THREE.Mesh(new THREE.TorusGeometry(0.95,0.34,8,16),mat(0x5e7263));
  netPile2.rotation.x=Math.PI/2;netPile2.position.set(-40,3.15,28.4);netPile2.castShadow=true;scene.add(netPile2);
  /* 石砌碼頭岸燈 */
  var qPole=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.16,4.8,7),mat(0x333e48));
@@ -1193,6 +1244,24 @@ function buildPort(){
  var qBulb=new THREE.Mesh(new THREE.SphereGeometry(0.34,10,10),new THREE.MeshBasicMaterial({color:0xffe2ae}));
  qBulb.position.set(-4,7.62,20);scene.add(qBulb);lamps.push(qBulb);
  addGlow(-4,7.62,20,4.6);
+ /* 防波堤岩石 + 港口燈標 */
+ for(var bwi=0;bwi<9;bwi++){
+  var bwRock=new THREE.Mesh(new THREE.DodecahedronGeometry(srandR(2.2,3.8),0),mat(0x7e7168));
+  bwRock.position.set(-80-bwi*5.5,srandR(-0.9,0.4),-4-bwi*2.4);
+  bwRock.scale.y=srandR(0.9,1.5);
+  bwRock.rotation.set(srandR(0,3),srandR(0,3),srandR(0,3));
+  bwRock.castShadow=true;scene.add(bwRock);
+ }
+ colliders.push({x:-98,z:-14,r:16});
+ var bcPost=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.5,5.4,8),mat(0xf2ead8));
+ bcPost.position.set(-82,3.4,-5);bcPost.castShadow=true;scene.add(bcPost);
+ var bcBand=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.46,1.1,8),mat(0xc4503e));
+ bcBand.position.set(-82,4.6,-5);scene.add(bcBand);
+ var bcLamp=new THREE.Mesh(new THREE.SphereGeometry(0.42,10,10),
+  new THREE.MeshBasicMaterial({color:0xff9a7a}));
+ bcLamp.position.set(-82,6.5,-5);scene.add(bcLamp);lamps.push(bcLamp);
+ addGlow(-82,6.5,-5,5.2);
+ colliders.push({x:-82,z:-5,r:3});
  /* 中景岸邊岩石 */
  [[28,-52,3.1],[53,-71,4.3],[-8,-66,2.4]].forEach(function(r){
   var rk=new THREE.Mesh(new THREE.DodecahedronGeometry(r[2],0),mat(0x8a7a72));
@@ -1285,261 +1354,486 @@ function nearestSchoolDist(x,z){
  return best;
 }
 
-/* ---------- 漁船建模（依船型/塗裝/配件） ---------- */
-function hullShape(len,wid,inset){
- inset=inset||0;
- var L=len-inset*2,W=wid-inset*2;
- var s=new THREE.Shape();
- s.moveTo(-L/2,-W/2);
- s.lineTo(L*0.2,-W/2);
- s.quadraticCurveTo(L*0.45,-W*0.36,L/2,0);
- s.quadraticCurveTo(L*0.45,W*0.36,L*0.2,W/2);
- s.lineTo(-L/2,W/2);
- s.quadraticCurveTo(-L*0.55,0,-L/2,-W/2);
- return s;
-}
-function hullMesh(len,wid,depth,color){
- var geo=new THREE.ExtrudeGeometry(hullShape(len,wid),
-  {depth:depth,bevelEnabled:true,bevelThickness:0.42,bevelSize:0.34,bevelSegments:2,steps:1});
- geo.rotateX(Math.PI/2);
- var m=new THREE.Mesh(geo,mat(color));
- m.castShadow=true;m.receiveShadow=true;return m;
+/* ---------- 漁船建模 V2（程式化放樣船體，獨立可重用資產） ----------
+   約 12 公尺沿岸漁船：紅褐/米白、船頭上揚、尾工作甲板、深色船底。
+   正/側/背/俯/45 度皆同一艘船；tier 升級與配件同步反映外觀。 */
+function tubeBetween(parent,a,b,r,material,sag){
+ var mid=a.clone().add(b).multiplyScalar(0.5);
+ if(sag)mid.y-=sag;
+ var curve=new THREE.QuadraticBezierCurve3(a,mid,b);
+ var m=new THREE.Mesh(new THREE.TubeGeometry(curve,sag?12:6,r,5),material);
+ m.castShadow=true;parent.add(m);return m;
 }
 function buildBoatMesh(tier,paintColor,accs){
  accs=accs||[];
  var g=new THREE.Group();
  g.rotation.order="YZX";
- var L=8.8+tier*1.9,W=3.35+tier*0.55,D=1.22+tier*0.22;
+ var L=11.6+tier*1.55,W=4.05+tier*0.48;
+ var deckY=1.58+tier*0.14;
  var hullC=paintColor;
- var cream=0xf2ead8,woodC=0x8a6a4e,woodDark=0x5e4630,roofC=tier===0?0x4a2320:0x54403a;
- /* 船體（流線擠出）+ 水線白帶 + 船底深色 */
- var hull=hullMesh(L,W,D,hullC);hull.position.y=D+0.34;g.add(hull);
- var waterline=hullMesh(L*1.005,W*1.01,D*0.3,0xf4eee0);waterline.position.y=D*0.34+0.3;g.add(waterline);
- var bottom=hullMesh(L*0.97,W*0.96,D*0.34,0x33302c);bottom.position.y=D*0.3+0.26;g.add(bottom);
- /* 甲板（木板色） */
- var deck=new THREE.Mesh(new THREE.ShapeGeometry(hullShape(L,W,0.24)),
-  mat(tier===0?0xa8845e:0xdccdb2));
- deck.rotation.x=-Math.PI/2;deck.position.y=D+0.38;deck.receiveShadow=true;g.add(deck);
- var deckY=D+0.38;
- /* 舷牆（船舷圍邊）+ 木質壓頂 */
- var bulShape=hullShape(L,W,0.05);
- bulShape.holes.push(hullShape(L,W,0.34));
- var bulGeo=new THREE.ExtrudeGeometry(bulShape,{depth:0.62,bevelEnabled:false});
- bulGeo.rotateX(Math.PI/2);
- var bulwark=new THREE.Mesh(bulGeo,mat(hullC));
- bulwark.position.y=deckY+0.62;bulwark.castShadow=true;g.add(bulwark);
- var rimPts=[];
- var outline=hullShape(L,W,0.16).getPoints(40);
- outline.forEach(function(p){rimPts.push(new THREE.Vector3(p.x,deckY+0.66,-p.y))});
- var rim=new THREE.Mesh(
-  new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rimPts,true),72,0.1,6,true),
-  mat(woodDark));
- rim.castShadow=true;g.add(rim);
- /* 防撞護舷（黑膠囊） */
- [-1,1].forEach(function(s){
-  for(var fi=0;fi<3;fi++){
-   var fender=new THREE.Mesh(new THREE.SphereGeometry(0.34,9,9),mat(0x24282c));
-   fender.scale.set(0.85,1.7,0.85);
-   fender.position.set(-L*0.3+fi*L*0.3,deckY-0.35,s*(W/2+0.24));
-   fender.castShadow=true;g.add(fender);
-   var fRope=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.75,5),mat(0xc4b294));
-   fRope.position.set(fender.position.x,deckY+0.32,s*(W/2+0.12));g.add(fRope);
+ var cream=0xf2ead8,woodC=0x8a6a4e,woodDark=0x55402c,roofC=0x4e2620;
+ var steel=0x3a424c,ropeC=0xc4b294;
+ function B(w,h,d,x,y,z,c,parent){
+  var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));
+  m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;
+  (parent||g).add(m);return m;
+ }
+ function CY(rt,rb,h,x,y,z,c,parent,seg){
+  var m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||10),mat(c));
+  m.position.set(x,y,z);m.castShadow=true;(parent||g).add(m);return m;
+ }
+ /* ===== 船體放樣（loft）：站面曲線，船頭上揚、舷側外飄、深色船底 ===== */
+ var ST=[0,0.06,0.14,0.24,0.36,0.5,0.64,0.76,0.86,0.93,0.97,1];
+ var HW=[0.8,0.9,0.97,1,1,0.99,0.95,0.86,0.68,0.42,0.18,0.02];
+ var SH=[0.34,0.22,0.1,0.03,0,0,0.02,0.1,0.3,0.58,0.88,1.14];
+ var KL=[-0.26,-0.48,-0.58,-0.64,-0.66,-0.66,-0.62,-0.52,-0.34,-0.02,0.44,0];
+ function station(i){
+  var t=ST[i],x=-L/2+t*L,hw=HW[i]*W/2,sheer=deckY+SH[i];
+  var keel=i===ST.length-1?sheer-0.62:KL[i];
+  var comp=clamp((t-0.84)/0.16,0,1);comp=comp*comp*(3-2*comp)*0.88;
+  var half=[
+   [1,sheer],[1.02,sheer-0.42],[0.995,deckY-0.52],[0.97,0.4],
+   [0.95,0.17],[0.91,0.0],[0.75,-0.34],[0.42,keel+0.1],[0,keel]];
+  var pts=half.map(function(p,pi){
+   var y=lerp(p[1],sheer-0.1-pi*0.07,comp);
+   return{x:x,y:y,z:p[0]*hw,band:pi};
+  });
+  var full=[];
+  for(var j=pts.length-1;j>=1;j--)full.push({x:x,y:pts[j].y,z:-pts[j].z,band:pts[j].band});
+  pts.forEach(function(p){full.push(p)});
+  return{x:x,hw:hw,sheer:sheer,keel:keel,pts:full};
+ }
+ var stations=ST.map(function(_,i){return station(i)});
+ var paintCol=new THREE.Color(hullC),creamCol=new THREE.Color(0xf4eee0),
+     bottomCol=new THREE.Color(0x2e2a28),chineCol=new THREE.Color(0x3a3532);
+ function bandColor(band){
+  if(band<=3)return paintCol;
+  if(band===4)return creamCol;
+  if(band===5)return bottomCol;
+  return chineCol;
+ }
+ (function buildHull(){
+  var posArr=[],colArr=[],tmp=new THREE.Color();
+  function tri(a,b,c,shade){
+   [a,b,c].forEach(function(p){
+    posArr.push(p.x,p.y,p.z);
+    tmp.copy(bandColor(p.band)).multiplyScalar(shade);
+    colArr.push(tmp.r,tmp.g,tmp.b);
+   });
   }
- });
- /* 駕駛室 */
- var cabL=tier===0?2.55:L*0.33,cabW=W*0.6,cabH=tier===0?2.18:2.05+tier*0.32;
- var cabX=L*0.1;
- var cabin=new THREE.Mesh(new THREE.BoxGeometry(cabL,cabH,cabW),mat(cream));
- cabin.position.set(cabX,deckY+cabH/2,0);cabin.castShadow=true;cabin.receiveShadow=true;g.add(cabin);
- /* 駕駛室基座木飾條 */
- var cabTrim=new THREE.Mesh(new THREE.BoxGeometry(cabL+0.14,0.34,cabW+0.14),mat(woodC));
- cabTrim.position.set(cabX,deckY+0.2,0);g.add(cabTrim);
- /* 屋頂（寬簷 + 微弧） */
- var roof=new THREE.Mesh(new THREE.BoxGeometry(cabL+0.58,0.16,cabW+0.54),mat(roofC));
- roof.position.set(cabX,deckY+cabH+0.14,0);roof.castShadow=true;g.add(roof);
- var roofArc=new THREE.Mesh(new THREE.BoxGeometry(cabL+0.18,0.14,cabW+0.16),mat(roofC));
- roofArc.position.set(cabX,deckY+cabH+0.28,0);roofArc.castShadow=true;g.add(roofArc);
- var roofTrim=new THREE.Mesh(new THREE.BoxGeometry(cabL+0.62,0.07,cabW+0.58),mat(cream));
- roofTrim.position.set(cabX,deckY+cabH+0.03,0);g.add(roofTrim);
- /* 窗戶：前擋風（斜）+ 側窗（含框） */
- var winMat=new THREE.MeshBasicMaterial({color:0x2c4256});
- g.userData.winMat=winMat;
- var shield=new THREE.Mesh(new THREE.PlaneGeometry(cabW*0.66,cabH*0.38),winMat);
- shield.position.set(cabX+cabL/2+0.1,deckY+cabH*0.68,0);
- shield.rotation.y=Math.PI/2;
- g.add(shield);
+  for(var i=0;i<stations.length-1;i++){
+   var A=stations[i].pts,Bs=stations[i+1].pts;
+   for(var j=0;j<A.length-1;j++){
+    var shade=0.965+0.055*Math.abs(Math.sin(i*12.9+j*7.7));
+    tri(A[j],Bs[j],Bs[j+1],shade);
+    tri(A[j],Bs[j+1],A[j+1],shade*0.99);
+   }
+  }
+  /* 艉封板（transom） */
+  var stern=stations[0].pts;
+  var cen={x:-L/2,y:deckY-0.55,z:0,band:2};
+  for(var k=0;k<stern.length-1;k++)tri(cen,stern[k+1],stern[k],0.97);
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(posArr),3));
+  geo.setAttribute("color",new THREE.BufferAttribute(new Float32Array(colArr),3));
+  geo.computeVertexNormals();
+  var hull=new THREE.Mesh(geo,mat(0xffffff,{vertexColors:true,side:THREE.DoubleSide}));
+  hull.castShadow=true;hull.receiveShadow=true;g.add(hull);
+ })();
+ /* 甲板：木板條跟隨舷弧與船頭上揚 */
+ (function buildDeck(){
+  var posArr=[],colArr=[],tmp=new THREE.Color();
+  var strips=[-0.93,-0.63,-0.32,0,0.32,0.63,0.93];
+  var woods=[0xa8845e,0x9a7852,0xb08c62,0x8f6f4c];
+  function dp(st,frac){
+   return{x:st.x,y:st.sheer-0.17+(1-Math.abs(frac))*0.05,z:frac*st.hw};
+  }
+  for(var i=0;i<stations.length-1;i++){
+   for(var j=0;j<strips.length-1;j++){
+    var a=dp(stations[i],strips[j]),b=dp(stations[i+1],strips[j]),
+        c=dp(stations[i+1],strips[j+1]),d=dp(stations[i],strips[j+1]);
+    tmp.setHex(woods[(j+i)%4]).multiplyScalar(0.96+0.06*Math.abs(Math.sin(i*5.3+j*9.1)));
+    [a,c,b,a,d,c].forEach(function(p){
+     posArr.push(p.x,p.y,p.z);colArr.push(tmp.r,tmp.g,tmp.b);
+    });
+   }
+  }
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(posArr),3));
+  geo.setAttribute("color",new THREE.BufferAttribute(new Float32Array(colArr),3));
+  geo.computeVertexNormals();
+  var deck=new THREE.Mesh(geo,mat(0xffffff,{vertexColors:true,side:THREE.DoubleSide}));
+  deck.receiveShadow=true;g.add(deck);
+ })();
+ /* 舷牆內壁 + 木壓頂 + 防撞舷邊條 + 艏柱 + 龍骨 */
  [-1,1].forEach(function(s){
-  var frame=new THREE.Mesh(new THREE.PlaneGeometry(cabL*0.52,cabH*0.44),mat(woodDark));
-  frame.position.set(cabX+0.1,deckY+cabH*0.68,s*(cabW/2+0.02));
-  if(s<0)frame.rotation.y=Math.PI;g.add(frame);
-  var winS=new THREE.Mesh(new THREE.PlaneGeometry(cabL*0.44,cabH*0.36),winMat);
-  winS.position.set(cabX+0.1,deckY+cabH*0.68,s*(cabW/2+0.045));
-  if(s<0)winS.rotation.y=Math.PI;g.add(winS);
+  var posArr=[],colArr=[],tmp=new THREE.Color(hullC).multiplyScalar(0.82);
+  for(var i=0;i<stations.length-1;i++){
+   var A=stations[i],Bs=stations[i+1];
+   var a={x:A.x,y:A.sheer,z:s*A.hw*0.985},b={x:Bs.x,y:Bs.sheer,z:s*Bs.hw*0.985},
+       c={x:Bs.x,y:Bs.sheer-0.2,z:s*Bs.hw*0.9},d={x:A.x,y:A.sheer-0.2,z:s*A.hw*0.9};
+   [a,b,c,a,c,d].forEach(function(p){
+    posArr.push(p.x,p.y,p.z);colArr.push(tmp.r,tmp.g,tmp.b);
+   });
+  }
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(posArr),3));
+  geo.setAttribute("color",new THREE.BufferAttribute(new Float32Array(colArr),3));
+  geo.computeVertexNormals();
+  var inner=new THREE.Mesh(geo,mat(0xffffff,{vertexColors:true,side:THREE.DoubleSide}));
+  g.add(inner);
+  var capPts=stations.map(function(st){return new THREE.Vector3(st.x,st.sheer+0.03,s*st.hw*0.99)});
+  var cap=new THREE.Mesh(new THREE.TubeGeometry(
+   new THREE.CatmullRomCurve3(capPts),40,0.1,6),mat(woodDark));
+  cap.castShadow=true;g.add(cap);
+  var rubPts=stations.slice(0,11).map(function(st){
+   return new THREE.Vector3(st.x,Math.max(0.55,st.sheer-0.78),s*(st.hw*1.015+0.03))});
+  var rub=new THREE.Mesh(new THREE.TubeGeometry(
+   new THREE.CatmullRomCurve3(rubPts),36,0.07,6),mat(0x3a2e26));
+  g.add(rub);
  });
- /* 駕駛室門（後）+ 駕駛座與儀表（透窗可見輪廓） */
- var door=new THREE.Mesh(new THREE.BoxGeometry(0.14,cabH*0.78,0.95),mat(woodC));
- door.position.set(cabX-cabL/2-0.05,deckY+cabH*0.42,W*0.16);g.add(door);
- var dash=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.62,cabW*0.72),mat(0x3a3430));
- dash.position.set(cabX+cabL*0.3,deckY+cabH*0.48,0);g.add(dash);
- var wheel=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.05,6,16),mat(woodDark));
- wheel.position.set(cabX+cabL*0.14,deckY+cabH*0.62,0);wheel.rotation.y=Math.PI/2;wheel.rotation.x=0.4;g.add(wheel);
- var seat=new THREE.Mesh(new THREE.BoxGeometry(0.72,0.24,0.72),mat(0x7a4a3e));
- seat.position.set(cabX-cabL*0.18,deckY+0.78,0);g.add(seat);
- var seatBack=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.9,0.72),mat(0x7a4a3e));
- seatBack.position.set(cabX-cabL*0.18-0.42,deckY+1.2,0);g.add(seatBack);
+ tubeBetween(g,new THREE.Vector3(-L/2,deckY+0.37,-W*0.4),
+  new THREE.Vector3(-L/2,deckY+0.37,W*0.4),0.1,mat(woodDark));
+ tubeBetween(g,new THREE.Vector3(L/2-0.55,deckY+0.1,0),
+  new THREE.Vector3(L/2+0.02,deckY+1.12,0),0.09,mat(woodDark));
+ var keelPts=stations.slice(0,10).map(function(st){
+  return new THREE.Vector3(st.x,st.keel-0.04,0)});
+ var keel=new THREE.Mesh(new THREE.TubeGeometry(
+  new THREE.CatmullRomCurve3(keelPts),30,0.09,5),mat(0x2e2a28));
+ g.add(keel);
+ /* 使用痕跡：水線附近淡淡擦痕 */
+ [-1,1].forEach(function(s){
+  [[L*0.3,0.62],[L*0.05,0.55],[-L*0.28,0.6]].forEach(function(wp){
+   var scuff=new THREE.Mesh(new THREE.PlaneGeometry(1.15,0.3),
+    new THREE.MeshBasicMaterial({color:0x2c211c,transparent:true,opacity:0.22,depthWrite:false}));
+   scuff.position.set(wp[0],wp[1],s*(W/2+0.045));
+   if(s<0)scuff.rotation.y=Math.PI;
+   scuff.rotation.z=s*0.06;g.add(scuff);
+  });
+ });
+ /* 輪胎護舷（真輪胎：胎體 + 輪轂 + 吊繩） */
+ [-1,1].forEach(function(s){
+  [-L*0.3,0,L*0.28].forEach(function(fx){
+   var tire=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.15,8,16),mat(0x22262a));
+   tire.position.set(fx,deckY-0.52,s*(W/2+0.2));
+   tire.castShadow=true;g.add(tire);
+   var hub=CY(0.17,0.17,0.1,fx,deckY-0.52,s*(W/2+0.2),0x8a8f94);
+   hub.rotation.x=Math.PI/2;
+   tubeBetween(g,new THREE.Vector3(fx,deckY-0.2,s*(W/2+0.16)),
+    new THREE.Vector3(fx,deckY+0.28,s*(W/2-0.08)),0.03,mat(ropeC));
+  });
+ });
+ /* 舷窗（銅框） */
+ var winMat=new THREE.MeshBasicMaterial({color:0x2c4256,transparent:true,opacity:0.88});
+ g.userData.winMat=winMat;
+ [-1,1].forEach(function(s){
+  [L*0.3,L*0.15].forEach(function(px){
+   var port=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.05,6,14),mat(0xc9a86a));
+   port.position.set(px,deckY-0.3,s*(W/2+0.06));g.add(port);
+   var pg=new THREE.Mesh(new THREE.CircleGeometry(0.15,12),winMat);
+   pg.position.set(px,deckY-0.3,s*(W/2+0.07));
+   if(s<0)pg.rotation.y=Math.PI;g.add(pg);
+  });
+ });
+ /* ===== 駕駛室：斜前擋、米白、深紅褐屋頂 ===== */
+ var cabL=3.0+tier*0.35,cabW=W*0.62,cabH=2.25+tier*0.18,cabX=L*0.1;
+ var cabShape=new THREE.Shape();
+ cabShape.moveTo(-cabL/2,0);cabShape.lineTo(cabL/2,0);
+ cabShape.lineTo(cabL/2,cabH*0.6);cabShape.lineTo(cabL*0.3,cabH);
+ cabShape.lineTo(-cabL/2,cabH);cabShape.closePath();
+ var cabGeo=new THREE.ExtrudeGeometry(cabShape,{depth:cabW,bevelEnabled:false});
+ cabGeo.translate(0,0,-cabW/2);
+ var cabin=new THREE.Mesh(cabGeo,mat(cream));
+ cabin.position.set(cabX,deckY-0.05,0);
+ cabin.castShadow=true;cabin.receiveShadow=true;g.add(cabin);
+ B(cabL+0.18,0.36,cabW+0.18,cabX,deckY+0.14,0,woodC); /* 基座木飾 */
+ [-1,1].forEach(function(s){ /* 角柱 + 側扶手 */
+  B(0.16,cabH,0.16,cabX-cabL/2+0.06,deckY+cabH/2,s*(cabW/2-0.02),woodDark);
+  var grab=CY(0.035,0.035,cabL*0.72,cabX,deckY+cabH*0.32,s*(cabW/2+0.15),0xd8d2c2);
+  grab.rotation.z=Math.PI/2;
+ });
+ /* 屋頂：寬簷雙層 + 米白簷口 + 木肋 */
+ B(cabL+0.72,0.15,cabW+0.66,cabX-0.08,deckY+cabH+0.1,0,roofC);
+ B(cabL+0.34,0.15,cabW+0.3,cabX-0.12,deckY+cabH+0.24,0,roofC);
+ B(cabL+0.76,0.07,cabW+0.7,cabX-0.08,deckY+cabH+0.0,0,cream);
+ for(var rbi=0;rbi<4;rbi++)
+  B(0.09,0.07,cabW+0.34,cabX-cabL*0.36+rbi*cabL*0.24,deckY+cabH+0.34,0,woodDark);
+ /* 前擋風：雙片玻璃 + 框 + 雨刷 */
+ var slant=Math.atan2(cabL*0.2,cabH*0.4);
+ g.userData.wipers=[];
+ [-1,1].forEach(function(s){
+  var frame=B(0.08,cabH*0.46,cabW*0.44,
+   cabX+cabL*0.415,deckY+cabH*0.79,s*cabW*0.245,woodDark);
+  frame.rotation.z=slant;
+  var pane=new THREE.Mesh(new THREE.PlaneGeometry(cabW*0.38,cabH*0.4),winMat);
+  pane.position.set(cabX+cabL*0.415+0.055,deckY+cabH*0.79,s*cabW*0.245);
+  pane.rotation.y=Math.PI/2;pane.rotation.x=0;
+  pane.rotateX(0);pane.rotation.order="YXZ";pane.rotation.x=0;
+  pane.rotation.z=0;
+  /* 玻璃貼合斜面：先轉向 +X，再繞 Z 傾斜 */
+  pane.rotation.set(0,Math.PI/2,0);pane.rotateOnAxis(new THREE.Vector3(0,0,1),0);
+  pane.rotation.order="ZYX";pane.rotation.z=slant;
+  g.add(pane);
+  var wiper=new THREE.Group();
+  wiper.position.set(cabX+cabL*0.47,deckY+cabH*0.6,s*cabW*0.245);
+  var wArm=CY(0.022,0.022,cabH*0.34,0,cabH*0.17,0,steel,wiper,5);
+  var wBlade=B(0.04,cabH*0.3,0.07,0.03,cabH*0.3,0,0x22262a,wiper);
+  wiper.rotation.z=slant-0.5;
+  g.add(wiper);g.userData.wipers.push(wiper);
+ });
+ B(0.1,cabH*0.48,0.12,cabX+cabL*0.415,deckY+cabH*0.79,0,woodDark).rotation.z=slant;
+ /* 側窗：前大後小，含框與中柱 */
+ [-1,1].forEach(function(s){
+  [[cabX+cabL*0.16,cabL*0.42],[cabX-cabL*0.3,cabL*0.26]].forEach(function(win){
+   var fr=new THREE.Mesh(new THREE.PlaneGeometry(win[1]+0.14,cabH*0.42),mat(woodDark));
+   fr.position.set(win[0],deckY+cabH*0.7,s*(cabW/2+0.015));
+   if(s<0)fr.rotation.y=Math.PI;g.add(fr);
+   var gl=new THREE.Mesh(new THREE.PlaneGeometry(win[1],cabH*0.35),winMat);
+   gl.position.set(win[0],deckY+cabH*0.7,s*(cabW/2+0.04));
+   if(s<0)gl.rotation.y=Math.PI;g.add(gl);
+   B(0.07,cabH*0.36,0.05,win[0],deckY+cabH*0.7,s*(cabW/2+0.05),woodDark);
+  });
+  /* 救生圈（四段紅白） */
+  var ring=new THREE.Group();
+  var ringBase=new THREE.Mesh(new THREE.TorusGeometry(0.42,0.14,8,20),mat(0xe8e2d2));
+  ringBase.castShadow=true;ring.add(ringBase);
+  for(var rsi=0;rsi<4;rsi++){
+   var seg=new THREE.Mesh(new THREE.TorusGeometry(0.42,0.145,8,6,0.85),mat(0xc4503e));
+   seg.rotation.z=rsi*Math.PI/2+0.35;ring.add(seg);
+  }
+  ring.position.set(cabX-cabL*0.34,deckY+cabH*0.42,s*(cabW/2+0.17));
+  g.add(ring);
+ });
+ /* 艙門（後面，含窗、把手、鉸鏈）+ 室內儀表/舵輪/座椅 */
+ var door=B(0.13,cabH*0.8,0.92,cabX-cabL/2-0.05,deckY+cabH*0.42,W*0.15,woodC);
+ var doorWin=new THREE.Mesh(new THREE.PlaneGeometry(0.56,0.62),winMat);
+ doorWin.position.set(cabX-cabL/2-0.125,deckY+cabH*0.66,W*0.15);
+ doorWin.rotation.y=-Math.PI/2;g.add(doorWin);
+ var knob=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,8),mat(0xc9a86a));
+ knob.position.set(cabX-cabL/2-0.16,deckY+cabH*0.42,W*0.15-0.34);g.add(knob);
+ B(0.06,0.22,0.08,cabX-cabL/2-0.1,deckY+cabH*0.68,W*0.15+0.48,steel);
+ B(0.06,0.22,0.08,cabX-cabL/2-0.1,deckY+cabH*0.2,W*0.15+0.48,steel);
+ B(0.52,0.64,cabW*0.74,cabX+cabL*0.28,deckY+cabH*0.46,0,0x3a3430);
+ var wheel=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.05,6,18),mat(woodDark));
+ wheel.position.set(cabX+cabL*0.1,deckY+cabH*0.62,0);
+ wheel.rotation.y=Math.PI/2;wheel.rotation.x=0.35;g.add(wheel);
+ B(0.74,0.24,0.74,cabX-cabL*0.2,deckY+0.78,0,0x7a4a3e);
+ B(0.2,0.92,0.74,cabX-cabL*0.2-0.44,deckY+1.22,0,0x7a4a3e);
  if(tier>=3){ /* 上層駕駛台 */
-  var fly=new THREE.Mesh(new THREE.BoxGeometry(cabL*0.66,1.25,cabW*0.8),mat(0xefe6d4));
-  fly.position.set(cabX,deckY+cabH+0.95,0);fly.castShadow=true;g.add(fly);
-  var flyWin=new THREE.Mesh(new THREE.PlaneGeometry(cabW*0.62,0.62),winMat);
-  flyWin.position.set(cabX+cabL*0.33+0.02,deckY+cabH+1.12,0);flyWin.rotation.y=Math.PI/2;g.add(flyWin);
-  var flyRoof=new THREE.Mesh(new THREE.BoxGeometry(cabL*0.78,0.2,cabW*0.92),mat(roofC));
-  flyRoof.position.set(cabX,deckY+cabH+1.66,0);flyRoof.castShadow=true;g.add(flyRoof);
+  B(cabL*0.66,1.22,cabW*0.8,cabX-0.1,deckY+cabH+0.95,0,0xefe6d4);
+  var flyWin=new THREE.Mesh(new THREE.PlaneGeometry(cabW*0.6,0.6),winMat);
+  flyWin.position.set(cabX-0.1+cabL*0.33+0.02,deckY+cabH+1.12,0);
+  flyWin.rotation.y=Math.PI/2;g.add(flyWin);
+  B(cabL*0.8,0.2,cabW*0.94,cabX-0.1,deckY+cabH+1.66,0,roofC);
  }
- /* 煙囪 / 排氣管 */
- var chim=new THREE.Mesh(new THREE.CylinderGeometry(0.26,0.34,1.5+tier*0.22,10),mat(0x3a3430));
- chim.position.set(cabX-cabL*0.32,deckY+cabH+0.72,-cabW*0.26);chim.castShadow=true;g.add(chim);
- var chimCap=new THREE.Mesh(new THREE.CylinderGeometry(0.38,0.38,0.16,10),mat(0x24282c));
- chimCap.position.set(chim.position.x,deckY+cabH+1.5+tier*0.22,chim.position.z);g.add(chimCap);
+ /* 煙囪 + 屋頂通風（蘑菇頭 + 鵝頸通風筒）+ 喇叭 + 探照燈 + GPS 天線罩 */
+ var chim=CY(0.25,0.34,1.55+tier*0.2,cabX-cabL*0.3,deckY+cabH+0.75,-cabW*0.27,0x3a3430);
+ CY(0.38,0.38,0.16,cabX-cabL*0.3,deckY+cabH+1.56+tier*0.2,-cabW*0.27,0x24282c);
  g.userData.chimney=chim;
- /* 桅杆 + 橫桿 + 索具 + 桅燈 */
- var mastX=L*0.34,mastH=4.9+tier*0.7;
- var mast=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.13,mastH,7),mat(woodDark));
- mast.position.set(mastX,deckY+mastH/2,0);mast.castShadow=true;g.add(mast);
- var cross=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,1.8,6),mat(woodDark));
- cross.rotation.x=Math.PI/2;cross.position.set(mastX,deckY+mastH-0.85,0);g.add(cross);
- var lampM=new THREE.Mesh(new THREE.SphereGeometry(0.15,9,9),new THREE.MeshBasicMaterial({color:0xffe2ae}));
- lampM.position.set(mastX,deckY+mastH+0.18,0);g.add(lampM);g.userData.boatLamp=lampM;
- addGlow(mastX,deckY+mastH+0.18,0,1.7,g);
- var rigMat=new THREE.LineBasicMaterial({color:0x3a3430,transparent:true,opacity:0.65});
- [[mastX,deckY+mastH-0.1,0,L/2-0.4,deckY+0.7,0],
-  [mastX,deckY+mastH-0.1,0,-L/2+0.4,deckY+0.7,W*0.3],
-  [mastX,deckY+mastH-0.1,0,-L/2+0.4,deckY+0.7,-W*0.3],
-  [mastX,deckY+mastH-0.85,0.9,cabX,deckY+cabH+0.3,cabW/2],
-  [mastX,deckY+mastH-0.85,-0.9,cabX,deckY+cabH+0.3,-cabW/2]].forEach(function(r){
-  var rg=new THREE.BufferGeometry();
-  rg.setAttribute("position",new THREE.BufferAttribute(new Float32Array(r),3));
-  g.add(new THREE.Line(rg,rigMat));
+ var ventDome=new THREE.Mesh(new THREE.SphereGeometry(0.3,10,7,0,Math.PI*2,0,Math.PI/2),mat(cream));
+ ventDome.position.set(cabX-cabL*0.28,deckY+cabH+0.42,cabW*0.28);
+ ventDome.castShadow=true;g.add(ventDome);
+ CY(0.13,0.16,0.55,cabX+cabL*0.3,deckY+cabH+0.55,cabW*0.3,cream);
+ var cowl=new THREE.Mesh(new THREE.SphereGeometry(0.26,10,8,0,Math.PI*2,0,Math.PI/2),mat(cream));
+ cowl.position.set(cabX+cabL*0.3-0.12,deckY+cabH+0.82,cabW*0.3);
+ cowl.rotation.z=1.15;cowl.castShadow=true;g.add(cowl);
+ var horn=new THREE.Mesh(new THREE.ConeGeometry(0.17,0.56,9),mat(0xd8c9a4));
+ horn.rotation.z=-Math.PI/2.25;
+ horn.position.set(cabX+cabL*0.26,deckY+cabH+0.52,-cabW*0.05);g.add(horn);
+ var search=CY(0.2,0.24,0.36,cabX+cabL*0.42,deckY+cabH+0.45,-cabW*0.3,steel);
+ search.rotation.z=Math.PI/2.4;
+ var lens=new THREE.Mesh(new THREE.CircleGeometry(0.17,12),
+  new THREE.MeshBasicMaterial({color:0xffe9b8}));
+ lens.position.set(cabX+cabL*0.42+0.16,deckY+cabH+0.52,-cabW*0.3);
+ lens.rotation.y=Math.PI/2;g.add(lens);
+ var gps=new THREE.Mesh(new THREE.SphereGeometry(0.24,10,8),mat(0xf4eee0));
+ gps.scale.y=0.78;gps.position.set(cabX-cabL*0.05,deckY+cabH+0.52,cabW*0.3);
+ gps.castShadow=true;g.add(gps);
+ [-0.36,0.36].forEach(function(zf){ /* 通訊鞭狀天線 */
+  var whip=CY(0.014,0.03,2.4,cabX-cabL*0.44,deckY+cabH+1.4,cabW*zf,steel,g,5);
+  whip.rotation.z=0.05;
  });
- /* 導航燈：左紅右綠 */
- var navL=new THREE.Mesh(new THREE.SphereGeometry(0.13,8,8),new THREE.MeshBasicMaterial({color:0xe84a3a}));
- navL.position.set(cabX+cabL/2,deckY+cabH*0.82,-(cabW/2+0.12));g.add(navL);
- var navR=new THREE.Mesh(new THREE.SphereGeometry(0.13,8,8),new THREE.MeshBasicMaterial({color:0x3ad86a}));
- navR.position.set(cabX+cabL/2,deckY+cabH*0.82,cabW/2+0.12);g.add(navR);
- /* 船首：錨機 + 繫纜樁 */
- var windlass=new THREE.Mesh(new THREE.BoxGeometry(0.85,0.62,0.85),mat(0x4a4238));
- windlass.position.set(L*0.36,deckY+0.36,0);windlass.castShadow=true;g.add(windlass);
- var drum=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,0.95,10),mat(0x6a5a48));
- drum.rotation.x=Math.PI/2;drum.position.set(L*0.36,deckY+0.78,0);g.add(drum);
- /* 船尾甲板：魚艙蓋、木箱、漁網、浮球、竿架 */
- var hatch=new THREE.Mesh(new THREE.BoxGeometry(2.1,0.42,W*0.56),mat(woodC));
- hatch.position.set(-L*0.27,deckY+0.24,0);hatch.castShadow=true;hatch.receiveShadow=true;g.add(hatch);
- var hatchTrim=new THREE.Mesh(new THREE.BoxGeometry(2.24,0.14,W*0.62),mat(woodDark));
- hatchTrim.position.set(-L*0.27,deckY+0.5,0);g.add(hatchTrim);
- var crate=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.0,1.2),mat(0xa8845e));
- crate.position.set(-L*0.42,deckY+0.52,-W*0.24);crate.rotation.y=0.3;crate.castShadow=true;g.add(crate);
- var net=new THREE.Mesh(new THREE.TorusGeometry(0.72,0.24,8,16),mat(0x5e7263));
- net.rotation.x=Math.PI/2;net.position.set(-L*0.4,deckY+0.3,W*0.26);net.castShadow=true;g.add(net);
- [[-L*0.16,W*0.34,0xe8843a],[-L*0.08,W*0.36,0xf2ead8]].forEach(function(b){
-  var buoyBall=new THREE.Mesh(new THREE.SphereGeometry(0.34,10,9),mat(b[2]));
-  buoyBall.position.set(b[0],deckY+0.36,b[1]);buoyBall.castShadow=true;g.add(buoyBall);
+ /* 航行燈：左紅右綠 + 桅燈 + 艉燈 */
+ var navL=new THREE.Mesh(new THREE.SphereGeometry(0.13,8,8),
+  new THREE.MeshBasicMaterial({color:0xe84a3a}));
+ navL.position.set(cabX+cabL*0.46,deckY+cabH*0.86,-(cabW/2+0.14));g.add(navL);
+ var navR=new THREE.Mesh(new THREE.SphereGeometry(0.13,8,8),
+  new THREE.MeshBasicMaterial({color:0x3ad86a}));
+ navR.position.set(cabX+cabL*0.46,deckY+cabH*0.86,cabW/2+0.14);g.add(navR);
+ addGlow(navL.position.x,navL.position.y,navL.position.z,1.1,g);
+ addGlow(navR.position.x,navR.position.y,navR.position.z,1.1,g);
+ /* ===== 前甲板：桅杆、吊桿、索具、錨機、繫纜樁 ===== */
+ var mastX=L*0.34,mastH=5.1+tier*0.65;
+ CY(0.07,0.14,mastH,mastX,deckY+mastH/2+0.25,0,woodDark);
+ var cross=CY(0.045,0.045,1.9,mastX,deckY+mastH-0.55,0,woodDark);
+ cross.rotation.x=Math.PI/2;
+ var lampM=new THREE.Mesh(new THREE.SphereGeometry(0.15,9,9),
+  new THREE.MeshBasicMaterial({color:0xffe2ae}));
+ lampM.position.set(mastX,deckY+mastH+0.48,0);g.add(lampM);
+ g.userData.boatLamp=lampM;
+ addGlow(mastX,deckY+mastH+0.48,0,1.8,g);
+ var boomTop=new THREE.Vector3(mastX,deckY+mastH-0.4,0);
+ var boomEnd=new THREE.Vector3(cabX+cabL*0.2,deckY+cabH+1.15,0);
+ tubeBetween(g,new THREE.Vector3(mastX,deckY+1.5,0),boomEnd,0.06,mat(woodDark));
+ tubeBetween(g,boomTop,boomEnd,0.028,mat(ropeC),0.12);
+ var rigMat=mat(0x3a3430);
+ tubeBetween(g,boomTop,new THREE.Vector3(L/2-0.25,deckY+1.05,0),0.026,rigMat,0.1);
+ tubeBetween(g,boomTop,new THREE.Vector3(-L/2+0.35,deckY+0.75,W*0.32),0.026,rigMat,0.22);
+ tubeBetween(g,boomTop,new THREE.Vector3(-L/2+0.35,deckY+0.75,-W*0.32),0.026,rigMat,0.22);
+ tubeBetween(g,new THREE.Vector3(mastX,deckY+mastH-0.55,0.95),
+  new THREE.Vector3(cabX,deckY+cabH+0.35,cabW/2),0.024,rigMat,0.08);
+ tubeBetween(g,new THREE.Vector3(mastX,deckY+mastH-0.55,-0.95),
+  new THREE.Vector3(cabX,deckY+cabH+0.35,-cabW/2),0.024,rigMat,0.08);
+ B(0.9,0.62,0.9,L*0.37,deckY+0.62,0,0x4a4238); /* 錨機 */
+ var drum=CY(0.3,0.3,1.0,L*0.37,deckY+1.05,0,0x6a5a48);
+ drum.rotation.x=Math.PI/2;
+ [-1,1].forEach(function(s){ /* 繫纜樁 + 導纜孔 */
+  CY(0.09,0.11,0.55,L*0.42,deckY+0.85,s*W*0.22,steel);
+  var cleatBar=CY(0.05,0.05,0.62,L*0.42,deckY+1.12,s*W*0.22,steel);
+  cleatBar.rotation.x=Math.PI/2;
+  CY(0.09,0.11,0.55,-L*0.44,deckY+0.62,s*W*0.3,steel);
+  var cleatBar2=CY(0.05,0.05,0.62,-L*0.44,deckY+0.89,s*W*0.3,steel);
+  cleatBar2.rotation.x=Math.PI/2;
  });
- for(var rhi=0;rhi<3;rhi++){
-  var holder=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.85,6),mat(0x9aa4ac));
-  holder.position.set(-L/2+0.42,deckY+0.72,-0.7+rhi*0.7);
-  holder.rotation.z=0.5;g.add(holder);
- }
- /* 船尾平台 + 船名板 */
- var sternDeck=new THREE.Mesh(new THREE.BoxGeometry(0.95,0.22,W*0.72),mat(woodC));
- sternDeck.position.set(-L/2-0.32,deckY-0.28,0);sternDeck.castShadow=true;g.add(sternDeck);
- var nameBoard=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.52,W*0.5),mat(cream));
- nameBoard.position.set(-L/2-0.18,deckY+0.28,0);g.add(nameBoard);
- /* 前甲板欄杆（立柱 + 雙層橫桿） */
+ var anchor=new THREE.Group();
+ CY(0.05,0.05,0.95,0,0,0,steel,anchor,6);
+ var aCross=CY(0.04,0.04,0.62,0,0.34,0,steel,anchor,6);aCross.rotation.z=Math.PI/2;
+ [-1,1].forEach(function(s){
+  var fluke=new THREE.Mesh(new THREE.ConeGeometry(0.17,0.5,5),mat(steel));
+  fluke.position.set(s*0.3,-0.42,0);fluke.rotation.z=s*2.25;anchor.add(fluke);
+ });
+ anchor.position.set(L*0.4,deckY+0.62,W*0.26);anchor.rotation.set(1.25,0,0.2);g.add(anchor);
+ /* 繩圈（前甲板） */
+ [0,1].forEach(function(i){
+  var coil=new THREE.Mesh(new THREE.TorusGeometry(0.42-i*0.09,0.13,7,16),mat(ropeC));
+  coil.rotation.x=Math.PI/2;
+  coil.position.set(L*0.29,deckY+0.32+i*0.2,-W*0.28);
+  coil.castShadow=true;g.add(coil);
+ });
+ /* 前甲板欄杆（立柱 + 雙層橫桿，跟隨舷弧） */
  var railMat=mat(0xd8d2c2);
  [-1,1].forEach(function(s){
   var ptsTop=[],ptsMid=[];
-  for(var ri=0;ri<=5;ri++){
-   var rx=L*0.08+ri*(L*0.36/5);
-   var rz=s*(W/2-0.3)*(ri===5?0.42:1);
-   var post=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.8,5),railMat);
-   post.position.set(rx,deckY+1.0,rz);g.add(post);
-   ptsTop.push(new THREE.Vector3(rx,deckY+1.4,rz));
-   ptsMid.push(new THREE.Vector3(rx,deckY+1.05,rz));
+  for(var ri=2;ri<=10;ri++){
+   var st=stations[ri];
+   var rz=s*(st.hw*0.9),ry=st.sheer-0.14;
+   CY(0.04,0.04,0.82,st.x,ry+0.41,rz,0xd8d2c2,g,5);
+   ptsTop.push(new THREE.Vector3(st.x,ry+0.82,rz));
+   ptsMid.push(new THREE.Vector3(st.x,ry+0.44,rz));
   }
   [ptsTop,ptsMid].forEach(function(pts){
-   var rail=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),20,0.04,5),railMat);
+   var rail=new THREE.Mesh(new THREE.TubeGeometry(
+    new THREE.CatmullRomCurve3(pts),32,0.04,5),railMat);
    g.add(rail);
   });
  });
- /* 救生圈（駕駛室側） */
- var ring=new THREE.Mesh(new THREE.TorusGeometry(0.44,0.15,8,18),mat(0xe8e2d2));
- ring.position.set(cabX-cabL*0.2,deckY+cabH*0.62,cabW/2+0.16);g.add(ring);
- var ringStripe=new THREE.Mesh(new THREE.TorusGeometry(0.44,0.16,8,18,1.5),mat(0xc4503e));
- ringStripe.position.copy(ring.position);g.add(ringStripe);
- /* 精緻細節：舷窗、錨、繩圈、甲板木紋、屋頂設備、船尾燈、舵槳 */
+ /* ===== 尾工作甲板：起重架、漁網捲筒、魚艙、漁具箱、儲物桶 ===== */
+ var gantryX=-L*0.41,gantryTopY=deckY+3.15;
  [-1,1].forEach(function(s){
-  [L*0.3,L*0.14].forEach(function(px){
-   var port=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.05,6,14),mat(0xd8c9a4));
-   port.position.set(px,deckY-0.28,s*(W/2+0.3));g.add(port);
-   var portGlass=new THREE.Mesh(new THREE.CircleGeometry(0.15,12),winMat);
-   portGlass.position.set(px,deckY-0.28,s*(W/2+0.31));
-   if(s<0)portGlass.rotation.y=Math.PI;g.add(portGlass);
+  tubeBetween(g,new THREE.Vector3(gantryX,deckY+0.1,s*W*0.38),
+   new THREE.Vector3(gantryX-0.35,gantryTopY,s*W*0.3),0.09,mat(steel));
+  tubeBetween(g,new THREE.Vector3(gantryX+1.5,deckY+0.1,s*W*0.38),
+   new THREE.Vector3(gantryX-0.3,gantryTopY-0.25,s*W*0.31),0.055,mat(steel));
+ });
+ var gBar=CY(0.08,0.08,W*0.68,gantryX-0.35,gantryTopY,0,steel);
+ gBar.rotation.x=Math.PI/2;
+ var hookGroup=new THREE.Group();
+ hookGroup.position.set(gantryX-0.35,gantryTopY,0);
+ CY(0.028,0.028,1.5,0,-0.75,0,ropeC,hookGroup,5);
+ B(0.3,0.42,0.2,0,-1.62,0,0x8a5a3a,hookGroup); /* 滑車 */
+ var hook=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.05,6,12,4.2),mat(steel));
+ hook.position.set(0,-2.0,0);hook.rotation.z=2.4;hookGroup.add(hook);
+ g.add(hookGroup);g.userData.hook=hookGroup;
+ /* 漁網捲筒 */
+ var netDrum=CY(0.52,0.52,W*0.52,-L*0.23,deckY+0.95,0,woodC);
+ netDrum.rotation.x=Math.PI/2;
+ var netWrap=CY(0.6,0.6,W*0.4,-L*0.23,deckY+0.95,0,0x5e7263);
+ netWrap.rotation.x=Math.PI/2;
+ [-1,1].forEach(function(s){
+  var disc=CY(0.78,0.78,0.1,-L*0.23,deckY+0.95,s*W*0.28,woodDark);
+  disc.rotation.x=Math.PI/2;
+  B(0.16,1.0,0.16,-L*0.23,deckY+0.45,s*W*0.28,steel);
+ });
+ /* 魚艙蓋（木板 + 拉環） */
+ B(2.15,0.4,W*0.54,-L*0.3,deckY+0.32,W*0.02,woodC);
+ B(2.3,0.13,W*0.6,-L*0.3,deckY+0.57,W*0.02,woodDark);
+ var hatchRing=new THREE.Mesh(new THREE.TorusGeometry(0.16,0.04,6,12),mat(steel));
+ hatchRing.rotation.x=Math.PI/2;
+ hatchRing.position.set(-L*0.3,deckY+0.68,W*0.02);g.add(hatchRing);
+ /* 漁具箱（板條箱） */
+ function slatCrate(x,y,z,s,ry){
+  var cg=new THREE.Group();
+  var core=new THREE.Mesh(new THREE.BoxGeometry(s,s*0.82,s),mat(0xa8845e));
+  core.castShadow=true;cg.add(core);
+  [-0.32,0,0.32].forEach(function(f){
+   var slat=new THREE.Mesh(new THREE.BoxGeometry(s*1.04,s*0.13,s*1.04),mat(0x8a6a4e));
+   slat.position.y=f*s;cg.add(slat);
   });
-  /* 駕駛室側扶手 */
-  var grab=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,cabL*0.7,5),mat(0xd8d2c2));
-  grab.rotation.z=Math.PI/2;
-  grab.position.set(cabX,deckY+cabH*0.34,s*(cabW/2+0.14));g.add(grab);
- });
- var anchor=new THREE.Group();
- var aShank=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.95,6),mat(0x333a40));
- anchor.add(aShank);
- var aCross=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.62,6),mat(0x333a40));
- aCross.rotation.z=Math.PI/2;aCross.position.y=0.34;anchor.add(aCross);
- [-1,1].forEach(function(s){
-  var fluke=new THREE.Mesh(new THREE.ConeGeometry(0.17,0.5,5),mat(0x333a40));
-  fluke.position.set(s*0.3,-0.42,0);fluke.rotation.z=s*2.25;anchor.add(fluke);
- });
- anchor.position.set(L*0.42,deckY-0.15,W/2+0.18);anchor.rotation.x=0.12;g.add(anchor);
- var ropeCoil=new THREE.Mesh(new THREE.TorusGeometry(0.42,0.15,7,16),mat(0xc4b294));
- ropeCoil.rotation.x=Math.PI/2;ropeCoil.position.set(L*0.3,deckY+0.16,-W*0.28);g.add(ropeCoil);
- for(var dpi=0;dpi<7;dpi++){
-  var seam=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.02,W*0.72),mat(woodDark));
-  seam.position.set(-L*0.42+dpi*L*0.13,deckY+0.02,0);g.add(seam);
+  cg.position.set(x,y,z);cg.rotation.y=ry;g.add(cg);return cg;
  }
- var vent=new THREE.Mesh(new THREE.SphereGeometry(0.3,10,7,0,Math.PI*2,0,Math.PI/2),mat(cream));
- vent.position.set(cabX-cabL*0.3,deckY+cabH+0.42,cabW*0.26);vent.castShadow=true;g.add(vent);
- var horn=new THREE.Mesh(new THREE.ConeGeometry(0.17,0.55,9),mat(0xd8c9a4));
- horn.rotation.z=-Math.PI/2.3;horn.position.set(cabX+cabL*0.28,deckY+cabH+0.5,0);g.add(horn);
- var search=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.24,0.34,10),mat(0x333a40));
- search.rotation.z=Math.PI/2.4;search.position.set(cabX+cabL*0.42,deckY+cabH+0.42,-cabW*0.28);g.add(search);
- var whip=new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.03,2.3,5),mat(0x333a40));
- whip.position.set(cabX-cabL*0.42,deckY+cabH+1.35,-cabW*0.34);whip.rotation.z=0.06;g.add(whip);
- var crateTop=new THREE.Mesh(new THREE.BoxGeometry(0.92,0.78,0.92),mat(0xb08c5e));
- crateTop.position.set(-L*0.42,deckY+1.42,-W*0.24);crateTop.rotation.y=-0.18;crateTop.castShadow=true;g.add(crateTop);
- var barrelB=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.47,0.95,11),mat(0x7a5a40));
- barrelB.position.set(-L*0.2,deckY+0.5,-W*0.34);barrelB.castShadow=true;g.add(barrelB);
- var sternLampPost=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.06,1.5,6),mat(woodDark));
- sternLampPost.position.set(-L/2+0.3,deckY+1.25,0);g.add(sternLampPost);
- var sternLamp=new THREE.Mesh(new THREE.SphereGeometry(0.14,8,8),new THREE.MeshBasicMaterial({color:0xffe2ae}));
- sternLamp.position.set(-L/2+0.3,deckY+2.05,0);g.add(sternLamp);
- var keel=new THREE.Mesh(new THREE.BoxGeometry(L*0.52,0.5,0.16),mat(0x33302c));
- keel.position.set(-L*0.05,-0.28,0);g.add(keel);
- var rudder=new THREE.Mesh(new THREE.BoxGeometry(0.14,1.05,0.62),mat(hullC));
- rudder.position.set(-L/2-0.28,-0.15,0);rudder.rotation.y=Math.PI/2;g.add(rudder);
+ slatCrate(-L*0.13,deckY+0.55,-W*0.3,1.15,0.25);
+ slatCrate(-L*0.13,deckY+1.52,-W*0.3,0.9,-0.15);
+ slatCrate(-L*0.44,deckY+0.5,W*0.24,1.0,0.5);
+ /* 儲物桶（木桶 + 鐵箍） */
+ [[-L*0.2,W*0.31],[-L*0.11,W*0.32]].forEach(function(bp){
+  CY(0.4,0.46,0.95,bp[0],deckY+0.6,bp[1],0x7a5a40,g,11);
+  [0.32,0.88].forEach(function(hy){
+   var band=new THREE.Mesh(new THREE.TorusGeometry(0.45,0.04,5,16),mat(0x3a3430));
+   band.rotation.x=Math.PI/2;
+   band.position.set(bp[0],deckY+hy,bp[1]);g.add(band);
+  });
+ });
+ /* 漁網堆 + 浮球串 */
+ var netPile=new THREE.Mesh(new THREE.TorusGeometry(0.68,0.26,8,16),mat(0x5e7263));
+ netPile.rotation.x=Math.PI/2;
+ netPile.position.set(-L*0.36,deckY+0.38,-W*0.28);
+ netPile.castShadow=true;g.add(netPile);
+ for(var fbi=0;fbi<6;fbi++){
+  var fb2=new THREE.Mesh(new THREE.SphereGeometry(0.15,8,8),
+   mat(fbi%2?0xe8843a:0xf2ead8));
+  var fa=fbi/6*Math.PI*2;
+  fb2.position.set(-L*0.36+Math.cos(fa)*0.72,deckY+0.52,-W*0.28+Math.sin(fa)*0.72);
+  g.add(fb2);
+ }
+ [[-L*0.07,-W*0.36,0xe8843a],[-L*0.01,-W*0.37,0xf2ead8]].forEach(function(b){
+  var buoyBall=new THREE.Mesh(new THREE.SphereGeometry(0.33,10,9),mat(b[2]));
+  buoyBall.position.set(b[0],deckY+0.45,b[1]);
+  buoyBall.castShadow=true;g.add(buoyBall);
+ });
+ for(var rhi=0;rhi<3;rhi++){ /* 竿架 */
+  var holder=CY(0.07,0.07,0.85,-L/2+0.45,deckY+0.85,-0.7+rhi*0.7,0x9aa4ac,g,6);
+  holder.rotation.z=0.5;
+ }
+ /* 艉平台 + 支撐 + 船名板 + 艉燈 */
+ B(1.0,0.2,W*0.7,-L/2-0.4,deckY-0.32,0,woodC);
+ [-1,1].forEach(function(s){
+  tubeBetween(g,new THREE.Vector3(-L/2-0.8,deckY-0.42,s*W*0.3),
+   new THREE.Vector3(-L/2+0.1,deckY-1.15,s*W*0.3),0.05,mat(steel));
+ });
+ B(0.12,0.54,W*0.52,-L/2-0.16,deckY+0.05,0,cream);
+ B(0.14,0.4,W*0.4,-L/2-0.2,deckY+0.05,0,roofC);
+ CY(0.045,0.06,1.5,-L/2+0.32,deckY+1.15,0,woodDark,g,6);
+ var sternLamp=new THREE.Mesh(new THREE.SphereGeometry(0.14,8,8),
+  new THREE.MeshBasicMaterial({color:0xffe2ae}));
+ sternLamp.position.set(-L/2+0.32,deckY+1.98,0);g.add(sternLamp);
+ addGlow(-L/2+0.32,deckY+1.98,0,1.3,g);
+ /* 舵 + 螺旋槳 */
+ var rudder=B(0.62,1.05,0.13,-L/2-0.32,-0.18,0,hullC);
  for(var ppi=0;ppi<3;ppi++){
   var blade=new THREE.Mesh(new THREE.SphereGeometry(0.34,7,6),mat(0xb08c4e));
   blade.scale.set(0.16,1,0.5);
   var pa=ppi/3*Math.PI*2;
-  blade.position.set(-L/2-0.12,-0.32+Math.cos(pa)*0.34,Math.sin(pa)*0.34);
+  blade.position.set(-L/2-0.14,-0.34+Math.cos(pa)*0.34,Math.sin(pa)*0.34);
   blade.rotation.x=pa;g.add(blade);
  }
- /* 配件外觀 */
+ /* ===== 配件外觀（購買後同步顯示） ===== */
  if(accs.indexOf("radar")>=0){
   var rp=new THREE.Group();
-  var rbase=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.2,0.7,8),mat(0xe6ddca));
-  rbase.position.y=0.35;rp.add(rbase);
-  var rbar=new THREE.Mesh(new THREE.BoxGeometry(1.7,0.14,0.34),mat(0xf4eee0));
-  rbar.position.y=0.78;rbar.castShadow=true;rp.add(rbar);
-  rp.position.set(cabX,deckY+cabH+0.3,0);
+  var rbase=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.22,0.72,8),mat(0xe6ddca));
+  rbase.position.y=0.36;rp.add(rbase);
+  var rbar=new THREE.Mesh(new THREE.BoxGeometry(1.75,0.15,0.36),mat(0xf4eee0));
+  rbar.position.y=0.8;rbar.castShadow=true;rp.add(rbar);
+  rp.position.set(cabX-0.1,deckY+cabH+0.32,0);
   g.add(rp);g.userData.radar=rbar;
  }
  var sonarTier=0;
@@ -1547,10 +1841,10 @@ function buildBoatMesh(tier,paintColor,accs){
  if(sonarTier>0){
   var scr=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.6+sonarTier*0.14,0.8+sonarTier*0.16),
    new THREE.MeshBasicMaterial({color:0x1e6a72}));
-  scr.position.set(-L*0.18,deckY+1.3,W*0.3);scr.rotation.z=0.25;g.add(scr);
+  scr.position.set(-L*0.14,deckY+1.45,W*0.3);scr.rotation.z=0.25;g.add(scr);
+  CY(0.05,0.07,1.0,-L*0.14,deckY+0.75,W*0.3,steel,g,6);
   var antH=1.1+sonarTier*0.55;
-  var ant=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.05,antH,6),mat(0x3a4550));
-  ant.position.set(cabX,deckY+cabH+0.3+antH/2,-cabW*0.3);g.add(ant);
+  CY(0.035,0.05,antH,cabX,deckY+cabH+0.3+antH/2,-cabW*0.3,steel,g,6);
   var dish=new THREE.Mesh(new THREE.SphereGeometry(0.34+sonarTier*0.13,10,7,0,Math.PI*2,0,Math.PI/2.4),
    mat(0xe6ddca));
   dish.rotation.x=Math.PI;
@@ -1559,40 +1853,40 @@ function buildBoatMesh(tier,paintColor,accs){
  }
  if(accs.indexOf("lights")>=0){
   var lg=new THREE.Group();g.userData.stringLights=[];
+  var prevPt=null;
   for(var li2=0;li2<11;li2++){
-   var t=li2/10,lx=lerp(-L*0.44,mastX,t),ly=deckY+3.1-Math.sin(t*Math.PI)*0.6;
+   var t=li2/10,lx=lerp(-L*0.44,mastX,t),ly=deckY+3.3-Math.sin(t*Math.PI)*0.6;
    var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.13,8,8),
     new THREE.MeshBasicMaterial({color:0xffd98f}));
    bulb.position.set(lx,ly,0);lg.add(bulb);g.userData.stringLights.push(bulb);
+   if(prevPt)tubeBetween(lg,prevPt,new THREE.Vector3(lx,ly,0),0.018,mat(0x3a3430),0.05);
+   prevPt=new THREE.Vector3(lx,ly,0);
   }
-  var pl=new THREE.PointLight(0xffc98a,0,26);pl.position.set(0,deckY+3.2,0);lg.add(pl);
+  var pl=new THREE.PointLight(0xffc98a,0,26);pl.position.set(0,deckY+3.4,0);lg.add(pl);
   g.userData.deckLight=pl;g.add(lg);
  }
  if(accs.indexOf("decor")>=0){
   var flag=new THREE.Mesh(new THREE.PlaneGeometry(1.25,0.72),
    new THREE.MeshLambertMaterial({color:0xe8843a,side:THREE.DoubleSide}));
-  flag.position.set(mastX-0.68,deckY+mastH-0.55,0);
+  flag.position.set(mastX-0.68,deckY+mastH-0.1,0);
   g.add(flag);g.userData.flag=flag;
  }
  if(accs.indexOf("seat")>=0){
-  var seat2=new THREE.Mesh(new THREE.BoxGeometry(0.85,0.28,0.85),mat(0x7a4a3e));
-  seat2.position.set(-L*0.13,deckY+0.85,-W*0.24);g.add(seat2);
-  var back2=new THREE.Mesh(new THREE.BoxGeometry(0.24,0.95,0.85),mat(0x7a4a3e));
-  back2.position.set(-L*0.13-0.42,deckY+1.25,-W*0.24);g.add(back2);
+  B(0.85,0.28,0.85,-L*0.08,deckY+0.85,-W*0.26,0x7a4a3e);
+  B(0.24,0.95,0.85,-L*0.08-0.42,deckY+1.25,-W*0.26,0x7a4a3e);
  }
  if(accs.indexOf("fishbox")>=0){
-  var fb=new THREE.Mesh(new THREE.BoxGeometry(1.7,0.85,1.15),mat(0x6a8a9c));
-  fb.position.set(-L*0.42,deckY+0.45,W*0.1);fb.castShadow=true;g.add(fb);
-  var fbLid=new THREE.Mesh(new THREE.BoxGeometry(1.78,0.16,1.22),mat(0x87a8ba));
-  fbLid.position.set(-L*0.42,deckY+0.95,W*0.1);g.add(fbLid);
+  B(1.7,0.85,1.15,-L*0.42,deckY+0.62,W*0.08,0x6a8a9c);
+  B(1.78,0.16,1.22,-L*0.42,deckY+1.12,W*0.08,0x87a8ba);
  }
  if(accs.indexOf("engine")>=0){
-  var eng=new THREE.Mesh(new THREE.BoxGeometry(0.8,1.15,0.85),mat(0x2c343c));
-  eng.position.set(-L/2-0.55,deckY+0.1,0);eng.castShadow=true;g.add(eng);
+  B(0.8,1.15,0.85,-L/2-0.6,deckY-0.05,0,0x2c343c);
  }
  g.userData.L=L;g.userData.W=W;g.userData.deckY=deckY;
+ g.userData.cabX=cabX;g.userData.cabL=cabL;
  return g;
 }
+
 
 function nameSprite(name,level){
  var cv=document.createElement("canvas");cv.width=256;cv.height=72;
@@ -1609,9 +1903,9 @@ function nameSprite(name,level){
 var foamPool=[],foamIdx=0,smokePool=[],smokeTimer=0;
 function foamGeometry(){
  var shape=new THREE.Shape();
- var n=9;
+ var n=15;
  for(var i=0;i<=n;i++){
-  var a=i/n*Math.PI*2,r=0.72+Math.random()*0.5;
+  var a=i/n*Math.PI*2,r=0.84+Math.random()*0.26;
   var x=Math.cos(a)*r,y=Math.sin(a)*r*0.72;
   if(i===0)shape.moveTo(x,y);else shape.lineTo(x,y);
  }
@@ -1635,17 +1929,61 @@ function buildFoam(){
   sp.visible=false;sp.userData={t:0,life:2.4};
   scene.add(sp);smokePool.push(sp);
  }
+ /* V 形尾流帶 + 船體接觸泡沫環 */
+ var wcv=document.createElement("canvas");wcv.width=256;wcv.height=128;
+ var wctx=wcv.getContext("2d");
+ for(var wi=0;wi<70;wi++){
+  var wk=Math.random();
+  var wx=250-wk*245,spread=6+wk*52;
+  var wy=64+(Math.random()<0.5?-1:1)*spread*(0.55+Math.random()*0.45);
+  var wr=3+Math.random()*9+wk*10;
+  var wg=wctx.createRadialGradient(wx,wy,0,wx,wy,wr);
+  wg.addColorStop(0,"rgba(246,242,232,"+(0.5*(1-wk)+0.08)+")");
+  wg.addColorStop(1,"rgba(246,242,232,0)");
+  wctx.fillStyle=wg;wctx.beginPath();wctx.arc(wx,wy,wr,0,6.29);wctx.fill();
+ }
+ var wakeTex=new THREE.CanvasTexture(wcv);
+ var wakeGeo=new THREE.PlaneGeometry(1,1);wakeGeo.rotateX(-Math.PI/2);
+ wakeMesh=new THREE.Mesh(wakeGeo,new THREE.MeshBasicMaterial({map:wakeTex,
+  transparent:true,opacity:0,depthWrite:false}));
+ wakeMesh.renderOrder=1;wakeMesh.visible=false;scene.add(wakeMesh);
+ var ringGeo=new THREE.RingGeometry(0.9,1.0,40);ringGeo.rotateX(-Math.PI/2);
+ hullFoam=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:0xf6f2e8,
+  transparent:true,opacity:0.14,depthWrite:false,side:THREE.DoubleSide}));
+ hullFoam.renderOrder=1;scene.add(hullFoam);
+}
+var wakeMesh=null,hullFoam=null;
+function updateWake(t){
+ if(!wakeMesh||!boatMesh)return;
+ var L=boatMesh.userData.L,W=boatMesh.userData.W;
+ var spd=Math.abs(boat.speed);
+ var fx=Math.sin(boat.heading),fz=Math.cos(boat.heading);
+ var wakeLen=7+spd*1.7;
+ wakeMesh.visible=spd>0.9&&mode!=="menu";
+ if(wakeMesh.visible){
+  wakeMesh.position.set(boat.x-fx*(L/2+wakeLen/2-1),
+   waveHeight(boat.x,boat.z,t)+0.13,
+   boat.z-fz*(L/2+wakeLen/2-1));
+  wakeMesh.rotation.y=boat.heading-Math.PI/2;
+  wakeMesh.scale.set(wakeLen,1,W*(1.5+spd*0.09));
+  wakeMesh.material.opacity=clamp(spd/13,0,1)*0.75;
+ }
+ hullFoam.position.set(boat.x,waveHeight(boat.x,boat.z,t)+0.14,boat.z);
+ hullFoam.rotation.y=boat.heading-Math.PI/2;
+ hullFoam.scale.set(L*0.58,1,W*0.66);
+ hullFoam.material.opacity=(mode==="menu"?0.13:0.16+clamp(spd/16,0,1)*0.2)
+  *(0.85+Math.sin(t*1.7)*0.15);
 }
 function spawnFoam(x,z,scale,life,opacity){
  if(P.settings.quality==="low"&&(foamIdx%2===0)){foamIdx++;return}
  var m=foamPool[foamIdx++%foamPool.length];
  m.position.set(x,waveHeight(x,z,elapsed)+0.14,z);
  m.rotation.y=Math.random()*Math.PI*2;
- m.scale.setScalar(scale);
- m.material.opacity=opacity||0.5;
+ m.scale.setScalar(scale*0.62);
+ m.material.opacity=(opacity||0.5)*0.72;
  m.material.color.setHex(dayFactor<0.3?0xb8c4cc:0xf6f2e8);
  m.visible=true;
- m.userData={t:0,life:life||2.4,s0:scale,o0:opacity||0.5};
+ m.userData={t:0,life:life||2.4,s0:scale*0.62,o0:(opacity||0.5)*0.72};
 }
 function updateSmoke(dt){
  smokeTimer-=dt;
@@ -1751,9 +2089,9 @@ var SKY_KEYS=[ /* hour, top, mid, bot, sun, sunI, hemiI */
  [6.5,0x5a7a9c,0xe8a87c,0xf6c98f,0xffc98a,1.05,0.72],
  [9,  0x4a7fae,0x9cc2d8,0xdcecf2,0xfff0d2,1.35,0.9],
  [13, 0x3f76a8,0x8fbcd8,0xd8ecf4,0xfff4dc,1.45,0.95],
- [16.5,0x527a9e,0xc4a184,0xf2cf9c,0xffd9a0,1.2,0.8],
- [18, 0x4a5e82,0xe08a62,0xf6b87c,0xffab66,0.95,0.66],
- [19.2,0x2c3a58,0x8a5e6a,0xd88a68,0xf08a5e,0.42,0.5],
+ [16.5,0x3e5f86,0xcf9a7e,0xf6c98f,0xffd9a0,1.2,0.8],
+ [18, 0x354e78,0xd9825e,0xf8b87c,0xffab66,1.0,0.68],
+ [19.2,0x2c3a58,0x9a6270,0xe08a68,0xf08a5e,0.42,0.5],
  [20.5,0x141f30,0x2c3c52,0x46566a,0xb8cce0,0.18,0.36],
  [24, 0x101c2c,0x24344a,0x3a4a5c,0xb8cce0,0.16,0.34]];
 function skyAt(h){
@@ -1791,7 +2129,7 @@ function updateEnvironment(dt,t){
  }
  var sky=skyAt(gameHour);
  var sunAng=(gameHour-6)/12*Math.PI; /* 6時東升 18時西落 */
- var sunDir=new THREE.Vector3(Math.cos(sunAng)*-0.62,Math.sin(sunAng)*0.92,-0.72).normalize();
+ var sunDir=new THREE.Vector3(Math.cos(sunAng)*0.66,Math.sin(sunAng)*0.92,-0.58).normalize();
  if(gameHour<5.4||gameHour>19.6)sunDir.set(0.42,0.6,-0.55).normalize(); /* 月光 */
  dayFactor=clamp(Math.sin(sunAng)*1.5+0.2,0,1);
  if(gameHour<5.4||gameHour>19.8)dayFactor=0.04;
@@ -1811,19 +2149,19 @@ function updateEnvironment(dt,t){
  hemiLight.groundColor.copy(sky.bot).multiplyScalar(0.55);
  /* 海洋 shader 同步：海域色 + 夕陽光帶 + 霧 */
  var wc=new THREE.Color(curZone.water);
- wc.multiplyScalar(0.74);var shallow=wc.clone().lerp(new THREE.Color(0x4d8296),0.52);
+ wc.multiplyScalar(0.9).lerp(new THREE.Color(0x35606e),0.3);var shallow=wc.clone().lerp(new THREE.Color(0x448a7c),0.68);
  if(dayFactor<0.3){wc.multiplyScalar(0.6);shallow.multiplyScalar(0.6)}
  oceanMat.uniforms.uDeep.value.lerp(wc,Math.min(1,dt*0.9));
  oceanMat.uniforms.uShallow.value.lerp(shallow,Math.min(1,dt*0.9));
  oceanMat.uniforms.uSunDir.value.copy(sunDir);
- oceanMat.uniforms.uSunCol.value.copy(sky.sun).multiplyScalar(overcast*(0.35+dayFactor*0.85));
+ oceanMat.uniforms.uSunCol.value.copy(sky.sun).multiplyScalar(overcast*(0.55+dayFactor*1.15));
  oceanMat.uniforms.uHorizon.value.copy(sky.bot).multiplyScalar(0.92);
  oceanMat.uniforms.uTime.value=t;
  oceanMat.uniforms.uNight.value=night;
- var fogC=new THREE.Color(curZone.fog).lerp(sky.bot,0.6);
+ var fogC=new THREE.Color(curZone.fog).lerp(sky.bot,0.45);
  scene.fog.color.copy(fogC);
  var fogFar=weather==="fog"?380:weather==="storm"?560:weather==="rain"?820:1650;
- var fogNear=weather==="fog"?46:260;
+ var fogNear=weather==="fog"?46:320;
  scene.fog.near=lerp(scene.fog.near,fogNear,dt);
  scene.fog.far=lerp(scene.fog.far,fogFar,dt);
  oceanMat.uniforms.uFogColor.value.copy(scene.fog.color);
@@ -1832,13 +2170,13 @@ function updateEnvironment(dt,t){
  waveAmp=lerp(waveAmp,{sunny:0.38,cloudy:0.46,overcast:0.58,rain:0.68,storm:1.1,fog:0.3}[weather],dt*0.6);
  /* 幾何雲層三色：亮面 / 中間 / 紫灰暗面 */
  if(cloudMats.length){
-  var cLight=sky.bot.clone().lerp(new THREE.Color(0xffffff),0.16);
-  var cMid=sky.mid.clone().lerp(sky.top,0.2);
-  var cDark=sky.top.clone().lerp(sky.mid,0.4);
+  var cLight=sky.bot.clone().lerp(new THREE.Color(0xffe9da),0.42);
+  var cMid=sky.mid.clone().lerp(sky.top,0.22).lerp(new THREE.Color(0xc49aa8),0.24);
+  var cDark=sky.top.clone().lerp(sky.mid,0.48).lerp(new THREE.Color(0x7a708c),0.26);
   if(overcast<1){cLight.multiplyScalar(0.78);cMid.multiplyScalar(0.74);cDark.multiplyScalar(0.78)}
   cloudMats[0].color.copy(cLight);cloudMats[1].color.copy(cMid);cloudMats[2].color.copy(cDark);
   cloudMats.forEach(function(m,i){
-   m.emissive.copy(m.color).multiplyScalar(0.72);
+   m.emissive.copy(m.color).multiplyScalar(0.55);
   });
  }
  /* 燈光光暈、房屋窗、燈塔光束隨夜晚 */
@@ -1847,7 +2185,7 @@ function updateEnvironment(dt,t){
  var winC=new THREE.Color(0x33485c).lerp(new THREE.Color(0xffd98f),clamp(night*1.3-0.25,0,1));
  windowMats.forEach(function(m){m.color.copy(winC)});
  if(window._lhBeamMat){
-  window._lhBeamMat.opacity=clamp((night-0.55)*0.16,0,0.075);
+  window._lhBeamMat.opacity=clamp((night-0.22)*0.15,0,0.09);
   window._lhPivot.rotation.y=t*0.3;
  }
  rainPts.visible=(weather==="rain"||weather==="storm");
@@ -1859,7 +2197,7 @@ var mode="menu"; /* menu | depart | sail | fish */
 var boatMesh=null;
 /* 主選單繫泊點：木碼頭北側，船頭朝西（出海方向），與碼頭保持不穿模距離 */
 var MOOR={x:-50,heading:-Math.PI/2-0.045};
-function moorZ(){var W=boatMesh?boatMesh.userData.W:3.35;return 22.3-(W/2+0.62)-2.6}
+function moorZ(){var W=boatMesh?boatMesh.userData.W:4.05;return 22.3-(W/2+0.62)-1.75}
 var boat={x:MOOR.x,z:19.45,heading:MOOR.heading,speed:0,turnVel:0};
 var departT=-1;
 var moorRopes=[];
@@ -2454,9 +2792,9 @@ function nearestSchool(x,z){
 
 /* ---------- UI：主選單 / 玩家資訊 ---------- */
 var MENU_ITEMS=[
- {id:"solo",name:"單人遊玩",sub:"出海",icon:'<path d="M4 17 L20 17 L17.5 21 L6.5 21 Z M12 17 L12 5 M12 5 L18 14 L12 14"/>'},
+ {id:"solo",name:"開始航行",sub:"單人出海",icon:'<path d="M4 17 L20 17 L17.5 21 L6.5 21 Z M12 17 L12 5 M12 5 L18 14 L12 14"/>'},
  {id:"multi",name:"多人連線",sub:"開房加入",icon:'<circle cx="8" cy="9" r="3.2"/><circle cx="16.5" cy="10.5" r="2.6"/><path d="M2.5 20 Q3 14.5 8 14.5 Q13 14.5 13.5 20 M14.5 15.5 Q19 15 20 19.5"/>'},
- {id:"shop",name:"商店",sub:"賣魚升級",icon:'<path d="M4 9 L5.5 4.5 L18.5 4.5 L20 9 M4 9 Q4 12 7 12 Q10 12 10 9.5 Q10 12 13 12 Q16 12 16 9.5 Q16 12 17.5 12 Q20 12 20 9 M6 13.5 L6 20 L18 20 L18 13.5"/>'},
+ {id:"shop",name:"商店",sub:"船隻管理",icon:'<path d="M4 9 L5.5 4.5 L18.5 4.5 L20 9 M4 9 Q4 12 7 12 Q10 12 10 9.5 Q10 12 13 12 Q16 12 16 9.5 Q16 12 17.5 12 Q20 12 20 9 M6 13.5 L6 20 L18 20 L18 13.5"/>'},
  {id:"bag",name:"背包",sub:"",icon:'<rect x="5" y="7" width="14" height="13" rx="3"/><path d="M9 7 Q9 3.5 12 3.5 Q15 3.5 15 7 M5 12.5 L19 12.5"/>'},
  {id:"codex",name:"魚類圖鑑",sub:"",icon:'<path d="M3 12 Q8 6 14.5 7 Q19.5 8 21 12 Q19.5 16 14.5 17 Q8 18 3 12 Z"/><circle cx="16.5" cy="10.8" r="1" fill="currentColor"/>'},
  {id:"tasks",name:"任務",sub:"",icon:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'},
@@ -3528,40 +3866,135 @@ function updateMultiplayer(dt){
  });
 }
 
-/* ---------- 漁夫角色（駕駛坐著 / 釣魚走到船邊） ---------- */
-var fisher=null,fisherState={t:0,target:0}; /* 0 駕駛位 1 船尾釣魚位 */
+/* ---------- 漁夫角色 V2（正常比例、關節動畫、甲板互動） ---------- */
+var fisher=null,fisherState={t:0,target:0,menuK:0};
 function buildFisher(){
- var g=new THREE.Group();
- var body=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.44,0.95,9),mat(0xd98a4a));
- body.position.y=0.85;body.castShadow=true;g.add(body);
- var head=new THREE.Mesh(new THREE.SphereGeometry(0.34,11,10),mat(0xe8b48c));
- head.position.y=1.62;head.castShadow=true;g.add(head);
- var hatTop=new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.4,0.26,11),mat(0xe8d8a8));
- hatTop.position.y=1.92;g.add(hatTop);
- var hatBrim=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.62,0.07,13),mat(0xe8d8a8));
- hatBrim.position.y=1.8;g.add(hatBrim);
+ var g=new THREE.Group(); /* 模型面朝 +X，身高約 1.78 */
+ var skin=0xe0aa7e,jacket=0xc47a42,vest=0xd96a3a,pants=0x44586a,boot=0x33302c;
+ function part(parent,geo,c,x,y,z){
+  var m=new THREE.Mesh(geo,mat(c));
+  m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;
+ }
+ var hips=new THREE.Group();hips.position.y=0.94;g.add(hips);
+ part(hips,new THREE.CylinderGeometry(0.19,0.21,0.24,9),pants,0,0.02,0).scale.z=0.78;
+ var torso=new THREE.Group();torso.position.y=0.1;hips.add(torso);
+ var chest=part(torso,new THREE.CylinderGeometry(0.2,0.17,0.56,10),jacket,0,0.28,0);
+ chest.scale.z=0.76;
+ /* 救生衣前後片 + 反光條 */
+ part(torso,new THREE.BoxGeometry(0.09,0.44,0.3),vest,0.17,0.3,0);
+ part(torso,new THREE.BoxGeometry(0.09,0.44,0.3),vest,-0.17,0.3,0);
+ part(torso,new THREE.BoxGeometry(0.1,0.07,0.32),0xe8e2d2,0.17,0.34,0);
+ part(torso,new THREE.BoxGeometry(0.34,0.09,0.36),0x8a5a34,0,0.03,0); /* 腰帶 */
+ /* 手臂：肩關節 + 肘關節 + 手 */
+ function arm(side){
+  var sh=new THREE.Group();sh.position.set(0,0.5,side*0.26);torso.add(sh);
+  part(sh,new THREE.SphereGeometry(0.105,8,8),jacket,0,0,0);
+  part(sh,new THREE.CylinderGeometry(0.075,0.065,0.34,7),jacket,0,-0.17,0);
+  var el=new THREE.Group();el.position.y=-0.34;sh.add(el);
+  part(el,new THREE.CylinderGeometry(0.06,0.052,0.3,7),0xb06a38,0,-0.15,0);
+  part(el,new THREE.SphereGeometry(0.07,8,8),skin,0,-0.33,0);
+  return{sh:sh,el:el};
+ }
+ var armL=arm(-1),armR=arm(1);
+ /* 頭：頸、臉、鼻、漁夫帽、圍巾 */
+ var headG=new THREE.Group();headG.position.y=0.62;torso.add(headG);
+ part(headG,new THREE.CylinderGeometry(0.07,0.08,0.14,7),skin,0,0.02,0);
+ var head=part(headG,new THREE.SphereGeometry(0.155,12,10),skin,0,0.2,0);
+ head.scale.y=1.14;
+ var nose=part(headG,new THREE.ConeGeometry(0.035,0.09,6),skin,0.16,0.18,0);
+ nose.rotation.z=-Math.PI/2;
  [-1,1].forEach(function(s){
-  var arm=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.13,0.85,7),mat(0xc47a42));
-  arm.position.set(0.18,1.05,s*0.46);arm.rotation.z=-0.7;arm.rotation.x=s*0.35;g.add(arm);
-  var leg=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.16,0.8,7),mat(0x4a5a68));
-  leg.position.set(0,0.4,s*0.2);g.add(leg);leg.userData.leg=true;
+  part(headG,new THREE.SphereGeometry(0.022,6,6),0x2c2420,0.135,0.24,s*0.06);
  });
+ var scarf=part(headG,new THREE.TorusGeometry(0.13,0.05,7,14),0x7a8a9a,0,0.03,0);
+ scarf.rotation.x=Math.PI/2;
+ var hatTop=part(headG,new THREE.CylinderGeometry(0.16,0.19,0.15,11),0xe2cf9e,0,0.38,0);
+ var hatBrim=part(headG,new THREE.CylinderGeometry(0.3,0.32,0.035,14),0xe2cf9e,0.02,0.31,0);
+ part(headG,new THREE.CylinderGeometry(0.195,0.2,0.06,11),0xb45e4a,0,0.33,0);
+ /* 腿：髖關節 + 大腿 + 小腿 + 雨靴 */
+ function leg(side){
+  var hip=new THREE.Group();hip.position.set(0,-0.06,side*0.11);hips.add(hip);
+  part(hip,new THREE.CylinderGeometry(0.095,0.08,0.44,7),pants,0,-0.22,0);
+  var knee=new THREE.Group();knee.position.y=-0.44;hip.add(knee);
+  part(knee,new THREE.CylinderGeometry(0.075,0.065,0.4,7),pants,0,-0.2,0);
+  part(knee,new THREE.CylinderGeometry(0.085,0.09,0.3,7),boot,0,-0.32,0);
+  part(knee,new THREE.BoxGeometry(0.24,0.09,0.13),boot,0.05,-0.47,0);
+  return{hip:hip,knee:knee};
+ }
+ var legL=leg(-1),legR=leg(1);
+ g.userData={hips:hips,torso:torso,head:headG,armL:armL,armR:armR,legL:legL,legR:legR};
  fisher=g;scene.add(g);
 }
 function updateFisher(dt,t){
  if(!fisher||!boatMesh)return;
+ var u=fisher.userData;
  var target=(mode==="fish")?1:0;
- fisherState.t+=clamp(target-fisherState.t,-dt*0.55,dt*0.55);
+ fisherState.t+=clamp(target-fisherState.t,-dt*0.5,dt*0.5);
+ fisherState.menuK+=clamp(((mode==="menu")?0:1)-fisherState.menuK,-dt*0.7,dt*0.7);
  var k=fisherState.t,ease=k*k*(3-2*k);
- var L=boatMesh.userData.L,deckY=boatMesh.userData.deckY;
- var localX=lerp(-L*0.08,-L*0.36,ease);
- var bob=Math.sin(ease*Math.PI)*Math.abs(Math.sin(t*7))*0.09; /* 走路起伏 */
- var wx=boat.x+Math.sin(boat.heading)*localX;
- var wz=boat.z+Math.cos(boat.heading)*localX;
- fisher.position.set(wx,waveHeight(boat.x,boat.z,t)+deckY+bob,wz);
- fisher.rotation.y=angLerp(boat.heading-Math.PI/2,boat.heading+Math.PI+aimOffset-Math.PI/2,ease);
- fisher.rotation.x=Math.sin(t*1.3)*0.03;
+ var mk=fisherState.menuK,menuEase=mk*mk*(3-2*mk);
+ var L=boatMesh.userData.L,W=boatMesh.userData.W,deckY=boatMesh.userData.deckY;
+ /* 三個站位：主選單尾甲板工作 / 駕駛位 / 船尾釣魚位 */
+ var menuPos={x:-L*0.3,y:deckY+0.04,z:W*0.2,yaw:-2.3};
+ var helmPos={x:(boatMesh.userData.cabX||0)-(boatMesh.userData.cabL||3)/2-0.85,
+  y:deckY-0.08,z:-W*0.1,yaw:0};
+ var fishPos={x:-L*0.36,y:deckY+0.04,z:0,yaw:Math.PI-aimOffset};
+ var ax=lerp(menuPos.x,helmPos.x,menuEase),
+     ay=lerp(menuPos.y,helmPos.y,menuEase),
+     az=lerp(menuPos.z,helmPos.z,menuEase),
+     ayaw=angLerp(menuPos.yaw,helmPos.yaw,menuEase);
+ var walking=(k>0.02&&k<0.98)||(mk>0.02&&mk<0.98);
+ var localX=lerp(ax,fishPos.x,ease),
+     localY=lerp(ay,fishPos.y,ease),
+     localZ=lerp(az,fishPos.z,ease);
+ var yaw=angLerp(ayaw,fishPos.yaw,ease);
+ if(walking&&k>0.02&&k<0.98)yaw=angLerp(yaw,Math.PI,0.65); /* 走路朝船尾 */
+ var bob=walking?Math.abs(Math.sin(t*8.4))*0.055:Math.sin(t*1.25)*0.012;
+ boatMesh.updateMatrixWorld();
+ var wp=boatMesh.localToWorld(new THREE.Vector3(localX,localY+bob,localZ));
+ fisher.position.copy(wp);
+ fisher.rotation.set(0,boat.heading-Math.PI/2+yaw,0);
+ /* ---- 姿勢動畫 ---- */
+ var swing=walking?Math.sin(t*8.4):0;
+ var fishing=mode==="fish"&&k>0.85;
+ var working=mode==="menu";
+ u.legL.hip.rotation.z=swing*0.55+(fishing?0.1:0.03);
+ u.legR.hip.rotation.z=-swing*0.55+(fishing?-0.14:-0.03);
+ u.legL.knee.rotation.z=walking?Math.max(0,-Math.cos(t*8.4))*0.6:0.04;
+ u.legR.knee.rotation.z=walking?Math.max(0,Math.cos(t*8.4))*0.6:0.04;
+ u.hips.rotation.z=walking?Math.sin(t*8.4)*0.045:0;
+ u.torso.rotation.z=working?0.34+Math.sin(t*0.9)*0.07
+  :fishing?0.14:0.05+Math.sin(t*1.25)*0.015; /* 前傾：工作/釣魚/呼吸 */
+ u.torso.rotation.y=working?Math.sin(t*0.55)*0.16:0;
+ u.head.rotation.z=working?-0.18+Math.sin(t*0.7)*0.1:Math.sin(t*0.6)*0.05;
+ u.head.rotation.y=working?Math.sin(t*0.4)*0.35:0;
+ if(walking){
+  u.armL.sh.rotation.z=-swing*0.5;u.armR.sh.rotation.z=swing*0.5;
+  u.armL.el.rotation.z=0.35;u.armR.el.rotation.z=0.35;
+ }else if(fishing){
+  var lift=0.95;
+  if(F&&F.phase==="cast")lift=0.95+Math.sin(clamp(F.castT,0,1)*Math.PI)*0.75;
+  else if(F&&F.charging)lift=0.95-(F.charge/100)*0.55;
+  else if(F&&(F.phase==="bite"||F.phase==="nibble"))lift=1.3;
+  else if(F&&F.phase==="reel")lift=1.05+(F.struggle>0.5?Math.sin(t*11)*0.07:0);
+  u.armL.sh.rotation.z=lift;u.armL.el.rotation.z=0.5;
+  u.armR.sh.rotation.z=lift-0.12;
+  u.armR.el.rotation.z=(F&&F.phase==="reel"&&F.reeling)
+   ?0.85+Math.sin(t*13)*0.55:0.85; /* 捲線手搖動 */
+ }else if(working){
+  /* 整理漁網：雙手在身前交替拉動 */
+  u.armL.sh.rotation.z=0.72+Math.sin(t*1.8)*0.22;
+  u.armR.sh.rotation.z=0.72+Math.sin(t*1.8+Math.PI)*0.22;
+  u.armL.el.rotation.z=0.55+Math.cos(t*1.8)*0.2;
+  u.armR.el.rotation.z=0.55+Math.cos(t*1.8+Math.PI)*0.2;
+ }else{
+  /* 駕駛：雙手扶舵 */
+  u.armL.sh.rotation.z=0.82;u.armR.sh.rotation.z=0.82;
+  u.armL.el.rotation.z=0.42;u.armR.el.rotation.z=0.42;
+ }
+ u.armL.sh.rotation.x=0.14;u.armR.sh.rotation.x=-0.14;
 }
+
 
 /* ---------- 主迴圈 ---------- */
 var lastT=performance.now(),elapsed=0,foamTimer=0,minimapTimer=0,hudTimer=0;
@@ -3575,14 +4008,18 @@ function animate(){
  var focus0=boat;
  ocean.position.x=Math.round(focus0.x/12.5)*12.5;
  ocean.position.z=Math.round(focus0.z/12.5)*12.5;
- var pos=oceanGeo.attributes.position;
- for(var i=0;i<pos.count;i++){
-  var x=pos.getX(i)+ocean.position.x,z=pos.getZ(i)+ocean.position.z;
-  pos.setY(i,waveHeight(x,z,t));
+ animate._frame=(animate._frame||0)+1;
+ if(animate._frame%2===0){ /* 海面頂點隔幀更新，手機效能 */
+  var pos=oceanGeo.attributes.position;
+  for(var i=0;i<pos.count;i++){
+   var x=pos.getX(i)+ocean.position.x,z=pos.getZ(i)+ocean.position.z;
+   pos.setY(i,waveHeight(x,z,t));
+  }
+  pos.needsUpdate=true;
  }
- pos.needsUpdate=true;
- /* 幾何雲層緩慢漂移 */
- updateClouds(dt);
+ /* 幾何雲層緩慢漂移（每 3 幀更新一次矩陣） */
+ animate._cloudDt=(animate._cloudDt||0)+dt;
+ if(animate._frame%3===0){updateClouds(animate._cloudDt);animate._cloudDt=0}
  /* 海鳥 */
  birds.forEach(function(b){
   var u=b.userData,a=t*u.sp+u.ph;
@@ -3594,6 +4031,10 @@ function animate(){
   });
   b.visible=dayFactor>0.18;
  });
+ if(window._farShip){
+  window._farShip.position.x=-900+((t*4.2)%2100);
+  window._farShip.position.y=Math.sin(t*0.4)*0.5;
+ }
  /* 浮標與停泊船晃動 */
  (window._buoys||[]).forEach(function(b,i){
   b.position.y=waveHeight(b.position.x,b.position.z,t)+0.1;
@@ -3632,7 +4073,7 @@ function animate(){
   m.userData.t+=dt;
   var k=m.userData.t/m.userData.life;
   if(k>=1){m.visible=false;return}
-  m.scale.setScalar(m.userData.s0*(1+k*1.15));
+  m.scale.setScalar(m.userData.s0*(1+k*0.75));
   m.material.opacity=m.userData.o0*(1-k)*(k<0.12?k/0.12:1);
   m.position.y=waveHeight(m.position.x,m.position.z,t)+0.14;
  });
@@ -3675,6 +4116,7 @@ function animate(){
   updateFishCam(dt,t);
  }
  updateFisher(dt,t);
+ updateWake(t);
  updateMultiplayer(dt);
  /* 太陽跟隨 */
  var focus=boat;
@@ -3711,18 +4153,18 @@ function updateMenuCam(dt,t){
  var tanV=Math.tan(fov*Math.PI/360),tanH=tanV*aspect;
  var dist,ndcX,ndcY,dirA,camY;
  if(portrait){
-  dist=Math.max(24,(L/2+2.2)/(tanH*0.62));
-  ndcX=0.22;ndcY=panelOpen?0.5:0.34;
-  dirA=Math.atan2(-0.82,0.57); /* 碼頭西端外側斜後方：完整船身水線、碼頭繩索、夕陽燈塔遠景 */
-  camY=dist*0.3+1.2;
+  dist=Math.max(25,(L/2+1.6)/(tanH*0.8));
+  ndcX=0.1;ndcY=panelOpen?0.52:0.26;
+  dirA=Math.atan2(0.55,-0.83); /* 東北水面側面：整船水線完整，碼頭在船後不遮船，夕陽在船頭方向 */
+  camY=dist*0.27+1.4;
  }else{
-  dist=(16.7+L*0.64)*(aspect>1.9?0.88:1);
+  dist=(13.5+L*0.62)*(aspect>1.9?0.9:1);
   var panelFrac=clamp(($("menuLeft").offsetWidth||0)/innerWidth,0.14,0.34);
   ndcX=(panelFrac+(1-panelFrac)/2)*2-1;
   if(panelOpen)ndcX-=0.62; /* 面板滑入時鏡頭讓位，船仍看得見 */
-  ndcY=0.02;
-  dirA=Math.atan2(-0.72,0.69);
-  camY=dist*0.42+1.2;
+  ndcY=0.04;
+  dirA=Math.atan2(0.52,-0.85);
+  camY=dist*0.27+1.4;
  }
  if(panelOpen)dist*=portrait?1.05:0.94;
  dirA+=Math.sin(menuCamT*0.07)*0.045; /* 電影感緩慢推移 */
@@ -3740,7 +4182,7 @@ function updateMenuCam(dt,t){
  }
  if(Math.abs(camera.fov-fov)>0.05){camera.fov=lerp(camera.fov,fov,dt*2.4);camera.updateProjectionMatrix()}
  /* 把船放到指定的畫面位置（NDC），其餘留給選單與遠景 */
- var subj=new THREE.Vector3(MOOR.x,2.7,boat.z);
+ var subj=new THREE.Vector3(MOOR.x,2.9,boat.z);
  var fwd=subj.clone().sub(camera.position).normalize();
  var right=new THREE.Vector3().crossVectors(fwd,new THREE.Vector3(0,1,0)).normalize();
  var up2=new THREE.Vector3().crossVectors(right,fwd);
@@ -3757,7 +4199,19 @@ function updateMenuCam(dt,t){
 function animateBoatParts(mesh,t){
  if(!mesh)return;
  if(mesh.userData.radar)mesh.userData.radar.rotation.y=t*1.8;
- if(mesh.userData.flag)mesh.userData.flag.rotation.y=Math.sin(t*3.2)*0.4;
+ if(mesh.userData.sonarDish)mesh.userData.sonarDish.rotation.y=t*0.9;
+ if(mesh.userData.hook){
+  mesh.userData.hook.rotation.x=Math.sin(t*0.9)*0.07;
+  mesh.userData.hook.rotation.z=Math.cos(t*0.74)*0.06;
+ }
+ if(mesh.userData.wipers){
+  var wipe=(weather==="rain"||weather==="storm")?Math.sin(t*5.2)*0.55:0;
+  mesh.userData.wipers.forEach(function(w){w.rotation.x=wipe});
+ }
+ if(mesh.userData.flag){
+  mesh.userData.flag.rotation.y=Math.sin(t*3.2)*0.4;
+  mesh.userData.flag.scale.x=1+Math.sin(t*6.1)*0.07;
+ }
  if(mesh.userData.deckLight)mesh.userData.deckLight.intensity=(1-dayFactor)*1.15;
  if(mesh.userData.winMat)
   mesh.userData.winMat.color.setHex(dayFactor<0.35?0xffd98f:0x2c4256);
@@ -3848,11 +4302,15 @@ function moveBoat(dt,t,anchored){
  var hS=waveHeight(boat.x+Math.cos(boat.heading)*3,boat.z-Math.sin(boat.heading)*3,t);
  var stable=st.stable;
  boatMesh.position.set(boat.x,hC*0.82,boat.z);
- /* 船頭朝移動方向（船模 +X 為船頭，heading 為航向角） */
- boatMesh.rotation.set(
-  Math.atan2(hS-hC,3)/stable-boat.turnVel*0.13,
-  boat.heading-Math.PI/2,
-  Math.atan2(hF-hC,4)/stable+boat.speed*0.0011);
+ /* 船頭朝移動方向（船模 +X 為船頭）；俯仰/橫搖平滑跟隨波浪 */
+ var targetRoll=Math.atan2(hS-hC,3)/stable-boat.turnVel*0.11;
+ var targetPitch=Math.atan2(hF-hC,4)/stable+boat.speed*0.0011
+  +clamp(Math.abs(boat.speed)/16,0,1)*0.022; /* 航行時船頭微抬 */
+ if(moveBoat._roll===undefined){moveBoat._roll=targetRoll;moveBoat._pitch=targetPitch}
+ var sm=Math.min(1,dt*2.1);
+ moveBoat._roll=lerp(moveBoat._roll,targetRoll,sm);
+ moveBoat._pitch=lerp(moveBoat._pitch,targetPitch,sm);
+ boatMesh.rotation.set(moveBoat._roll,boat.heading-Math.PI/2,moveBoat._pitch);
  animateBoatParts(boatMesh,t);
  /* 尾流泡沫：船尾雙股小泡沫 + 船首浪花，隨速度增減，停船消失 */
  foamTimer-=dt;
