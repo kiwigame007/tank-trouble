@@ -562,6 +562,94 @@
   .qmax{top:38px;right:-1px;writing-mode:vertical-rl}.qmin{bottom:38px;right:-1px;writing-mode:vertical-rl}
   .qknob{width:50px;height:32px;margin-left:-25px}
   .qknob.red{width:40px;height:40px;margin-left:-20px}
+
+  /* ===== v7: slim panel, raised yoke ===== */
+  :root{--panelH:min(44vh,290px)}
+  @media (orientation:landscape) and (max-height:520px){:root{--panelH:min(48vh,212px)}}
+  @media (orientation:portrait){:root{--panelH:min(52vh,470px)}}
+  #panel{height:var(--panelH)!important;min-height:0!important;padding-top:8px;gap:12px}
+  #glareshield{bottom:calc(var(--panelH) - 12px)!important}
+  .pedal{bottom:calc(var(--panelH) + 8px)}
+  #switchCluster{width:168px;justify-content:center;gap:7px}
+  #switchCluster .sw{flex:1;min-height:46px;font-size:13.5px}
+  #moreBtn{width:100%}
+  #rightCluster{width:184px;padding-top:0!important;justify-content:center;gap:5px}
+  #magRow{display:flex;align-items:center;gap:10px}
+  #magKnob{width:56px;height:56px;flex:0 0 auto;margin:0}
+  #magInfo{flex:1;min-width:0}
+  #magState{text-align:left;font-size:15px}
+  #magInfo .lab{text-align:left}
+  #rightCluster .seg button{flex:1;min-height:40px}
+  #rightCluster .miniBtns button{flex:1;min-height:40px;font-size:14px}
+  #moreMenu{position:fixed;left:10px;bottom:calc(var(--panelH) + 10px);z-index:34;
+    width:min(336px,92vw);background:rgba(10,20,30,.94);border:1px solid rgba(255,255,255,.32);
+    border-radius:16px;padding:12px;backdrop-filter:blur(8px);
+    box-shadow:0 14px 44px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:8px}
+  #moreMenu.hidden{display:none}
+  #moreHead{display:flex;align-items:center;justify-content:space-between;
+    font-size:15px;font-weight:800;letter-spacing:2px}
+  #moreClose{min-width:44px;min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.35);
+    background:rgba(255,255,255,.08);color:#fff;font-size:16px;font-weight:800}
+  #moreMenu .sw{flex:1;min-height:48px;font-size:13.5px}
+  #moreMenu .seg button{flex:1;min-height:44px}
+  #moreMenu .lab{font-size:10px;letter-spacing:1px;color:#9fb2c1;font-weight:700}
+  body.inMenu #yoke,body.inMenu #moreMenu,body.ext #moreMenu{display:none!important}
+  /* yoke: fixed above the panel, never clipped, big drag target */
+  #yoke{position:fixed;left:50%;width:252px;height:134px;margin-left:-126px;z-index:24;
+    bottom:calc(var(--panelH) - 52px);pointer-events:auto;touch-action:none;
+    filter:drop-shadow(0 8px 14px rgba(0,0,0,.65))}
+  #yoke .bar{top:30px;height:34px}
+  #yoke .grip{top:6px;width:40px;height:76px}
+  #yoke .hub{top:18px;width:74px;height:56px;margin-left:-37px;font-size:12px}
+  #yoke .col{bottom:-26px;height:96px;width:30px;margin-left:-15px}
+  /* external views: yoke bottom-center, brake lifted clear of it */
+  body.ext #yoke{bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  body.ext #brakeBtn{bottom:calc(158px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  @media (orientation:portrait){
+    #panel{display:grid;grid-template-columns:1.08fr 0.98fr 0.74fr;
+      grid-template-rows:minmax(148px,1fr) auto;gap:8px;
+      padding:8px 8px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    #gauges{grid-column:1/4;grid-row:1;width:100%;height:100%;min-height:0}
+    #switchCluster{grid-column:1;grid-row:2;width:auto;justify-content:flex-start;gap:5px}
+    #rightCluster{grid-column:2;grid-row:2;width:auto;justify-content:flex-start;gap:4px}
+    #quadrant{grid-column:3;grid-row:2;gap:5px;padding:0}
+    #switchCluster .sw{min-height:42px;font-size:12px;padding:2px 9px 2px 2px;white-space:nowrap}
+    #switchCluster .sw small{font-size:8px;white-space:nowrap}
+    #magKnob{width:48px;height:48px}
+    #magHint{display:none}
+    #rightCluster .seg button{min-height:38px;font-size:12px}
+    #rightCluster .miniBtns button{min-height:38px;font-size:12.5px}
+    .qslot{width:52px}.qtrack{width:38px}
+    #yoke{display:block;width:196px;height:116px;margin-left:-98px;
+      bottom:calc(var(--panelH) - 40px)}
+    #yoke .grip{width:34px;height:66px}
+    #yoke .hub{width:62px;height:48px;margin-left:-31px;font-size:10.5px}
+    body.ext #yoke{width:184px;margin-left:-92px;
+      bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    body.ext #extHud{bottom:calc(142px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    body.ext #edgeSliders{bottom:calc(142px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    body.ext .pedal{bottom:calc(336px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    body.ext #brakeBtn{bottom:calc(336px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  }
+  @media (orientation:landscape) and (max-height:520px){
+    #switchCluster{width:158px;gap:6px}
+    #switchCluster .sw{min-height:42px;font-size:12.5px}
+    #rightCluster{width:176px}
+    #magKnob{width:50px;height:50px}
+    #yoke{width:236px;height:126px;margin-left:-118px;bottom:calc(var(--panelH) - 48px)}
+    body.ext #yoke{bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    body.ext #brakeBtn{bottom:calc(146px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  }
+
+  /* v7b: portrait clearance */
+  #moreBtn small{white-space:nowrap}
+  #quadrant{min-height:0}.qslot{min-height:0}.qtrack{min-height:56px}
+  @media (orientation:portrait){
+    .pedal{bottom:calc(var(--panelH) + 82px)}
+    .pillar{width:20px}
+    body.ext .pedal{bottom:calc(336px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  }
+  #switchCluster>.sw{flex:0 0 auto;min-height:52px}
 </style>
 </head>
 <body class="inMenu">
@@ -593,63 +681,36 @@
   <div class="pillar l"></div><div class="pillar r"></div><div id="glareshield"></div>
 </div>
 
-<!-- instrument panel -->
+<!-- instrument panel (slim: essentials only, extras in 更多) -->
 <div id="panel">
   <div class="cluster" id="switchCluster">
-    <div class="lab">電源 POWER</div>
     <div class="swRow">
       <button class="sw" id="swMaster">主電源<small>BAT</small></button>
-      <button class="sw" id="swAlt">發電機<small>ALT</small></button>
-      <button class="sw" id="swAvionics">航電<small>AVIONICS</small></button>
-    </div>
-    <div class="lab">燈光 LIGHTS</div>
-    <div class="swRow">
-      <button class="sw" id="swNav">航行燈<small>NAV</small></button>
-      <button class="sw" id="swBeacon">信標燈<small>BEACON</small></button>
-      <button class="sw" id="swLdg">著陸燈<small>LDG</small></button>
-      <button class="sw" id="swStrobe">頻閃燈<small>STROBE</small></button>
-    </div>
-    <div class="lab">燃油選擇閥 FUEL SELECTOR</div>
-    <div class="seg" id="fuelSeg">
-      <button data-fuel="0">關</button><button data-fuel="1">左</button>
-      <button data-fuel="2" class="on">雙邊</button><button data-fuel="3">右</button>
+      <button class="sw" id="swLights">燈光<small>LIGHTS</small></button>
     </div>
     <div class="swRow">
-      <button class="sw" id="fuelPumpBtn">燃油泵<small id="pumpState">FUEL PUMP 關</small></button>
-      <button class="sw" id="pitotBtn">空速管熱<small>PITOT HEAT</small></button>
-      <button class="sw red" id="swPark">停車煞車<small>PARK BRK</small></button>
+      <button class="sw red" id="swPark">停車煞車<small>PARK</small></button>
       <button class="sw red" id="swBrake">煞車<small>按住 BRAKE</small></button>
     </div>
+    <button class="sw" id="moreBtn">更多開關 ▸<small>燃油泵／航電</small></button>
   </div>
 
   <canvas id="gauges"></canvas>
 
   <div class="cluster" id="rightCluster">
-    <div class="lab">磁電機 MAGNETOS</div>
-    <button id="magKnob" aria-label="磁電機鑰匙"><span class="ptr" id="magPtr"></span></button>
-    <div id="magState">OFF</div>
-    <div class="lab" id="magHint">轉到 BOTH 後按住鑰匙啟動</div>
+    <div id="magRow">
+      <button id="magKnob" aria-label="磁電機鑰匙"><span class="ptr" id="magPtr"></span></button>
+      <div id="magInfo"><div class="lab">磁電機</div><div id="magState">OFF</div>
+      <div class="lab" id="magHint">點鑰匙轉到 BOTH</div></div>
+    </div>
     <div class="lab">襟翼 FLAPS</div>
     <div class="seg" id="flapSeg">
       <button data-flap="0" class="on">0°</button><button data-flap="10">10°</button>
       <button data-flap="20">20°</button><button data-flap="30">30°</button>
     </div>
-    <div class="lab">升降舵配平 TRIM <span id="trimVal" style="color:#ffd75e"></span></div>
+    <div class="lab">配平 TRIM <span id="trimVal" style="color:#ffd75e"></span></div>
     <div class="miniBtns">
       <button id="trimDn">機頭↓</button><button id="trimUp">機頭↑</button>
-    </div>
-  </div>
-
-  <div class="cluster" id="radioCluster">
-    <div class="radioBox">
-      <div class="rlab">COM1 無線電</div>
-      <div class="freq off" id="comFreq">118.000</div>
-      <div class="miniBtns"><button id="comDn">−</button><button id="comUp">＋</button></div>
-    </div>
-    <div class="radioBox">
-      <div class="rlab">應答機 XPDR（點數字切換）</div>
-      <div class="freq off" id="xpdrCode">1200</div>
-      <div class="miniBtns"><button id="xpdrBtn">改碼</button><button id="identBtn">IDENT</button></div>
     </div>
   </div>
 
@@ -661,12 +722,32 @@
       <div class="qtrack" id="mixTrack"><div class="qknob red" id="mixKnob"></div></div>
       <div class="qval" id="mixVal">全濃</div></div>
   </div>
+</div>
 
-  <div id="yoke">
-    <div class="col"></div><div class="bar"></div>
-    <div class="grip l"></div><div class="grip r"></div>
-    <div class="hub">CESSNA<br>172S</div>
+<!-- secondary switches, tucked away so the panel stays clean -->
+<div id="moreMenu" class="hidden">
+  <div id="moreHead"><span>更多開關</span><button id="moreClose" aria-label="關閉">✕</button></div>
+  <div class="swRow">
+    <button class="sw" id="swAlt">發電機<small>ALT</small></button>
+    <button class="sw" id="swAvionics">航電<small>AVIONICS</small></button>
+    <button class="sw" id="swLdg">著陸燈<small>LDG</small></button>
   </div>
+  <div class="lab">燃油選擇閥 FUEL SELECTOR</div>
+  <div class="seg" id="fuelSeg">
+    <button data-fuel="0">關</button><button data-fuel="1">左</button>
+    <button data-fuel="2" class="on">雙邊</button><button data-fuel="3">右</button>
+  </div>
+  <div class="swRow">
+    <button class="sw" id="fuelPumpBtn">燃油泵<small id="pumpState">FUEL PUMP 關</small></button>
+    <button class="sw" id="pitotBtn">空速管熱<small>PITOT HEAT</small></button>
+  </div>
+</div>
+
+<!-- control yoke: big, high, thumb-reachable in every view -->
+<div id="yoke" aria-label="操縱桿：拖曳控制俯仰與滾轉">
+  <div class="col"></div><div class="bar"></div>
+  <div class="grip l"></div><div class="grip r"></div>
+  <div class="hub">CESSNA<br>172S</div>
 </div>
 
 <div id="extHud" class="hidden">
@@ -737,13 +818,14 @@
       <div class="chips">
         <button class="chip on" id="soundChip">引擎聲：開</button>
         <button class="chip on" id="poiChip">地標標籤：開</button>
+        <button class="chip on" id="orbitChip">環繞方向：直觀</button>
       </div>
       <div class="helpTxt" style="margin-top:10px">
-        <b>操作</b>：轉成橫向最佳（直式也能飛）。在天空區拖曳＝駕駛桿（往下拉抬頭、左右壓坡轉彎）；右下推油門；
+        <b>操作</b>：轉成橫向最佳（直式也能飛）。拖曳畫面下方中央的操縱桿＝俯仰／滾轉（往下拉抬頭、左右壓坡轉彎，鬆手回中），天空區拖曳也可以；右下推油門；
         左右下角方向舵踏板（地面轉向／空中協調）。視角可切第一人稱駕駛艙／第三人稱機外（拖曳環繞、雙指縮放）／機翼。鍵盤：方向鍵/WASD、Q/E 方向舵、Shift/Ctrl 油門、F 襟翼、B 煞車、V 切視角。<br>
-        <b>冷艙啟動（照 MSFS C172 流程）</b>：停車煞車 → 主電源 BAT/ALT 開 → 航行燈＋信標燈 →
-        燃油選擇閥「雙邊」→ 混合比全濃 → 油門開一點 → 燃油泵開 3–5 秒注油後關（C172S 燃油噴射、沒有 primer）→ 磁電機轉 BOTH 後按住鑰匙啟動 →
-        航電開 → 空速管加熱開 → 襟翼檢查 → 放停車煞車滑行 → 跑道全油門、55 kt 拉桿、74 kt 爬升。
+        <b>冷艙啟動（照 MSFS C172 流程）</b>：停車煞車 → 主電源開 → 燈光開 →「更多開關」裡發電機 ALT 開、燃油選擇閥「雙邊」→
+        混合比全濃 → 油門開一點 → 燃油泵開 3–5 秒注油後關（C172S 燃油噴射、沒有 primer）→ 磁電機轉 BOTH 後按住鑰匙啟動 →
+        「更多開關」航電開、空速管加熱開 → 襟翼檢查 → 放停車煞車滑行 → 跑道全油門、55 kt 拉桿、74 kt 爬升。
         飛行中可開右上「檢查表」一步步對照（不強制）。
       </div>
       <div class="foot" id="menuFoot">台灣全島地形與城市地標為程序化建模的近似還原，非測繪級地圖；飛行性能依 C172 公開數據調校。</div>
@@ -3417,7 +3499,7 @@ function buildPlane(){
     clearcoat:0.6,clearcoatRoughness:0.3});
   var darkTrim=stdMat(0x232a31,0.55,0.2);
   /* ---- fuselage loft with flattened belly ---- */
-  var sections=[[-2.82,0.20,0.24,0.03],[-2.70,0.46,0.52,0.04],[-2.34,0.58,0.64,0.05],
+  var sections=[[-2.82,0.34,0.37,0.03],[-2.70,0.48,0.54,0.04],[-2.34,0.58,0.64,0.05],
     [-1.85,0.63,0.72,0.07],[-1.20,0.66,0.79,0.09],[-0.35,0.68,0.83,0.10],
     [0.55,0.66,0.80,0.11],[1.45,0.56,0.68,0.14],[2.35,0.42,0.52,0.19],
     [3.15,0.29,0.40,0.25],[3.85,0.17,0.29,0.30],[4.30,0.07,0.16,0.34]];
@@ -3433,34 +3515,41 @@ function buildPlane(){
   });
   for(var si2=0;si2<sections.length-1;si2++)for(var i2=0;i2<radial;i2++){
     var a=si2*(radial+1)+i2,b=a+radial+1;
-    idx.push(a,b,a+1,b,b+1,a+1);
+    idx.push(a,a+1,b,b,a+1,b+1);
   }
   var fusGeo=new THREE.BufferGeometry();
   fusGeo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));
   fusGeo.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
   fusGeo.setIndex(idx);fusGeo.computeVertexNormals();
   var fus=new THREE.Mesh(fusGeo,paint);plane.add(fus);
-  PP.cabin=[fus];
+  PP.fus=fus;PP.cabin=[];
   /* cap the open loft ends (nose behind the spinner, tail cone tip) */
-  [[-2.82,0.20,0.24,0.03],[4.30,0.07,0.16,0.34]].forEach(function(cap){
-    var disc=new THREE.Mesh(new THREE.CircleGeometry(1,24),white);
-    disc.scale.set(cap[1],cap[2],1);
-    disc.position.set(0,cap[3],cap[0]);
-    if(cap[0]<0)disc.rotation.y=Math.PI;
+  [sections[0],sections[sections.length-1]].forEach(function(cap,ci){
+    var cv=[0,cap[3],cap[0]],cidx=[];
+    for(var i=0;i<=radial;i++){
+      var th=i/radial*Math.PI*2,c=Math.cos(th),sn=Math.sin(th);
+      cv.push(Math.sign(c)*Math.pow(Math.abs(c),0.84)*cap[1],
+        cap[3]+Math.sign(sn)*Math.pow(Math.abs(sn),0.92)*cap[2]*(sn<0?0.86:1),cap[0]);
+      if(i<radial)cidx.push(0,ci===0?i+2:i+1,ci===0?i+1:i+2);
+    }
+    var cgeo=new THREE.BufferGeometry();
+    cgeo.setAttribute("position",new THREE.Float32BufferAttribute(cv,3));
+    cgeo.setIndex(cidx);cgeo.computeVertexNormals();
+    var disc=new THREE.Mesh(cgeo,white);
     plane.add(disc);PP.cabin.push(disc);
   });
   /* cowling inlets, exhaust, cowl flap */
-  [-0.27,0.27].forEach(function(x){
-    var inlet=new THREE.Mesh(new THREE.CircleGeometry(0.155,18),stdMat(0x0d1114,0.85,0.1));
-    inlet.scale.set(1,1.18,1);
-    inlet.position.set(x,-0.07,-2.795);inlet.rotation.y=Math.PI;plane.add(inlet);PP.cabin.push(inlet);
-    var lip=new THREE.Mesh(new THREE.TorusGeometry(0.155,0.022,8,20),white);
-    lip.scale.set(1,1.18,1);
-    lip.position.set(x,-0.07,-2.80);plane.add(lip);PP.cabin.push(lip);
+  [-0.195,0.195].forEach(function(x){
+    var inlet=new THREE.Mesh(new THREE.CircleGeometry(0.108,18),stdMat(0x0d1114,0.85,0.1));
+    inlet.scale.set(1,1.22,1);
+    inlet.position.set(x,-0.08,-2.826);inlet.rotation.y=Math.PI;plane.add(inlet);PP.cabin.push(inlet);
+    var lip=new THREE.Mesh(new THREE.TorusGeometry(0.108,0.018,8,20),white);
+    lip.scale.set(1,1.22,1);
+    lip.position.set(x,-0.08,-2.83);plane.add(lip);PP.cabin.push(lip);
   });
   tubeBetween(new THREE.Vector3(0.34,-0.50,-2.15),new THREE.Vector3(0.42,-0.68,-1.78),0.055,0x4c5357,plane);
-  var cowlFlap=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.035,0.42),white);
-  cowlFlap.position.set(0,-0.60,-1.72);cowlFlap.rotation.x=0.38;plane.add(cowlFlap);PP.cabin.push(cowlFlap);
+  var cowlFlap=new THREE.Mesh(new THREE.BoxGeometry(0.48,0.035,0.42),white);
+  cowlFlap.position.set(0,-0.58,-1.72);cowlFlap.rotation.x=0.38;plane.add(cowlFlap);PP.cabin.push(cowlFlap);
   /* ---- glazing ---- */
   var glass=new THREE.MeshPhysicalMaterial({color:0x86b8cc,roughness:0.05,metalness:0.1,
     transparent:true,opacity:0.46,clearcoat:1,clearcoatRoughness:0.05,side:THREE.DoubleSide});
@@ -3509,8 +3598,8 @@ function buildPlane(){
     }
     for(var j2=0;j2<ny;j2++)for(var i2=0;i2<nz;i2++){
       var a=j2*(nz+1)+i2,b=a+nz+1;
-      if(side>0)ii.push(a,a+1,b,b,a+1,b+1);
-      else ii.push(a,b,a+1,b,b+1,a+1);
+      if(side>0)ii.push(a,b,a+1,b,b+1,a+1);
+      else ii.push(a,a+1,b,b,a+1,b+1);
     }
     var geo=new THREE.BufferGeometry();
     geo.setAttribute("position",new THREE.Float32BufferAttribute(vv,3));
@@ -3522,34 +3611,56 @@ function buildPlane(){
     plane.add(win);PP.cabin.push(win);
   }
   sideWindow(-1);sideWindow(1);
-  /* curved windshield with header + A-pillars */
+  /* windshield: patch of the fuselage loft itself, offset just outside the
+     skin so it can never sink inside or float off the body */
   (function(){
-    var nx=12,ny=6,vv=[],ii=[];
-    for(var j=0;j<=ny;j++)for(var i=0;i<=nx;i++){
-      var fx=i/nx*2-1,t=j/ny;
-      var x=fx*0.585;
-      var y=0.30+t*0.57-Math.abs(fx)*0.045;
-      var z=-1.31+t*0.47-(1-fx*fx)*0.08+Math.abs(fx)*0.09;
-      vv.push(x,y,z);
+    function sectionAt(z){
+      var a=sections[0],b=sections[sections.length-1];
+      for(var i=0;i<sections.length-1;i++)
+        if(z>=sections[i][0]&&z<=sections[i+1][0]){a=sections[i];b=sections[i+1];break}
+      var tt=(z-a[0])/Math.max(0.0001,b[0]-a[0]);
+      return [lerp(a[1],b[1],tt),lerp(a[2],b[2],tt),lerp(a[3],b[3],tt)];
     }
-    for(var j2=0;j2<ny;j2++)for(var i2=0;i2<nx;i2++){
-      var a=j2*(nx+1)+i2,b=a+nx+1;ii.push(a,b,a+1,b,b+1,a+1);
+    function skinPoint(z,th,off){
+      var sc=sectionAt(z),c=Math.cos(th),sn=Math.sin(th);
+      var px=Math.sign(c)*Math.pow(Math.abs(c),0.84)*sc[0];
+      var py=sc[2]+Math.sign(sn)*Math.pow(Math.abs(sn),0.92)*sc[1]*(sn<0?0.86:1);
+      var dx=px,dy=py-sc[2],dl=Math.max(0.001,Math.hypot(dx,dy));
+      return [px+dx/dl*off,py+dy/dl*off,z];
+    }
+    var nz=10,nt=16,vv=[],ii=[];
+    for(var j=0;j<=nz;j++)for(var i=0;i<=nt;i++){
+      var z=lerp(-1.58,-1.03,j/nz);
+      var th=lerp(0.66,Math.PI-0.66,i/nt);
+      var pt=skinPoint(z,th,0.016);
+      vv.push(pt[0],pt[1],pt[2]);
+    }
+    for(var j2=0;j2<nz;j2++)for(var i2=0;i2<nt;i2++){
+      var a=j2*(nt+1)+i2,b=a+nt+1;ii.push(a,a+1,b,b,a+1,b+1);
     }
     var geo=new THREE.BufferGeometry();
     geo.setAttribute("position",new THREE.Float32BufferAttribute(vv,3));
     geo.setIndex(ii);geo.computeVertexNormals();
-    var shield=new THREE.Mesh(geo,glass);plane.add(shield);PP.cabin.push(shield);
-    tubeBetween(new THREE.Vector3(0,0.28,-1.38),new THREE.Vector3(0,0.88,-0.87),0.030,0x232a31,plane);
-    [-1,1].forEach(function(side){
-      tubeBetween(new THREE.Vector3(side*0.585,0.27,-1.22),new THREE.Vector3(side*0.60,0.85,-0.80),0.045,0xf5f7f8,plane);
-    });
-    tubeBetween(new THREE.Vector3(-0.60,0.86,-0.82),new THREE.Vector3(0.60,0.86,-0.82),0.045,0xf5f7f8,plane);
+    var shield=new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({color:0x5d8aa5,
+      roughness:0.06,metalness:0.1,transparent:true,opacity:0.72,clearcoat:1,
+      clearcoatRoughness:0.06,side:THREE.DoubleSide,
+      polygonOffset:true,polygonOffsetFactor:-2}));
+    plane.add(shield);PP.cabin.push(shield);
+    /* center post + A-pillars following the skin */
+    function skinTube(z0,th0,z1,th1,r,color){
+      var p0=skinPoint(z0,th0,0.02),p1=skinPoint(z1,th1,0.02);
+      tubeBetween(new THREE.Vector3(p0[0],p0[1],p0[2]),
+        new THREE.Vector3(p1[0],p1[1],p1[2]),r,color,plane);
+    }
+    skinTube(-1.58,Math.PI/2,-1.03,Math.PI/2,0.026,0x232a31);
+    skinTube(-1.58,0.66,-1.03,0.66,0.042,0xf5f7f8);
+    skinTube(-1.58,Math.PI-0.66,-1.03,Math.PI-0.66,0.042,0xf5f7f8);
   })();
   /* ---- cabin interior (external views) ---- */
   PP.interior=new THREE.Group();plane.add(PP.interior);
   (function(){
     var g=PP.interior;
-    var floor=new THREE.Mesh(new THREE.BoxGeometry(1.24,0.07,2.5),stdMat(0x3a4148,0.95,0));
+    var floor=new THREE.Mesh(new THREE.BoxGeometry(0.98,0.07,2.5),stdMat(0x3a4148,0.95,0));
     floor.position.set(0,-0.42,0.05);g.add(floor);
     var panelTex=makeTex(512,192,function(gg,W,H){
       gg.fillStyle="#1d232a";gg.fillRect(0,0,W,H);
@@ -3588,10 +3699,10 @@ function buildPlane(){
       gg.fillStyle="#39434c";
       for(var sw2=0;sw2<8;sw2++)gg.fillRect(356+sw2*18,158,11,20);
     });
-    var panel=new THREE.Mesh(new THREE.BoxGeometry(1.26,0.62,0.14),
+    var panel=new THREE.Mesh(new THREE.BoxGeometry(1.08,0.58,0.14),
       new THREE.MeshStandardMaterial({map:panelTex,roughness:0.7}));
     panel.position.set(0,0.34,-0.92);panel.rotation.x=0.10;g.add(panel);
-    var glare=new THREE.Mesh(new THREE.BoxGeometry(1.30,0.07,0.42),darkTrim);
+    var glare=new THREE.Mesh(new THREE.BoxGeometry(1.02,0.07,0.42),darkTrim);
     glare.position.set(0,0.68,-0.98);g.add(glare);
     var console1=new THREE.Mesh(new THREE.BoxGeometry(0.30,0.34,0.95),stdMat(0x2c333b,0.8,0.05));
     console1.position.set(0,-0.18,-0.45);g.add(console1);
@@ -3604,8 +3715,8 @@ function buildPlane(){
     });
     leatherTex.wrapS=leatherTex.wrapT=THREE.RepeatWrapping;
     var leather=new THREE.MeshStandardMaterial({map:leatherTex,roughness:0.88});
-    function seat(x,z){
-      var grp=new THREE.Group();grp.position.set(x,-0.38,z);
+    function seat(x,z,sc){
+      var grp=new THREE.Group();grp.position.set(x,-0.42,z);grp.scale.setScalar(sc||0.9);
       var base=new THREE.Mesh(new THREE.BoxGeometry(0.52,0.17,0.52),leather);
       base.position.y=0.28;grp.add(base);
       var bolster=new THREE.Mesh(new THREE.BoxGeometry(0.56,0.13,0.20),leather);
@@ -3619,26 +3730,26 @@ function buildPlane(){
       belt.position.set(-0.13,0.68,0.18);belt.rotation.z=0.35;grp.add(belt);
       g.add(grp);
     }
-    seat(-0.33,0.02);seat(0.33,0.02);seat(-0.33,1.02);seat(0.33,1.02);
+    seat(-0.32,0.02,0.9);seat(0.32,0.02,0.9);seat(-0.30,1.02,0.76);seat(0.30,1.02,0.76);
     [-0.33,0.33].forEach(function(x){
       tubeBetween(new THREE.Vector3(x,0.22,-0.84),new THREE.Vector3(x,0.30,-0.52),0.035,0x39434c,g);
       var yoke=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.035,8,20,Math.PI),darkTrim);
       yoke.position.set(x,0.32,-0.50);yoke.rotation.z=Math.PI;g.add(yoke);
     });
-    var headliner=new THREE.Mesh(new THREE.BoxGeometry(1.15,0.05,2.2),stdMat(0xd8d2c4,0.95,0));
-    headliner.position.set(0,0.86,0.25);g.add(headliner);
+    var headliner=new THREE.Mesh(new THREE.BoxGeometry(0.82,0.05,2.0),stdMat(0xd8d2c4,0.95,0));
+    headliner.position.set(0,0.80,0.25);g.add(headliner);
     /* door cards, pedals, throttle quadrant, trim wheel, carpet */
     [-1,1].forEach(function(side){
-      var card=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.72,1.7),stdMat(0x8a94a0,0.92,0));
-      card.position.set(side*0.60,-0.02,0.05);g.add(card);
+      var card=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.66,1.6),stdMat(0x8a94a0,0.92,0));
+      card.position.set(side*0.55,-0.04,0.05);g.add(card);
       var arm=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.09,0.62),stdMat(0x5d6d7c,0.9,0));
-      arm.position.set(side*0.56,0.16,0.05);g.add(arm);
+      arm.position.set(side*0.51,0.14,0.05);g.add(arm);
       [-0.11,0.11].forEach(function(off){
         var pedal=new THREE.Mesh(new THREE.BoxGeometry(0.13,0.20,0.035),darkTrim);
         pedal.position.set(side*0.33+off,-0.28,-0.86);pedal.rotation.x=-0.5;g.add(pedal);
       });
     });
-    var carpet=new THREE.Mesh(new THREE.BoxGeometry(1.16,0.03,2.3),stdMat(0x2e3a44,0.98,0));
+    var carpet=new THREE.Mesh(new THREE.BoxGeometry(0.94,0.03,2.3),stdMat(0x2e3a44,0.98,0));
     carpet.position.set(0,-0.37,0.08);g.add(carpet);
     var quad=new THREE.Mesh(new THREE.BoxGeometry(0.24,0.16,0.42),darkTrim);
     quad.position.set(0,0.02,-0.62);g.add(quad);
@@ -3657,17 +3768,17 @@ function buildPlane(){
     var visorMat=new THREE.MeshBasicMaterial({color:0x46685a,
       transparent:true,opacity:0.32,side:THREE.DoubleSide});
     [-0.33,0.33].forEach(function(x){
-      var visor=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.11,0.015),visorMat);
-      visor.position.set(x,1.16,-1.30);visor.rotation.x=-0.28;g.add(visor);
-      tubeBetween(new THREE.Vector3(x,1.12,-0.92),new THREE.Vector3(x,1.10,-1.08),0.011,0x39434c,g);
+      var visor=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.07,0.015),visorMat);
+      visor.position.set(x,1.12,-1.42);visor.rotation.x=-0.28;g.add(visor);
+      tubeBetween(new THREE.Vector3(x,1.00,-0.90),new THREE.Vector3(x,1.01,-1.10),0.011,0x39434c,g);
     });
-    var overhead=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.07,0.55),stdMat(0x2c333b,0.8,0.05));
-    overhead.position.set(0,1.12,-0.10);g.add(overhead);
+    var overhead=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.06,0.42),stdMat(0x2c333b,0.8,0.05));
+    overhead.position.set(0,1.08,-1.18);g.add(overhead);
     var compass=new THREE.Mesh(new THREE.SphereGeometry(0.052,14,10),
       new THREE.MeshStandardMaterial({color:0x16262f,roughness:0.15,metalness:0.3}));
-    compass.position.set(0,1.02,-1.02);g.add(compass);
+    compass.position.set(0,0.97,-1.06);g.add(compass);
     [-1,1].forEach(function(side){
-      tubeBetween(new THREE.Vector3(side*0.66,0.18,-1.18),new THREE.Vector3(side*0.68,0.94,-0.72),0.032,0xe8e2d4,g);
+      tubeBetween(new THREE.Vector3(side*0.63,0.20,-1.28),new THREE.Vector3(side*0.64,0.92,-0.84),0.022,0xe8e2d4,g);
     });
   })();
   /* ---- wing: tapered airfoil loft with dihedral ---- */
@@ -3696,7 +3807,7 @@ function buildPlane(){
     var L=loop.length;
     for(var si=0;si<xs.length-1;si++)for(var li=0;li<L;li++){
       var a=si*L+li,b=si*L+(li+1)%L,c=(si+1)*L+li,d=(si+1)*L+(li+1)%L;
-      ii.push(a,c,b,b,c,d);
+      ii.push(a,b,c,b,d,c);
     }
     var geo=new THREE.BufferGeometry();
     geo.setAttribute("position",new THREE.Float32BufferAttribute(vv,3));
@@ -3727,7 +3838,7 @@ function buildPlane(){
       vv.push(x,s.y-0.012-pivot.position.y,te-pivot.position.z);
       vv.push(x,s.y-0.035-pivot.position.y,hz-pivot.position.z);
     });
-    ii.push(0,4,1,1,4,5, 1,5,2,2,5,6, 2,6,3,3,6,7, 3,7,0,0,7,4, 0,1,2,0,2,3, 4,6,5,4,7,6);
+    ii.push(0,1,4,1,5,4, 1,2,5,2,6,5, 2,3,6,3,7,6, 3,0,7,0,4,7, 0,2,1,0,3,2, 4,5,6,4,6,7);
     var geo=new THREE.BufferGeometry();
     geo.setAttribute("position",new THREE.Float32BufferAttribute(vv,3));
     geo.setIndex(ii);geo.computeVertexNormals();
@@ -3738,7 +3849,7 @@ function buildPlane(){
   rootFair.scale.set(0.95,0.13,1.25);rootFair.position.set(0,1.00,-0.42);plane.add(rootFair);
   [-1,1].forEach(function(side){
     var walk=new THREE.Mesh(new THREE.BoxGeometry(0.85,0.022,0.95),darkTrim);
-    walk.position.set(side*0.92,1.078,-0.02);
+    walk.position.set(side*0.92,1.055,-0.02);
     walk.rotation.z=side*0.045;walk.rotation.x=0.07;plane.add(walk);
     var tipBand=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.016,0.30),blue);
     tipBand.position.set(side*4.55,1.272,-0.64);tipBand.rotation.z=side*0.045;plane.add(tipBand);
@@ -3750,7 +3861,7 @@ function buildPlane(){
   /* streamlined struts + jury struts */
   [-1,1].forEach(function(side){
     var a=new THREE.Vector3(side*0.52,-0.48,0.10);
-    var b=new THREE.Vector3(side*2.50,0.97,-0.58);
+    var b=new THREE.Vector3(side*2.50,1.10,-0.58);
     var dir=new THREE.Vector3().subVectors(b,a),len=dir.length();
     var yAx=dir.clone().normalize();
     var zAx=new THREE.Vector3(0,0,1).addScaledVector(yAx,-yAx.z).normalize();
@@ -3760,16 +3871,16 @@ function buildPlane(){
     strut.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAx,yAx,zAx));
     plane.add(strut);
     var mid=a.clone().lerp(b,0.55);
-    tubeBetween(new THREE.Vector3(mid.x,mid.y,-0.24),new THREE.Vector3(mid.x,1.00,-0.40),0.018,0xdfe5e8,plane);
-    var step=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.045,0.24),darkTrim);
-    step.position.set(side*0.78,-0.62,0.34);plane.add(step);
+    tubeBetween(new THREE.Vector3(mid.x,mid.y,-0.24),new THREE.Vector3(mid.x,1.08,-0.40),0.018,0xdfe5e8,plane);
+    var step=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.045,0.24),darkTrim);
+    step.position.set(side*0.64,-0.68,0.17);plane.add(step);
   });
   /* ---- tail ---- */
   (function(){
     function stabGeo(x0,x1,z0,z1,y,thick){
       var vv=[x0,y+thick,z0, x1,y+thick,z0+0.12, x1,y+thick*0.4,z1, x0,y+thick*0.4,z1,
               x0,y-thick,z0, x1,y-thick,z0+0.12, x1,y-thick*0.4,z1, x0,y-thick*0.4,z1];
-      var ii=[0,4,1,1,4,5,1,5,2,2,5,6,2,6,3,3,6,7,3,7,0,0,7,4,0,1,2,0,2,3,4,6,5,4,7,6];
+      var ii=[0,1,4,1,5,4,1,2,5,2,6,5,2,3,6,3,7,6,3,0,7,0,4,7,0,2,1,0,3,2,4,5,6,4,6,7];
       var geo=new THREE.BufferGeometry();
       geo.setAttribute("position",new THREE.Float32BufferAttribute(vv,3));
       geo.setIndex(ii);geo.computeVertexNormals();
@@ -3789,8 +3900,8 @@ function buildPlane(){
     finShape.quadraticCurveTo(0.78,1.50,1.05,1.48);
     finShape.lineTo(1.34,1.42);finShape.lineTo(1.36,0);finShape.closePath();
     var dorsalShape=new THREE.Shape();
-    dorsalShape.moveTo(0,0);dorsalShape.quadraticCurveTo(1.15,0.10,1.95,0.52);
-    dorsalShape.lineTo(2.05,0.30);dorsalShape.lineTo(0.4,-0.06);dorsalShape.closePath();
+    dorsalShape.moveTo(0,0);dorsalShape.quadraticCurveTo(1.10,0.04,1.92,0.34);
+    dorsalShape.lineTo(2.02,0.16);dorsalShape.lineTo(0.4,-0.08);dorsalShape.closePath();
     var dorsal=new THREE.Mesh(new THREE.ExtrudeGeometry(dorsalShape,
       {depth:0.07,bevelEnabled:true,bevelThickness:0.02,bevelSize:0.02,bevelSegments:1}),white);
     dorsal.rotation.y=-Math.PI/2;dorsal.position.set(0.035,0.62,1.05);plane.add(dorsal);
@@ -3867,10 +3978,7 @@ function buildPlane(){
   PP.blur=new THREE.Mesh(new THREE.CircleGeometry(0.98,40),
     new THREE.MeshBasicMaterial({map:blurTex,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));
   PP.blur.position.set(0,0.03,-2.88);plane.add(PP.blur);
-  /* cowl top seen from the cockpit */
-  PP.cowl=new THREE.Mesh(new THREE.SphereGeometry(0.62,20,14),white);
-  PP.cowl.scale.set(0.92,0.60,1.85);PP.cowl.position.set(0,-0.14,-2.14);
-  PP.cowl.visible=false;plane.add(PP.cowl);
+  /* cockpit nose = the real fuselage loft (no separate cowl blob) */
   /* ---- landing gear with wheel pants ---- */
   function wheel(x,z,r,side){
     var g=new THREE.Group();g.position.set(x,-1.12+r,z);
@@ -3915,10 +4023,10 @@ function buildPlane(){
   PP.beacon=lamp(0xff3020,0,1.79,3.98,0.085);
   PP.strobeL=lamp(0xffffff,-5.60,1.34,-0.28,0.06);
   PP.strobeR=lamp(0xffffff,5.60,1.34,-0.28,0.06);
-  PP.ldgLamp=lamp(0xfff2cc,-1.85,1.06,-1.30,0.115);
-  PP.taxiLamp=lamp(0xfff2cc,-1.45,1.06,-1.30,0.10);
+  PP.ldgLamp=lamp(0xfff2cc,-1.85,1.08,-1.20,0.115);
+  PP.taxiLamp=lamp(0xfff2cc,-1.45,1.08,-1.22,0.10);
   PP.spot=new THREE.SpotLight(0xfff0d0,0,340,0.34,0.5,1.1);
-  PP.spot.position.set(-1.85,1.06,-1.32);
+  PP.spot.position.set(-1.85,1.08,-1.24);
   PP.spot.target.position.set(-1.85,-6,-90);
   plane.add(PP.spot);plane.add(PP.spot.target);
   /* antennas, pitot, handles, tie-downs */
@@ -3934,10 +4042,10 @@ function buildPlane(){
   });
   var elt=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.22,0.26),darkTrim);
   elt.position.set(0,0.86,1.62);elt.rotation.x=0.3;plane.add(elt);
-  tubeBetween(new THREE.Vector3(-2.95,0.94,-0.88),new THREE.Vector3(-2.95,0.66,-1.04),0.02,0xb9c2c8,plane);
+  tubeBetween(new THREE.Vector3(-2.95,1.13,-0.86),new THREE.Vector3(-2.95,0.82,-1.06),0.02,0xb9c2c8,plane);
   [-1,1].forEach(function(side){
     var handle=new THREE.Mesh(new THREE.TorusGeometry(0.09,0.018,6,14,Math.PI),stdMat(0x8a949c,0.4,0.6));
-    handle.position.set(side*0.68,0.05,0.62);handle.rotation.y=Math.PI/2;plane.add(handle);
+    handle.position.set(side*0.655,0.05,0.62);handle.rotation.y=Math.PI/2;plane.add(handle);
   });
   var blobTex=makeTex(256,192,function(g,W,H){
     g.clearRect(0,0,W,H);g.fillStyle="rgba(8,12,16,0.92)";
@@ -4201,7 +4309,7 @@ function drawGauges(s){
     gg.textAlign="center";gg.fillText(l[0],lx+lw/2,3+lampH*0.72);
   });
   var top=lampH+8,availH=H-top-4;
-  var sixW=W*0.66;
+  var sixW=W*0.78;
   var cellW=sixW/3,cellH=availH/2;
   var r=Math.min(cellW,cellH)*0.47;
   function cell(c,row){return [cellW*c+cellW/2,top+cellH*row+cellH/2]}
@@ -4293,10 +4401,10 @@ function drawGauges(s){
   needle(p[0],p[1],r,vsiAng(vsFpm));
   gg.fillStyle="#aebfcd";gg.font="700 "+Math.max(8,r*0.2)+"px sans-serif";gg.textAlign="center";
   gg.fillText("×1000 fpm",p[0],p[1]-r*0.42);
-  /* --- right stack: RPM / fuel / oil --- */
-  var rx=sixW+ (W-sixW)/2, rr2=Math.min((W-sixW)*0.42,availH*0.255);
-  var ry=top+availH*0.165;
-  dialFace(rx,ry,rr2,"轉速 RPM");
+  /* --- right: tachometer only (fuel/oil/volts mini dials removed) --- */
+  var rx=sixW+(W-sixW)/2, rr2=Math.min((W-sixW)*0.46,availH*0.46);
+  var ry=top+availH/2;
+  dialFace(rx,ry,rr2,null);
   function rpmAng(v){return A0+clamp(v,0,3000)/3000*SWEEP}
   arcBand(rx,ry,rr2*0.92,rpmAng(1900),rpmAng(2575),"#3fae5a",rr2*0.10);
   arcBand(rx,ry,rr2*0.92,rpmAng(2700),rpmAng(2730),"#d63a2e",rr2*0.14);
@@ -4304,31 +4412,15 @@ function drawGauges(s){
   needle(rx,ry,rr2,rpmAng(s.rpm));
   gg.fillStyle="#aebfcd";gg.font="700 "+Math.max(8,rr2*0.2)+"px sans-serif";gg.textAlign="center";
   gg.fillText("×100",rx,ry-rr2*0.40);
-  gg.fillStyle="#ffd75e";gg.font="800 "+Math.max(9,rr2*0.30)+"px sans-serif";
+  gg.fillStyle="#ffd75e";gg.font="800 "+Math.max(10,rr2*0.34)+"px sans-serif";
   gg.fillText(String(Math.round(s.rpm)),rx,ry+rr2*0.34);
-  /* fuel L/R round gauges */
-  var elec=s.master&&s.battery>0.05;
-  var fr=Math.min((W-sixW)*0.205,availH*0.155);
-  var fy2=top+availH*0.535;
-  miniGauge(sixW+(W-sixW)*0.27,fy2,fr,elec?s.fuelL/26.5:0,"油箱 L",
-    elec?s.fuelL.toFixed(0):"--",elec&&s.fuelL<3.7);
-  miniGauge(sixW+(W-sixW)*0.73,fy2,fr,elec?s.fuelR/26.5:0,"油箱 R",
-    elec?s.fuelR.toFixed(0):"--",elec&&s.fuelR<3.7);
-  /* oil pressure / temperature / volts mini dials */
-  var volts=s.master?((s.running&&s.altGen)?28.2:24.1*s.battery):0;
-  var or2=Math.min((W-sixW)*0.145,availH*0.125);
-  var oy=top+availH*0.845;
-  miniGauge(sixW+(W-sixW)*0.19,oy,or2,clamp(s.oilP/115,0,1),"油壓",
-    s.oilP.toFixed(0),s.running&&s.oilP<25);
-  miniGauge(sixW+(W-sixW)*0.50,oy,or2,clamp(s.oilT/140,0,1),"油溫",
-    s.oilT.toFixed(0)+"°",s.oilT>118);
-  miniGauge(sixW+(W-sixW)*0.81,oy,or2,clamp(volts/32,0,1),"電壓",
-    volts.toFixed(1),s.master&&volts<24);
+  gg.fillStyle="#aebfcd";gg.font="700 "+Math.max(8,rr2*0.19)+"px sans-serif";
+  gg.fillText("轉速 RPM",rx,ry+rr2*0.68);
 }
 
 /* ================= game state & settings ================= */
 var quality={name:"high",cloudMax:520};
-var settings={airport:"RCKH",mode:"ready",windSpd:4,windDir:40,turb:2,sound:true,poi:true};
+var settings={airport:"RCKH",mode:"ready",windSpd:4,windDir:40,turb:2,sound:true,poi:true,orbitInvert:false};
 var s=newPlaneState();
 var input={elevator:0,aileron:0,rudder:0,brake:0};
 var flying=false,paused=false,viewMode="cockpit",menuScenic=true;
@@ -4401,10 +4493,8 @@ function syncPanel(){
   $("swMaster").classList.toggle("on",s.master);
   $("swAlt").classList.toggle("on",s.altGen);
   $("swAvionics").classList.toggle("on",s.avionics);
-  $("swNav").classList.toggle("on",s.navLight);
-  $("swBeacon").classList.toggle("on",s.beacon);
+  $("swLights").classList.toggle("on",s.navLight&&s.beacon&&s.strobe);
   $("swLdg").classList.toggle("on",s.ldgLight);
-  $("swStrobe").classList.toggle("on",s.strobe);
   $("swPark").classList.toggle("on",s.parkBrake);
   $("magState").textContent=MAG_NAMES[s.mag]+(s.cranking?" → START":"");
   $("magPtr").style.transform="rotate("+[-64,-22,22,64][s.mag]+"deg)";
@@ -4417,11 +4507,6 @@ function syncPanel(){
   document.querySelectorAll("#fuelSeg button").forEach(function(b){
     b.classList.toggle("on",+b.dataset.fuel===s.fuelSel)});
   $("trimVal").textContent=(s.trim>0.06?"抬頭":(s.trim<-0.06?"低頭":"中立"))+" "+Math.round(Math.abs(s.trim)*100)+"%";
-  var radioOn=s.master&&s.avionics&&s.battery>0.05;
-  $("comFreq").textContent=s.com.toFixed(3);
-  $("comFreq").classList.toggle("off",!radioOn);
-  $("xpdrCode").textContent=s.xpdr;
-  $("xpdrCode").classList.toggle("off",!radioOn);
 }
 function setKnob(trackId,knobId,valId,value,label){
   var track=$(trackId);if(!track)return;
@@ -4458,10 +4543,15 @@ function bindControls(){
   toggleBtn("swMaster",function(){s.master=!s.master;if(!s.master){s.cranking=false}});
   toggleBtn("swAlt",function(){s.altGen=!s.altGen});
   toggleBtn("swAvionics",function(){s.avionics=!s.avionics});
-  toggleBtn("swNav",function(){s.navLight=!s.navLight});
-  toggleBtn("swBeacon",function(){s.beacon=!s.beacon});
+  toggleBtn("swLights",function(){
+    var on=!(s.navLight&&s.beacon&&s.strobe);
+    s.navLight=on;s.beacon=on;s.strobe=on;
+  });
   toggleBtn("swLdg",function(){s.ldgLight=!s.ldgLight});
-  toggleBtn("swStrobe",function(){s.strobe=!s.strobe});
+  $("moreBtn").addEventListener("click",function(){
+    initAudio();$("moreMenu").classList.toggle("hidden");syncPanel();
+  });
+  $("moreClose").addEventListener("click",function(){$("moreMenu").classList.add("hidden")});
   toggleBtn("swPark",function(){s.parkBrake=!s.parkBrake});
   toggleBtn("fuelPumpBtn",function(){
     s.fuelPump=!s.fuelPump;
@@ -4519,17 +4609,6 @@ function bindControls(){
     ["pointerup","pointerleave","pointercancel"].forEach(function(ev){
       el.addEventListener(ev,function(){if(trimHeld===pair[1])trimHeld=0})});
   });
-  /* radio */
-  $("comUp").addEventListener("click",function(){s.com=clamp(Math.round((s.com+0.025)*1000)/1000,118,136.975);syncPanel()});
-  $("comDn").addEventListener("click",function(){s.com=clamp(Math.round((s.com-0.025)*1000)/1000,118,136.975);syncPanel()});
-  $("xpdrBtn").addEventListener("click",function(){
-    var d=s.xpdr.split("").map(Number);
-    d[3]=(d[3]+1)%8;if(d[3]===0){d[2]=(d[2]+1)%8;if(d[2]===0)d[1]=(d[1]+1)%8}
-    s.xpdr=d.join("");syncPanel();
-  });
-  $("identBtn").addEventListener("click",function(){
-    toast(s.master&&s.avionics?"應答機 IDENT 已送出（"+s.xpdr+"）":"航電沒開，IDENT 無效",2000);
-  });
   bindSlider("thrTrack",function(v){s.throttle=v});
   bindSlider("thrTrack2",function(v){s.throttle=v});
   bindSlider("mixTrack",function(v){s.mixture=v});
@@ -4559,7 +4638,7 @@ function bindControls(){
       orbit.pinch=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
       orbit.ctl=null;dragCtl=null;return;
     }
-    if(viewMode==="chase"&&orbit.dragOrbit){
+    if(viewMode==="chase"&&orbit.dragOrbit&&!e._yoke){
       orbit.ctl={id:e.pointerId,x:e.clientX,y:e.clientY};
     }else{
       dragCtl={id:e.pointerId,x0:e.clientX,y0:e.clientY};
@@ -4576,13 +4655,14 @@ function bindControls(){
       orbit.pinch=d;return;
     }
     if(orbit.ctl&&e.pointerId===orbit.ctl.id){
-      orbit.yaw-=(e.clientX-orbit.ctl.x)*0.0085;
-      orbit.pitch=clamp(orbit.pitch+(e.clientY-orbit.ctl.y)*0.006,-0.18,1.15);
+      var osgn=settings.orbitInvert?-1:1;
+      orbit.yaw+=osgn*(e.clientX-orbit.ctl.x)*0.0085;
+      orbit.pitch=clamp(orbit.pitch+osgn*(e.clientY-orbit.ctl.y)*0.006,-0.18,1.15);
       orbit.ctl.x=e.clientX;orbit.ctl.y=e.clientY;return;
     }
     if(!dragCtl||e.pointerId!==dragCtl.id)return;
-    input.aileron=clamp((e.clientX-dragCtl.x0)/95,-1,1);
-    input.elevator=clamp((e.clientY-dragCtl.y0)/95,-1,1);
+    input.aileron=clamp((e.clientX-dragCtl.x0)/68,-1,1);
+    input.elevator=clamp((e.clientY-dragCtl.y0)/68,-1,1);
   }
   function dragEnd(e){
     delete orbit.pointers[e.pointerId];
@@ -4601,7 +4681,7 @@ function bindControls(){
     }
   },{passive:false});
   var yoke=$("yoke");
-  yoke.addEventListener("pointerdown",function(e){dragStart(e);e.preventDefault()});
+  yoke.addEventListener("pointerdown",function(e){e._yoke=true;dragStart(e);e.preventDefault()});
   /* keyboard */
   window.addEventListener("keydown",function(e){
     keys[e.code]=true;
@@ -4623,6 +4703,7 @@ var VIEW_NAMES={cockpit:"駕駛艙",chase:"機外追隨",wing:"機翼視角"};
 function applyView(){
   var cockpit=viewMode==="cockpit";
   $("panel").classList.toggle("hidden",!cockpit);
+  if(!cockpit)$("moreMenu").classList.add("hidden");
   $("cockpitFrame").classList.toggle("hidden",!cockpit);
   $("extHud").classList.toggle("hidden",cockpit);
   $("edgeSliders").classList.toggle("hidden",cockpit);
@@ -4632,15 +4713,19 @@ function applyView(){
   $("orbitBtn").classList.toggle("hidden",viewMode!=="chase");
   $("orbitBtn").textContent=orbit.dragOrbit?"拖曳：環繞":"拖曳：駕駛";
   $("dragHint").innerHTML=viewMode==="chase"
-    ?(orbit.dragOrbit?"拖曳環繞看飛機與城市，雙指縮放<br>右側推油門，上方按鈕可切回拖曳駕駛"
-                    :"在天空區拖曳 = 拉/推駕駛桿（左右壓坡、上下俯仰）<br>右側推油門加速")
+    ?(orbit.dragOrbit?"拖下方操縱桿駕駛；拖天空環繞看飛機（畫面跟手指同向），雙指縮放<br>右側推油門"
+                    :"拖下方操縱桿或天空區駕駛（左右壓坡、上下俯仰）<br>右側推油門加速")
     :"在天空區拖曳 = 拉/推駕駛桿（往下拉抬頭、左右壓坡轉彎）<br>右側推油門加速";
+  /* cockpit: only the prop ahead of the panel (airframe parts are too close
+     to the eye and streak across the view); external views show everything */
+  if(plane)plane.children.forEach(function(m){
+    m.visible=viewMode!=="cockpit"||m===PP.prop||m===PP.blur||m===PP.spot||(PP.spot&&m===PP.spot.target);
+  });
   if(PP.cabin)PP.cabin.forEach(function(m){m.visible=viewMode!=="cockpit"});
-  if(PP.cowl)PP.cowl.visible=viewMode==="cockpit";
   if(PP.interior)PP.interior.visible=viewMode!=="cockpit";
-  if(PP.cockpitTrim)PP.cockpitTrim.visible=viewMode==="cockpit";
+  if(PP.cockpitTrim)PP.cockpitTrim.visible=false;
   if(cockpit){sizeGauges();syncQuadrant()}
-  if(viewMode==="chase"){orbit.yaw=-0.92;orbit.pitch=0.20;snapChase()}
+  if(viewMode==="chase")snapChase()
   if(plane&&typeof worldReady!=="undefined"&&worldReady&&flying){
     flightCamera(0.016);renderer.render(scene,camera);
   }
@@ -4653,8 +4738,9 @@ function snapChase(){
 }
 function cycleView(){
   viewMode=viewMode==="cockpit"?"chase":(viewMode==="chase"?"wing":"cockpit");
+  if(viewMode==="chase"){orbit.yaw=-0.92;orbit.pitch=0.20}
   applyView();
-  if(viewMode==="chase")toast("第三人稱：拖曳環繞看飛機，雙指縮放；上方按鈕可切回拖曳駕駛",3400);
+  if(viewMode==="chase")toast("第三人稱：拖下方操縱桿駕駛，拖天空環繞（畫面跟手指同向），雙指縮放",3400);
   else if(viewMode==="cockpit")toast("第一人稱駕駛艙：儀表板開關都能按",2200);
   else toast(VIEW_NAMES[viewMode],1400);
 }
@@ -4836,6 +4922,11 @@ function buildMenu(){
     AU.on=settings.sound;
     if(AU.master)AU.master.gain.value=settings.sound?0.9:0;
   });
+  $("orbitChip").addEventListener("click",function(){
+    settings.orbitInvert=!settings.orbitInvert;
+    this.classList.toggle("on",!settings.orbitInvert);
+    this.textContent="環繞方向："+(settings.orbitInvert?"反轉":"直觀");
+  });
   $("poiChip").addEventListener("click",function(){
     settings.poi=!settings.poi;
     this.classList.toggle("on",settings.poi);
@@ -4857,7 +4948,7 @@ function buildMenu(){
   $("orbitBtn").addEventListener("click",function(){
     orbit.dragOrbit=!orbit.dragOrbit;
     this.textContent=orbit.dragOrbit?"拖曳：環繞":"拖曳：駕駛";
-    toast(orbit.dragOrbit?"拖曳環繞看飛機與城市":"拖曳駕駛（壓坡/俯仰）",2200);
+    toast(orbit.dragOrbit?"拖天空環繞看飛機（操縱桿照樣駕駛）":"拖天空也駕駛（壓坡/俯仰）",2200);
   });
   $("checkBtn").addEventListener("click",toggleChecklist);
   $("crashReset").addEventListener("click",function(){
@@ -4901,7 +4992,7 @@ var CHECKS=[
    ["停車煞車設定",function(){return s.parkBrake||!s.onGround}],
    ["主電源 BAT 開",function(){return s.master}],
    ["發電機 ALT 開",function(){return s.altGen}],
-   ["航行燈＋信標燈開",function(){return s.navLight&&s.beacon}],
+   ["燈光開（航行／信標／頻閃）",function(){return s.navLight&&s.beacon&&s.strobe}],
    ["燃油選擇閥「雙邊」",function(){return s.fuelSel===2}],
    ["混合比全濃",function(){return s.mixture>0.85}],
    ["油門開一點（約 1/4 吋）",function(){return s.throttle>0.03&&s.throttle<0.4||s.running}],
@@ -4910,11 +5001,11 @@ var CHECKS=[
    ["油壓上升、轉速穩定",function(){return s.running&&s.oilP>30}],
    ["航電 AVIONICS 開",function(){return s.avionics}],
    ["空速管加熱 PITOT HEAT 開",function(){return s.pitotHeat}],
-   ["無線電／應答機設定",function(){return s.avionics&&s.master}],
+   ["航電／燈光確認",function(){return s.avionics&&s.master&&s.beacon}],
    ["襟翼全程檢查後收回",function(){return s.flapSel===0}],
    ["配平起飛位置",function(){return Math.abs(s.trim)<0.25}]]},
  {sec:"滑行與起飛 TAXI / TAKEOFF",items:[
-   ["頻閃燈開",function(){return s.strobe}],
+   ["燈光確認開",function(){return s.navLight&&s.beacon&&s.strobe}],
    ["放停車煞車，油門滑行",function(){return !s.parkBrake}],
    ["方向舵踏板轉向、煞車測試",function(){return s.iasKt>4||!s.onGround}],
    ["跑道全油門",function(){return s.throttle>0.92||!s.onGround}],
@@ -5046,7 +5137,7 @@ function flightCamera(dt){
   var shake=s.buffet*0.05+(s.onGround&&s.iasKt>12?0.012:0)+(s.rough*0.02);
   var shX=(Math.random()-0.5)*shake,shY=(Math.random()-0.5)*shake;
   if(viewMode==="cockpit"){
-    var eye=new THREE.Vector3(-0.34+shX,0.70+shY,-0.55);
+    var eye=new THREE.Vector3(-0.34+shX,0.72+shY,-0.60);
     eye.applyEuler(new THREE.Euler(s.pitch*D2R,-hr,-s.roll*D2R,"YXZ"));
     camera.position.copy(planePos).add(eye);
     camera.quaternion.setFromEuler(new THREE.Euler((s.pitch-2.6)*D2R,-hr,-s.roll*D2R,"YXZ"));
@@ -5187,7 +5278,7 @@ function syncPlaneVisual(dt){
   PP.spot.intensity=elec&&s.ldgLight?(ENV.nightF>0.4?1400:420):0;
   /* yoke visual */
   var yoke=$("yoke");
-  yoke.style.transform="translate("+(input.aileron*30)+"px,"+(input.elevator*17)+"px) rotate("+(input.aileron*36)+"deg)";
+  yoke.style.transform="translate("+(input.aileron*36)+"px,"+(input.elevator*22)+"px) rotate("+(input.aileron*38)+"deg)";
 }
 function updateWarnings(){
   var w=$("warn"),html="";
