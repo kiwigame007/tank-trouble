@@ -952,21 +952,21 @@
   .tbtn{min-height:36px;padding:5px 12px;border-radius:12px;font-size:13.5px;font-weight:700;
     background:linear-gradient(165deg,rgba(20,44,66,.86),rgba(8,20,34,.88));
     border:1px solid rgba(200,228,250,.34);box-shadow:0 8px 22px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14);
-    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   #minimapWrap{width:144px;padding:6px;border-radius:16px;
     background:linear-gradient(165deg,rgba(20,44,66,.86),rgba(8,20,34,.88));
     border:1px solid rgba(200,228,250,.34);box-shadow:0 10px 26px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.14);
-    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   #minimap{width:130px;height:130px;border-radius:11px}
   #nearInfo{max-width:130px;margin:5px auto 0;white-space:normal;text-align:center;font-size:11.5px;line-height:1.4}
   #fpsTag{text-align:center;font-size:10px;margin-top:2px}
   #extHud{left:10px;top:calc(54px + env(safe-area-inset-top,0px));max-width:min(340px,calc(100vw - 176px));
     background:linear-gradient(165deg,rgba(20,44,66,.84),rgba(8,20,34,.87));
     border:1px solid rgba(200,228,250,.32);box-shadow:0 10px 26px rgba(0,0,0,.40),inset 0 1px 0 rgba(255,255,255,.13);
-    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   #edgeSliders,#brakeBtn,.pedal{box-shadow:0 10px 24px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.14)}
   .pedal{background:linear-gradient(165deg,rgba(20,44,66,.86),rgba(8,20,34,.88));
-    border:1px solid rgba(200,228,250,.32);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+    border:1px solid rgba(200,228,250,.32);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   #brakeBtn{background:linear-gradient(165deg,rgba(122,42,30,.88),rgba(74,22,16,.90));
     border:1px solid rgba(255,190,160,.45)}
   #dragHint{bottom:calc(132px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
@@ -1116,6 +1116,7 @@
       <div class="optLab">其他</div>
       <div class="chips">
         <button class="chip on" id="soundChip">聲音：開</button>
+        <button class="chip on" id="musicChip">音樂：開</button>
         <button class="chip on" id="poiChip">地標標籤：開</button>
         <button class="chip on" id="orbitChip">環繞方向：直觀</button>
       </div>
@@ -1735,7 +1736,7 @@ try{
 var scene=new THREE.Scene();
 scene.fog=new THREE.FogExp2(0xb8cfc8,0.000012);
 var camera=new THREE.PerspectiveCamera(66,1,1.2,200000);
-var hemi=new THREE.HemisphereLight(0xcfe6ff,0x44583e,0.85);scene.add(hemi);
+var hemi=new THREE.HemisphereLight(0xcfe6ff,0x54684a,0.98);scene.add(hemi);
 var sun=new THREE.DirectionalLight(0xfff2dd,2.6);
 sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
@@ -1825,33 +1826,33 @@ function makeTex(w,h,draw){
   return t;
 }
 var detailTex=makeTex(1024,1024,function(g){
-  g.fillStyle="#e7e9e4";g.fillRect(0,0,1024,1024);
+  g.fillStyle="#c9ccc0";g.fillRect(0,0,1024,1024);
   /* broad soil / moss mottling */
   for(var i=0;i<900;i++){
     var x=Math.random()*1024,y=Math.random()*1024,r=18+Math.random()*70;
-    var v=196+Math.random()*44|0;
-    g.fillStyle="rgba("+(v*0.96|0)+","+v+","+(v*0.90|0)+",0.16)";
+    var v=150+Math.random()*80|0;
+    g.fillStyle="rgba("+(v*0.94|0)+","+v+","+(v*0.86|0)+",0.26)";
     g.beginPath();g.ellipse(x,y,r,r*0.55,Math.random()*3,0,7);g.fill();
   }
   /* tree-crown blobs: light tops, dark gaps */
   for(var i2=0;i2<9000;i2++){
     var x2=Math.random()*1024,y2=Math.random()*1024,r2=3+Math.random()*10;
-    var v2=158+Math.random()*92|0;
-    g.fillStyle="rgba("+(v2*0.93|0)+","+v2+","+(v2*0.95|0)+",0.46)";
+    var v2=104+Math.random()*118|0;
+    g.fillStyle="rgba("+(v2*0.90|0)+","+v2+","+(v2*0.92|0)+",0.60)";
     g.beginPath();g.arc(x2,y2,r2,0,7);g.fill();
-    g.fillStyle="rgba(255,255,242,0.20)";
+    g.fillStyle="rgba(255,255,242,0.26)";
     g.beginPath();g.arc(x2-r2*0.3,y2-r2*0.35,r2*0.45,0,7);g.fill();
   }
   /* grass strokes, two lean directions so near ground reads as turf */
   for(var j=0;j<26000;j++){
     var gx=Math.random()*1024,gy=Math.random()*1024;
-    var gv=150+Math.random()*105|0,lean=(Math.random()-0.5)*5,len=3+Math.random()*6;
-    g.strokeStyle="rgba("+(gv*0.92|0)+","+gv+","+(gv*0.88|0)+",0.55)";
+    var gv=96+Math.random()*140|0,lean=(Math.random()-0.5)*5,len=3+Math.random()*6;
+    g.strokeStyle="rgba("+(gv*0.88|0)+","+gv+","+(gv*0.82|0)+",0.72)";
     g.lineWidth=1.3;g.beginPath();g.moveTo(gx,gy);g.lineTo(gx+lean,gy-len);g.stroke();
   }
   /* pebbles, twigs, dry flecks */
   for(var k=0;k<7000;k++){
-    var kv=138+Math.random()*112|0;
+    var kv=92+Math.random()*140|0;
     g.fillStyle="rgba("+kv+","+(kv*0.97|0)+","+(kv*0.90|0)+",0.55)";
     g.fillRect(Math.random()*1024,Math.random()*1024,2.2,2.2);
   }
@@ -1861,7 +1862,7 @@ var detailTex=makeTex(1024,1024,function(g){
     g.beginPath();g.moveTo(tx,ty);g.lineTo(tx+Math.cos(ta)*tl,ty+Math.sin(ta)*tl);g.stroke();
   }
 });
-detailTex.wrapS=detailTex.wrapT=THREE.RepeatWrapping;detailTex.repeat.set(1350,1350);detailTex.anisotropy=8;
+detailTex.wrapS=detailTex.wrapT=THREE.RepeatWrapping;detailTex.repeat.set(1150,1150);detailTex.anisotropy=8;
 
 /* terrain */
 var terrainMesh=null;
@@ -1886,33 +1887,33 @@ function biomeColor(lon,lat,h,slope,out){
     r=lerp(0.42,0.05,t);g=lerp(0.55,0.34,t);b=lerp(0.48,0.40,t);
   }else if(h<330&&kx>11){ /* prairie: gold and green patchwork base */
     var cell=hash2(Math.floor(kx*3.1+Math.floor(kz*0.7)),Math.floor(kz*2.6));
-    if(cell<0.36){r=0.52;g=0.44;b=0.16}                 /* ripe wheat */
-    else if(cell<0.58){r=0.30;g=0.42;b=0.14}            /* green crop */
-    else if(cell<0.78){r=0.42;g=0.40;b=0.18}            /* fallow gold */
-    else if(cell<0.92){r=0.20;g=0.36;b=0.13}            /* pasture */
-    else{r=0.10;g=0.24;b=0.10}                          /* shelterbelt */
-    r=lerp(r,0.34,n*0.4);g=lerp(g,0.42,n*0.4);b=lerp(b,0.15,n*0.4);
+    if(cell<0.36){r=0.46;g=0.38;b=0.13}                 /* ripe wheat */
+    else if(cell<0.58){r=0.24;g=0.37;b=0.11}            /* green crop */
+    else if(cell<0.78){r=0.37;g=0.35;b=0.15}            /* fallow gold */
+    else if(cell<0.92){r=0.16;g=0.31;b=0.10}            /* pasture */
+    else{r=0.07;g=0.20;b=0.08}                          /* shelterbelt */
+    r=lerp(r,0.28,n*0.4);g=lerp(g,0.36,n*0.4);b=lerp(b,0.12,n*0.4);
   }else if(h<840){ /* valley meadow and light forest floor */
-    r=lerp(0.24,0.40,n);g=lerp(0.50,0.64,n);b=lerp(0.16,0.22,n);
-    if(n3>0.60){r=lerp(r,0.30,0.4);g=lerp(g,0.48,0.4);b=lerp(b,0.16,0.4)} /* sunlit meadow */
-    if(n3<0.50){var fk=smooth(0.50,0.30,n3);r=lerp(r,0.045,fk*0.62);g=lerp(g,0.22,fk*0.62);b=lerp(b,0.09,fk*0.62)} /* conifer floor */
+    r=lerp(0.15,0.27,n);g=lerp(0.36,0.50,n);b=lerp(0.10,0.16,n);
+    if(n3>0.60){r=lerp(r,0.24,0.45);g=lerp(g,0.42,0.45);b=lerp(b,0.12,0.45)} /* sunlit meadow */
+    if(n3<0.50){var fk=smooth(0.50,0.30,n3);r=lerp(r,0.030,fk*0.70);g=lerp(g,0.17,fk*0.70);b=lerp(b,0.065,fk*0.70)} /* conifer floor */
   }else if(h<1860){ /* deep conifer forest */
-    r=lerp(0.05,0.11,n);g=lerp(0.22,0.34,n);b=lerp(0.08,0.13,n);
-    if(n3>0.66){r=lerp(r,0.16,0.38);g=lerp(g,0.36,0.38);b=lerp(b,0.12,0.38)} /* clearings */
+    r=lerp(0.038,0.095,n);g=lerp(0.19,0.305,n);b=lerp(0.062,0.11,n);
+    if(n3>0.66){r=lerp(r,0.12,0.42);g=lerp(g,0.31,0.42);b=lerp(b,0.09,0.42)} /* clearings */
   }else if(h<2260){ /* subalpine: larch gold patches among dark spruce */
-    r=lerp(0.05,0.11,n);g=lerp(0.20,0.29,n);b=lerp(0.07,0.10,n);
+    r=lerp(0.035,0.085,n);g=lerp(0.155,0.24,n);b=lerp(0.05,0.085,n);
     var larch=smooth(0.56,0.74,fbm(kx*0.9+17,kz*0.9+3,2));
     r=lerp(r,0.62,larch*0.75);g=lerp(g,0.42,larch*0.75);b=lerp(b,0.10,larch*0.75);
   }else if(h<2720){ /* alpine tundra: sage, rose, stone */
-    r=lerp(0.34,0.44,n);g=lerp(0.40,0.48,n);b=lerp(0.29,0.36,n);
-    if(n3>0.62){r=lerp(r,0.48,0.4);g=lerp(g,0.32,0.4);b=lerp(b,0.24,0.4)}
+    r=lerp(0.26,0.36,n);g=lerp(0.32,0.41,n);b=lerp(0.22,0.29,n);
+    if(n3>0.62){r=lerp(r,0.42,0.45);g=lerp(g,0.26,0.45);b=lerp(b,0.19,0.45)}
   }else{ /* high rock */
-    r=lerp(0.50,0.60,n);g=lerp(0.49,0.58,n);b=lerp(0.46,0.55,n);
+    r=lerp(0.41,0.52,n);g=lerp(0.40,0.50,n);b=lerp(0.37,0.47,n);
   }
   /* gravel shore ring around lakes */
-  if(shoreQ>=0.99&&shoreQ<1.16&&h<shoreElev+16){
-    var sk=smooth(1.16,1.01,shoreQ);
-    r=lerp(r,0.58,sk*0.85);g=lerp(g,0.54,sk*0.85);b=lerp(b,0.44,sk*0.85);
+  if(shoreQ>=0.99&&shoreQ<1.24&&h<shoreElev+22){
+    var sk=smooth(1.24,1.01,shoreQ);
+    r=lerp(r,0.48,sk*0.88);g=lerp(g,0.44,sk*0.88);b=lerp(b,0.34,sk*0.88);
   }
   /* town benches: mown grass and gravel */
   for(var ci=0;ci<TOWNS.length;ci++){
@@ -1920,14 +1921,14 @@ function biomeColor(lon,lat,h,slope,out){
     var d=Math.sqrt(dx*dx+dz*dz);
     if(d<ct.r*1.05){
       var uk=smooth(ct.r*1.05,ct.r*0.6,d);
-      r=lerp(r,0.30,uk*0.55);g=lerp(g,0.40,uk*0.55);b=lerp(b,0.20,uk*0.55);
+      r=lerp(r,0.22,uk*0.55);g=lerp(g,0.33,uk*0.55);b=lerp(b,0.15,uk*0.55);
     }
   }
   /* steep faces: warm stratified rock, snow only on ledges */
-  if(slope>0.55&&h>560){
-    var rt=smooth(1.55,3.1,slope)*0.62;
-    var strata=0.94+0.06*Math.sin(h*0.045+n*5.0);
-    r=lerp(r,0.53*strata,rt);g=lerp(g,0.51*strata,rt);b=lerp(b,0.47*strata,rt);
+  if(slope>0.45&&h>380){
+    var rt=smooth(1.1,2.6,slope)*0.72;
+    var strata=0.90+0.10*Math.sin(h*0.045+n*5.0);
+    r=lerp(r,0.45*strata,rt);g=lerp(g,0.42*strata,rt);b=lerp(b,0.38*strata,rt);
   }
   /* snowfields: soft blue-white, patchy at the snowline */
   var snowLine=1350+220*(n3-0.5)+160*(n-0.5);
@@ -1944,7 +1945,7 @@ function biomeColor(lon,lat,h,slope,out){
     var ik=iceK*(1-smooth(0.7,1.1,slope));
     r=lerp(r,ir,ik);g=lerp(g,ig,ik);b=lerp(b,ib,ik);
   }
-  var v=0.90+0.20*n2;
+  var v=0.84+0.32*n2;
   out[0]=clamp(r*v,0,1);out[1]=clamp(g*v,0,1);out[2]=clamp(b*v,0,1);
 }
 var terrainTime={value:0};
@@ -1970,7 +1971,7 @@ function buildTerrain(){
   }
   geo.setAttribute("color",new THREE.BufferAttribute(colors,3));
   geo.computeVertexNormals();
-  var mat=new THREE.MeshStandardMaterial({vertexColors:true,map:detailTex,roughness:0.96,metalness:0,envMapIntensity:0.52});
+  var mat=new THREE.MeshStandardMaterial({vertexColors:true,map:detailTex,roughness:0.98,metalness:0,envMapIntensity:0.20});
   mat.onBeforeCompile=function(sh){
     sh.uniforms.uTime=terrainTime;
     sh.uniforms.uNight=terrainNight;
@@ -1989,48 +1990,79 @@ function buildTerrain(){
       " float csh=smoothstep(0.58,0.84,cn);\n"+
       " diffuseColor.rgb*=1.0-csh*0.22*(1.0-uNight*0.85);\n"+
       " float slopeAO=smoothstep(0.96,0.55,vNY);\n"+
-      " diffuseColor.rgb*=1.0-slopeAO*0.18;\n"+
+      " diffuseColor.rgb*=1.0-slopeAO*0.10;\n"+
       " float fw=max(fwidth(vWPos.x),fwidth(vWPos.z));\n"+
-      " float det=clamp(16.0/(fw+16.0),0.2,1.0);\n"+
-      /* conifer canopy grain */
+      " float det=clamp(24.0/(fw+24.0),0.25,1.0);\n"+
       " float hM=vWPos.y/1.32;\n"+
-      " float can=tnoise(vWPos.xz*0.055)*0.55+tnoise(vWPos.xz*0.21)*0.45;\n"+
-      " diffuseColor.rgb*=1.0+(can-0.5)*0.30*det*(1.0-smoothstep(1250.0,1600.0,hM));\n"+
-      " float vegPatch=tnoise(vWPos.xz*0.0038+7.3)*(1.0-smoothstep(1250.0,1600.0,hM));\n"+
-      " diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.30,1.18,0.68),smoothstep(0.58,0.84,vegPatch)*0.26);\n"+
-      " diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.55,0.80,0.66),smoothstep(0.42,0.16,vegPatch)*0.24);\n"+
       " float green=diffuseColor.g-max(diffuseColor.r,diffuseColor.b);\n"+
       " float vegMask=smoothstep(0.008,0.05,green);\n"+
+      " float flatM=smoothstep(0.76,0.96,vNY);\n"+
+      " float vegZone=vegMask*smoothstep(1800.0,1300.0,hM);\n"+
+      " float fadeFine=clamp(2.4/(fw+0.4),0.0,1.0);\n"+
+      /* multi-scale ground texture over the WHOLE map, not just near strips:
+         300m vegetation patches, 60m mottling, 12m scrub grain */
+      " float gPatch=tnoise(vWPos.xz*0.0032+3.1);\n"+
+      " float gMid=tnoise(vWPos.xz*0.017+9.7);\n"+
+      " float gFine=tnoise(vWPos.xz*0.085+17.3);\n"+
+      " diffuseColor.rgb*=1.0+((gPatch-0.5)*0.38+(gMid-0.5)*0.34)*vegZone;\n"+
+      " diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.42,1.24,0.60),smoothstep(0.57,0.86,gPatch)*vegZone*0.48);\n"+
+      " diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.50,0.76,0.58),smoothstep(0.43,0.14,gPatch)*vegZone*0.46);\n"+
+      " diffuseColor.rgb*=1.0+(gFine-0.5)*0.36*vegZone*fadeFine;\n"+
+      /* scrub and bush speckle everywhere the ground is green */
+      " float scrub=smoothstep(0.68,0.92,gFine)*vegZone*flatM*fadeFine;\n"+
+      " diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.045,0.145,0.060),scrub*0.58);\n"+
+      " float scrub2=smoothstep(0.68,0.94,tnoise(vWPos.xz*0.045+27.0))*vegZone*fadeFine;\n"+
+      " diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.080,0.205,0.080),scrub2*0.48);\n"+
+      /* exposed soil and dirt patches in every meadow and clearing */
+      " float soilP=smoothstep(0.64,0.90,tnoise(vWPos.xz*0.026+41.0))*vegZone*flatM;\n"+
+      " diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.32,0.25,0.155),soilP*0.36*det);\n"+
+      /* conifer canopy grain with dark gaps between crowns */
+      " float can=tnoise(vWPos.xz*0.055)*0.55+tnoise(vWPos.xz*0.21)*0.45;\n"+
+      " float forestM=smoothstep(0.05,0.11,green)*smoothstep(0.30,0.17,diffuseColor.g)*smoothstep(1700.0,1150.0,hM);\n"+
+      " diffuseColor.rgb*=1.0+(can-0.5)*0.48*det*forestM;\n"+
+      " diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.015,0.060,0.035),smoothstep(0.34,0.08,can)*forestM*det*0.42);\n"+
+      " diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.25,1.30,0.80),smoothstep(0.72,0.95,can)*forestM*det*0.45);\n"+
       /* prairie field patchwork east: big rotated plots, shelterbelts */
-      " float fieldMask=smoothstep(10500.0,14500.0,vWPos.x)*smoothstep(360.0,290.0,hM)*smoothstep(0.86,0.96,vNY)*det;\n"+
+      " float fieldMask=smoothstep(10500.0,14500.0,vWPos.x)*smoothstep(360.0,290.0,hM)*smoothstep(0.86,0.96,vNY)*clamp(70.0/(fw+70.0),0.3,1.0);\n"+
       " if(fieldMask>0.003){\n"+
       "  vec2 fp=mat2(0.97,-0.24,0.24,0.97)*vWPos.xz;\n"+
       "  vec2 cellId=floor(fp/vec2(420.0,300.0));\n"+
       "  vec2 cellF=fract(fp/vec2(420.0,300.0));\n"+
       "  float fh=thash(cellId*1.37);\n"+
-      "  vec3 fieldCol=mix(vec3(0.55,0.45,0.17),vec3(0.30,0.44,0.15),step(0.55,fh));\n"+
-      "  fieldCol=mix(fieldCol,vec3(0.46,0.40,0.20),step(0.82,fh));\n"+
-      "  fieldCol=mix(fieldCol,vec3(0.22,0.38,0.14),step(fh,0.16));\n"+
-      "  fieldCol*=0.90+0.20*tnoise(vWPos.xz*0.008);\n"+
+      "  vec3 fieldCol=mix(vec3(0.48,0.39,0.145),vec3(0.25,0.38,0.125),step(0.55,fh));\n"+
+      "  fieldCol=mix(fieldCol,vec3(0.40,0.34,0.165),step(0.82,fh));\n"+
+      "  fieldCol=mix(fieldCol,vec3(0.18,0.33,0.115),step(fh,0.16));\n"+
+      "  fieldCol*=0.86+0.28*tnoise(vWPos.xz*0.008);\n"+
       "  float belt=smoothstep(0.0,0.035,min(min(cellF.x,1.0-cellF.x)*1.4,min(cellF.y,1.0-cellF.y)));\n"+
-      "  fieldCol=mix(vec3(0.07,0.20,0.08),fieldCol,0.25+0.75*belt);\n"+
-      "  float rows=0.96+0.04*sin(fp.y*0.55+fh*40.0);\n"+
-      "  diffuseColor.rgb=mix(diffuseColor.rgb,fieldCol*rows,fieldMask*0.82);\n"+
+      "  fieldCol=mix(vec3(0.055,0.17,0.065),fieldCol,0.20+0.80*belt);\n"+
+      "  float rows=0.94+0.06*sin(fp.y*0.55+fh*40.0);\n"+
+      "  diffuseColor.rgb=mix(diffuseColor.rgb,fieldCol*rows,fieldMask*0.85);\n"+
       " }\n"+
-      /* alpine wildflower speckle in valley meadows */
-      " float meadow=smoothstep(320.0,500.0,hM)*smoothstep(1350.0,900.0,hM)*smoothstep(0.88,0.97,vNY)*vegMask*det;\n"+
+      /* wildflower speckle in meadows all over the map */
+      " float meadow=smoothstep(230.0,420.0,hM)*smoothstep(1500.0,950.0,hM)*smoothstep(0.86,0.97,vNY)*vegMask*det;\n"+
       " if(meadow>0.003){\n"+
-      "  float fl=thash(floor(vWPos.xz/2.6));\n"+
-      "  float flPatch=smoothstep(0.52,0.78,tnoise(vWPos.xz*0.006+3.7));\n"+
+      "  float fl=thash(floor(vWPos.xz/3.2));\n"+
+      "  float flPatch=smoothstep(0.48,0.76,tnoise(vWPos.xz*0.006+3.7));\n"+
       "  vec3 flCol=mix(vec3(0.95,0.78,0.25),vec3(0.72,0.52,0.92),step(0.6,thash(floor(vWPos.xz/90.0))));\n"+
-      "  diffuseColor.rgb=mix(diffuseColor.rgb,flCol,meadow*flPatch*smoothstep(0.93,0.995,fl)*0.85);\n"+
+      "  flCol=mix(flCol,vec3(0.96,0.95,0.90),step(0.82,thash(floor(vWPos.xz/57.0))));\n"+
+      "  diffuseColor.rgb=mix(diffuseColor.rgb,flCol,meadow*flPatch*smoothstep(0.92,0.995,fl)*0.85);\n"+
       " }\n"+
-      /* exposed rock strata on steep faces */
-      " float rock=smoothstep(0.80,0.55,vNY)*smoothstep(750.0,1400.0,hM)*smoothstep(1850.0,1450.0,hM);\n"+
+      /* rock strata and scree on steep faces at every elevation */
+      " float rock=smoothstep(0.82,0.52,vNY)*smoothstep(420.0,900.0,hM)*smoothstep(1950.0,1500.0,hM);\n"+
       " if(rock>0.003){\n"+
-      "  float strata=0.91+0.09*sin(hM*0.055+tnoise(vWPos.xz*0.006)*5.0);\n"+
-      "  vec3 rockCol=mix(vec3(0.45,0.41,0.36),vec3(0.59,0.55,0.49),tnoise(vWPos.xz*0.02))*strata;\n"+
-      "  diffuseColor.rgb=mix(diffuseColor.rgb,rockCol,rock*0.52);\n"+
+      "  float strata=0.88+0.12*sin(hM*0.055+tnoise(vWPos.xz*0.006)*5.0);\n"+
+      "  vec3 rockCol=mix(vec3(0.38,0.345,0.30),vec3(0.52,0.48,0.42),tnoise(vWPos.xz*0.02))*strata;\n"+
+      "  float scree=tnoise(vWPos.xz*0.11+31.0);\n"+
+      "  rockCol*=1.0+(scree-0.5)*0.40*fadeFine;\n"+
+      "  diffuseColor.rgb=mix(diffuseColor.rgb,rockCol,rock*0.62);\n"+
+      " }\n"+
+      /* gravel shore pebbles where the ground turns pale and desaturated */
+      " float sat=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));\n"+
+      " float pebM=smoothstep(0.11,0.04,sat)*smoothstep(0.28,0.44,diffuseColor.g)*smoothstep(980.0,680.0,hM)*flatM;\n"+
+      " if(pebM>0.003){\n"+
+      "  float peb=tnoise(vWPos.xz*0.55+13.0);\n"+
+      "  diffuseColor.rgb*=1.0+(peb-0.5)*0.44*pebM*fadeFine;\n"+
+      "  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.40,0.36,0.29),pebM*0.38);\n"+
       " }\n"+
       /* snow sparkle + blue shadow tint in hollows */
       " float snowM=smoothstep(0.52,0.74,min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)))*smoothstep(1150.0,1600.0,hM);\n"+
@@ -2046,26 +2078,22 @@ function buildTerrain(){
       "  float crev=smoothstep(0.86,0.99,sin((vWPos.x*0.020+vWPos.z*0.052)+tnoise(vWPos.xz*0.004)*7.0)*0.5+0.5);\n"+
       "  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.16,0.42,0.58),iceM*crev*0.55*det);\n"+
       " }\n"+
-      /* near-field turf: blade streaks, dry patches, soil, forest litter */
-      " float flatM=smoothstep(0.82,0.97,vNY);\n"+
-      " float turf=flatM*vegMask*smoothstep(1500.0,1050.0,hM)*det;\n"+
-      " if(turf>0.003){\n"+
+      /* near-field turf: blade streaks, dry patches, clover, forest litter */
+      " float turf=flatM*vegMask*smoothstep(1550.0,1050.0,hM)*det;\n"+
+      " if(turf>0.20){\n"+
       "  float blade=tnoise(vec2(vWPos.x*0.85,vWPos.z*0.10))*0.5"+
       "             +tnoise(vec2(vWPos.x*0.10,vWPos.z*0.85))*0.5;\n"+
       "  float blade2=tnoise(vWPos.xz*1.9);\n"+
-      "  diffuseColor.rgb*=1.0+((blade-0.5)*0.34+(blade2-0.5)*0.22)*turf;\n"+
-      "  float dry=smoothstep(0.60,0.86,tnoise(vWPos.xz*0.012+19.0));\n"+
-      "  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.34,1.20,0.66),dry*turf*0.34);\n"+
-      "  float soil=smoothstep(0.68,0.90,tnoise(vWPos.xz*0.030+41.0));\n"+
-      "  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.36,0.29,0.19),soil*turf*0.30);\n"+
-      "  float clover=smoothstep(0.86,0.98,tnoise(vWPos.xz*0.35+5.0));\n"+
-      "  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.20,0.46,0.18),clover*turf*0.35);\n"+
+      "  diffuseColor.rgb*=1.0+((blade-0.5)*0.38+(blade2-0.5)*0.26)*turf;\n"+
+      "  float dry=smoothstep(0.58,0.86,tnoise(vWPos.xz*0.012+19.0));\n"+
+      "  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.38,1.22,0.64),dry*turf*0.36);\n"+
+      "  float clover=smoothstep(0.84,0.98,tnoise(vWPos.xz*0.35+5.0));\n"+
+      "  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.16,0.40,0.15),clover*turf*0.38);\n"+
       " }\n"+
-      " float litter=smoothstep(0.05,0.11,green)*smoothstep(0.30,0.16,diffuseColor.g)"+
-      "  *flatM*det*smoothstep(1600.0,1100.0,hM);\n"+
+      " float litter=forestM*flatM*det;\n"+
       " if(litter>0.003){\n"+
       "  float lit=tnoise(vWPos.xz*0.22+23.0);\n"+
-      "  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.30,0.23,0.14),litter*smoothstep(0.45,0.8,lit)*0.45);\n"+
+      "  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.26,0.20,0.12),litter*smoothstep(0.42,0.8,lit)*0.48);\n"+
       " }\n"+
       /* valley mist pooling at dawn */
       " float mist=smoothstep(0.55,0.85,tnoise(vWPos.xz*0.0007+11.7))"+
@@ -2269,6 +2297,43 @@ function rnd(){_seed=(_seed*16807)%2147483647;return _seed/2147483647}
 var qualityCounts=[]; /* {mesh,total,med,low} */
 function registerQuality(mesh,total,medF,lowF){
   qualityCounts.push({mesh:mesh,total:total,med:medF,low:lowF});
+}
+/* Split scattered instances into map chunks with real bounding spheres so
+   the GPU only draws (and shadow-renders) chunks inside the view: detail
+   can cover the whole map without paying for all of it every frame.
+   items: {x,y,z,rot,sx,sy,sz,col:THREE.Color|null} */
+function chunkedInstances(geo,mat,items,cell,medF,lowF,castShadow){
+  var groups={};
+  items.forEach(function(it){
+    var key=Math.floor(it.x/cell)+"_"+Math.floor(it.z/cell);
+    (groups[key]=groups[key]||[]).push(it);
+  });
+  var m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),
+      v=new THREE.Vector3(),sc=new THREE.Vector3(),meshes=[];
+  Object.keys(groups).forEach(function(key){
+    var group=groups[key];
+    var mesh=new THREE.InstancedMesh(geo,mat,group.length);
+    var minX=1e18,maxX=-1e18,minY=1e18,maxY=-1e18,minZ=1e18,maxZ=-1e18;
+    group.forEach(function(it,i){
+      e.set(it.rx||0,it.rot||0,it.rz||0);q.setFromEuler(e);
+      v.set(it.x,it.y,it.z);sc.set(it.sx,it.sy,it.sz);
+      m.compose(v,q,sc);mesh.setMatrixAt(i,m);
+      if(it.col)mesh.setColorAt(i,it.col);
+      if(it.x<minX)minX=it.x;if(it.x>maxX)maxX=it.x;
+      if(it.y<minY)minY=it.y;if(it.y>maxY)maxY=it.y;
+      if(it.z<minZ)minZ=it.z;if(it.z>maxZ)maxZ=it.z;
+    });
+    mesh.instanceMatrix.needsUpdate=true;
+    if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+    var cx=(minX+maxX)/2,cy=(minY+maxY)/2,cz=(minZ+maxZ)/2;
+    var rad=Math.sqrt(Math.pow(maxX-minX,2)+Math.pow(maxY-minY,2)+Math.pow(maxZ-minZ,2))/2+24;
+    mesh.boundingSphere=new THREE.Sphere(new THREE.Vector3(cx,cy,cz),rad);
+    mesh.frustumCulled=true;
+    mesh.castShadow=!!castShadow;
+    scene.add(mesh);meshes.push(mesh);
+    registerQuality(mesh,group.length,medF,lowF);
+  });
+  return meshes;
 }
 var cityTreePts=[],streetLightPts=[],parkedCarPts=[];
 var streetGlow=null,_glowTex=null;
@@ -2672,12 +2737,13 @@ function aspenGeo(){
 function buildTrees(){
   var pts=[],aspen=[];
   var tries=0;
-  while(pts.length<54000&&tries<360000){
+  while(pts.length<62000&&tries<440000){
     tries++;
     var kx=-35+rnd()*70,kz=-25+rnd()*50;
     var x=kx*1000,z=kz*1000,h=groundM(x,z);
-    if(h<215||h>1520)continue;
-    if(slopeAt(x,z)>0.62)continue;
+    if(h<215||h>1580)continue;
+    var tsl=slopeAt(x,z);
+    if(tsl>0.85)continue;
     if(lakeAt(x,z))continue;
     var shore=false;
     for(var li=0;li<LAKES.length;li++)if(lakeQ(LAKES[li],kx,kz)<1.07){shore=true;break}
@@ -2692,16 +2758,16 @@ function buildTrees(){
     /* forest density: dense west/north, shelterbelts and groves on prairie */
     var forestN=fbm(kx*0.34+6,kz*0.34+12,3);
     var prairie=smooth(10,19,kx);
-    var accept=lerp(0.48+forestN*1.05,0.05+Math.max(0,forestN-0.52)*0.9,prairie);
-    accept*=smooth(1520,1260,h)*smooth(212,250,h);
+    var accept=lerp(0.64+forestN*1.18,0.11+Math.max(0,forestN-0.48)*1.05,prairie);
+    accept*=smooth(1580,1300,h)*smooth(212,250,h)*smooth(0.88,0.42,tsl);
     if(rnd()>accept)continue;
     if(distToRoads(x,z)<13)continue;
     var larch=h>1120&&fbm(kx*0.9+17,kz*0.9+3,2)>0.60;
-    pts.push({x:x,z:z,y:h*VSCALE-0.3,s:1.15+rnd()*1.15,larch:larch,h:h});
+    pts.push({x:x,z:z,y:h*VSCALE-0.3,s:1.32+rnd()*1.35,larch:larch,h:h});
   }
   /* aspen groves: valley floors, lakeshores, town edges */
   tries=0;
-  while(aspen.length<2600&&tries<60000){
+  while(aspen.length<3400&&tries<80000){
     tries++;
     var kx2=-30+rnd()*62,kz2=-22+rnd()*44;
     var x2=kx2*1000,z2=kz2*1000,h2=groundM(x2,z2);
@@ -2729,7 +2795,7 @@ function buildTrees(){
   var treeMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,
     flatShading:true,envMapIntensity:0.25});
   var sGeo=spruceGeo();
-  gridGroups(pts,9000).forEach(function(group){
+  gridGroups(pts,6000).forEach(function(group){
     var mesh=new THREE.InstancedMesh(sGeo,treeMat,group.length);
     group.forEach(function(p,i){
       e.set(0,rnd()*6.28,0);q.setFromEuler(e);
@@ -2741,12 +2807,20 @@ function buildTrees(){
     });
     mesh.instanceMatrix.needsUpdate=true;
     if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
-    mesh.castShadow=true;mesh.frustumCulled=false;
+    var mnx=1e18,mxx=-1e18,mny=1e18,mxy=-1e18,mnz=1e18,mxz=-1e18;
+    group.forEach(function(p){
+      if(p.x<mnx)mnx=p.x;if(p.x>mxx)mxx=p.x;
+      if(p.y<mny)mny=p.y;if(p.y>mxy)mxy=p.y;
+      if(p.z<mnz)mnz=p.z;if(p.z>mxz)mxz=p.z;});
+    mesh.boundingSphere=new THREE.Sphere(
+      new THREE.Vector3((mnx+mxx)/2,(mny+mxy)/2,(mnz+mxz)/2),
+      Math.sqrt(Math.pow(mxx-mnx,2)+Math.pow(mxy-mny,2)+Math.pow(mxz-mnz,2))/2+40);
+    mesh.castShadow=true;mesh.frustumCulled=true;
     scene.add(mesh);trees.push(mesh);
     registerQuality(mesh,group.length,0.6,0.34);
   });
   var aGeo=aspenGeo();
-  gridGroups(aspen,9000).forEach(function(group){
+  gridGroups(aspen,6000).forEach(function(group){
     var mesh=new THREE.InstancedMesh(aGeo,treeMat,group.length);
     group.forEach(function(p,i){
       e.set(0,rnd()*6.28,0);q.setFromEuler(e);
@@ -2758,7 +2832,15 @@ function buildTrees(){
     });
     mesh.instanceMatrix.needsUpdate=true;
     if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
-    mesh.castShadow=true;mesh.frustumCulled=false;
+    var mnx=1e18,mxx=-1e18,mny=1e18,mxy=-1e18,mnz=1e18,mxz=-1e18;
+    group.forEach(function(p){
+      if(p.x<mnx)mnx=p.x;if(p.x>mxx)mxx=p.x;
+      if(p.y<mny)mny=p.y;if(p.y>mxy)mxy=p.y;
+      if(p.z<mnz)mnz=p.z;if(p.z>mxz)mxz=p.z;});
+    mesh.boundingSphere=new THREE.Sphere(
+      new THREE.Vector3((mnx+mxx)/2,(mny+mxy)/2,(mnz+mxz)/2),
+      Math.sqrt(Math.pow(mxx-mnx,2)+Math.pow(mxy-mny,2)+Math.pow(mxz-mnz,2))/2+40);
+    mesh.castShadow=true;mesh.frustumCulled=true;
     scene.add(mesh);cityTrees.push(mesh);
     registerQuality(mesh,group.length,0.65,0.4);
   });
@@ -3102,7 +3184,8 @@ function buildEcology(){
       var fy=groundY(fx,fz);
       var field=new THREE.Mesh(new THREE.PlaneGeometry(86,64),
         new THREE.MeshStandardMaterial({color:[0xc9a84c,0x7fae56,0xa8b45e][f],
-          roughness:1,polygonOffset:true,polygonOffsetFactor:-2}));
+          map:detailTex,roughness:1,envMapIntensity:0.2,
+          polygonOffset:true,polygonOffsetFactor:-2}));
       field.rotation.set(-Math.PI/2,0,v.ang);
       field.position.set(fx,fy+0.32,fz);
       field.receiveShadow=true;scene.add(field);
@@ -3127,53 +3210,42 @@ function buildEcology(){
   merged.castShadow=true;merged.receiveShadow=true;merged.frustumCulled=false;
   scene.add(merged);
   registerQuality(merged,1,1,1);
-  /* --- forest floor: underbrush, fallen logs, boulders --- */
-  var dummy=new THREE.Object3D(),ccol=new THREE.Color();
-  function scatter(mesh,count,tryFn){
-    var placed=0,guard=0;
-    while(placed<count&&guard++<count*26){
+  /* --- forest floor: underbrush, fallen logs, boulders, everywhere --- */
+  function scatterItems(count,tryFn,colFn){
+    var items=[],guard=0;
+    while(items.length<count&&guard++<count*30){
       var kx=-34+rnd()*68,kz=-24+rnd()*48,x=kx*1000,z=kz*1000;
       var h=groundM(x,z);
       if(!tryFn(x,z,h,kx,kz))continue;
-      dummy.position.set(x,groundY(x,z),z);
-      dummy.rotation.set(0,rnd()*6.28,0);
       var sc=0.7+rnd()*1.15;
-      dummy.scale.set(sc,sc*(0.75+rnd()*0.5),sc);
-      dummy.updateMatrix();mesh.setMatrixAt(placed,dummy.matrix);
-      placed++;
+      items.push({x:x,y:groundY(x,z),z:z,rot:rnd()*6.28,
+        sx:sc,sy:sc*(0.75+rnd()*0.5),sz:sc,
+        col:colFn?colFn():null});
     }
-    mesh.count=placed;mesh.frustumCulled=false;
-    scene.add(mesh);registerQuality(mesh,placed,0.65,0.4);
-    return placed;
+    return items;
   }
-  var brush=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.7,1),
-    new THREE.MeshStandardMaterial({roughness:0.95,flatShading:true}),1500);
-  scatter(brush,1500,function(x,z,h,kx,kz){
-    if(h<230||h>1520||slopeAt(x,z)>0.65||lakeAt(x,z))return false;
-    if(nearAirport(x,z,30)||distToRoads(x,z)<14)return false;
-    return fbm(kx*0.34+6,kz*0.34+12,3)>0.42;
-  });
-  for(var bi=0;bi<brush.count;bi++){
-    ccol.setHSL(0.32+rnd()*0.07,0.5,0.19+rnd()*0.11);brush.setColorAt(bi,ccol);
-  }
-  if(brush.instanceColor)brush.instanceColor.needsUpdate=true;
-  var logs=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.42,0.55,7.5,7),
-    new THREE.MeshStandardMaterial({color:0x6e5138,roughness:1}),320);
-  logs.geometry.rotateZ(Math.PI/2);logs.geometry.translate(0,0.45,0);
-  scatter(logs,320,function(x,z,h){
-    return h>260&&h<1450&&slopeAt(x,z)<0.6&&!lakeAt(x,z)&&distToRoads(x,z)>16;
-  });
-  var boulders=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.6,0),
-    new THREE.MeshStandardMaterial({roughness:1,flatShading:true}),1100);
-  scatter(boulders,1100,function(x,z,h){
-    if(lakeAt(x,z)||distToRoads(x,z)<12)return false;
-    return (h>820&&slopeAt(x,z)>0.34)||(h>300&&slopeAt(x,z)>0.72);
-  });
-  for(var ri=0;ri<boulders.count;ri++){
-    ccol.setHSL(0.07,0.07+rnd()*0.09,0.40+rnd()*0.22);boulders.setColorAt(ri,ccol);
-  }
-  if(boulders.instanceColor)boulders.instanceColor.needsUpdate=true;
-  boulders.castShadow=true;
+  chunkedInstances(new THREE.IcosahedronGeometry(1.7,1),
+    new THREE.MeshStandardMaterial({roughness:0.95,flatShading:true}),
+    scatterItems(2600,function(x,z,h,kx,kz){
+      if(h<230||h>1650||slopeAt(x,z)>0.65||lakeAt(x,z))return false;
+      if(nearAirport(x,z,30)||distToRoads(x,z)<14)return false;
+      return fbm(kx*0.34+6,kz*0.34+12,3)>0.36;
+    },function(){return new THREE.Color().setHSL(0.32+rnd()*0.07,0.52,0.17+rnd()*0.11)}),
+    5000,0.65,0.4,false);
+  var logGeo=new THREE.CylinderGeometry(0.42,0.55,7.5,7);
+  logGeo.rotateZ(Math.PI/2);logGeo.translate(0,0.45,0);
+  chunkedInstances(logGeo,
+    new THREE.MeshStandardMaterial({color:0x6e5138,roughness:1}),
+    scatterItems(460,function(x,z,h){
+      return h>260&&h<1550&&slopeAt(x,z)<0.6&&!lakeAt(x,z)&&distToRoads(x,z)>16;
+    },null),6000,0.65,0.4,false);
+  chunkedInstances(new THREE.DodecahedronGeometry(1.6,0),
+    new THREE.MeshStandardMaterial({roughness:1,flatShading:true}),
+    scatterItems(1750,function(x,z,h){
+      if(lakeAt(x,z)||distToRoads(x,z)<12)return false;
+      return (h>620&&slopeAt(x,z)>0.30)||(h>280&&slopeAt(x,z)>0.62);
+    },function(){return new THREE.Color().setHSL(0.07,0.07+rnd()*0.09,0.36+rnd()*0.22)}),
+    6000,0.65,0.4,true);
   /* --- mountain mist: soft sprites hugging ridges and valley heads --- */
   PEAKS.forEach(function(pk){
     if(pk[2]<2050)return;
@@ -3200,6 +3272,7 @@ function buildEcology(){
     });
   });
   /* --- road lamps along the valley roads --- */
+  var dummy=new THREE.Object3D();
   var lampPts=[];
   ROADS.forEach(function(road){
     for(var i=1;i<road.pts.length;i++){
@@ -3430,85 +3503,63 @@ function buildTownDetail(){
 
 /* ================= ground detail: grass tufts, flowers, shrubs ================= */
 function buildGroundDetail(){
-  var dummy=new THREE.Object3D(),ccol=new THREE.Color();
-  function scatter(mesh,count,place){
-    var placed=0,guard=0;
-    while(placed<count&&guard++<count*30){
-      var pt=place();
-      if(!pt)continue;
-      dummy.position.set(pt[0],groundY(pt[0],pt[1])-0.08,pt[1]);
-      dummy.rotation.set(0,rnd()*6.28,0);
-      var sc=0.75+rnd()*1.25;
-      dummy.scale.set(sc,sc*(0.8+rnd()*0.55),sc);
-      dummy.updateMatrix();mesh.setMatrixAt(placed,dummy.matrix);
-      placed++;
-    }
-    mesh.count=placed;mesh.frustumCulled=false;
-    scene.add(mesh);registerQuality(mesh,placed,0.6,0.32);
-    return placed;
-  }
+  /* Grass tufts, wildflowers and shrubs spread over the WHOLE map at the
+     same density, chunk-culled so only nearby chunks are drawn. */
   function meadowPoint(){
     var x,z;
-    if(rnd()<0.55){ /* bias toward towns & airports where you fly low */
+    if(rnd()<0.16){ /* slight bias to hubs, but the wilds get the same finish */
       var hub=rnd()<0.5?TOWNS[(rnd()*TOWNS.length)|0]:AIRPORTS[(rnd()*AIRPORTS.length)|0];
-      var a=rnd()*6.28,r=90+Math.pow(rnd(),0.6)*1250;
+      var a=rnd()*6.28,r=90+Math.pow(rnd(),0.6)*1700;
       x=hub.x+Math.cos(a)*r;z=hub.z+Math.sin(a)*r;
     }else{
-      x=(-34+rnd()*68)*1000;z=(-24+rnd()*48)*1000;
+      x=(-35+rnd()*70)*1000;z=(-25+rnd()*50)*1000;
     }
     var h=groundM(x,z);
-    if(h<225||h>1250||slopeAt(x,z)>0.5||lakeAt(x,z))return null;
+    if(h<220||h>1520||slopeAt(x,z)>0.55||lakeAt(x,z))return null;
     if(nearAirport(x,z,26)||distToRoads(x,z)<10)return null;
-    if(fbm(x/1000*0.4+8,z/1000*0.4+3,2)<0.40)return null;
+    if(fbm(x/1000*0.4+8,z/1000*0.4+3,2)<0.33)return null;
     return [x,z];
   }
-  /* grass tufts: three leaning blades per clump */
+  function collect(count,extra,colFn,scaleFn){
+    var items=[],guard=0;
+    while(items.length<count&&guard++<count*34){
+      var pt=meadowPoint();
+      if(!pt)continue;
+      if(extra&&!extra(pt))continue;
+      var sc=scaleFn?scaleFn():0.75+rnd()*1.25;
+      items.push({x:pt[0],y:groundY(pt[0],pt[1])-0.08,z:pt[1],rot:rnd()*6.28,
+        sx:sc,sy:sc*(0.8+rnd()*0.55),sz:sc,col:colFn()});
+    }
+    return items;
+  }
+  /* grass tufts: five leaning blades per clump */
   var tuftParts=[];
   for(var tb=0;tb<5;tb++){
-    tuftParts.push({geo:new THREE.ConeGeometry(0.15,1.05,4),
-      x:(hash2(tb,3)-0.5)*0.9,y:0.48,z:(hash2(tb,9)-0.5)*0.9,
+    tuftParts.push({geo:new THREE.ConeGeometry(0.16,1.15,4),
+      x:(hash2(tb,3)-0.5)*1.0,y:0.52,z:(hash2(tb,9)-0.5)*1.0,
       rx:(hash2(tb,5)-0.5)*0.55,rz:(hash2(tb,7)-0.5)*0.55,
       color:[0xd8e6c8,0xc2d8ae,0xe8efc8,0xb4cc96,0xdce8ba][tb]});
   }
-  var tufts=new THREE.InstancedMesh(mergeParts(tuftParts),
-    new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true}),9000);
-  scatter(tufts,9000,meadowPoint);
-  for(var ti=0;ti<tufts.count;ti++){
-    ccol.setHSL(0.27+rnd()*0.07,0.45+rnd()*0.2,0.22+rnd()*0.13);
-    tufts.setColorAt(ti,ccol);
-  }
-  if(tufts.instanceColor)tufts.instanceColor.needsUpdate=true;
-  /* wildflower dots in the meadows */
-  var flowers=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.24,0),
-    new THREE.MeshStandardMaterial({roughness:0.9,flatShading:true}),3200);
-  scatter(flowers,3200,function(){
-    var pt=meadowPoint();
-    if(!pt)return null;
-    if(fbm(pt[0]/1000*0.9+21,pt[1]/1000*0.9+6,2)<0.52)return null;
-    return pt;
-  });
+  chunkedInstances(mergeParts(tuftParts),
+    new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true}),
+    collect(16000,null,function(){
+      return new THREE.Color().setHSL(0.27+rnd()*0.07,0.48+rnd()*0.2,0.20+rnd()*0.13);
+    }),5000,0.6,0.32,false);
+  /* wildflower dots in meadows everywhere */
   var flowerCols=[0xf0c93d,0xffffff,0xc98ae0,0xe8721e,0xf2a0b5];
-  for(var fi=0;fi<flowers.count;fi++){
-    ccol.setHex(flowerCols[(rnd()*flowerCols.length)|0]);
-    flowers.setColorAt(fi,ccol);
-  }
-  if(flowers.instanceColor)flowers.instanceColor.needsUpdate=true;
-  /* extra shrubs filling forest edges and town lawns */
-  var shrubs=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.35,1),
-    new THREE.MeshStandardMaterial({roughness:0.95,flatShading:true}),2600);
-  scatter(shrubs,2600,function(){
-    var pt=meadowPoint();
-    if(!pt)return null;
-    var h=groundM(pt[0],pt[1]);
-    if(h>1450)return null;
-    return pt;
-  });
-  for(var si=0;si<shrubs.count;si++){
-    ccol.setHSL(0.30+rnd()*0.08,0.48,0.20+rnd()*0.13);
-    shrubs.setColorAt(si,ccol);
-  }
-  if(shrubs.instanceColor)shrubs.instanceColor.needsUpdate=true;
-  shrubs.castShadow=true;
+  chunkedInstances(new THREE.IcosahedronGeometry(0.27,0),
+    new THREE.MeshStandardMaterial({roughness:0.9,flatShading:true}),
+    collect(5400,function(pt){
+      return fbm(pt[0]/1000*0.9+21,pt[1]/1000*0.9+6,2)>0.46;
+    },function(){
+      return new THREE.Color(flowerCols[(rnd()*flowerCols.length)|0]);
+    }),5000,0.6,0.32,false);
+  /* shrubs filling forest edges, shores and open meadow */
+  chunkedInstances(new THREE.IcosahedronGeometry(1.45,1),
+    new THREE.MeshStandardMaterial({roughness:0.95,flatShading:true}),
+    collect(4400,null,function(){
+      return new THREE.Color().setHSL(0.30+rnd()*0.08,0.50,0.18+rnd()*0.13);
+    },function(){return 0.8+rnd()*1.5}),5000,0.6,0.32,true);
 }
 
 function buildLandmarks(){
@@ -3855,10 +3906,25 @@ function buildAirports(){
         gg.beginPath();gg.ellipse(Math.random()*W,Math.random()*H,14+Math.random()*26,7+Math.random()*13,Math.random()*3,0,7);gg.fill();}
     });
     grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping;
-    grassTex.repeat.set(3,Math.round(ap.len/38));grassTex.anisotropy=8;
-    var shoulder=new THREE.Mesh(new THREE.PlaneGeometry(150,ap.len+230),
-      new THREE.MeshStandardMaterial({map:grassTex,roughness:1,envMapIntensity:0.22}));
-    shoulder.rotation.x=-Math.PI/2;shoulder.position.y=0.05;
+    grassTex.repeat.set(7,Math.round((ap.len+560)/38));grassTex.anisotropy=8;
+    /* feathered alpha so the mown strip melts into the meadow, no hard edge */
+    var fadeTex=makeTex(128,128,function(gg,W,H){
+      var img=gg.createImageData(W,H);
+      for(var yy=0;yy<H;yy++)for(var xx=0;xx<W;xx++){
+        var u=Math.abs(xx/W-0.5)*2,v=Math.abs(yy/H-0.5)*2;
+        var a=Math.max(0,1-Math.max(u,v));
+        a=Math.min(1,a*3.2);a=a*a*(3-2*a);
+        var idx=(yy*W+xx)*4;
+        img.data[idx]=img.data[idx+1]=img.data[idx+2]=255;
+        img.data[idx+3]=a*255;
+      }
+      gg.putImageData(img,0,0);
+    });
+    var shoulder=new THREE.Mesh(new THREE.PlaneGeometry(360,ap.len+560),
+      new THREE.MeshStandardMaterial({map:grassTex,alphaMap:fadeTex,transparent:true,
+        depthWrite:false,roughness:1,envMapIntensity:0.20,
+        polygonOffset:true,polygonOffsetFactor:-1}));
+    shoulder.rotation.x=-Math.PI/2;shoulder.position.y=0.05;shoulder.renderOrder=1;
     shoulder.receiveShadow=true;g.add(shoulder);
     var rwy=new THREE.Mesh(new THREE.PlaneGeometry(40,ap.len),
       new THREE.MeshStandardMaterial({map:runwayAsphaltTex(ap.len),roughness:0.94,envMapIntensity:0.28,
@@ -5126,12 +5192,29 @@ function initAudio(){
     var rf=ctx.createBiquadFilter();rf.type="highpass";rf.frequency.value=2400;
     noiseSrc().connect(rf);rf.connect(AU.rainGain);AU.rainGain.connect(AU.master);
     /* stall horn */
-    /* gentle ambient music + wilderness soundscape */
+    /* 舒適壯闊的背景音樂：寬廣弦樂鋪底＋鋼琴旋律＋山谷殘響。
+       musGain 是總淡入淡出（飛行時浮起、選單時退後），ambGain 留給風聲鳥鳴。 */
     AU.ambGain=ctx.createGain();AU.ambGain.gain.value=0.9;AU.ambGain.connect(AU.master);
+    AU.musGain=ctx.createGain();AU.musGain.gain.value=0;AU.musGain.connect(AU.master);
+    AU.musBus=ctx.createGain();AU.musBus.gain.value=1;AU.musBus.connect(AU.musGain);
+    try{
+      var irLen=Math.floor(ctx.sampleRate*3.2);
+      var ir=ctx.createBuffer(2,irLen,ctx.sampleRate);
+      for(var ch=0;ch<2;ch++){
+        var id=ir.getChannelData(ch);
+        for(var ii=0;ii<irLen;ii++){
+          var tt=ii/irLen;
+          id[ii]=(Math.random()*2-1)*Math.pow(1-tt,2.6)*0.55;
+        }
+      }
+      AU.verb=ctx.createConvolver();AU.verb.buffer=ir;
+      AU.verbGain=ctx.createGain();AU.verbGain.gain.value=0.85;
+      AU.verb.connect(AU.verbGain);AU.verbGain.connect(AU.musGain);
+    }catch(e){AU.verb=null}
     AU.pineGain=ctx.createGain();AU.pineGain.gain.value=0;
     var pf2=ctx.createBiquadFilter();pf2.type="bandpass";pf2.frequency.value=460;pf2.Q.value=0.5;
     noiseSrc().connect(pf2);pf2.connect(AU.pineGain);AU.pineGain.connect(AU.ambGain);
-    AU.nextNote=0;AU.nextPad=0;AU.nextBird=0;AU.noteIdx=2;
+    AU.nextBird=0;AU.nextChord=0;AU.chordIdx=0;AU.musLevel=0;
     AU.hornGain=ctx.createGain();AU.hornGain.gain.value=0;
     AU.horn=ctx.createOscillator();AU.horn.type="square";AU.horn.frequency.value=940;
     AU.horn.connect(AU.hornGain);AU.hornGain.connect(AU.master);AU.horn.start();
@@ -5151,37 +5234,95 @@ function updateAudio(s,dt){
   AU.windGain.gain.setTargetAtTime(clamp((s.iasKt-28)/130,0,1)*0.20,t,0.15);
   AU.windFilter.frequency.setTargetAtTime(520+s.iasKt*7,t,0.2);
   AU.rainGain.gain.setTargetAtTime(ENV.wx==="rain"&&flying?0.05:0,t,0.3);
-  /* soft generative piano + warm pad, slow and unhurried */
+  /* 舒適壯闊：D 大調 I-V-vi-IV，每個和弦 8 秒，弦樂寬廣鋪底、
+     鋼琴在上面走舒展的旋律，殘響像山谷一樣遼闊。音量適中不搶引擎聲。 */
+  if(AU.musGain){
+    var wantMus=(settings.music&&AU.on)?(flying?0.92:0.42):0;
+    var nowMs=performance.now();
+    var rdt=AU.lastMusMs?Math.min(0.5,(nowMs-AU.lastMusMs)/1000):0.016;
+    AU.lastMusMs=nowMs;
+    AU.musLevel+=(wantMus-AU.musLevel)*Math.min(1,rdt*0.8);
+    AU.musGain.gain.setTargetAtTime(AU.musLevel,t,0.4);
+    if(AU.musLevel>0.02&&t>AU.nextChord-0.15){
+      var BAR=8;
+      var t0=Math.max(t+0.05,AU.nextChord);
+      AU.nextChord=t0+BAR;
+      var CHORDS=[
+        {bass:73.42, str:[146.83,220.00,293.66,369.99], mel:[587.33,739.99,880.00,1174.66,739.99,587.33]},
+        {bass:55.00, str:[110.00,164.81,220.00,277.18], mel:[554.37,659.25,880.00,1108.73,659.25,554.37]},
+        {bass:61.74, str:[123.47,185.00,246.94,293.66], mel:[587.33,739.99,987.77,1174.66,739.99,587.33]},
+        {bass:49.00, str:[98.00,146.83,196.00,246.94],  mel:[493.88,587.33,739.99,987.77,587.33,493.88]}];
+      var chord=CHORDS[AU.chordIdx%CHORDS.length];
+      AU.chordIdx++;
+      /* strings: detuned saw ensemble through a warm lowpass, slow swell */
+      chord.str.forEach(function(freq,vi){
+        [-7,7].forEach(function(det){
+          var o=ctx.createOscillator();o.type="sawtooth";
+          o.frequency.value=freq;o.detune.value=det+(Math.random()-0.5)*3;
+          var f=ctx.createBiquadFilter();f.type="lowpass";f.Q.value=0.4;
+          f.frequency.setValueAtTime(620,t0);
+          f.frequency.linearRampToValueAtTime(1250,t0+BAR*0.55);
+          f.frequency.linearRampToValueAtTime(760,t0+BAR+2.2);
+          var gn=ctx.createGain();gn.gain.value=0;
+          var peak=vi===0?0.020:0.016;
+          gn.gain.setValueAtTime(0,t0);
+          gn.gain.linearRampToValueAtTime(peak,t0+2.8);
+          gn.gain.setValueAtTime(peak,t0+BAR-0.6);
+          gn.gain.linearRampToValueAtTime(0.0001,t0+BAR+2.4);
+          o.connect(f);f.connect(gn);
+          var dest=AU.musBus;
+          if(ctx.createStereoPanner){
+            var pan=ctx.createStereoPanner();
+            pan.pan.value=(vi/(chord.str.length-1)-0.5)*1.1+(det>0?0.14:-0.14);
+            gn.connect(pan);dest=pan;
+          }else{
+            gn.connect(AU.musBus);
+          }
+          if(dest!==AU.musBus)dest.connect(AU.musBus);
+          if(AU.verb){var vs=ctx.createGain();vs.gain.value=0.55;dest.connect(vs);vs.connect(AU.verb)}
+          o.start(t0);o.stop(t0+BAR+2.6);
+        });
+      });
+      /* soft bass root, felt more than heard */
+      [1,2].forEach(function(mult,bi){
+        var o=ctx.createOscillator();o.type=bi?"triangle":"sine";
+        o.frequency.value=chord.bass*mult;
+        var gn=ctx.createGain();gn.gain.value=0;
+        var bp=bi?0.020:0.052;
+        gn.gain.setValueAtTime(0,t0);
+        gn.gain.linearRampToValueAtTime(bp,t0+1.6);
+        gn.gain.setValueAtTime(bp,t0+BAR-0.8);
+        gn.gain.linearRampToValueAtTime(0.0001,t0+BAR+1.8);
+        o.connect(gn);gn.connect(AU.musBus);
+        o.start(t0);o.stop(t0+BAR+2.0);
+      });
+      /* piano melody: a slow, singing phrase over the chord */
+      var phrase=[0,2,1,3,2,1,0];
+      var steps=3+((Math.random()*3)|0);
+      var when=t0+0.7+Math.random()*0.8;
+      for(var ni=0;ni<steps;ni++){
+        var mf=chord.mel[phrase[(AU.chordIdx+ni*2)%phrase.length]%chord.mel.length];
+        if(Math.random()<0.16)mf*=2;
+        var vel=0.055+Math.random()*0.035;
+        [1,2,3].forEach(function(mult,mi){
+          var o=ctx.createOscillator();o.type=mi===0?"triangle":"sine";
+          o.frequency.value=mf*mult;
+          var gn=ctx.createGain();gn.gain.value=0;
+          var amp=vel*[1,0.42,0.14][mi];
+          gn.gain.setValueAtTime(0,when);
+          gn.gain.linearRampToValueAtTime(amp,when+0.012);
+          gn.gain.exponentialRampToValueAtTime(amp*0.32,when+0.55);
+          gn.gain.exponentialRampToValueAtTime(0.0004,when+3.8);
+          o.connect(gn);gn.connect(AU.musBus);
+          if(AU.verb){var vs=ctx.createGain();vs.gain.value=0.9;gn.connect(vs);vs.connect(AU.verb)}
+          o.start(when);o.stop(when+4.0);
+        });
+        when+=1.15+Math.random()*1.5;
+        if(when>t0+BAR-0.4)break;
+      }
+    }
+  }
   if(AU.ambGain){
-    var scale=[261.63,293.66,329.63,392.0,440.0,523.25,587.33,659.25];
-    if(t>AU.nextNote){
-      AU.nextNote=t+2.6+Math.random()*2.8;
-      AU.noteIdx=clamp(AU.noteIdx+[-2,-1,-1,0,1,1,2][(Math.random()*7)|0],0,scale.length-1);
-      var freq=scale[AU.noteIdx];
-      [1,2].forEach(function(mult,mi){
-        var o=ctx.createOscillator();o.type=mi?"sine":"triangle";o.frequency.value=freq*mult;
-        var gn=ctx.createGain();gn.gain.value=0;
-        gn.gain.setValueAtTime(0,t);
-        gn.gain.linearRampToValueAtTime(mi?0.012:0.045,t+0.03);
-        gn.gain.exponentialRampToValueAtTime(0.0004,t+3.4);
-        o.connect(gn);gn.connect(AU.ambGain);o.start(t);o.stop(t+3.6);
-      });
-    }
-    if(t>AU.nextPad){
-      AU.nextPad=t+11+Math.random()*5;
-      var root=[130.81,174.61,196.0,220.0][(Math.random()*4)|0];
-      [1,1.5,2].forEach(function(mult){
-        var o=ctx.createOscillator();o.type="triangle";
-        o.frequency.value=root*mult;o.detune.value=(Math.random()-0.5)*7;
-        var f=ctx.createBiquadFilter();f.type="lowpass";f.frequency.value=720;
-        var gn=ctx.createGain();gn.gain.value=0;
-        gn.gain.setValueAtTime(0,t);
-        gn.gain.linearRampToValueAtTime(0.014,t+2.6);
-        gn.gain.linearRampToValueAtTime(0.0001,t+10.5);
-        o.connect(f);f.connect(gn);gn.connect(AU.ambGain);
-        o.start(t);o.stop(t+10.8);
-      });
-    }
     /* pine wind breathing + occasional distant birdsong by day */
     AU.pineGain.gain.setTargetAtTime(
       0.012+0.010*Math.sin(t*0.23)+clamp(s.agl/900,0,1)*0.012,t,0.8);
@@ -5459,7 +5600,7 @@ function drawGauges(s){
 
 /* ================= game state & settings ================= */
 var quality={name:"high",cloudMax:520};
-var settings={airport:"LAKE",mode:"ready",windSpd:4,windDir:40,turb:2,sound:true,poi:true,orbitInvert:false};
+var settings={airport:"LAKE",mode:"ready",windSpd:4,windDir:40,turb:2,sound:true,music:true,poi:true,orbitInvert:false};
 var s=newPlaneState();
 var input={elevator:0,aileron:0,rudder:0,brake:0};
 var flying=false,paused=false,menuScenic=true; /* third-person chase camera only */
@@ -5507,12 +5648,12 @@ function spawn(){
 }
 function applyQuality(name){
   quality.name=name;
-  var q={high:{pr:2,frac:1,cloud:520,shadow:2048},
-         med:{pr:1.5,frac:0.72,cloud:340,shadow:1536},
-         low:{pr:1,frac:0.45,cloud:190,shadow:1024}}[name];
+  var q={high:{pr:1.75,frac:1,cloud:380,shadow:1536},
+         med:{pr:1.3,frac:0.72,cloud:260,shadow:1024},
+         low:{pr:1,frac:0.45,cloud:150,shadow:1024}}[name];
   quality.cloudMax=SOFTWARE_GL?Math.min(q.cloud,22):q.cloud;
   var phoneScreen=Math.min(window.innerWidth,window.innerHeight)<620;
-  renderer.setPixelRatio(SOFTWARE_GL?0.42:Math.min(window.devicePixelRatio||1,phoneScreen?Math.min(q.pr,1.85):q.pr));
+  renderer.setPixelRatio(SOFTWARE_GL?0.42:Math.min(window.devicePixelRatio||1,phoneScreen?Math.min(q.pr,1.6):q.pr));
   detailTex.anisotropy=SOFTWARE_GL?2:(name==="high"?8:(name==="med"?4:2));detailTex.needsUpdate=true;
   qualityCounts.forEach(function(item){
     var f=name==="high"?1:(name==="med"?item.med:item.low);
@@ -5852,6 +5993,12 @@ function buildMenu(){
     this.textContent="聲音："+(settings.sound?"開":"關");
     AU.on=settings.sound;
     if(AU.master)AU.master.gain.value=settings.sound?0.9:0;
+  });
+  $("musicChip").addEventListener("click",function(){
+    initAudio();
+    settings.music=!settings.music;
+    this.classList.toggle("on",settings.music);
+    this.textContent="音樂："+(settings.music?"開":"關");
   });
   $("orbitChip").addEventListener("click",function(){
     settings.orbitInvert=!settings.orbitInvert;
@@ -6586,7 +6733,7 @@ function animate(){
     updatePOIs();
     updateAudio(s,dt);
     uiTimer+=dt;
-    if(frameNo>240&&fpsEMA<21&&quality.name!=="low"&&!window.__autoQ){
+    if(frameNo>130&&fpsEMA<28&&quality.name!=="low"&&!window.__autoQ){
       window.__autoQ=true;
       applyQuality(quality.name==="high"?"med":"low");
       document.querySelectorAll("#qualityChips .chip").forEach(function(c){
@@ -6744,6 +6891,10 @@ window.__sim={state:function(){return s},settings:settings,spawn:spawn,
     updateCars(0.016,ENV.nightF);updateTrains(0.016);
     updateHUD();
     renderer.render(scene,camera);return canvas.toDataURL('image/png')},
+  audio:function(){return {ctx:AU.ctx?AU.ctx.state:null,
+    mus:AU.musGain?+AU.musGain.gain.value.toFixed(3):0,
+    level:+(AU.musLevel||0).toFixed(3),chord:AU.chordIdx||0,
+    music:settings.music}},
   counts:function(){return {buildings:housePts.length,trees:TREE_TOTAL,
     cityTrees:cityTreePts.length,lights:streetLightPts.length}}};
 </script>
