@@ -1013,6 +1013,165 @@
   #dragHint,#warn,#mapOverlay{
     backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   .poi{left:0;top:0;background:rgba(6,18,30,.62);will-change:transform}
+
+  /* ===== v15: yoke raised off the bottom edge; in landscape it sits
+     right beside the throttle so the right thumb pulls both ===== */
+  #yoke,body.ext #yoke{
+    bottom:calc(30px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
+  @media (orientation:landscape){
+    /* throttle keeps its corner, shifted clear of a side notch */
+    #edgeSliders{right:calc(8px + env(safe-area-inset-right,0px))}
+    /* yoke immediately left of the throttle (throttle is ~64px wide at
+       right:8px, so right:96px leaves a 24px gap — adjacent, no overlap,
+       and room for the yoke's ±36px drag travel) */
+    #yoke{left:auto!important;margin-left:0!important;width:132px!important;
+      right:calc(96px + env(safe-area-inset-right,0px));
+      bottom:calc(36px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
+    body.ext #yoke{
+      bottom:calc(36px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
+    #dragHint{bottom:calc(128px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  }
+  @media (orientation:landscape) and (max-height:520px){
+    #yoke{width:128px!important}
+  }
+
+  /* ===== v16: home menu redesigned — airport cards always fully visible,
+     settings compact with advanced tucked away, scenery stays in view ===== */
+  #menu{background:
+    linear-gradient(0deg,rgba(4,12,22,.46),transparent 34%),
+    linear-gradient(90deg,rgba(4,12,22,.52) 0,rgba(4,12,22,.16) 52%,rgba(4,12,22,.26) 100%)}
+  #menu .card{height:100%;width:100%;max-width:none;margin:0;overflow:hidden}
+  #menuHead h1{margin:0;font-family:"Noto Serif TC","Songti TC",serif;font-weight:900;
+    letter-spacing:.14em;color:#fff;text-shadow:0 3px 22px rgba(0,0,0,.65),0 1px 4px rgba(0,0,0,.8)}
+  #menuHead .sub{color:#d9e9f4;text-shadow:0 1px 8px rgba(0,0,0,.85),0 1px 3px rgba(0,0,0,.9)}
+  #menu .optLab{font-size:11.5px;font-weight:800;color:#a8cbe2;letter-spacing:.22em;margin:10px 0 6px;
+    text-shadow:0 1px 6px rgba(0,0,0,.8)}
+  #menuLeft .optLab:first-child,#menuRight .optLab:first-child{margin-top:0}
+  /* airport choices: 2x3 cards, all six on screen, never a squashed strip */
+  #airportList{display:grid!important;grid-template-columns:1fr 1fr;gap:7px;
+    max-height:none!important;overflow:visible!important;margin:0}
+  .apRow{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;
+    width:100%;height:100%;min-height:60px;margin:0;padding:8px 13px;text-align:left;
+    border-radius:13px;border:1px solid rgba(200,228,250,.24);border-left:1px solid rgba(200,228,250,.24);
+    background:linear-gradient(165deg,rgba(14,32,50,.66),rgba(7,18,30,.72));color:#eaf2f8;
+    box-shadow:0 6px 18px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.10)}
+  .apRow .code{font-size:10.5px;font-weight:800;letter-spacing:.18em;color:#7cc4f2;min-width:0}
+  .apRow .nm{font-size:16px;font-weight:800;letter-spacing:.03em;line-height:1.25;flex:none}
+  .apRow .rw{font-size:11px;font-weight:600;color:#a9c2d6;line-height:1.3}
+  .apRow.on{background:linear-gradient(120deg,#fdf6e9,#f3e0ba);color:#1c1408;
+    border-color:rgba(255,214,140,.9);box-shadow:0 8px 22px rgba(240,168,50,.35)}
+  .apRow.on .code{color:#9a6210}.apRow.on .rw{color:#7a5c2e}
+  /* uniform chip grids — same size, aligned, no ragged wrap */
+  #modeChips{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  #timeChips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  #wxChips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  #qualityChips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  #miscChips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  #menu .chip{min-height:38px;padding:5px 8px;border-radius:11px;font-size:13.5px;font-weight:700;
+    border:1px solid rgba(190,220,245,.24);background:rgba(12,28,44,.58);color:#e8f1f8;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #modeChips .chip{min-height:46px;font-size:14.5px}
+  #menu .chip small{font-size:10px}
+  #menu .chip.on{background:linear-gradient(180deg,#2b9db4,#176b7e);border-color:rgba(150,226,232,.85);color:#fff}
+  #menuRight{background:linear-gradient(165deg,rgba(14,32,50,.78),rgba(7,18,30,.84));
+    border:1px solid rgba(200,228,250,.26);border-radius:16px;padding:13px 15px;
+    box-shadow:0 12px 32px rgba(0,0,0,.40),inset 0 1px 0 rgba(255,255,255,.12)}
+  #advBox{margin-top:11px;border-top:1px solid rgba(200,228,250,.18);padding-top:4px}
+  #advBox summary{cursor:pointer;list-style:none;padding:7px 2px;font-size:12.5px;font-weight:800;
+    letter-spacing:.10em;color:#b9d6ea}
+  #advBox summary::-webkit-details-marker{display:none}
+  #advBox summary::after{content:"＋";float:right;color:#7cc4f2;font-weight:900}
+  #advBox[open ] summary::after{content:"－"}
+  #menu .sliderRow{font-size:12.5px;margin:1px 0;gap:9px}
+  #menu .sliderRow input[type=range]{height:29px}
+  #menu .sliderRow .val{min-width:50px;font-size:12.5px}
+  #menu .helpTxt{font-size:12px;line-height:1.65}
+  #menu .foot{font-size:11px}
+  #fsBtn{margin:0;min-height:50px;font-size:13.5px;border-radius:13px;
+    background:linear-gradient(165deg,rgba(20,44,66,.80),rgba(8,20,34,.86));
+    border:1px solid rgba(160,216,255,.42);color:#e8f4fc}
+  #startBtn{margin:0;min-height:54px;border-radius:14px;font-size:19px}
+  #pauseBtns{margin:0}
+  #pauseBtns button{min-height:54px;border-radius:13px}
+  #rotateTip{font-size:12px;line-height:1.55;color:#c9dcec;text-align:center;
+    text-shadow:0 1px 6px rgba(0,0,0,.85)}
+
+  /* landscape: header row / airports+settings / start bar */
+  @media (orientation:landscape){
+    #menu .card{display:grid;gap:9px 18px;
+      grid-template-columns:minmax(0,1.16fr) minmax(0,.84fr);
+      grid-template-rows:auto minmax(0,1fr) auto;
+      grid-template-areas:"head head" "main side" "bar bar";
+      padding:calc(11px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px))
+        calc(11px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))
+        calc(16px + env(safe-area-inset-left,0px))}
+    #menuHead{grid-area:head;display:flex;align-items:center;gap:18px;min-width:0}
+    #menuHead h1{font-size:31px;white-space:nowrap}
+    #menuHead .sub{font-size:12.5px;line-height:1.5;margin:0;max-width:640px}
+    #menuLeft{grid-area:main;width:auto;min-height:0;display:flex;flex-direction:column}
+    #airportList{flex:1;min-height:0;align-content:stretch}
+    #menuRight{grid-area:side;width:auto;margin:0;min-height:0;overflow-y:auto;scrollbar-width:none}
+    #menuRight::-webkit-scrollbar{display:none}
+    #menuBar{grid-area:bar;display:flex;gap:10px;align-items:stretch}
+    #fsBtn{flex:0 1 330px;width:auto}
+    #rotateTip{display:none!important} /* already landscape: tip is moot */
+    #pauseBtns{flex:1;display:flex}
+    #pauseBtns.hidden{display:none}
+    #startBtn{flex:1.25;width:auto}
+  }
+  /* short landscape phones: tighten so everything fits without scrolling */
+  @media (orientation:landscape) and (max-height:470px){
+    #menu .card{gap:7px 14px;padding-top:calc(8px + env(safe-area-inset-top,0px));
+      padding-bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    #menuHead h1{font-size:25px}
+    #menuHead .sub{font-size:11.5px;line-height:1.42}
+    #menu .optLab{margin:7px 0 5px;font-size:11px}
+    .apRow{min-height:0;padding:5px 11px;border-radius:11px}
+    .apRow .nm{font-size:15px}
+    .apRow .rw{font-size:10.5px}
+    #modeChips .chip{min-height:41px;font-size:13.5px}
+    #menu .chip{min-height:34px;font-size:13px}
+    #menuRight{padding:10px 13px}
+    #advBox{margin-top:8px}
+    #advBox summary{padding:5px 2px}
+    #fsBtn,#startBtn,#pauseBtns button{min-height:46px}
+    #startBtn{font-size:17.5px}
+  }
+  @media (orientation:landscape) and (max-height:400px){
+    #menuHead .sub{display:none}
+    #menu .optLab{margin:5px 0 4px}
+    .apRow{padding:4px 11px;gap:0}
+    .apRow .nm{font-size:14.5px;line-height:1.18}
+    #modeChips .chip{min-height:38px}
+  }
+  /* tall landscape / desktop: centre the composition, cap card height */
+  @media (orientation:landscape) and (min-height:700px){
+    #menu .card{align-content:center;grid-template-rows:auto auto auto;
+      max-width:1260px;margin:0 auto}
+    #menuHead h1{font-size:40px}
+    #menuHead .sub{font-size:13.5px}
+    #airportList{flex:none}
+    .apRow{height:82px}
+    #menuRight{align-self:start}
+  }
+  /* portrait: single column, start before settings, page scrolls as one */
+  @media (orientation:portrait){
+    #menu{background:linear-gradient(180deg,rgba(4,12,22,.16),rgba(4,12,22,.52) 52%,rgba(4,12,22,.74))}
+    #menu .card{display:flex;flex-direction:column;overflow-y:auto;gap:0;
+      padding:calc(16px + env(safe-area-inset-top,0px)) 14px
+        calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    #menuHead h1{font-size:33px}
+    #menuHead .sub{font-size:13px;line-height:1.6;margin:5px 0 4px}
+    #menuLeft{width:100%;min-height:auto}
+    .apRow{min-height:64px}
+    .apRow .nm{font-size:15.5px}
+    #menuBar{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+    #fsBtn{width:100%}
+    #startBtn{width:100%;min-height:56px}
+    #pauseBtns{display:flex;gap:8px}
+    #pauseBtns.hidden{display:none}
+    #menuRight{width:100%;margin:14px 0 0;overflow:visible}
+  }
 </style>
 </head>
 <body class="inMenu" data-time="afternoon">
@@ -1049,7 +1208,7 @@
 
 <div id="warn"></div>
 <div id="toast"></div>
-<div id="dragHint" class="hidden">拖操縱桿駕駛 · 拖天空環繞看飛機 · 雙指縮放<br>右側推油門 · 點右上小地圖看全圖</div>
+<div id="dragHint" class="hidden">拖操縱桿駕駛 · 拖天空環繞看飛機 · 雙指縮放<br>橫式操縱桿在右側油門旁，右手拇指拉 · 點小地圖看全圖</div>
 
 <!-- control yoke: big, high, thumb-reachable in every view -->
 <div id="yoke" aria-label="操縱桿：拖曳控制俯仰與滾轉">
@@ -1074,10 +1233,12 @@
 <!-- menu -->
 <div class="overlay" id="menu">
   <div class="card">
-    <div id="menuLeft">
+    <header id="menuHead">
       <h1>北境湖區</h1>
       <div class="sub">Cessna 172 × 洛磯山式的湖區原野：雪山、冰川湖、針葉林與湖畔小鎮。
         沒有任務、沒有壓力，選一個起飛點，慢慢飛、看風景就好。</div>
+    </header>
+    <div id="menuLeft">
       <div class="optLab">選擇起飛點</div>
       <div id="airportList"></div>
       <div class="optLab">開始方式</div>
@@ -1086,13 +1247,15 @@
         <button class="chip on" data-mode="ready">跑道待命<small>引擎已啟動</small></button>
         <button class="chip" data-mode="air">空中巡航<small>直接看風景</small></button>
       </div>
+    </div>
+    <div id="menuBar">
       <button id="fsBtn">⛶ 全螢幕橫向遊玩（Chrome 可選，不點也能玩）</button>
       <div id="rotateTip" class="hidden">用手機 Chrome 開這頁：關閉旋轉鎖定、把手機轉成橫向，版面會自動變橫式。<br>不用全螢幕，直式也能直接開始飛。</div>
-      <button id="startBtn">開始飛行</button>
       <div class="menuBtns hidden" id="pauseBtns">
         <button id="resumeBtn">繼續飛行</button>
         <button id="resetBtn">重置到起點</button>
       </div>
+      <button id="startBtn">開始飛行</button>
     </div>
     <div id="menuRight">
       <div class="optLab">時間</div>
@@ -1110,6 +1273,8 @@
         <button class="chip" data-wx="fog">霧</button>
         <button class="chip" data-wx="rain">雨</button>
       </div>
+      <details id="advBox">
+        <summary>進階設定 · 風、畫質、其他與說明</summary>
       <div class="optLab">風（側風 / 陣風）</div>
       <div class="sliderRow"><span>風速</span><input type="range" id="windSpd" min="0" max="25" step="1" value="4"><span class="val" id="windSpdVal">4 kt</span></div>
       <div class="sliderRow"><span>風向</span><input type="range" id="windDir" min="0" max="350" step="10" value="40"><span class="val" id="windDirVal">040°</span></div>
@@ -1121,14 +1286,14 @@
         <button class="chip" data-q="low">低</button>
       </div>
       <div class="optLab">其他</div>
-      <div class="chips">
+      <div class="chips" id="miscChips">
         <button class="chip on" id="soundChip">聲音：開</button>
         <button class="chip on" id="musicChip">音樂：開</button>
         <button class="chip on" id="poiChip">地標標籤：開</button>
         <button class="chip on" id="orbitChip">環繞方向：直觀</button>
       </div>
       <div class="helpTxt" style="margin-top:10px">
-        <b>第三人稱飛行，操作就四樣</b>：左下方<b>操縱桿</b>拖曳駕駛（往下拉抬頭、左右壓坡轉彎，鬆手回中）、
+        <b>第三人稱飛行，操作就四樣</b>：<b>操縱桿</b>拖曳駕駛（橫式放在右邊油門旁邊，右手拇指拉；往下拉抬頭、左右壓坡轉彎，鬆手回中）、
         右邊<b>油門推桿</b>、左下<b>左右方向舵踏板</b>（地面轉向）、小<b>煞車</b>按住。<br>
         <b>鏡頭</b>：拖天空環繞看飛機（畫面跟手指同向）、雙指縮放，鬆手幾秒後自動回到飛機後方，「鏡頭回正」可立刻回正。
         <b>小地圖</b>：右上角北向固定，白色箭頭是你與機頭方向，點一下展開全圖。鍵盤：方向鍵/WASD、Q/E 踏板、Shift/Ctrl 油門、B 煞車。<br>
@@ -1136,6 +1301,7 @@
         跑道、草原、河谷、湖畔平地都能降落滑行再起飛，湖面慢慢降也能浮著再起飛。
       </div>
       <div class="foot" id="menuFoot">原創開放地圖（76 × 54 公里）：雪山、冰川、翡翠湖、瀑布、湖畔小鎮與東部草原，六座小機場任你起降探索。飛行性能依 C172 公開數據調校。</div>
+      </details>
     </div>
   </div>
 </div>
