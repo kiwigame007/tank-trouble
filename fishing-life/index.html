@@ -173,6 +173,25 @@ button,.tab,.chip,.mbtn,.pill,#panelTitle,#panelCoins,#speedo,#fishBtn,#catchNam
 .r0{background:rgba(160,180,190,.25);color:#cfdde2}.r1{background:rgba(110,180,150,.28);color:#a9e2c6}
 .r2{background:rgba(110,170,220,.3);color:#bfe0f4}.r3{background:rgba(150,130,220,.34);color:#d5c8ff}
 .r4{background:rgba(240,180,90,.38);color:#ffe1a1}.r5{background:linear-gradient(120deg,rgba(120,90,200,.5),rgba(70,180,190,.42));color:#e6dcff;border:1px solid rgba(200,180,255,.55)}
+/* V6 大型魚展示 / 搏魚 HUD / 圖鑑層次 */
+.view3d{background:radial-gradient(120% 90% at 50% 18%,#3d5f78,#1a3047 55%,#0d1d2d)}
+.view3d.giant{background:radial-gradient(120% 95% at 50% 12%,#6a5a86,#24344f 52%,#0b1828)}
+.view3d.mythic{background:radial-gradient(120% 95% at 50% 10%,#7a6ab0,#2a3560 50%,#0a1428)}
+#fightHud{display:none;grid-template-columns:1fr 1fr;gap:5px 10px;margin-top:6px}
+#fightHud.on{display:grid}
+#fightHud .fh{background:rgba(13,24,36,.55);border:1px solid rgba(244,234,216,.18);border-radius:10px;padding:5px 9px;font-size:11px;white-space:nowrap;overflow:hidden}
+#fightHud .fh b{display:block;font-size:13.5px;color:#ffe9bd;white-space:nowrap}
+#fightHud .bar{height:7px;border-radius:4px;background:rgba(244,234,216,.15);overflow:hidden;margin-top:3px;position:relative}
+#fightHud .bar i{display:block;height:100%;border-radius:4px;transition:width .08s linear}
+#staminaFill{background:linear-gradient(90deg,#6ad89a,#b8e26a)}
+#reelHeatFill{background:linear-gradient(90deg,#e8b06b,#e8563e)}
+.codexSec{margin:14px 0 4px;font-size:12px;letter-spacing:.18em;color:#e8c98a;white-space:nowrap}
+#catchCard.large{width:min(460px,96vw);border-color:rgba(240,200,120,.9);box-shadow:0 24px 90px rgba(200,140,60,.45)}
+#catchCard.giant,#catchCard.observe{width:min(480px,97vw);background:linear-gradient(180deg,rgba(42,48,86,.97),rgba(13,24,40,.97));border-color:rgba(190,170,255,.9);box-shadow:0 24px 100px rgba(110,90,220,.65)}
+#catchCard .recordTag{display:inline-block;background:linear-gradient(160deg,#ffe9bd,#e8b06b);color:#4a2c10;font-weight:800;font-size:12.5px;letter-spacing:.14em;padding:4px 14px;border-radius:999px;margin:4px 0;white-space:nowrap}
+.gearIc{display:inline-flex;align-items:center;justify-content:center}
+.card .ic svg{max-width:100%}
+@media (orientation:portrait){#fightHud{grid-template-columns:1fr 1fr;gap:4px 7px}#fightHud .fh{padding:4px 7px;font-size:10.5px}#fightHud .fh b{font-size:12.5px}}
 /* V5 展示/圖鑑 3D 檢視器 */
 .view3d{position:relative;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,#2c4258,#16283a 62%,#10202f);border:1px solid rgba(244,234,216,.2)}
 .view3d canvas{display:block;width:100%;height:100%;touch-action:none}
@@ -398,6 +417,12 @@ body.sailing #fsBtn{right:calc(14px + 102px + 10px)}
     <div class="bar"><i id="tensionFill" style="width:0%"></i><div class="dangerZone"></div></div></div>
   <div class="meter" id="progressMeter" style="display:none"><div class="lab"><span>拉魚進度</span><span id="fishStamina"></span></div>
     <div class="bar"><i id="progressFill" style="width:0%"></i></div></div>
+  <div id="fightHud">
+    <div class="fh">魚的體力<b id="fhStaminaTxt">100%</b><div class="bar"><i id="staminaFill" style="width:100%"></i></div></div>
+    <div class="fh">距離<b id="fhDist">— m</b><div class="bar"><i id="distFill" style="width:0%;background:#6ab4e8"></i></div></div>
+    <div class="fh">掙扎狀態<b id="fhState">喘息</b></div>
+    <div class="fh">捲線器拖曳<b id="fhReel">穩定</b><div class="bar"><i id="reelHeatFill" style="width:0%"></i></div></div>
+  </div>
   <div class="fishBtns">
     <button class="aimBtn" id="aimL">◀</button>
     <button class="bigBtn" id="castBtn">按住拋竿</button>
@@ -435,12 +460,15 @@ function angLerp(a,b,t){var d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-
 
 /* ---------- 海域 ---------- */
 var ZONES=[
- {id:0,name:"新手漁港",eco:"新手漁港",x:0,z:0,r:300,lv:1,boat:0,depth:[3,18],desc:"平靜的海面與小漁港，適合慢慢開始。",water:0x2e4a5a,fog:0xd9a37e},
- {id:1,name:"翡翠群島",eco:"近海",x:520,z:-340,r:320,lv:3,boat:1,depth:[8,45],desc:"近海綠色小島散布，清澈海水裡魚群很多。",water:0x27655e,fog:0xbcd3c2},
- {id:2,name:"暮光海灣",eco:"岩礁",x:-560,z:-460,r:320,lv:6,boat:2,depth:[12,70],desc:"岩礁海岸與最美的夕陽，礁岩魚出沒。",water:0x35455e,fog:0xe0a37c},
- {id:3,name:"深藍外海",eco:"深海",x:240,z:-980,r:360,lv:10,boat:3,depth:[60,320],desc:"深色大海，深海魚與大型洄游魚的領地。",water:0x1c3348,fog:0x8fa5b5},
- {id:4,name:"寒霧海域",eco:"遠洋",x:-640,z:520,r:340,lv:14,boat:4,depth:[40,220],desc:"遠洋雪山與霧氣，住著只在寒冷水域出現的魚。",water:0x3d5a6b,fog:0xc4d2d8}
+ {id:0,name:"新手漁港",eco:"新手漁港",x:0,z:0,r:300,lv:1,boat:0,depth:[3,18],desc:"平靜海面與小漁港，小型魚為主，適合慢慢開始。",water:0x2e4a5a,fog:0xd9a37e,bonus:{price:1,xp:1,size:0.9,rare:0.8,special:0,diff:0.9,label:"小型魚 · 基礎獎勵"}},
+ {id:1,name:"翡翠群島",eco:"近海",x:520,z:-340,r:320,lv:3,boat:1,depth:[8,45],desc:"近海綠色小島散布，中型魚與礁岩魚很多。",water:0x27655e,fog:0xbcd3c2,bonus:{price:1.15,xp:1.1,size:1,rare:1,special:0.5,diff:1,label:"售價+15% · 經驗+10%"}},
+ {id:2,name:"暮光海灣",eco:"岩礁",x:-560,z:-460,r:320,lv:6,boat:2,depth:[12,70],desc:"岩礁海岸與最美的夕陽，石斑紅甘等礁岩大魚出沒。",water:0x35455e,fog:0xe0a37c,bonus:{price:1.3,xp:1.2,size:1.08,rare:1.25,special:0.8,diff:1.08,label:"售價+30% · 稀有↑ · 體型↑"}},
+ {id:3,name:"深藍外海",eco:"外海",x:240,z:-980,r:360,lv:10,boat:3,depth:[30,180],desc:"開闊外海，鮪魚鬼頭刀旗魚等大型洄游魚領地。",water:0x1c3348,fog:0x8fa5b5,bonus:{price:1.55,xp:1.4,size:1.18,rare:1.6,special:1.2,diff:1.18,label:"售價+55% · 大型魚 · 稀有↑↑"}},
+ {id:4,name:"寒霧海域",eco:"遠洋",x:-640,z:520,r:340,lv:14,boat:4,depth:[40,220],desc:"遠洋雪山與霧氣，巨型魚與傳說魚種出沒，搏魚最難。",water:0x3d5a6b,fog:0xc4d2d8,bonus:{price:2.1,xp:1.9,size:1.35,rare:2.3,special:1.8,diff:1.42,label:"售價+110% · 巨型魚 · 難度最高"}},
+ {id:5,name:"幽暗深海",eco:"深海",x:760,z:620,r:340,lv:12,boat:3,depth:[120,420],desc:"幽暗深海，深海魚皇帶魚與神秘特殊種的家，特殊機會最高。",water:0x142638,fog:0x5e7488,bonus:{price:1.85,xp:1.65,size:1.25,rare:1.9,special:2.6,diff:1.3,label:"售價+85% · 特殊魚機會最高"}}
 ];
+function zoneById(id){return ZONES.filter(function(z){return z.id===id})[0]||ZONES[0]}
+function zoneLabel(z){return z.eco+"·"+z.name}
 /* ---------- 魚類生態資料庫 V5（44 種，六稀有度）----------
    [名稱, 英文, 稀有度0普通1非常見2稀有3史詩4傳說5神秘, 海域[主,次...],
     最小cm, 最大cm, 每kg售價, 難度1-12, 體色, 腹色, 偏好時段, 偏好天氣,
@@ -459,43 +487,71 @@ var FISH=[
 ["秋刀魚","Pacific Saury",0,[2,3],24,36,110,2,"#5e7f96","#e8eef2","night","clear","eel","stripe",["small","school"],[5,30],"細長如刀的銀色魚，夜裡成群浮上水面。"],
 ["飛魚","Flying Fish",1,[1,3],20,34,160,3,"#4a8ab0","#d8ecf4","day","sunny","fusiform","none",["small","fast"],[2,15],"胸鰭大如翅膀，能躍出水面滑翔一段距離。"],
 ["河豚","Pufferfish",1,[0,1],18,38,190,3,"#c4b06a","#f4ecd2","day","sunny","round","spots",["reef"],[5,30],"圓滾滾的身體帶著小刺，受驚時會鼓成一顆球。"],
-["鮪魚","Tuna",2,[2,3],80,160,420,6,"#2e5a7a","#cfe0e8","day","sunny","fusiform","stripe",["predator","fast"],[20,120],"流線型肌肉發達的洄游魚，衝刺力驚人。"],
+["鮪魚","Tuna",2,[2,3],60,180,420,6,"#2e5a7a","#cfe0e8","day","sunny","tuna","stripe",["predator","fast","large"],[20,120],"流線型肌肉發達的洄游魚，衝刺力驚人。"],
 ["鮭魚","Salmon",2,[4,1],55,95,480,5,"#c47a68","#f2d8cc","dawn","cloudy","fusiform","spots",["predator"],[10,60],"銀粉色身體帶黑斑，遠洋寒冷水域的代表。"],
-["石斑魚","Grouper",2,[1,2],45,90,520,6,"#7a6a4e","#ddd2b8","dusk","cloudy","bulky","spots",["reef","bottom"],[10,80],"厚實大嘴的礁岩王者，躲在石縫裡伏擊獵物。"],
-["鰹魚","Skipjack Tuna",1,[2,3],50,85,380,5,"#3a6a8c","#dce8ee","day","sunny","fusiform","stripe",["predator","fast"],[15,90],"腹部有深色縱紋的小型鮪類，成群追逐餌魚。"],
+["石斑魚","Grouper",2,[1,2],40,110,520,6,"#7a6a4e","#ddd2b8","dusk","cloudy","grouper","spots",["reef","bottom","large"],[10,80],"厚實大嘴的礁岩王者，躲在石縫裡伏擊獵物。"],
+["鰹魚","Skipjack Tuna",1,[3,2],45,110,380,5,"#3a6a8c","#dce8ee","day","sunny","tuna","stripe",["predator","fast","large"],[15,90],"腹部有深色縱紋的小型鮪類，成群追逐餌魚。"],
 ["鰻魚","Eel",2,[0,2],60,110,460,5,"#4e5e4a","#c8d2b8","night","rain","eel","none",["bottom","night"],[5,50],"細長滑溜的夜行魚，雨夜特別活躍。"],
-["旗魚幼魚","Young Sailfish",2,[3],90,150,560,7,"#3a5e8c","#d2e2ee","day","sunny","bill","stripe",["predator","fast"],[10,80],"年輕的旗魚已有尖長的吻與高聳背鰭。"],
+["旗魚幼魚","Young Sailfish",2,[3],80,170,560,7,"#3a5e8c","#d2e2ee","day","sunny","sail","stripe",["predator","fast","large"],[10,80],"年輕的旗魚已有尖長的吻與高聳背鰭。"],
 ["鱈魚","Cod",2,[4],50,95,430,5,"#9aa48e","#eceee2","day","fog","bulky","spots",["bottom","deep"],[40,180],"下巴有鬚的冷水底棲魚，遠洋霧天常見。"],
 ["虹鱒","Rainbow Trout",1,[4,1],30,55,400,4,"#7a9a8c","#f0d8c8","dawn","sunny","fusiform","spots",["small"],[5,30],"體側有虹色光澤的斑點魚，清晨最美。"],
 ["獅子魚","Lionfish",2,[1],22,38,650,4,"#b45e4a","#f6e6d8","dusk","sunny","spiky","bands",["reef"],[5,40],"紅白條紋與張揚的鰭棘，礁區的華麗獵手。"],
 ["海馬","Seahorse",2,[1],10,18,900,3,"#d8a54e","#f6e8c8","day","sunny","seahorse","bands",["reef","small"],[3,20],"直立游泳的小小騎士，用尾巴勾住海草。"],
-["黃鰭鮪","Yellowfin Tuna",3,[3,2],110,190,950,8,"#2e5e8c","#f0d98a","day","sunny","fusiform","stripe",["predator","fast"],[25,150],"鰭緣金黃的大型鮪魚，深海的高速獵手。"],
-["鬼頭刀","Mahi-Mahi",3,[3,1],90,160,880,8,"#3a9a7a","#e8e26a","day","cloudy","mahi","spots",["predator","fast"],[10,80],"額頭高聳、綠金漸層，躍出水面時光彩奪目。"],
-["皇帶魚","Oarfish",3,[3],200,340,1400,8,"#c8ccd4","#f0b8c4","night","fog","ribbon","spots",["deep","night"],[80,300],"銀色緞帶般的深海長魚，傳說是海龍的化身。"],
-["大型旗魚","Blue Marlin",3,[3],180,300,1500,9,"#2a4e7c","#cfe2f2","dusk","sunny","bill","stripe",["predator","fast"],[15,120],"深藍巨體與長矛般的吻，深海最強的對手之一。"],
+["黃鰭鮪","Yellowfin Tuna",3,[3,4],70,240,950,8,"#2e5e8c","#f0d98a","day","sunny","tuna","stripe",["predator","fast","large","tuna"],[25,150],"鰭緣金黃的大型鮪魚，深海的高速獵手。"],
+["鬼頭刀","Mahi-Mahi",3,[3,1],60,210,880,8,"#3a9a7a","#e8e26a","day","cloudy","mahi","spots",["predator","fast"],[10,80],"額頭高聳、綠金漸層，躍出水面時光彩奪目。"],
+["皇帶魚","Oarfish",3,[3,4,5],180,520,1400,8,"#c8ccd4","#f0b8c4","night","fog","oar","spots",["deep","night","giant"],[80,300],"銀色緞帶般的深海長魚，傳說是海龍的化身。"],
+["大型旗魚","Blue Marlin",3,[3,4],160,420,1500,9,"#2a4e7c","#cfe2f2","dusk","sunny","marlin","stripe",["predator","fast","giant","billfish"],[15,120],"深藍巨體與長矛般的吻，深海最強的對手之一。"],
 ["月魚","Opah",3,[3,2],70,120,1250,7,"#c45e6a","#f2d2d2","night","clear","disc","spots",["deep"],[50,200],"圓盤般的紅銀魚身，夜裡在深海緩緩發光。"],
 ["北極紅點鮭","Arctic Char",3,[4],45,80,1100,7,"#8c4a5e","#e8b8a8","dawn","fog","fusiform","spots",["predator"],[10,70],"寒霧遠洋的紅腹鮭類，清晨霧中躍起。"],
-["深海鮟鱇","Anglerfish",3,[3,4],60,110,1300,8,"#4a3e5e","#9a8ab0","night","fog","angler","spots",["deep","night","bottom"],[100,320],"頭頂垂著發光誘餌的深海獵手，大嘴利齒。"],
-["巨型藍鰭鮪","Giant Bluefin Tuna",4,[3],200,320,3200,10,"#1e4470","#d8e6f0","dawn","sunny","fusiform","stripe",["predator","fast"],[30,200],"深藍巨體如魚雷，清晨深海的傳說級對手。"],
+["深海鮟鱇","Anglerfish",3,[3,4,5],60,110,1300,8,"#4a3e5e","#9a8ab0","night","fog","angler","spots",["deep","night","bottom"],[100,320],"頭頂垂著發光誘餌的深海獵手，大嘴利齒。"],
+["巨型藍鰭鮪","Giant Bluefin Tuna",4,[3,4],140,340,3200,10,"#1e4470","#d8e6f0","dawn","sunny","tuna","stripe",["predator","fast","giant","tuna"],[30,200],"深藍巨體如魚雷，清晨深海的傳說級對手。"],
 ["冰原銀龍魚","Glacier Silver Dragon",4,[4],120,200,3600,10,"#b8d4e2","#f4fafc","night","fog","ribbon","stripe",["deep","night"],[40,180],"銀白修長如龍，寒霧夜裡才浮現的遠洋傳說。"],
 ["暮光金鱗魚","Twilight Golden Fish",4,[2],60,105,3400,9,"#e8b04e","#fff0c8","dusk","sunny","deep","stripe",["reef","tai"],[15,70],"金鱗在暮光岩礁間閃爍，夕陽下最容易遇見。"],
 ["翡翠珊瑚鯛","Emerald Coral Bream",4,[1],40,70,3000,9,"#2ea88c","#d8f4e2","day","sunny","deep","spots",["reef","tai"],[8,45],"翡翠綠的珊瑚鯛，近海礁區的傳說身影。"],
-["深海幽光魚","Abyssal Glowfish",5,[3,4],80,140,3800,10,"#2a3a6e","#7ae8d8","night","rain","angler","glow",["deep","night"],[150,320],"深藍黑身體綴著藍紫發光器官，雨夜深海的神秘特殊種。"],
+["深海幽光魚","Abyssal Glowfish",5,[3,4,5],80,140,3800,10,"#2a3a6e","#7ae8d8","night","rain","angler","glow",["deep","night"],[150,320],"深藍黑身體綴著藍紫發光器官，雨夜深海的神秘特殊種。"],
 ["真鯛","Red Sea Bream",2,[1,2],35,75,560,5,"#d47a6a","#f6e2d2","dawn","sunny","deep","spots",["reef","tai"],[15,80],"鮮紅高身的真鯛，是近海與岩礁的名貴魚。"],
 ["黑鯛","Black Sea Bream",1,[1,0],28,55,340,4,"#4a5560","#c8d2d8","dusk","cloudy","deep","stripe",["reef","tai"],[5,40],"深灰高身的黑鯛，黃昏在礁邊覓食。"],
 ["鰆魚","Spanish Mackerel",2,[1,3],60,115,600,6,"#5e7f8c","#e2ecee","day","sunny","fusiform","spots",["predator","fast"],[10,70],"修長矯健的鰆魚，追逐餌魚群時快如箭。"],
-["紅甘","Greater Amberjack",2,[2,1],70,140,720,7,"#8c6a4e","#e8dcc4","day","cloudy","fusiform","stripe",["reef","predator"],[20,110],"岩礁外緣的大型鰺科魚，拉力沉穩強勁。"],
+["紅甘","Greater Amberjack",2,[2,1,3],50,190,720,7,"#8c6a4e","#e8dcc4","day","cloudy","amber","stripe",["reef","predator","large"],[20,110],"岩礁外緣的大型鰺科魚，拉力沉穩強勁。"],
 ["蝴蝶魚","Butterflyfish",1,[1],12,22,420,2,"#f0c84e","#fff6da","day","sunny","disc","bands",["reef","small"],[3,25],"鮮黃圓盤身與黑色眼帶，礁區的蝴蝶。"],
 ["黑鰭礁鯊","Blacktip Reef Shark",3,[2,3],110,180,1600,9,"#6a7f8c","#eef2f2","dusk","cloudy","shark","none",["predator","reef"],[10,80],"鰭尖墨黑的礁鯊，流線身形與高聳背鰭。"],
-["長鰭鮪","Albacore",2,[3,2],70,130,680,6,"#3a6a94","#dceaf2","day","cloudy","fusiform","stripe",["predator","fast"],[30,160],"胸鰭特別修長的鮪魚，深海洄游者。"],
-["劍旗魚","Swordfish",4,[3],190,320,3400,11,"#3a4e6e","#c8d8e8","night","clear","bill","none",["predator","deep"],[40,250],"扁長如劍的吻，深夜深海的傳說獵手。"],
+["長鰭鮪","Albacore",2,[3,4],60,150,680,6,"#3a6a94","#dceaf2","day","cloudy","tuna","none",["predator","fast","large","tuna"],[30,160],"胸鰭特別修長的鮪魚，深海洄游者。"],
+["劍旗魚","Swordfish",4,[3,4,5],150,455,3400,11,"#3a4e6e","#c8d8e8","night","clear","sword","none",["predator","deep","giant","billfish"],[40,250],"扁長如劍的吻，深夜深海的傳說獵手。"],
 ["日輪金鯛","Sunwheel Golden Bream",5,[2],55,95,4200,10,"#e89a3a","#ffe9b0","dusk","sunny","deep","glow",["reef","tai"],[15,70],"金橘漸層與金屬光澤鱗片，暮光岩礁的神秘特殊種。"],
-["幽影鮪","Phantom Tuna",5,[3],150,240,4600,11,"#1c2438","#8fa8c8","night","fog","fusiform","glow",["predator","fast","night"],[60,220],"深藍黑巨體帶銀色幽紋，霧夜深海的神秘特殊種。"],
-["星紋鬼頭刀","Starpattern Mahi",5,[3,4],110,190,4400,11,"#2e6a8c","#a8e2d8","night","clear","mahi","stars",["predator","fast","night"],[20,120],"星點花紋與虹彩鱗片，晴夜外海的神秘特殊種。"],
-["古老深海魚","Ancient Coelacanth",5,[3],130,210,5000,11,"#4e5a6a","#a8b8c4","night","fog","ancient","spots",["deep","bottom","night"],[150,320],"肉鰭如肢的活化石，霧夜深海最古老的神秘特殊種。"]
+["幽影鮪","Phantom Tuna",5,[3,4],120,300,4600,11,"#1c2438","#8fa8c8","night","fog","tuna","glow",["predator","fast","night","giant","tuna"],[60,220],"深藍黑巨體帶銀色幽紋，霧夜深海的神秘特殊種。"],
+["星紋鬼頭刀","Starpattern Mahi",5,[3,4],90,220,4400,11,"#2e6a8c","#a8e2d8","night","clear","mahi","stars",["predator","fast","night"],[20,120],"星點花紋與虹彩鱗片，晴夜外海的神秘特殊種。"],
+["古老深海魚","Ancient Coelacanth",5,[3,5],130,210,5000,11,"#4e5a6a","#a8b8c4","night","fog","ancient","spots",["deep","bottom","night","large"],[150,320],"肉鰭如肢的活化石，霧夜深海最古老的神秘特殊種。"],
+["鯉魚","Common Carp",0,[0],25,70,90,2,"#9a7a4a","#e8d8ae","dawn","cloudy","carp","scales",["small","bottom"],[2,12],"厚實身體、大片鱗片、寬尾與嘴邊觸鬚，漁港邊的經典魚。"],
+["大目鮪","Bigeye Tuna",3,[3,4,5],80,250,1050,9,"#2a4e78","#d8e4ea","night","cloudy","tuna","none",["predator","fast","large","tuna","deep"],[50,250],"眼睛特別大的深水鮪魚，夜裡浮到中層覓食，拉力沉重。"],
+["黑鮪","Pacific Bluefin Tuna",4,[3,4],100,300,2600,11,"#1e3e66","#e2ecf2","dawn","sunny","tuna","stripe",["predator","fast","giant","tuna"],[20,200],"黑藍背與銀白腹的頂級鮪魚，巨型個體是遠洋漁夫的夢想。"],
+["黑皮旗魚","Black Marlin",4,[3,4],180,460,2400,11,"#2c3e5e","#d5e2ec","day","sunny","marlin","stripe",["predator","fast","giant","billfish"],[10,150],"胸鰭僵直不能收合的黑皮旗魚，衝刺與跳躍都極具爆發力。"],
+["條紋旗魚","Striped Marlin",3,[3,4],150,350,1700,10,"#34548c","#cfe0ee","day","cloudy","marlin","bands",["predator","fast","giant","billfish"],[10,180],"體側有亮藍條紋的旗魚，受刺激時條紋會發亮。"],
+["雨傘旗魚","Sailfish",3,[3,2],140,340,1500,10,"#2e5e9c","#d8e8f2","day","sunny","sail","spots",["predator","fast","giant","billfish"],[5,120],"背鰭如巨帆展開的雨傘旗魚，是海中速度最快的魚之一。"],
+["大白鯊","Great White Shark",4,[4,3],300,600,3200,12,"#5e6e7c","#f2f4f4","dawn","fog","shark","none",["predator","giant","shark"],[5,200],"三角背鰭、鰓裂與強壯尾鰭，遠洋最令人敬畏的掠食者。"],
+["虎鯊","Tiger Shark",3,[3,4],250,500,1900,11,"#6a7a72","#eef0e6","night","cloudy","shark","bars",["predator","giant","shark","night"],[10,250],"體側虎紋斑駁、頭部寬鈍，夜裡在外海巡游。"],
+["鯨鯊","Whale Shark",5,[3,4],500,1000,0,12,"#4a6274","#eef2f0","day","sunny","whaleshark","grid",["giant","observe","fast"],[5,120],"極稀有的溫柔巨人，只觀察拍攝記錄圖鑑，不一般捕獲。"],
+["鋸鯊","Sawshark",3,[3,5],120,280,1400,9,"#7a6e5e","#e8e0cc","night","fog","saw","spots",["predator","large","shark","deep"],[80,300],"吻部如鋸子帶齒的深海鯊魚，用長鋸攪動海底獵物。"],
+["雙髻鯊","Hammerhead Shark",3,[3,4],200,420,1600,10,"#687888","#eef2f2","dusk","cloudy","hammer","none",["predator","giant","shark"],[10,200],"頭部如鎚子橫展的鯊魚，眼睛分在兩端，視野極廣。"],
+["長尾鯊","Thresher Shark",3,[3,4],250,500,1700,10,"#4e6274","#e8eef2","dawn","sunny","thresher","none",["predator","giant","shark","fast"],[10,300],"上尾葉長如鞭子的鯊魚，用尾巴擊暈魚群。"],
+["鞍帶石斑","Giant Grouper",3,[2,3],120,270,1500,10,"#6e5e46","#ddd0b2","dusk","cloudy","grouper","spots",["reef","bottom","giant"],[15,120],"大嘴厚身的巨型石斑，躲在礁洞裡，拉力如拖著一塊礁石。"],
+["龍膽石斑","Potato Grouper",3,[2,3],100,230,1450,9,"#7a6a52","#e4d8bc","day","cloudy","grouper","spots",["reef","bottom","large"],[10,100],"身上有馬鈴薯般斑塊的大型石斑，岩礁王者。"],
+["牛港鰺","Giant Trevally",3,[2,3],80,170,1100,9,"#5e6e78","#e2e8ea","dawn","sunny","amber","none",["reef","predator","large","fast"],[10,100],"額頭陡峭、體格粗壯的巨型鰺科魚，爆發力驚人。"],
+["鬼蝠魟","Manta Ray",4,[3,4],300,700,2200,11,"#2e3e4e","#f0f2f2","day","sunny","manta","spots",["giant","ray"],[5,150],"翼狀胸鰭如披風飛翔的鬼蝠魟，頭前有捲曲的頭鰭。"],
+["巨型魟魚","Giant Stingray",3,[3,2],180,450,1500,10,"#6a5e4e","#e8e0d0","night","cloudy","ray","spots",["bottom","giant","ray","night"],[10,180],"扁平寬大的翼狀身體與長尾，貼著海底滑行。"],
+["大型海鰻","Giant Moray Eel",2,[2,3],120,300,900,8,"#5e6a4a","#d8e0bc","night","rain","eel","spots",["bottom","night","large","reef"],[10,120],"粗壯細長的大型海鰻，雨夜從礁縫探出頭來。"],
+["巨型翻車魚","Ocean Sunfish",3,[3,4,5],150,330,1300,8,"#8a94a0","#eef0f2","day","sunny","sunfish","spots",["giant","deep"],[10,250],"圓盤巨體、尾鰭退化成舵狀的翻車魚，側躺海面曬太陽。"],
+["蘇眉魚","Humphead Wrasse",3,[1,2],80,200,1600,8,"#3a7a7c","#c8e6da","day","sunny","bulky","stripe",["reef","large"],[5,80],"額頭隆起、嘴唇厚實的珊瑚礁巨魚，色彩如翡翠。"],
+["海鱺","Cobia",2,[1,3],70,180,850,8,"#4e4a42","#e8e2d2","dusk","cloudy","fusiform","stripe",["predator","large","fast"],[5,80],"扁頭修長的海鱺，常跟著大型海洋生物巡游。"],
+["土魠魚","Narrow-barred Mackerel",2,[1,3],70,200,900,8,"#5a7a8c","#e6eef2","dawn","sunny","fusiform","bars",["predator","large","fast"],[10,100],"體側有窄橫紋的大型鯖科魚，清晨追逐餌魚群。"]
 ].map(function(a,i){return{id:i,name:a[0],en:a[1],rar:a[2],zones:a[3],minL:a[4],maxL:a[5],priceKg:a[6],diff:a[7],c1:a[8],c2:a[9],time:a[10],weather:a[11],shape:a[12],pattern:a[13],tags:a[14],depth:a[15],desc:a[16],
- primary:a[3][0],minBoat:ZONES[a[3][0]].boat,
- minRod:a[2]>=5?3:a[2]>=4?2:a[2]>=3?1:0}});
+ primary:a[3][0],minBoat:Math.min.apply(null,a[3].map(function(z){return ZONES[z].boat})),
+ observe:a[14].indexOf("observe")>=0,
+ sizeClass:a[5]>=280?"giant":a[5]>=150?"large":a[5]>=60?"medium":"small",
+ behavior:a[14].indexOf("observe")>=0?"observe":a[14].indexOf("shark")>=0?"shark":
+  a[14].indexOf("billfish")>=0?"billfish":a[14].indexOf("tuna")>=0?"tuna":
+  a[14].indexOf("ray")>=0?"ray":a[12]==="eel"||a[12]==="oar"||a[12]==="ribbon"?"eel":
+  a[5]>=150?"large":a[5]>=60?"medium":"small",
+ minRod:a[5]>=280?3:a[5]>=150?2:a[5]>=60?1:0}});
 /* 魚餌偏好：標籤命中時權重倍率（在 BAITS.pref 定義） */
 function fishBaitPref(fish,bait){
  var ms=(fish.tags||[]).map(function(t){return (bait.pref&&bait.pref[t])||1})
@@ -512,31 +568,37 @@ function baitTargetText(bait){
 }
 /* ---------- 裝備 ---------- */
 var RODS=[
- {name:"基礎釣竿",price:0,lv:1,cast:16,luck:1,tension:1,reel:1,capDiff:4,desc:"陪你開始釣魚生活的第一支竿，小魚輕鬆、大魚吃力。"},
- {name:"進階釣竿",price:650,lv:3,cast:22,luck:1.25,tension:1.2,reel:1.2,capDiff:6,desc:"拋得更遠，手感也更敏銳，能應付中型魚。"},
- {name:"專業釣竿",price:1900,lv:6,cast:28,luck:1.5,tension:1.45,reel:1.45,capDiff:8,desc:"為大魚而生的強韌竿身，搏魚更穩。"},
- {name:"深海釣竿",price:5200,lv:10,cast:34,luck:1.8,tension:1.8,reel:1.75,capDiff:10,desc:"深海巨物的對手，張力控制大幅提升。"},
- {name:"傳奇釣竿「夕照」",price:14500,lv:15,cast:42,luck:2.3,tension:2.3,reel:2.2,capDiff:12,desc:"竿身在夕陽下泛著淡金色的光，仍需技巧才能拉起傳說魚。"}];
+ {name:"T1 基礎釣竿",price:0,lv:1,cast:16,luck:1,tension:1,reel:1,capDiff:4,maxKg:6,maxLen:70,color:0x8a6a4e,grip:0x6e5238,thick:1,guides:5,desc:"木質入門竿，適合小型魚，無法有效應付大型魚。"},
+ {name:"T2 進階釣竿",price:650,lv:3,cast:22,luck:1.25,tension:1.2,reel:1.2,capDiff:6,maxKg:18,maxLen:120,color:0x2e5a7a,grip:0x22303c,thick:1.12,guides:6,desc:"藍色碳纖竿，能應付中小型魚與部分中型掠食魚。"},
+ {name:"T3 專業釣竿",price:1900,lv:6,cast:28,luck:1.5,tension:1.45,reel:1.45,capDiff:8,maxKg:45,maxLen:190,color:0x3a7a5e,grip:0x1e2e28,thick:1.28,guides:7,desc:"綠色專業竿，可挑戰大型鮪魚與大型洄游魚。"},
+ {name:"T4 深海專業釣竿",price:5200,lv:10,cast:34,luck:1.8,tension:1.8,reel:1.75,capDiff:10,maxKg:110,maxLen:300,color:0x232a36,grip:0x14181e,thick:1.5,guides:8,desc:"粗壯黑色深海竿，適合旗魚、大型鮪魚與大型掠食魚。"},
+ {name:"T5 頂級釣竿「夕照」",price:14500,lv:15,cast:42,luck:2.3,tension:2.3,reel:2.2,capDiff:12,maxKg:320,maxLen:520,color:0xc9973f,grip:0x4a3018,thick:1.72,guides:9,desc:"金色旗艦竿身，專為巨型海洋魚類設計，仍需技巧控張力。"}];
 var REELS=[
- {name:"基本捲線器",price:0,lv:1,power:1,desc:"夠用的入門捲線器。"},
- {name:"順滑捲線器",price:480,lv:3,power:1.3,desc:"捲線更順，拉魚更快。"},
- {name:"強力捲線器",price:1500,lv:7,power:1.65,desc:"對付掙扎的大魚。"},
- {name:"傳說捲線器",price:4200,lv:12,power:2.1,desc:"幾乎不會卡線的工藝品。"}];
+ {name:"T1 基本捲線器",price:0,lv:1,power:1,dragKg:5,retrieve:1,stability:0.8,endurance:0.8,color:"#b8a888",desc:"入門捲線器，拖曳與耐久有限。"},
+ {name:"T2 順滑捲線器",price:480,lv:3,power:1.3,dragKg:12,retrieve:1.3,stability:1,endurance:1,color:"#6ab4d8",desc:"收線更順，拖曳穩定提升。"},
+ {name:"T3 強力捲線器",price:1500,lv:7,power:1.65,dragKg:28,retrieve:1.6,stability:1.25,endurance:1.35,color:"#6ad89a",desc:"對付掙扎的大型魚，長時間搏魚不發熱。"},
+ {name:"T4 深海捲線器",price:4200,lv:12,power:2.1,dragKg:65,retrieve:1.95,stability:1.55,endurance:1.8,color:"#3a4a66",desc:"大拖曳力與金屬機身，旗魚鯊魚專用。"},
+ {name:"T5 傳說捲線器",price:9800,lv:16,power:2.7,dragKg:160,retrieve:2.4,stability:1.9,endurance:2.5,color:"#e8b04e",desc:"工藝品級拖曳系統，巨型魚長時間搏鬥也穩定。"}];
 var ACCS=[ /* 釣魚配件：單件購買、裝備生效 */
- {id:"line1",name:"強化魚線",price:350,lv:2,kind:"line",val:1.25,desc:"張力上限 +25%，更不容易斷線。"},
- {id:"line2",name:"碳纖魚線",price:1200,lv:8,kind:"line",val:1.55,desc:"張力上限 +55%。"},
- {id:"hook1",name:"鋒利魚鉤",price:300,lv:2,kind:"hook",val:1.3,desc:"上鉤窗口更長、咬鉤更快。"},
- {id:"hook2",name:"傳說魚鉤",price:1100,lv:9,kind:"hook",val:1.65,desc:"大魚也難以掙脫。"},
+ {id:"line1",name:"T2 強化魚線",price:350,lv:2,kind:"line",val:1.25,tier:1,maxKg:16,desc:"承受 16kg 級拉力，張力上限 +25%。"},
+ {id:"line2",name:"T3 碳纖魚線",price:1200,lv:8,kind:"line",val:1.55,tier:2,maxKg:40,desc:"承受 40kg 級拉力，張力上限 +55%。"},
+ {id:"hook1",name:"T2 鋒利魚鉤",price:300,lv:2,kind:"hook",val:1.3,tier:1,maxKg:15,desc:"適合中小型魚，上鉤窗口更長。"},
+ {id:"hook2",name:"T3 強力魚鉤",price:1100,lv:9,kind:"hook",val:1.65,tier:2,maxKg:38,desc:"適合中大型魚，大魚也難以掙脫。"},
  {id:"float1",name:"夜光浮標",price:260,lv:2,kind:"float",val:1.25,desc:"咬鉤提示更明顯，夜晚加成。"},
+ {id:"line3",name:"深海編織線",price:3200,lv:12,kind:"line",val:2,tier:3,maxKg:90,desc:"承受 90kg 級拉力，張力上限大幅提升。"},
+ {id:"line4",name:"巨物專用線",price:7800,lv:16,kind:"line",val:2.6,tier:4,maxKg:240,desc:"承受 240kg 級拉力，為巨型魚而生。"},
+ {id:"hook3",name:"大型魚鉤",price:2600,lv:11,kind:"hook",val:2,tier:3,maxKg:80,desc:"鉤門寬，適合大型鮪魚旗魚，不易脫鉤。"},
+ {id:"hook4",name:"巨物魚鉤",price:6400,lv:15,kind:"hook",val:2.5,tier:4,maxKg:220,desc:"粗骨巨鉤，鯊魚巨魟也難以掙脫。"},
  {id:"float2",name:"靈敏浮標",price:900,lv:7,kind:"float",val:1.5,desc:"最細微的咬鉤都看得見。"}];
 var BAITS=[
- {id:"worm",name:"蚯蚓",price:8,attract:1,rare:1,value:1,lv:1,pref:{small:1.9,school:1.4,bottom:1.3},desc:"萬用基本餌，近岸小魚最愛。商店購買，每次拋竿消耗 1 個。"},
- {id:"shrimp",name:"蝦餌",price:22,attract:1.35,rare:1.25,value:1.35,lv:1,pref:{tai:2.2,reef:1.9,bottom:1.4},desc:"鯛魚、石斑與礁岩魚的最愛，魚價提升。"},
- {id:"fishbait",name:"小魚餌",price:38,attract:1.5,rare:1.5,value:1.65,lv:3,pref:{predator:2.3,fast:1.9},desc:"鰹魚、鮪魚、鰆魚等掠食魚難以抗拒。"},
+ {id:"worm",name:"蟲餌（蚯蚓）",price:8,attract:1,rare:1,value:1,lv:1,pref:{small:2.2,school:1.5,bottom:1.3,giant:0.25,large:0.45},desc:"萬用基本餌，近岸小魚最愛。商店購買，每次拋竿消耗 1 個。"},
+ {id:"shrimp",name:"蝦餌",price:22,attract:1.35,rare:1.25,value:1.35,lv:1,pref:{tai:2.2,reef:1.9,bottom:1.4,giant:0.4},desc:"鯛魚、石斑與礁岩魚的最愛，魚價提升。"},
+ {id:"fishbait",name:"小魚餌",price:38,attract:1.5,rare:1.5,value:1.65,lv:3,pref:{predator:2.3,fast:1.9,large:1.7},desc:"鰹魚、鮪魚、鰆魚等掠食魚難以抗拒。"},
  {id:"squid",name:"魷魚塊",price:45,attract:1.6,rare:1.6,value:1.8,lv:4,pref:{predator:1.8,deep:1.7,bottom:1.5},desc:"大魚與底棲魚最愛，賣價更高。"},
- {id:"lure",name:"人工擬餌",price:60,attract:1.55,rare:1.75,value:2,lv:6,pref:{fast:2.4,predator:2},desc:"追逐活動獵物的高速魚特別容易上鉤。"},
+ {id:"lure",name:"人工擬餌",price:60,attract:1.55,rare:1.75,value:2,lv:6,pref:{fast:2.4,predator:2,large:1.9,tuna:2.1,billfish:2},desc:"追逐活動獵物的高速魚特別容易上鉤。"},
  {id:"glow",name:"夜光誘餌",price:70,attract:1.5,rare:2.1,value:2.3,lv:7,pref:{deep:2.4,night:2.1},desc:"夜晚深海專用，吸引深海與夜行魚。"},
  {id:"gold",name:"金色特製餌",price:160,attract:2,rare:3,value:3.2,lv:9,pref:{tai:1.7,reef:1.6,predator:1.5},desc:"普通魚也賣好價錢，稀有魚更願意靠近。"},
+ {id:"live",name:"大型活餌",price:120,attract:1.45,rare:2.4,value:2.6,lv:8,pref:{predator:2.6,fast:1.8,large:2.8,giant:2.4,shark:2.2,billfish:2.2,tuna:2.2},desc:"整尾活魚，專吸引大型洄游魚與掠食魚，小魚幾乎不碰。"},
  {id:"special",name:"特殊魚餌",price:420,attract:1.7,rare:3.6,value:3.8,lv:12,pref:{deep:2,night:1.8,reef:1.5,predator:1.6},desc:"為神秘特殊種調配的秘餌，只提高機會、絕不保證。"}];
 function baitIcon(id,size){
  size=size||15;
@@ -548,8 +610,45 @@ function baitIcon(id,size){
   lure:'<path d="M4 8 Q12 3 20 8 Q14 13 6 12 Z" fill="#e8b04e"/><path d="M14 12 L14 17 Q14 20 17 20" stroke="#cfd8dc" stroke-width="2" fill="none"/><circle cx="17" cy="8" r="1.6" fill="#26303a"/>',
   glow:'<circle cx="12" cy="12" r="5" fill="#7ae8d8"/><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(122,232,216,.5)" stroke-width="2"/>',
   gold:'<circle cx="12" cy="12" r="7" fill="#e8b04e"/><circle cx="12" cy="12" r="3.4" fill="#f6d98a"/>',
+  live:'<path d="M2 12 Q8 4 16 6 L22 3 L21 12 L22 21 L16 18 Q8 20 2 12 Z" fill="#6ab4e8"/><path d="M7 8 Q10 12 7 16" stroke="#2e5a7a" stroke-width="2" fill="none"/><circle cx="17" cy="10" r="1.7" fill="#14181c"/>',
   special:'<path d="M12 3 L14.5 9.5 L21 10 L16 14.5 L17.5 21 L12 17.5 L6.5 21 L8 14.5 L3 10 L9.5 9.5 Z" fill="#b8a8e8"/>'};
  return '<span class="baitIc"><svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24">'+(paths[id]||paths.worm)+'</svg></span>';
+}
+/* ---------- V6 裝備決定能釣多大 ---------- */
+function equippedAcc(kind){return ACCS.filter(function(a){return a.id===P.accEq[kind]})[0]||null}
+function gearProfile(){
+ var rod=RODS[P.rod],reel=REELS[P.reel];
+ var line=equippedAcc("line"),hook=equippedAcc("hook");
+ var lineKg=line?line.maxKg:7,hookKg=hook?hook.maxKg:6;
+ var capKg=Math.min(rod.maxKg,reel.dragKg*1.6,lineKg,hookKg);
+ return{rod:rod,reel:reel,line:line,hook:hook,lineKg:lineKg,hookKg:hookKg,
+  rodTier:P.rod,reelTier:P.reel,lineTier:line?line.tier:0,hookTier:hook?hook.tier:0,
+  capKg:capKg,capLen:rod.maxLen,
+  label:"可挑戰約 "+Math.round(capKg)+"kg 級魚"};
+}
+function fishGearNeed(def,len,kg){
+ var needKg=Math.max(kg||0,Math.pow((len||def.minL)/100,2.2)*4);
+ var tier=needKg>90||len>300?4:needKg>35||len>200?3:needKg>14||len>130?2:needKg>5||len>75?1:0;
+ return{kg:needKg,tier:tier};
+}
+function gearCompat(def,len,kg){
+ var g=gearProfile(),need=fishGearNeed(def,len,kg);
+ var ratio=g.capKg/Math.max(1,need.kg);
+ return{ratio:ratio,need:need,gear:g,
+  label:ratio>=1.15?"裝備充足":ratio>=0.65?"裝備吃力":ratio>=0.35?"裝備不足":"裝備嚴重不足"};
+}
+function sizeClassLabel(def,len){
+ var q=(len-def.minL)/Math.max(1,def.maxL-def.minL);
+ return q<0.3?"小型":q<0.62?"中型":q<0.87?"大型":"巨型";
+}
+function gearIcon(kind,tier,color){
+ var cols=["#b8a888","#6ab4d8","#6ad89a","#8fa8c8","#e8b04e"],c=color||cols[tier||0];
+ var paths={
+  rod:'<path d="M4 21 Q10 8 21 3" stroke="'+c+'" stroke-width="'+(2.4+(tier||0)*0.7)+'" fill="none" stroke-linecap="round"/><path d="M21 3 L21 13" stroke="#f4ead8" stroke-width="1.2"/><circle cx="8" cy="16" r="2.6" fill="none" stroke="'+c+'" stroke-width="2"/>',
+  reel:'<circle cx="11" cy="11" r="'+(6+(tier||0))+'" fill="none" stroke="'+c+'" stroke-width="3"/><circle cx="11" cy="11" r="2.4" fill="'+c+'"/><path d="M16 15 L21 20" stroke="'+c+'" stroke-width="2.6" stroke-linecap="round"/>',
+  line:'<path d="M3 8 Q8 3 12 8 Q16 13 21 8 M3 15 Q8 10 12 15 Q16 20 21 15" stroke="'+c+'" stroke-width="'+(1.8+(tier||0)*0.6)+'" fill="none" stroke-linecap="round"/>',
+  hook:'<path d="M15 3 L15 14 Q15 20 9 20 Q4 20 4 15 Q4 11 8 11" stroke="'+c+'" stroke-width="'+(2.2+(tier||0)*0.6)+'" fill="none" stroke-linecap="round"/><path d="M15 3 L18 7 L12 7 Z" fill="'+c+'"/>'};
+ return '<span class="gearIc"><svg width="34" height="34" viewBox="0 0 24 24">'+(paths[kind]||paths.rod)+'</svg></span>';
 }
 /* ---------- 魚價經濟 ----------
    舊公式只用 kg×每kg售價，小型普通魚只有零點幾 kg，售價只剩十幾塊，
@@ -3530,14 +3629,14 @@ function updateSmoke(dt){
  });
 }
 /* 釣竿 + 浮標 + 魚線 */
-var rodGroup,rodUpper,bobber,lineMesh,lineSegs=[],lastRodTip=null,splashPool=[];
+var rodGroup,rodUpper,bobber,lineMesh,lineSegs=[],lastRodTip=null,splashPool=[],rodParts={};
 function buildFishingGear(){
  rodGroup=new THREE.Group();
- var rod=new THREE.Mesh(new THREE.CylinderGeometry(0.032,0.058,3.15,7),mat(0x4a3a2e));
- rod.position.y=1.575;rod.castShadow=true;rodGroup.add(rod);
+ var rod=new THREE.Mesh(new THREE.CylinderGeometry(0.032,0.058,3.15,7),mat(0x8a6a4e));
+ rod.position.y=1.575;rod.castShadow=true;rodGroup.add(rod);rodParts.lower=rod;
  rodUpper=new THREE.Group();rodUpper.position.y=3.1;rodGroup.add(rodUpper);
- var rod2=new THREE.Mesh(new THREE.CylinderGeometry(0.014,0.032,2.55,7),mat(0x5a4636));
- rod2.position.y=1.275;rod2.castShadow=true;rodUpper.add(rod2);
+ var rod2=new THREE.Mesh(new THREE.CylinderGeometry(0.014,0.032,2.55,7),mat(0x8a6a4e));
+ rod2.position.y=1.275;rod2.castShadow=true;rodUpper.add(rod2);rodParts.upper=rod2;
  [0.7,1.5,2.3].forEach(function(gy){
   var guide=new THREE.Mesh(new THREE.TorusGeometry(0.055,0.012,5,10),mat(0xb8a888));
   guide.position.set(0,gy,0.05);rodGroup.add(guide);
@@ -3546,10 +3645,12 @@ function buildFishingGear(){
   var guide=new THREE.Mesh(new THREE.TorusGeometry(0.045,0.01,5,10),mat(0xb8a888));
   guide.position.set(0,gy,0.04);rodUpper.add(guide);
  });
- var grip=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.075,0.9,7),mat(0x8a6a4e));
- grip.position.y=0.45;rodGroup.add(grip);
- var reelM=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.24,0.16,12),mat(0xb8a888));
- reelM.rotation.x=Math.PI/2;reelM.position.set(0,0.95,0.22);rodGroup.add(reelM);
+ var grip=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.075,0.9,7),mat(0x6e5238));
+ grip.position.y=0.45;rodGroup.add(grip);rodParts.grip=grip;
+ var reelM=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.24,0.16,14),mat(0xb8a888));
+ reelM.rotation.x=Math.PI/2;reelM.position.set(0,0.95,0.22);rodGroup.add(reelM);rodParts.reel=reelM;
+ var spool=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,0.2,12),mat(0x3a3a3a));
+ spool.rotation.x=Math.PI/2;spool.position.set(0,0.95,0.24);rodGroup.add(spool);rodParts.spool=spool;
  rodGroup.visible=false;rodGroup.frustumCulled=false;scene.add(rodGroup);
  bobber=new THREE.Group();
  var bb=new THREE.Mesh(new THREE.SphereGeometry(0.21,12,10),mat(0xe8563e));bobber.add(bb);
@@ -3571,6 +3672,17 @@ function buildFishingGear(){
    new THREE.MeshBasicMaterial({color:0xeef6f8,transparent:true,opacity:0.85}));
   s.visible=false;s.userData={vx:0,vy:0,vz:0,t:0};scene.add(s);splashPool.push(s);
  }
+}
+function applyRodAppearance(){
+ if(!rodParts.lower)return;
+ var rod=RODS[P.rod],reel=REELS[P.reel];
+ rodParts.lower.material=mat(rod.color);rodParts.upper.material=mat(rod.color);
+ rodParts.grip.material=mat(rod.grip);
+ rodParts.lower.scale.set(rod.thick,1,rod.thick);
+ rodParts.upper.scale.set(rod.thick,1,rod.thick);
+ var rs=0.8+P.reel*0.22;
+ rodParts.reel.scale.set(rs,rs,1);rodParts.spool.scale.set(rs,rs,1);
+ rodParts.reel.material=mat(new THREE.Color(reel.color).getHex());
 }
 var _lv1=new THREE.Vector3(),_lv2=new THREE.Vector3(),_lup=new THREE.Vector3(0,1,0),_lq=new THREE.Quaternion();
 function drawFishLine(points){
@@ -3617,7 +3729,22 @@ var FISH_SHAPES={
  angler:{len:1.8,h:1.05,t:0.72,head:1.05,tail:"round",dorsal:"low"},
  spiky:{len:1.7,h:1.0,t:0.42,head:0.85,tail:"round",dorsal:"rays"},
  seahorse:{len:1.0,h:1.5,t:0.42,head:0.7,tail:"curl",dorsal:"low"},
- ancient:{len:2.3,h:0.85,t:0.58,head:0.9,tail:"round",dorsal:"low"}
+ ancient:{len:2.3,h:0.85,t:0.58,head:0.9,tail:"round",dorsal:"low"},
+ carp:{len:2.05,h:0.98,t:0.58,head:0.82,tail:"widefork",dorsal:"long"},
+ tuna:{len:2.65,h:0.82,t:0.5,head:0.42,tail:"crescent",dorsal:"sickle"},
+ sail:{len:2.7,h:0.7,t:0.36,head:0.4,tail:"crescent",dorsal:"sail"},
+ marlin:{len:2.85,h:0.72,t:0.42,head:0.4,tail:"crescent",dorsal:"marlin"},
+ sword:{len:2.9,h:0.68,t:0.44,head:0.42,tail:"crescent",dorsal:"sword"},
+ grouper:{len:2.0,h:1.0,t:0.66,head:1.05,tail:"round",dorsal:"spiny"},
+ amber:{len:2.5,h:0.78,t:0.44,head:0.72,tail:"fork",dorsal:"sickle"},
+ ray:{len:1.9,h:0.3,t:2.3,head:0.9,tail:"whip",dorsal:"none"},
+ manta:{len:1.8,h:0.32,t:2.9,head:0.95,tail:"whip",dorsal:"none"},
+ sunfish:{len:1.45,h:1.55,t:0.42,head:0.85,tail:"rudder",dorsal:"sun"},
+ oar:{len:4.8,h:0.55,t:0.18,head:0.5,tail:"point",dorsal:"crest"},
+ saw:{len:2.7,h:0.68,t:0.46,head:0.48,tail:"shark",dorsal:"triangle"},
+ hammer:{len:2.7,h:0.76,t:0.5,head:0.55,tail:"shark",dorsal:"triangle"},
+ thresher:{len:2.6,h:0.74,t:0.48,head:0.5,tail:"thresher",dorsal:"triangle"},
+ whaleshark:{len:3.1,h:0.92,t:0.78,head:1.05,tail:"shark",dorsal:"triangle"}
 };
 function fishFinGeo(pts){
  var sh=new THREE.Shape();
@@ -3631,7 +3758,7 @@ function buildFishMesh(fish,lenCm,opts){
  var sil=!!opts.silhouette;
  var sh=FISH_SHAPES[fish.shape]||FISH_SHAPES.fusiform;
  var g=new THREE.Group();
- var s=clamp((lenCm||fish.maxL)/100*1.65/sh.len,0.3,3); /* 尺寸真不同、與船同比例 */
+ var s=clamp((lenCm||fish.maxL)/100*1.65/sh.len,0.34,4.6); /* 尺寸真不同、巨型魚真的巨大 */
  var L=sh.len*s,H=sh.h*s,T=sh.t*s;
  var c1=new THREE.Color(sil?0x141c24:fish.c1),c2=new THREE.Color(sil?0x10161e:fish.c2);
  var finC=new THREE.Color(sil?0x141c24:fish.c1).lerp(new THREE.Color(0xffffff),sil?0:0.14);
@@ -3678,10 +3805,17 @@ function buildFishMesh(fish,lenCm,opts){
   var headF=lerp(1,sh.head,clamp((k-0.72)/0.28,0,1));
   var tailF=lerp(0.34,1,clamp(k/0.3,0,1));
   var rr=prof*headF*tailF;
+  if(fish.shape==="tuna"||fish.shape==="marlin"||fish.shape==="sword"||fish.shape==="sail")
+   rr*=0.55+0.55*Math.sin(Math.PI*Math.pow(k,0.85)); /* 紡錘：中段最粗、尾柄極細 */
+  if(fish.shape==="carp")rr*=0.82+0.3*Math.sin(Math.PI*k); /* 鯉厚實 */
+  if(fish.shape==="grouper")rr*=0.9+0.35*clamp((k-0.55)/0.45,0,1); /* 石斑頭大 */
+  if(fish.shape==="sunfish")rr*=k<0.18?0.35:1; /* 翻車魚尾端截斷 */
   var x=(k-0.46)*L;
-  var y=uy*H*0.62*rr+(fish.shape==="mahi"?clamp((k-0.78)/0.22,0,1)*0.34*s*(uy>0?1:0.2):0);
+  var y=uy*H*0.62*rr+(fish.shape==="mahi"?clamp((k-0.72)/0.28,0,1)*0.52*s*(uy>0?1:0.15):0);
   var z=uz*T*0.62*rr;
-  if(fish.shape==="flat"){y=uy*H*0.5*rr;z=uz*T*0.62*rr}
+  if(fish.shape==="flat"||fish.shape==="ray"||fish.shape==="manta"){y=uy*H*0.5*rr;z=uz*T*0.62*rr}
+  if((fish.shape==="shark"||fish.shape==="hammer"||fish.shape==="thresher"||fish.shape==="saw")&&uy<0)y*=0.72; /* 鯊腹扁平 */
+  if(fish.shape==="whaleshark"&&k>0.8){y*=0.78;z*=1.35} /* 鯨鯊寬扁大頭 */
   pos.setXYZ(vi,x,y,z);
   /* 顏色：背 c1 → 腹 c2 漸層 */
   var mixK=clamp(0.5-uy*0.85,0,1);
@@ -3702,6 +3836,15 @@ function buildFishMesh(fish,lenCm,opts){
     var cell3=Math.sin(Math.floor(k*16)*27.1+Math.floor((uy+1)*6)*51.7)*12345.6;
     if(cell3-Math.floor(cell3)>0.78)tmp.lerp(new THREE.Color(0x7ae8d8),0.8);
    }
+   else if(pat==="grid"){ /* 鯨鯊棋盤斑點 */
+    if((Math.sin(k*34)>0.55||Math.sin(uy*13)>0.6)&&uy>-0.35)tmp.lerp(new THREE.Color(0xf4f0dc),0.5);
+   }
+   else if(pat==="bars"&&Math.sin(k*16)>0.25&&uy>-0.3)tmp.multiplyScalar(0.6);
+   else if(pat==="scales"){ /* 鯉魚大鱗 */
+    var sc2=Math.sin(k*30+Math.abs(uy)*6)*Math.sin(uy*11+k*4);
+    tmp.multiplyScalar(0.88+sc2*0.14);
+    if(Math.sin(k*30)>0.82)tmp.multiplyScalar(0.78);
+   }
    /* 鱗片層次：細微棋盤明暗 */
    var scaleN=Math.sin(k*46+Math.abs(uz)*9)*Math.sin(uy*16);
    tmp.multiplyScalar(0.96+scaleN*0.045);
@@ -3721,6 +3864,14 @@ function buildFishMesh(fish,lenCm,opts){
  else if(sh.tail==="crescent")addFin([[0,0.12],[-0.42,0.78],[-0.3,0],[-0.42,-0.78],[0,-0.12]],0,0,0,0,0,0.95,tailG);
  else if(sh.tail==="shark")addFin([[0,0.14],[-0.72,0.95],[-0.42,0.05],[-0.55,-0.55],[0,-0.14]],0,0,0,0,0,0.97,tailG);
  else if(sh.tail==="point")addFin([[0,0.16],[-0.85,0],[0,-0.16]],0,0,0,0,0,0.9,tailG);
+ else if(sh.tail==="widefork")addFin([[0,0.14],[-0.78,0.78],[-0.58,0],[-0.78,-0.78],[0,-0.14]],0,0,0,0,0,0.95,tailG);
+ else if(sh.tail==="thresher")addFin([[0,0.14],[-1.9,1.15],[-0.5,0.02],[-0.55,-0.5],[0,-0.14]],0,0,0,0,0,0.97,tailG);
+ else if(sh.tail==="rudder")addFin([[0,0.55],[-0.34,0.62],[-0.4,0],[-0.34,-0.62],[0,-0.55]],0,0,0,0,0,0.92,tailG);
+ else if(sh.tail==="whip"){
+  var whipPts=[new THREE.Vector3(0,0,0),new THREE.Vector3(-1.1*s,0.06*s,0.18*s),new THREE.Vector3(-2.3*s,-0.05*s,-0.12*s)];
+  var whip=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(whipPts),12,0.045*s,5),mat(finC.getHex()));
+  tailG.add(whip);
+ }
  else addFin([[0,0.3],[-0.55,0.5],[-0.68,0],[-0.55,-0.5],[0,-0.3]],0,0,0,0,0,0.92,tailG);
  tailG.children.forEach(function(m){m.scale.y=th/(0.62*s)*0.62});
  /* 背鰭 */
@@ -3743,6 +3894,13 @@ function buildFishMesh(fish,lenCm,opts){
   }
   addFin([[-0.7,0],[0,0.5],[0.7,0]],0,dy*0.85,0,0,0,0.55);
  }
+ else if(sh.dorsal==="marlin")addFin([[-0.9,0],[-0.55,0.62],[0.1,0.34],[0.85,0.12],[1.0,0]],-0.1*s,dy*0.82,0,0,0,0.9);
+ else if(sh.dorsal==="sword")addFin([[-0.35,0],[-0.05,0.78],[0.35,0.1],[0.5,0]],0.25*s,dy*0.85,0,-0.1,0,0.92);
+ else if(sh.dorsal==="sun"){
+  addFin([[-0.5,0],[-0.15,0.95],[0.45,0.1]],-0.25*s,dy*0.9,0,0.25,0,0.92);
+  addFin([[-0.5,0],[-0.15,-0.95],[0.45,-0.1]],-0.25*s,-dy*0.9,0,-0.25,0,0.92);
+ }
+ else if(sh.dorsal==="none"){}
  else if(sh.dorsal==="round")addFin([[-0.55,0],[-0.1,0.55],[0.6,0.3],[0.75,0]],-0.1*s,dy*0.92,0,0,0,0.9);
  else if(sh.dorsal==="sickle")addFin([[-0.4,0],[-0.05,0.55],[0.5,0.08]],0.05*s,dy*0.9,0,-0.15);
  else addFin([[-0.45,0],[0,0.36],[0.55,0]],-0.05*s,dy*0.9,0,0,0,0.9);
@@ -3753,6 +3911,18 @@ function buildFishMesh(fish,lenCm,opts){
   if(fish.shape==="flat")pec.rotation.set(sd*0.4,0,0);
   addFin([[0,0],[-0.42,-0.3],[-0.1,-0.42]],L*0.05,-dy*0.95,sd*T*0.18,0.2,sd*0.5,0.85);
  });
+ if(fish.shape==="ray"||fish.shape==="manta"){ /* 翼狀胸鰭：左右大三角翼 */
+  [-1,1].forEach(function(sd){
+   var wing=addFin([[0.85,0],[0.1,1.55],[-0.95,0.55],[-0.75,0]],0,0,sd*T*0.18,0,0,0.96);
+   wing.rotation.x=Math.PI/2;wing.rotation.z=0;
+   wing.scale.set(1,sd,1);
+   g.userData["wing"+(sd>0?"R":"L")]=wing;
+  });
+  if(fish.shape==="manta")[-1,1].forEach(function(sd){ /* 頭鰭捲曲 */
+   var ceph=new THREE.Mesh(new THREE.ConeGeometry(0.16*s,0.62*s,7),mat(finC.getHex()));
+   ceph.position.set(L*0.52,0.02*s,sd*T*0.34);ceph.rotation.z=-Math.PI/2.3;ceph.rotation.x=sd*0.5;g.add(ceph);
+  });
+ }
  /* 頭部：眼（高光）、嘴、鰓蓋線 */
  var headX=L*0.4,eyeY=H*0.14,eyeZ=T*0.3;
  if(fish.shape==="flat"){eyeY=H*0.55;eyeZ=T*0.16;headX=L*0.34}
@@ -3775,9 +3945,74 @@ function buildFishMesh(fish,lenCm,opts){
   mat(sil?0x141c24:0x4a3436));
  mouth.position.set(L*0.52,-H*0.08,0);mouth.rotation.set(0,Math.PI/2,Math.PI);g.add(mouth);
  /* 物種專屬結構 */
- if(fish.shape==="bill"){
-  var bill=new THREE.Mesh(new THREE.ConeGeometry(0.09*s,1.5*s,7),mat(finC.getHex()));
-  bill.rotation.z=-Math.PI/2;bill.position.set(L*0.52+0.72*s,H*0.02,0);g.add(bill);
+ if(fish.shape==="bill"||fish.shape==="sail"||fish.shape==="marlin"){
+  var bill=new THREE.Mesh(new THREE.ConeGeometry(0.075*s,1.65*s,7),mat(finC.getHex()));
+  bill.rotation.z=-Math.PI/2;bill.position.set(L*0.52+0.8*s,H*0.04,0);g.add(bill);
+ }
+ if(fish.shape==="sword"){ /* 扁長劍吻 */
+  var sword=new THREE.Mesh(new THREE.BoxGeometry(1.9*s,0.05*s,0.22*s),mat(finC.getHex()));
+  sword.position.set(L*0.52+0.92*s,H*0.03,0);g.add(sword);
+ }
+ if(fish.shape==="saw"){ /* 鋸吻 + 兩側齒 */
+  var saw=new THREE.Mesh(new THREE.BoxGeometry(1.55*s,0.06*s,0.2*s),mat(finC.getHex()));
+  saw.position.set(L*0.52+0.75*s,0,0);g.add(saw);
+  for(var swi=0;swi<9;swi++)[-1,1].forEach(function(sd){
+   var sth=new THREE.Mesh(new THREE.ConeGeometry(0.035*s,0.22*s,4),mat(sil?0x141c24:0xf2ead8));
+   sth.position.set(L*0.56+swi*0.16*s,0,sd*0.17*s);sth.rotation.x=sd*Math.PI/2;g.add(sth);
+  });
+ }
+ if(fish.shape==="hammer"){ /* 鎚頭橫展 */
+  var ham=new THREE.Mesh(new THREE.BoxGeometry(0.42*s,0.3*s,1.7*s),mat(c1.getHex()));
+  ham.position.set(L*0.5,H*0.06,0);ham.castShadow=true;g.add(ham);
+ }
+ if(fish.shape==="carp"||fish.name==="鱈魚"){ /* 觸鬚 */
+  [-1,1].forEach(function(sd){
+   var pts2=[new THREE.Vector3(L*0.5,-H*0.16,sd*T*0.16),
+    new THREE.Vector3(L*0.62,-H*0.34,sd*T*0.3),new THREE.Vector3(L*0.56,-H*0.52,sd*T*0.36)];
+   g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts2),7,0.028*s,5),mat(finC.getHex())));
+  });
+ }
+ if(fish.shape==="tuna"){ /* 尾柄小鰭 + 尾柄隆起脊 */
+  for(var fi=0;fi<5;fi++){
+   addFin([[0,0],[-0.16,0.2],[0.1,0.02]],-L*0.3-fi*0.13*s,H*0.2-fi*0.015*s,0,0,0,0.9);
+   addFin([[0,0],[-0.16,-0.2],[0.1,-0.02]],-L*0.3-fi*0.13*s,-H*0.2+fi*0.015*s,0,0,0,0.9);
+  }
+  if(fish.name==="黃鰭鮪")[-1,1].forEach(function(sd){ /* 金黃長鐮刀鰭 */
+   var yf=addFin([[0,0],[-0.95,0.42],[-1.05,-0.05]],L*0.05,-H*0.3,sd*T*0.2,-0.5,sd*0.6,0.95);
+   yf.material=new THREE.MeshLambertMaterial({color:sil?0x141c24:0xf0c84e,side:THREE.DoubleSide,transparent:true,opacity:0.95});
+  });
+  if(fish.name==="長鰭鮪")[-1,1].forEach(function(sd){ /* 超長胸鰭 */
+   addFin([[0,0],[-1.25,0.3],[-1.3,-0.08]],L*0.18,-H*0.05,sd*T*0.34,-0.15,sd*0.9,0.92);
+  });
+ }
+ if(fish.behavior==="shark"||fish.shape==="whaleshark"){ /* 鰓裂 5 道 */
+  [-1,1].forEach(function(sd){for(var gi=0;gi<5;gi++){
+   var slit=new THREE.Mesh(new THREE.TorusGeometry(H*0.3,0.02*s,4,10,1.7),
+    mat(sil?0x0d131a:0x2a343c));
+   slit.position.set(L*0.3-gi*0.09*s,0,sd*T*0.36);
+   slit.rotation.set(0,sd>0?0:Math.PI,2.4);g.add(slit);
+  }});
+ }
+ if(fish.shape==="whaleshark"){ /* 寬大嘴 */
+  var wm=new THREE.Mesh(new THREE.TorusGeometry(0.52*s,0.07*s,6,16,Math.PI),mat(sil?0x141c24:0x5a4a4a));
+  wm.position.set(L*0.52,-H*0.1,0);wm.rotation.set(0,Math.PI/2,Math.PI);wm.scale.set(1,0.62,1.5);g.add(wm);
+ }
+ if(fish.shape==="grouper"){ /* 厚唇大嘴 */
+  var lip=new THREE.Mesh(new THREE.TorusGeometry(0.34*s,0.09*s,6,14,Math.PI),mat(finC.getHex()));
+  lip.position.set(L*0.52,-H*0.12,0);lip.rotation.set(0,Math.PI/2,Math.PI);g.add(lip);
+ }
+ if(fish.shape==="oar"){ /* 紅色背鰭冠 + 槳狀腹鰭 */
+  for(var oi=0;oi<7;oi++){
+   var crest=new THREE.Mesh(new THREE.ConeGeometry(0.04*s,0.5*s,4),
+    mat(sil?0x141c24:0xd85a6a));
+   crest.position.set(L*0.42-oi*0.14*s,H*0.55,0);crest.rotation.z=0.7;g.add(crest);
+  }
+  [-1,1].forEach(function(sd){
+   var oar=new THREE.Mesh(new THREE.CylinderGeometry(0.025*s,0.025*s,0.95*s,5),mat(sil?0x141c24:0xd85a6a));
+   oar.position.set(L*0.3,-H*0.65,sd*T*0.3);oar.rotation.z=0.5;g.add(oar);
+   var blade=new THREE.Mesh(new THREE.SphereGeometry(0.13*s,8,6),mat(sil?0x141c24:0xd85a6a));
+   blade.position.set(L*0.3-0.24*s,-H*0.65-0.44*s,sd*T*0.3);blade.scale.set(0.5,1.3,0.25);g.add(blade);
+  });
  }
  if(fish.shape==="angler"){
   var stalkPts=[new THREE.Vector3(L*0.34,H*0.42,0),
@@ -3818,8 +4053,10 @@ function buildFishMesh(fish,lenCm,opts){
   });
  }
  g.userData.tail=tailG;
- g.userData.swim=fish.shape==="eel"||fish.shape==="ribbon"?"wave":
-  fish.shape==="disc"||fish.shape==="deep"?"flutter":"wag";
+ g.userData.swim=fish.shape==="eel"||fish.shape==="ribbon"||fish.shape==="oar"?"wave":
+  fish.shape==="ray"||fish.shape==="manta"?"flap":
+  fish.shape==="disc"||fish.shape==="deep"||fish.shape==="sunfish"?"flutter":"wag";
+ g.userData.body=body;g.userData.baseY=0;
  g.userData.len=L;
  return finishFish(g,fish,s,sil);
 }
@@ -3846,50 +4083,128 @@ function animateFishMesh(mesh,t,amp){
  amp=amp||1;
  var swim=mesh.userData.swim||"wag";
  if(mesh.userData.tail)
-  mesh.userData.tail.rotation.y=Math.sin(t*(swim==="flutter"?7:5.2))*0.5*amp;
- mesh.rotation.y+=Math.sin(t*2.1)*0.0016*amp;
+  mesh.userData.tail.rotation.y=Math.sin(t*(swim==="flutter"?7:swim==="wave"?4.2:5.2))*(swim==="wave"?0.65:0.5)*amp;
+ if(mesh.userData.body)
+  mesh.userData.body.rotation.y=Math.sin(t*5.2-0.7)*0.09*amp;
+ if(swim==="flap"){
+  var flap=Math.sin(t*3.4)*0.38*amp;
+  if(mesh.userData.wingR)mesh.userData.wingR.rotation.y=flap;
+  if(mesh.userData.wingL)mesh.userData.wingL.rotation.y=-flap;
+  mesh.position.y=(mesh.userData.baseY||0)+Math.sin(t*3.4)*0.08*amp;
+ }
+ if(swim==="wave")mesh.rotation.z=Math.sin(t*4.2)*0.06*amp;
 }
 /* 魚 SVG 圖示（圖鑑/背包，依體型與花紋） */
 function fishSVG(fish,size,unknown){
- var c1=unknown?"#42566a":fish.c1,c2=unknown?"#33465a":fish.c2;
+ var c1=unknown?"#2c3a48":fish.c1,c2=unknown?"#22303e":fish.c2;
  var sh=FISH_SHAPES[fish.shape]||FISH_SHAPES.fusiform;
- var bodyPath;
- if(fish.shape==="eel"||fish.shape==="ribbon")
-  bodyPath="M6 40 Q34 22 62 34 Q92 46 116 30 Q96 52 62 46 Q30 52 6 40 Z";
- else if(fish.shape==="deep"||fish.shape==="disc")
-  bodyPath="M26 33 Q40 6 74 8 Q106 10 116 33 Q106 56 74 58 Q40 60 26 33 Z";
- else if(fish.shape==="round")
-  bodyPath="M30 33 Q38 10 72 10 Q106 10 114 33 Q106 56 72 56 Q38 56 30 33 Z";
- else if(fish.shape==="flat")
-  bodyPath="M14 38 Q46 20 84 24 Q110 28 116 38 Q104 50 70 52 Q34 52 14 38 Z";
- else if(fish.shape==="seahorse")
-  bodyPath="M58 8 Q76 10 74 24 Q72 34 80 44 Q86 54 74 58 Q62 60 60 50 Q58 42 64 36 Q52 30 54 18 Q55 10 58 8 Z";
- else
-  bodyPath="M16 33 Q42 12 78 13 Q106 15 117 33 Q106 51 78 53 Q42 54 16 33 Z";
- var tailPath=sh.tail==="crescent"||sh.tail==="shark"
-  ?"M18 33 L4 12 Q12 33 4 54 Z":sh.tail==="round"
-  ?"M24 33 L8 18 Q14 33 8 48 Z":"M18 33 L2 16 Q9 33 2 50 Z";
+ var body,tail="",extra="",dorsal="";
+ var eye='<circle cx="102" cy="27" r="3.4" fill="#14181c"/><circle cx="103.2" cy="25.8" r="1.1" fill="#fff"/>';
+ switch(fish.shape){
+  case "eel": case "ribbon": case "oar":
+   body="M8 42 Q34 20 62 33 Q90 46 114 28 Q94 54 60 48 Q28 54 8 42 Z";
+   dorsal='<path d="M18 34 Q50 16 92 28 Q54 24 24 40 Z" fill="'+(fish.shape==="oar"&&!unknown?"#d85a6a":c1)+'" opacity=".85"/>';
+   if(fish.shape==="oar")extra='<path d="M96 30 L88 52 M104 28 L98 50" stroke="'+(unknown?c1:"#d85a6a")+'" stroke-width="3" stroke-linecap="round"/>';
+   break;
+  case "deep": case "disc":
+   body="M28 33 Q42 5 76 7 Q108 9 117 33 Q108 57 76 59 Q42 61 28 33 Z";
+   tail="M30 33 L10 15 Q18 33 10 51 Z";break;
+  case "sunfish":
+   body="M34 33 Q42 4 78 5 Q112 7 117 33 Q112 59 78 61 Q42 62 34 33 Z";
+   tail="M36 18 Q26 33 36 48 L30 33 Z";
+   dorsal='<path d="M58 8 L72 -2 L82 10 Z M58 58 L72 68 L82 56 Z" fill="'+c1+'"/>';
+   eye='<circle cx="104" cy="26" r="3.2" fill="#14181c"/>';break;
+  case "round":
+   body="M30 33 Q38 9 72 9 Q106 9 115 33 Q106 57 72 57 Q38 57 30 33 Z";
+   tail="M32 33 L14 20 Q20 33 14 46 Z";break;
+  case "flat":
+   body="M14 40 Q46 18 86 22 Q112 26 117 38 Q106 52 70 54 Q34 54 14 40 Z";
+   tail="M16 40 L4 30 Q8 40 4 50 Z";eye='<circle cx="98" cy="30" r="3" fill="#14181c"/><circle cx="88" cy="27" r="2.6" fill="#14181c"/>';break;
+  case "ray": case "manta":
+   body="M60 6 Q88 14 116 33 Q88 52 60 60 Q32 52 6 33 Q32 14 60 6 Z";
+   tail="M14 40 Q6 56 2 64";
+   extra='<path d="'+tail+'" stroke="'+c1+'" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    +(fish.shape==="manta"?'<path d="M104 22 Q116 26 112 34 Q116 42 104 44" stroke="'+c1+'" stroke-width="4" fill="none"/>':"");
+   tail="";eye='<circle cx="96" cy="27" r="2.8" fill="#14181c"/><circle cx="96" cy="39" r="2.8" fill="#14181c"/>';break;
+  case "seahorse":
+   body="M58 6 Q78 8 76 24 Q74 34 82 44 Q88 56 74 60 Q60 62 59 50 Q58 42 65 36 Q52 30 54 16 Q55 8 58 6 Z";
+   eye='<circle cx="68" cy="16" r="3" fill="#14181c"/>';break;
+  case "carp":
+   body="M24 33 Q38 10 76 11 Q106 13 116 33 Q106 53 76 55 Q38 56 24 33 Z";
+   tail="M26 33 L4 10 Q12 33 4 56 Z";
+   dorsal='<path d="M42 13 Q62 2 88 10 Q64 12 50 20 Z" fill="'+c1+'"/>';
+   extra='<path d="M112 40 Q118 48 114 56 M106 44 Q110 52 104 58" stroke="'+c1+'" stroke-width="2.6" fill="none" stroke-linecap="round"/>';break;
+  case "tuna":
+   body="M18 33 Q40 13 80 14 Q108 16 118 33 Q108 50 80 52 Q40 53 18 33 Z";
+   tail="M20 33 L2 8 Q10 33 2 58 Z";
+   dorsal='<path d="M52 15 L64 4 L76 14 Z" fill="'+c1+'"/>';
+   extra='<path d="M28 24 L22 18 M34 22 L29 15 M28 42 L22 48 M34 44 L29 51" stroke="'+c1+'" stroke-width="3" stroke-linecap="round"/>'
+    +(fish.name==="黃鰭鮪"&&!unknown?'<path d="M58 48 Q48 62 34 62 Q48 52 52 44 Z" fill="#f0c84e"/>':"")
+    +(fish.name==="長鰭鮪"?'<path d="M78 42 Q58 54 38 52 Q60 44 72 36 Z" fill="'+c1+'"/>':"");break;
+  case "sail": case "marlin": case "sword": case "bill":
+   body="M16 33 Q40 15 76 16 Q100 18 108 33 Q100 48 76 50 Q40 51 16 33 Z";
+   tail="M18 33 L2 10 Q10 33 2 56 Z";
+   dorsal=fish.shape==="sail"
+    ?'<path d="M30 20 Q46 -4 78 6 Q92 10 88 20 Q58 12 36 24 Z" fill="'+c1+'" opacity=".92"/>'
+    :fish.shape==="sword"?'<path d="M58 16 L70 2 L82 16 Z" fill="'+c1+'"/>'
+    :'<path d="M36 18 Q52 4 76 12 Q54 14 44 22 Z" fill="'+c1+'"/>';
+   extra=fish.shape==="sword"
+    ?'<path d="M106 30 L120 32 L120 35 L106 36 Z" fill="'+c1+'"/>'
+    :'<path d="M106 31 L120 33 L106 35 Z" fill="'+c1+'"/>';
+   eye='<circle cx="96" cy="28" r="3.2" fill="#14181c"/>';break;
+  case "shark": case "hammer": case "thresher": case "saw": case "whaleshark":
+   body=fish.shape==="whaleshark"
+    ?"M16 33 Q36 12 78 13 Q110 15 118 33 Q110 51 78 53 Q36 54 16 33 Z"
+    :"M16 33 Q42 14 82 15 Q108 17 118 33 Q108 49 82 51 Q42 52 16 33 Z";
+   tail=fish.shape==="thresher"?"M18 33 L2 2 Q12 30 6 52 L14 40 Z":"M18 33 L2 8 Q12 32 6 54 Z";
+   dorsal='<path d="M52 16 L64 1 L78 15 Z" fill="'+c1+'"/>';
+   extra='<path d="M88 18 Q84 33 88 48 M94 19 Q90 33 94 47 M100 20 Q97 33 100 46" stroke="rgba(20,30,40,.45)" stroke-width="2.2" fill="none"/>'
+    +(fish.shape==="hammer"?'<rect x="104" y="10" width="13" height="46" rx="6" fill="'+c1+'"/>':"")
+    +(fish.shape==="saw"?'<path d="M112 31 L120 32 L120 35 L112 35 Z" fill="'+c1+'"/><path d="M114 31 L115 26 M117 31 L118 26 M114 35 L115 40 M117 35 L118 40" stroke="'+c1+'" stroke-width="2"/>':"");
+   if(fish.shape==="hammer")eye='<circle cx="110" cy="14" r="2.6" fill="#14181c"/><circle cx="110" cy="52" r="2.6" fill="#14181c"/>';
+   break;
+  case "mahi":
+   body="M16 36 Q36 22 62 18 Q96 8 112 14 Q118 28 108 42 Q88 54 52 52 Q28 50 16 36 Z";
+   tail="M18 36 L2 16 Q10 36 2 56 Z";
+   dorsal='<path d="M30 24 Q58 8 96 10 Q62 16 40 30 Z" fill="'+c1+'" opacity=".9"/>';
+   eye='<circle cx="102" cy="26" r="3.4" fill="#14181c"/>';break;
+  case "grouper": case "bulky":
+   body="M24 33 Q36 9 74 10 Q108 12 117 33 Q108 54 74 56 Q36 57 24 33 Z";
+   tail="M26 33 L8 16 Q15 33 8 50 Z";
+   dorsal='<path d="M40 12 Q62 1 88 9 Q62 11 50 19 Z" fill="'+c1+'"/>';
+   extra='<path d="M104 40 Q112 44 116 40" stroke="rgba(40,26,20,.55)" stroke-width="3.4" fill="none" stroke-linecap="round"/>';break;
+  case "angler":
+   body="M26 33 Q40 8 76 9 Q108 11 116 33 Q108 55 76 57 Q40 58 26 33 Z";
+   tail="M28 33 L10 18 Q17 33 10 48 Z";
+   extra='<path d="M88 13 Q100 1 111 7" stroke="'+c1+'" stroke-width="3" fill="none"/><circle cx="112" cy="8" r="4.4" fill="'+(unknown?"#26333f":"#aef2e2")+'"/>';break;
+  case "spiky":
+   body="M28 33 Q42 10 76 11 Q106 13 115 33 Q106 53 76 55 Q42 56 28 33 Z";
+   tail="M30 33 L12 18 Q19 33 12 48 Z";
+   dorsal='<path d="M44 14 L40 2 M56 11 L54 -1 M68 10 L70 -2 M80 12 L86 1" stroke="'+c1+'" stroke-width="3.4" stroke-linecap="round"/>';break;
+  default:
+   body="M16 33 Q42 12 78 13 Q106 15 117 33 Q106 51 78 53 Q42 54 16 33 Z";
+   tail=sh.tail==="crescent"?"M18 33 L4 12 Q12 33 4 54 Z":sh.tail==="round"?"M24 33 L8 18 Q14 33 8 48 Z":"M18 33 L2 16 Q9 33 2 50 Z";
+   dorsal='<path d="M48 13 Q58 2 74 7 Q62 12 55 18 Z" fill="'+c1+'"/>';
+ }
  var pat="";
  if(!unknown){
   if(fish.pattern==="stripe")pat='<path d="M44 14 Q40 33 44 52 M60 12 Q56 33 60 54 M76 13 Q72 33 76 53" stroke="rgba(20,30,40,.32)" stroke-width="4" fill="none"/>';
-  else if(fish.pattern==="bands")pat='<path d="M48 10 Q44 33 48 56 M72 9 Q68 33 72 57" stroke="rgba(255,255,255,.75)" stroke-width="7" fill="none"/>';
+  else if(fish.pattern==="bands")pat='<path d="M48 10 Q44 33 48 56 M72 9 Q68 33 72 57" stroke="rgba(160,210,255,.8)" stroke-width="6" fill="none"/>';
+  else if(fish.pattern==="bars")pat='<path d="M42 12 Q38 33 42 54 M58 11 Q54 33 58 55 M74 12 Q70 33 74 54" stroke="rgba(20,30,40,.42)" stroke-width="6" fill="none"/>';
+  else if(fish.pattern==="grid")pat='<path d="M36 14 L36 52 M52 12 L52 54 M68 12 L68 54 M84 14 L84 52 M28 24 L104 24 M28 42 L104 42" stroke="rgba(244,240,220,.55)" stroke-width="2.4"/><g fill="rgba(244,240,220,.9)"><circle cx="44" cy="18" r="2.4"/><circle cx="60" cy="33" r="2.4"/><circle cx="76" cy="18" r="2.4"/><circle cx="92" cy="33" r="2.4"/></g>';
+  else if(fish.pattern==="scales")pat='<path d="M40 16 Q48 26 40 36 Q48 46 40 54 M58 13 Q66 24 58 34 Q66 44 58 53 M76 13 Q84 24 76 34 Q84 44 76 53" stroke="rgba(60,44,20,.4)" stroke-width="2.6" fill="none"/>';
   else if(fish.pattern==="spots"||fish.pattern==="stars"||fish.pattern==="glow")
    pat='<g fill="'+(fish.pattern==="spots"?"rgba(20,30,40,.4)":"rgba(255,242,200,.9)")+'"><circle cx="48" cy="26" r="3"/><circle cx="66" cy="38" r="2.6"/><circle cx="82" cy="24" r="2.4"/><circle cx="58" cy="46" r="2.2"/><circle cx="92" cy="40" r="2"/></g>';
  }
- var extra="";
- if(fish.shape==="bill")extra='<path d="M114 31 L120 33 L114 35 Z" fill="'+c1+'"/>';
- if(fish.shape==="angler")extra='<path d="M92 16 Q104 4 112 10" stroke="'+c1+'" stroke-width="3" fill="none"/><circle cx="113" cy="11" r="4" fill="'+(unknown?"#26333f":"#aef2e2")+'"/>';
- if(fish.shape==="shark")extra='<path d="M56 14 L66 2 L76 14 Z" fill="'+c1+'"/>';
  return '<svg width="'+size+'" height="'+(size*0.55)+'" viewBox="0 0 120 66">'
- +'<path d="'+tailPath+'" fill="'+c1+'"/>'
- +'<path d="'+bodyPath+'" fill="'+c1+'"/>'
- +'<path d="M20 42 Q52 58 84 54 Q106 50 114 40 Q96 52 68 51 Q40 50 20 42 Z" fill="'+c2+'" opacity="0.8"/>'
- +pat
- +'<path d="M48 13 Q58 2 74 7 Q62 12 55 18 Z" fill="'+c1+'"/>'
+ +(tail?'<path d="'+tail+'" fill="'+c1+'"/>':"")
+ +dorsal
+ +'<path d="'+body+'" fill="'+c1+'"/>'
+ +'<path d="M24 43 Q54 58 86 54 Q104 50 112 41 Q94 52 66 51 Q42 50 24 43 Z" fill="'+c2+'" opacity="0.75"/>'
+ +pat+extra
  +'<path d="M54 46 Q62 58 74 55 Q64 47 59 41 Z" fill="'+c1+'" opacity="0.85"/>'
- +'<path d="M88 15 Q82 33 88 51" stroke="rgba(20,30,40,.35)" fill="none" stroke-width="2.4"/>'
- +extra
- +(unknown?'':'<circle cx="102" cy="27" r="3.4" fill="#14181c"/><circle cx="103.2" cy="25.8" r="1.1" fill="#fff"/>')
+ +'<path d="M88 15 Q82 33 88 51" stroke="rgba(20,30,40,.3)" fill="none" stroke-width="2.2"/>'
+ +(unknown?"":eye)
  +'</svg>';
 }
 
@@ -4113,13 +4428,15 @@ function boatStats(){
 }
 function fuelPct(){return clamp((P.fuel||0)/BOATS[P.boat].fuelTank*100,0,100)}
 function zoneAt(x,z){
- var best=ZONES[0],bd=1e18;
+ var inside=null,best=ZONES[0],bd=1e18;
  ZONES.forEach(function(z){
-  var dx=x-z.x,dz=z.z-z,d=dx*dx+dz*dz;
+  var dx=x-z.x,dz=z.z-z,d=Math.sqrt(dx*dx+dz*dz);
+  if(d<=z.r&&(!inside||d/z.r<inside.ratio))inside={zone:z,ratio:d/z.r};
   if(d<bd){bd=d;best=z}
  });
- return best;
+ return inside?inside.zone:best;
 }
+function actualZone(){return zoneAt(boat.x,boat.z)}
 function toast(msg,ms){
  var el=$("toast");el.textContent=msg;el.classList.add("on");
  clearTimeout(el._t);el._t=setTimeout(function(){el.classList.remove("on")},ms||2600);
@@ -4412,7 +4729,7 @@ function startFishing(){
     danger:0,reeling:false,waitT:0};
  if(!P.baits[selBait]){var ks=Object.keys(P.baits).filter(function(k){return P.baits[k]>0});if(ks.length)selBait=ks[0]}
  $("hud").classList.remove("on");$("fishUI").classList.add("on");
- rodGroup.visible=true;
+ rodGroup.visible=true;applyRodAppearance();
  renderBaitRow();fishUIUpdate();
  var sd=nearestSchoolDist(boat.x,boat.z);
  toast(sd<46?"附近有魚群活動，咬鉤會比較快":"找個安靜的地方，慢慢等魚來",2200);
@@ -4431,7 +4748,7 @@ function renderBaitRow(){
  if(!canPick)baitOpen=false;
  row.className="baitRow"+(baitOpen?" open":"");
  var rodBtn=document.createElement("button");
- rodBtn.className="chip";rodBtn.textContent="🎣 "+RODS[P.rod].name.replace("初級","").replace("輕量","").replace("釣竿","竿")+" ⇄";
+ rodBtn.className="chip";rodBtn.textContent="🎣 T"+(P.rod+1)+"竿 · "+Math.round(gearProfile().capKg)+"kg級 ⇄";
  rodBtn.title="點一下換下一支已擁有的魚竿";
  rodBtn.disabled=!canPick;
  rodBtn.addEventListener("click",function(){
@@ -4481,6 +4798,7 @@ function fishUIUpdate(){
  $("chargeMeter").style.display=F.phase==="aim"?"block":"none";
  $("tensionMeter").style.display=F.phase==="reel"?"block":"none";
  $("progressMeter").style.display=F.phase==="reel"?"block":"none";
+ $("fightHud").className=F.phase==="reel"?"on":"";
  $("aimL").style.visibility=$("aimR").style.visibility=F.phase==="aim"?"visible":"hidden";
  if(F.phase==="enter"){cb.textContent="準備中…";fishMsg("走到船邊，拿起釣竿…")}
  else if(F.phase==="aim"){cb.textContent="按住拋竿";fishMsg("選好魚餌，按住拋竿蓄力（◀ ▶ 調方向）")}
@@ -4488,7 +4806,10 @@ function fishUIUpdate(){
  else if(F.phase==="wait"){cb.textContent="快速等待";fishMsg("靜靜等待魚兒上鉤…（點按鈕可快速等待）")}
  else if(F.phase==="nibble"){cb.textContent="…";fishMsg("浮標在動了…")}
  else if(F.phase==="bite"){cb.textContent="收竿！";fishMsg("有魚上鉤了！",true)}
- else if(F.phase==="reel"){cb.textContent="按住捲線";fishMsg("控制張力，別讓魚線斷掉")}
+ else if(F.phase==="reel"){
+  cb.textContent=F.observe?"按住拍攝記錄":"按住捲線 · 放開控張力";
+  fishMsg(F.observe?"鯨鯊緩緩游過，按住拍攝記錄":"張力保持在中段，爆發時放線");
+ }
  renderBaitRow();
 }
 function spaceDown(){
@@ -4563,6 +4884,8 @@ function scheduleBite(){
  F.biteTimer=clamp(F.biteTimer,1.2,20);
 }
 function chooseFish(){
+ F.zoneId=zoneAt(F.bobX,F.bobZ).id; /* 實際釣獲海域：浮標位置 */
+ curZone=zoneById(F.zoneId);
  var bait=baitById(selBait);
  var rod=RODS[P.rod],tag=timeTag(gameHour);
  /* 生態分布：只出現於指定海域（主海域權重高、次海域低），且船級需達標 */
@@ -4575,6 +4898,8 @@ function chooseFish(){
  var weights=pool.map(function(f){
   var w=[100,42,13,1.25,0.3,0.04][f.rar]; /* 六稀有度基礎權重 */
   w*=f.primary===curZone.id?1:0.42; /* 主/次海域 */
+  w*=Math.pow(curZone.bonus.rare,f.rar*0.55); /* 海域稀有度加成 */
+  if(f.sizeClass==="large"||f.sizeClass==="giant")w*=curZone.bonus.size;
   w*=fishBaitPref(f,bait); /* 魚餌吸引對象 */
   w*=Math.pow(bait.rare,f.rar*0.22)*Math.pow(rod.luck,f.rar*0.18);
   if(f.time===tag)w*=f.rar>=3?1.45:1.75;
@@ -4594,6 +4919,17 @@ function chooseFish(){
   /* 魚竿承載：難度超過竿級大幅降低（不保證稀有、也不完全封死） */
   if(f.diff>rod.capDiff)w*=Math.pow(0.32,f.diff-rod.capDiff);
   if(P.rod<f.minRod)w*=0.22;
+  /* V6 裝備與魚餌決定體型：小餌幾乎引不到巨魚，活餌擬餌專引大型；
+     裝備不足仍可能上鉤大魚（搏魚極難），但機率明顯降低 */
+  var gear=gearProfile();
+  var sizeNeed=f.sizeClass==="giant"?3:f.sizeClass==="large"?2:f.sizeClass==="medium"?1:0;
+  var gearTier=Math.min(gear.rodTier,gear.reelTier+1,gear.lineTier+1,gear.hookTier+1);
+  if(sizeNeed>gearTier)w*=Math.pow(0.3,sizeNeed-gearTier);
+  if(selBait==="worm"&&f.sizeClass==="giant")w*=0.12;
+  if(selBait==="shrimp"&&f.sizeClass==="giant")w*=0.3;
+  if(selBait==="live"&&(f.sizeClass==="small"))w*=0.15;
+  if(selBait==="live"&&(f.sizeClass==="large"||f.sizeClass==="giant"))w*=2.2;
+  if(f.observe)w*=0.012; /* 鯨鯊極稀有觀察事件 */
   if(selBait==="glow"&&tag==="night")w*=1.4;
   var ns=nearestSchool(F.bobX,F.bobZ);
   if(ns.dist<52)w*=Math.pow(SCHOOL_TYPES[ns.school.userData.type].rarBoost,f.rar*0.7);
@@ -4602,6 +4938,7 @@ function chooseFish(){
    /* 神秘特殊種：指定海域+時段/天氣條件，特殊餌只改善機會 */
    var cond=(f.time===tag)||(f.weather===weather);
    w*=cond?1:0.12;
+   w*=curZone.bonus.special; /* 深海特殊魚機會最高 */
    w*=selBait==="special"?6:(selBait==="glow"||selBait==="gold")?2.4:0.45;
    if(curZone.id===0)w=0; /* 絕不在新手漁港出現 */
   }
@@ -4618,29 +4955,53 @@ function chooseFish(){
  for(var i=0;i<pool.length;i++){r-=weights[i];if(r<=0)return pool[i]}
  return pool[0];
 }
+var BEHAVIOR={
+ small:{burst:[0.5,1.0],rest:[1.2,2.2],pull:0.7,run:0.5,jump:0,state:"短促掙扎"},
+ medium:{burst:[0.8,1.5],rest:[1.0,1.9],pull:1,run:0.9,jump:0.05,state:"改變方向"},
+ large:{burst:[1.1,2.0],rest:[0.9,1.6],pull:1.25,run:1.2,jump:0.12,state:"強力拉扯"},
+ tuna:{burst:[1.4,2.6],rest:[0.7,1.3],pull:1.55,run:1.7,jump:0.08,state:"深潛衝刺"},
+ billfish:{burst:[1.0,1.9],rest:[0.8,1.4],pull:1.4,run:2.1,jump:0.45,state:"高速跳躍甩頭"},
+ shark:{burst:[1.6,3.0],rest:[0.6,1.1],pull:1.8,run:1.5,jump:0.1,state:"翻滾猛拉"},
+ ray:{burst:[1.5,2.6],rest:[0.8,1.4],pull:1.6,run:0.8,jump:0.06,state:"貼底拖行"},
+ eel:{burst:[0.9,1.7],rest:[0.9,1.6],pull:1.1,run:0.7,jump:0,state:"扭動纏繞"},
+ observe:{burst:[2,3],rest:[2,3],pull:0.35,run:0.4,jump:0,state:"緩緩游過"}
+};
 function hookFish(){
  var fish=chooseFish();
- var rod=RODS[P.rod];
- /* 大小偏向：裝備與魚餌越好，體型越偏大 */
- var len=fish.minL+(fish.maxL-fish.minL)*
-  Math.pow(Math.random(),1/(0.72+rod.luck*0.2+baitById(selBait).rare*0.08));
- var shapeKg={round:1.5,bulky:1.35,deep:1.1,disc:0.8,eel:0.55,ribbon:0.6,slim:0.6,flat:0.9,seahorse:0.25}[fish.shape]||1;
- var kg=Math.pow(len/32,2.6)*rand(0.09,0.16)*(1+fish.rar*0.3)*shapeKg;
- F.fish={def:fish,len:len,kg:kg};
- F.phase="reel";F.tension=26;F.progress=12;F.danger=0;
+ var rod=RODS[P.rod],gear=gearProfile(),bait=baitById(selBait);
+ /* 體型分布：小型/中型/大型/巨型個體，裝備與餌越好越偏大，追求最大紀錄 */
+ var zone=zoneById(F.zoneId!==undefined?F.zoneId:actualZone().id);F.zoneId=zone.id;
+ var sizeBias=clamp(0.32+gear.rodTier*0.11+(bait.rare-1)*0.09+(zone.bonus.size-1)*0.55,0.25,0.95);
+ var q=Math.pow(Math.random(),1/(0.55+sizeBias));
+ var len=fish.minL+(fish.maxL-fish.minL)*q;
+ var shapeKg={round:1.5,bulky:1.35,grouper:1.45,deep:1.1,disc:0.8,sunfish:1.6,eel:0.5,ribbon:0.5,oar:0.45,slim:0.6,flat:0.9,ray:1.2,manta:1.1,seahorse:0.25,carp:1.25,tuna:1.25,shark:1.2,whaleshark:2.2}[fish.shape]||1;
+ var kg=Math.pow(len/32,2.6)*rand(0.09,0.16)*(1+fish.rar*0.22)*shapeKg;
+ if(fish.observe)kg=Math.pow(len/100,3)*9; /* 鯨鯊數噸級，只記錄不捕獲 */
+ var compat=gearCompat(fish,len,kg);
+ F.fish={def:fish,len:len,kg:kg,sizeLabel:sizeClassLabel(fish,len),compat:compat};
+ F.observe=!!fish.observe;
+ F.phase="reel";F.tension=F.observe?12:26;F.progress=F.observe?0:10;F.danger=0;
  F.struggle=0;F.struggleT=rand(0.5,1.1);F.burstDir=rand(0,6.28);
- /* 搏魚強度：稀有度+難度+體型明顯拉開，厲害的魚真的很難拉 */
+ F.distM=Math.max(8,F.castDist||16);F.distMax=F.distM+14;
+ F.reelHeat=0;F.lineWear=0;F.jumpT=0;F.stateTxt="喘息";
  var lenRatio=clamp((len-fish.minL)/Math.max(1,fish.maxL-fish.minL),0,1);
- F.power=fish.diff*(0.72+fish.rar*0.34)*(0.72+lenRatio*0.75);
- F.stamina=45+F.power*10;
+ F.power=fish.observe?2:fish.diff*(0.72+fish.rar*0.3)*(0.7+lenRatio*0.85)
+  *clamp(1.25-compat.ratio*0.35,0.72,1.65)*zone.bonus.diff; /* 裝備不足+遠海域拉力更強 */
+ F.stamina=F.observe?100:40+F.power*11;
  F.staminaMax=F.stamina;
- /* 水下可見魚身：尺寸真不同，掙扎時竄動 */
  if(F.fishMesh){scene.remove(F.fishMesh);F.fishMesh=null}
  F.fishMesh=buildFishMesh(fish,len);
  F.fishMesh.position.set(F.bobX,-0.55,F.bobZ);
  scene.add(F.fishMesh);
  fishUIUpdate();
- toast(fish.rar>=4?"水下有巨大的影子…穩住！":F.power>7?"咬鉤的感覺很沉…穩住！":"咬鉤了，穩住！",1700);
+ if(F.observe){
+  toast("鯨鯊出現了！按住拍攝記錄，別驚動牠",3400);
+  sfxMythic();
+ }else{
+  toast(compat.ratio<0.45?"裝備嚴重不足…這條魚很難拉！穩住張力！"
+   :fish.sizeClass==="giant"||fish.rar>=4?"水下有巨大的影子…穩住！"
+   :F.power>7?"咬鉤的感覺很沉…穩住！":"咬鉤了，穩住！",2100);
+ }
  if(navigator.vibrate)navigator.vibrate(fish.rar>=4?[70,50,70]:50);
 }
 function clearFightFish(){
@@ -4718,75 +5079,115 @@ function updateFishing(dt,t){
    }
   }
  }else if(F.phase==="reel"){
-  var fish=F.fish.def,rod=RODS[P.rod],reel=REELS[P.reel];
+  var fish=F.fish.def,rod=RODS[P.rod],reel=REELS[P.reel],gear=gearProfile();
+  var beh=BEHAVIOR[fish.behavior]||BEHAVIOR.medium;
   var power=F.power||fish.diff;
-  /* 掙扎節奏：強魚爆發久、休息短、方向亂竄；小魚短促輕鬆 */
+  /* 行為狀態機：爆發/喘息節奏依物種（鮪深潛、旗跳躍、鯊翻滾、魟貼底） */
   F.struggleT-=dt;
   if(F.struggleT<=0){
    if(F.struggle>0.5){
-    F.struggle=0;
-    F.struggleT=rand(1.0,2.0)*clamp(9/Math.max(2,power),0.55,1.6);
+    F.struggle=0;F.struggleT=rand(beh.rest[0],beh.rest[1])*clamp(9/Math.max(2,power),0.6,1.5);
+    F.stateTxt=F.observe?"緩緩游過":"喘息";
    }else{
-    F.struggle=rand(0.6,1);
-    F.struggleT=rand(0.7,1.5)*clamp(power/7,0.55,1.7);
-    F.burstDir=rand(0,6.28); /* 爆發方向改變 */
+    F.struggle=rand(0.65,1);F.struggleT=rand(beh.burst[0],beh.burst[1])*clamp(power/7,0.6,1.6);
+    F.burstDir=rand(0,6.28);F.stateTxt=beh.state;
+    if(Math.random()<beh.jump)F.jumpT=0.85; /* 旗魚鬼頭刀跳躍甩頭 */
+    if(power>8&&navigator.vibrate)navigator.vibrate(35);
    }
   }
   var bursting=F.struggle>0.5;
-  var pull=power*(0.5+F.struggle*1.9)*(hasBoatAcc("seat")?0.9:1);
-  /* 高級魚竿減輕但不取消難度：張力上限與捲線力提升，拉力仍在 */
-  var maxT=100*rod.tension*accVal("line");
-  var rodMitigate=clamp(1-(rod.tension-1)*0.16,0.72,1);
-  if(F.reeling){
-   F.tension+=dt*(6+pull*2.6)*rodMitigate;
-   var gain=dt*reel.power*rod.reel*clamp(16-power*0.75,2.4,16)*(bursting?clamp(0.5-power*0.02,0.12,0.5):1);
-   F.progress+=Math.max(0.25,gain);
-   F.stamina-=dt*(bursting?1.2:4+power*0.8)*(0.7+rod.reel*0.3);
-   if(Math.random()<dt*9)sfxReel();
-   var pullK=dt*clamp(0.09-power*0.006,0.02,0.09);
+  var compat=F.fish.compat||gearCompat(fish,F.fish.len,F.fish.kg);
+  var pull=power*beh.pull*(0.45+F.struggle*1.85)*(hasBoatAcc("seat")?0.9:1);
+  var maxT=100*rod.tension*accVal("line")*clamp(gear.lineKg/18,0.55,2.2);
+  var rodMitigate=clamp(1-(rod.tension-1)*0.15,0.7,1);
+  var tPctBefore=F.tension/maxT*100;
+  var sweet=tPctBefore>=30&&tPctBefore<=78; /* 技巧區：張力中段最有效 */
+  if(F.observe){
+   /* 觀察拍攝：按住記錄進度，張力保持低檔，不捕獲 */
+   if(F.reeling){F.progress+=dt*11;F.tension+=dt*7;if(Math.random()<dt*2)tone(1568,0.08,"sine",0.05)}
+   else{F.tension-=dt*22;F.progress=Math.max(0,F.progress-dt*1.2)}
+   F.stamina=100-F.progress*0.3;
+  }else if(F.reeling){
+   F.tension+=dt*(5+pull*2.5)*rodMitigate;
+   var heatSlow=1-clamp(F.reelHeat/160,0,0.55);
+   var gain=dt*reel.retrieve*rod.reel*heatSlow
+    *clamp(15-power*0.72,2.2,15)*(bursting?clamp(0.45-power*0.02,0.1,0.45):1)
+    *(sweet?1.35:0.75);
+   F.progress+=Math.max(0.2,gain);
+   F.distM=Math.max(2.5,F.distM-dt*reel.retrieve*(bursting?0.25:1.15)*(sweet?1.3:0.8));
+   F.stamina-=dt*(bursting?1:3.6+power*0.75)*(sweet?1.45:0.8)*(0.7+rod.reel*0.3);
+   F.reelHeat=clamp(F.reelHeat+dt*(bursting?7:3.2)/reel.endurance,0,100);
+   if(Math.random()<dt*9){sfxReel();if(tPctBefore>82)tone(1900,0.05,"square",0.035)} /* 拖曳警示聲 */
+   var pullK=dt*clamp(0.085-power*0.005,0.018,0.085);
    F.bobX=lerp(F.bobX,boat.x,pullK);F.bobZ=lerp(F.bobZ,boat.z,pullK);
   }else{
-   F.tension-=dt*(bursting?13:34); /* 爆發時放線也降得慢，要控竿 */
-   F.progress-=dt*(bursting?clamp(power*0.4,1.2,4.5):0.45);
-   F.stamina-=dt*0.7;
+   F.tension-=dt*(bursting?11:36)*reel.stability;
+   F.progress-=dt*(bursting?clamp(power*0.38,1.1,4.4):0.4);
+   F.distM=Math.min(F.distMax,F.distM+dt*(bursting?beh.run*1.5:0.25));
+   F.stamina-=dt*0.65;
+   F.reelHeat=Math.max(0,F.reelHeat-dt*9*reel.endurance);
   }
-  if(bursting){ /* 魚竄動拖走浮標 */
-   var run=dt*power*0.34;
+  if(bursting&&!F.observe){
+   var run=dt*power*0.32*beh.run;
    F.bobX+=Math.sin(F.burstDir)*run;F.bobZ+=Math.cos(F.burstDir)*run;
-   F.tension+=dt*power*1.15*rodMitigate;
+   F.tension+=dt*power*1.1*rodMitigate;
+   F.distM=Math.min(F.distMax,F.distM+dt*beh.run*0.9);
   }
-  if(F.stamina<=0){ /* 魚累了：掙扎變弱、進度加速 */
-   F.struggle=Math.min(F.struggle,0.3);
-   if(F.reeling)F.progress+=dt*7;
+  if(F.stamina<=0&&!F.observe){
+   F.struggle=Math.min(F.struggle,0.3);F.stateTxt="魚累了";
+   if(F.reeling){F.progress+=dt*7;F.distM=Math.max(2.5,F.distM-dt*1.8)}
   }
-  F.tension=clamp(F.tension,0,140);
+  F.tension=clamp(F.tension,0,150);
   F.progress=clamp(F.progress,0,100);
   var tPct=F.tension/maxT*100;
+  if(tPct>86)F.lineWear+=dt*(tPct-86)/14*clamp(1.6-compat.ratio,0.5,1.8);
+  else F.lineWear=Math.max(0,F.lineWear-dt*0.25);
   $("tensionFill").style.width=clamp(tPct,0,100)+"%";
+  $("tensionFill").style.background=tPct>86?"linear-gradient(90deg,#e8563e,#ff2e2e)"
+   :sweet?"linear-gradient(90deg,#6ad89a,#e8c98a)":"linear-gradient(90deg,#e8b06b,#e8563e)";
   $("progressFill").style.width=F.progress+"%";
-  var distM=Math.max(1,Math.round(Math.sqrt(Math.pow(F.bobX-boat.x,2)+Math.pow(F.bobZ-boat.z,2))));
-  $("tensionHint").textContent=(F.stamina<=0?"魚累了，趁現在捲線！"
-   :bursting?"魚在猛烈掙扎，放線控竿！":"魚喘口氣，趁現在捲線")+" · 距離 "+distM+"m";
-  $("fishStamina").textContent="魚的體力 "+clamp(Math.round(F.stamina/F.staminaMax*100),0,100)+"%";
+  var stamPct=clamp(Math.round(F.stamina/F.staminaMax*100),0,100);
+  $("staminaFill").style.width=stamPct+"%";
+  $("fhStaminaTxt").textContent=F.observe?"觀察中":stamPct+"%";
+  $("fhDist").textContent=Math.round(F.distM)+" m";
+  $("distFill").style.width=clamp(100-F.distM/F.distMax*100,0,100)+"%";
+  $("fhState").textContent=F.jumpT>0?"跳躍甩頭！":F.stateTxt+(bursting&&!F.observe?" · 爆發":"");
+  $("fhReel").textContent=F.reelHeat>72?"過熱！放線降溫":F.reelHeat>42?"拖曳發熱":"拖曳穩定 · "+gear.label;
+  $("reelHeatFill").style.width=F.reelHeat+"%";
+  $("tensionHint").textContent=(F.observe?"按住拍攝，別拉緊魚線"
+   :F.stamina<=0?"魚累了，趁現在捲線！"
+   :bursting?"爆發中，放線控張力！":sweet?"張力剛好，穩穩捲線":"魚喘口氣，趁現在捲線")
+   +" · "+F.fish.sizeLabel+"個體";
+  $("fishStamina").textContent=F.observe?"觀察記錄 "+Math.round(F.progress)+"%"
+   :"魚體力 "+stamPct+"% · "+compat.label;
   clampBobberOutsideHull();
   bobber.position.set(F.bobX,waveHeight(F.bobX,F.bobZ,t)+0.05-(bursting?0.16:0),F.bobZ);
+  if(F.jumpT>0)F.jumpT-=dt;
   if(F.fishMesh){
-   F.fishMesh.position.set(F.bobX,-0.5+Math.sin(t*3.1)*0.16+(bursting?0.3:0),F.bobZ);
+   var jumpY=F.jumpT>0?Math.sin((0.85-F.jumpT)/0.85*Math.PI)*1.7:0;
+   var diveY=fish.behavior==="tuna"&&bursting?-0.85:fish.behavior==="ray"&&bursting?-0.35:0;
+   F.fishMesh.position.set(F.bobX,-0.5+Math.sin(t*3.1)*0.16+(bursting?0.28:0)+jumpY+diveY,F.bobZ);
+   F.fishMesh.userData.baseY=F.fishMesh.position.y;
    F.fishMesh.rotation.y=Math.atan2(Math.sin(F.burstDir),Math.cos(F.burstDir))-Math.PI/2
     +Math.sin(t*(bursting?9:4.5))*(bursting?0.55:0.25);
-   F.fishMesh.rotation.z=Math.sin(t*5.4)*(bursting?0.3:0.12);
+   F.fishMesh.rotation.z=Math.sin(t*5.4)*(fish.behavior==="shark"&&bursting?0.65:bursting?0.3:0.12)
+    +(F.jumpT>0?Math.sin(t*22)*0.35:0);
    animateFishMesh(F.fishMesh,t,bursting?1.8:0.8);
   }
   if(Math.random()<dt*(bursting?11:2.5))
    splash(F.bobX,0.35,F.bobZ,bursting?8:4,0.8+power*0.09);
-  if(tPct>=100){
+  if(F.jumpT>0&&Math.random()<dt*16)splash(F.bobX,0.5,F.bobZ,10,1.5);
+  var breakNow=tPct>=100||F.lineWear>2.6;
+  if(breakNow&&!F.observe){
    F.danger+=dt;
-   fishMsg("張力過高！快放線！",true);
-   var dangerLimit=clamp(2.1-power*0.09,0.75,2.1); /* 強魚容錯更短 */
+   fishMsg(F.lineWear>2.6?"魚線磨損嚴重，快放線！":"張力過高！快放線！",true);
+   var dangerLimit=clamp(2.1-power*0.09,0.7,2.1)*clamp(compat.ratio+0.35,0.55,1.25);
    if(F.danger>dangerLimit){
-    sfxBreak();toast("魚線斷了…"+(fish.rar>=3?"那條大魚跑掉了":"魚跑掉了"));
+    sfxBreak();
+    toast(compat.ratio<0.45?"裝備不足，魚線斷了…升級魚竿魚線再挑戰大魚"
+     :fish.rar>=3?"魚線斷了…那條大魚跑掉了":"魚線斷了…魚跑掉了",3400);
     clearFightFish();
-    F.phase="aim";F.fish=null;bobber.visible=false;lineMesh.visible=false;
+    F.phase="aim";F.fish=null;F.observe=false;bobber.visible=false;lineMesh.visible=false;
     fishUIUpdate();return;
    }
   }else F.danger=Math.max(0,F.danger-dt*2);
@@ -4824,63 +5225,85 @@ function updateFishing(dt,t){
  }
 }
 function catchFish(){
- var f=F.fish,def=f.def;
+ var f=F.fish,def=f.def,observe=!!F.observe;
  clearFightFish();
- var bait=baitById(F.baitId||selBait),quality=fishQuality(def,f.len).label;
- var price=fishPrice(def,f.len,f.kg,bait.id,rand(0.94,1.1));
- var xp=Math.round(10+def.rar*26+def.diff*3+f.kg*1.5);
+ var bait=baitById(F.baitId||selBait),quality=observe?"觀察記錄":fishQuality(def,f.len).label;
+ var zone=zoneById(F.zoneId!==undefined?F.zoneId:actualZone().id);
+ var price=observe?0:Math.round(fishPrice(def,f.len,f.kg,bait.id,rand(0.94,1.1))*zone.bonus.price/5)*5;
+ var xp=Math.round((observe?220:10+def.rar*26+def.diff*3+Math.min(120,f.kg*1.2))*zone.bonus.xp);
  var isNew=!P.codex[def.id];
- P.codex[def.id]=(P.codex[def.id]||0)+1;
  if(!P.codexRec)P.codexRec={};
- var rec=P.codexRec[def.id]||{count:0,maxLen:0,maxKg:0,firstAt:"",firstZone:""};
+ var prevRec=P.codexRec[def.id];
+ var isRecord=!observe&&prevRec&&f.len>(prevRec.maxLen||0)&&prevRec.count>0;
+ P.codex[def.id]=(P.codex[def.id]||0)+1;
+ var rec=prevRec||{count:0,maxLen:0,maxKg:0,firstAt:"",firstZone:""};
  rec.count=P.codex[def.id];
- if(f.len>rec.maxLen){rec.maxLen=Math.round(f.len*10)/10;rec.maxKg=Math.round(f.kg*100)/100}
+ if(f.len>rec.maxLen){rec.maxLen=Math.round(f.len*10)/10;rec.maxKg=Math.round(f.kg*100)/100;rec.maxZone=zoneLabel(zone)}
  if(!rec.firstAt){
   var d=new Date();
   rec.firstAt=d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()+" "
    +String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
-  rec.firstZone=curZone.eco+"·"+curZone.name;
+  rec.firstZone=zoneLabel(zone);
  }
  P.codexRec[def.id]=rec;
- P.stats.caught++;if(def.rar>=2)P.stats.rare++;
- F.pending={fid:def.id,len:Math.round(f.len*10)/10,kg:Math.round(f.kg*100)/100,price:price,quality:quality,bait:bait.id,keep:false};
+ if(!observe){P.stats.caught++;if(def.rar>=2)P.stats.rare++}
+ F.pending=observe?null:{fid:def.id,len:Math.round(f.len*10)/10,kg:Math.round(f.kg*100)/100,price:price,quality:quality,bait:bait.id,zone:zone.id,keep:false};
  save();
- if(def.rar>=5)sfxMythic();else if(def.rar>=4){sfxCatch();setTimeout(sfxLevel,260)}else sfxCatch();
- splash(F.bobX,0.4,F.bobZ,def.rar>=4?44:26,def.rar>=4?1.8:1.3);
- /* 3D 魚躍出（完整模型、尺寸真不同） */
+ if(observe||def.rar>=5)sfxMythic();else if(def.rar>=4){sfxCatch();setTimeout(sfxLevel,260)}else sfxCatch();
+ splash(F.bobX,0.4,F.bobZ,def.rar>=4||observe?52:26,def.rar>=4?1.9:1.3);
  var fm=buildFishMesh(def,f.len);
  fm.position.set(F.bobX,0.4,F.bobZ);scene.add(fm);
  catchAnim={mesh:fm,t:0,x:F.bobX,z:F.bobZ};
  gainXP(xp);
- mpSendCatch(def.name,f.len,price);
+ if(!observe)mpSendCatch(def.name,f.len,price);
+ var tier=observe?"observe":f.len>=280||def.rar>=5?"giant":f.len>=150||def.rar>=4?"large":f.len>=70?"medium":"small";
  var html="";
- if(def.rar>=5)html+='<div class="newTag">神秘特殊種！</div>';
+ if(observe)html+='<div class="newTag">極稀有觀察記錄！</div>';
+ else if(def.rar>=5)html+='<div class="newTag">神秘特殊種！</div>';
  else if(isNew)html+='<div class="newTag">新魚種解鎖！</div>';
+ if(isRecord)html+='<div><span class="recordTag">個人最大紀錄更新！</span></div>';
  html+='<div id="catchView"></div>';
  html+='<div id="catchName">'+def.name+'</div>';
- html+='<div style="color:rgba(244,234,216,.6);font-size:12.5px;letter-spacing:.08em">'+def.en+'</div>';
+ html+='<div style="color:rgba(244,234,216,.6);font-size:12.5px;letter-spacing:.08em;white-space:nowrap">'+def.en+'</div>';
  html+='<span class="rar r'+def.rar+'" style="position:static;display:inline-block;margin-top:7px">'
-  +RARITY[def.rar]+' · '+RARITY_EN[def.rar]+'</span>';
+  +RARITY[def.rar]+' · '+RARITY_EN[def.rar]+' · '+f.sizeLabel+'個體</span>';
+ if(tier==="large"||tier==="giant"||observe)
+  html+='<p class="descTxt" style="text-align:left">'+def.desc+'</p>';
  html+='<div class="catchStats">'
   +'<div>長度<b>'+f.len.toFixed(1)+' cm</b></div>'
-  +'<div>重量<b>'+f.kg.toFixed(2)+' kg</b></div>'
+  +'<div>重量<b>'+(f.kg>=1000?(f.kg/1000).toFixed(1)+' 噸':f.kg.toFixed(2)+' kg')+'</b></div>'
   +'<div>品質<b>'+quality+'</b></div>'
-  +'<div>捕獲海域<b>'+curZone.eco+'·'+curZone.name+'</b></div>'
-  +'<div>可出售價格<b style="color:#ffd98f">'+fmt(price)+' 釣魚幣</b></div>'
+  +'<div>'+(observe?'觀察海域':'捕獲海域')+'<b>'+zoneLabel(zone)+'</b></div>'
+  +(observe?'<div>圖鑑記錄<b>已記錄，不捕獲</b></div>'
+    :'<div>可出售價格<b style="color:#ffd98f">'+fmt(price)+' 釣魚幣</b></div>')
   +'<div>經驗值<b>+'+xp+' EXP</b></div></div>';
- html+='<div style="font-size:13px;color:rgba(244,234,216,.7)">圖鑑 '+Object.keys(P.codex).length+' / '+FISH.length+' 種 · 已捕獲 '+rec.count+' 條 · 最大紀錄 '+rec.maxLen+' cm</div>';
- html+='<div class="fishBtns"><button class="bigBtn" id="catchOk">放入魚箱</button>'
-  +'<button class="ghostBtn" id="catchRelease">放生（+'+Math.max(3,Math.round(xp*0.35))+' EXP）</button></div>';
+ html+='<div style="font-size:13px;color:rgba(244,234,216,.7);white-space:nowrap">圖鑑 '
+  +Object.keys(P.codex).length+' / '+FISH.length+' 種 · '
+  +(observe?'已觀察 '+rec.count+' 次':'已捕獲 '+rec.count+' 條')
+  +' · 最大紀錄 '+rec.maxLen+' cm</div>';
+ html+='<div class="fishBtns">'
+  +(observe?'<button class="bigBtn" id="catchOk">完成記錄</button>'
+    :'<button class="bigBtn" id="catchOk">放入魚箱</button>'
+     +'<button class="ghostBtn" id="catchRelease">放生（+'+Math.max(3,Math.round(xp*0.35))+' EXP）</button>')
+  +'</div>';
  var card=$("catchCard");
- card.className=def.rar>=5?"mythic":def.rar>=4?"legendary":"";
+ card.className=tier==="giant"?"giant":tier==="large"?"large":tier==="observe"?"observe"
+  :def.rar>=5?"mythic":def.rar>=4?"legendary":"";
  card.innerHTML=html;
  $("catchWrap").classList.add("on");
- var viewer=makeViewer($("catchView"),168,RARITY[def.rar]);
+ var viewH=tier==="giant"||observe?Math.min(330,innerHeight*0.38)
+  :tier==="large"?Math.min(290,innerHeight*0.34):tier==="medium"?220:180;
+ var viewer=makeViewer($("catchView"),viewH,RARITY[def.rar]);
  var cm=buildFishMesh(def,f.len);
- viewer.setObject(cm,Math.max(1.6,(cm.userData.len||2)*0.66),-1.1);
+ viewer.setObject(cm,2,-1.1,{fill:tier==="giant"||observe?0.86:0.8,
+  cls:observe||def.rar>=5?"mythic":tier==="giant"?"giant":""});
+ viewer.popIn();
  function finishCatch(release){
   sfxClick();disposeViewers();$("catchWrap").classList.remove("on");
-  if(release){
+  if(observe){
+   toast("鯨鯊記錄進圖鑑了，牠緩緩游向深海");
+   splash(F.bobX,0.4,F.bobZ,26,1.4);
+  }else if(release){
    gainXP(Math.max(3,Math.round(xp*0.35)));
    toast("把"+def.name+"放回大海了");
    splash(F.bobX,0.4,F.bobZ,18,1);
@@ -4889,11 +5312,12 @@ function catchFish(){
    P.fish.push(F.pending);save();
    toast(def.name+"放進魚箱了（"+P.fish.length+" / "+capacity()+"）");
   }
-  if(F){F.phase="aim";F.fish=null;F.pending=null;F.quickWait=false;F.charge=0;bobber.visible=false;lineMesh.visible=false;fishUIUpdate()}
+  if(F){F.phase="aim";F.fish=null;F.pending=null;F.observe=false;F.quickWait=false;F.charge=0;bobber.visible=false;lineMesh.visible=false;fishUIUpdate()}
   refreshPlayerChip();
  }
  $("catchOk").addEventListener("click",function(){finishCatch(false)});
- $("catchRelease").addEventListener("click",function(){finishCatch(true)});
+ var rel=$("catchRelease");
+ if(rel)rel.addEventListener("click",function(){finishCatch(true)});
  F.phase="caught";
  refreshPlayerChip();
 }
@@ -5034,22 +5458,47 @@ function makeViewer(container,height,badge){
  rim.position.set(-9,4,-7);scene2.add(rim);
  /* 展示水面 */
  var water=new THREE.Mesh(new THREE.CircleGeometry(26,36),
-  new THREE.MeshLambertMaterial({color:0x2a4a5e,transparent:true,opacity:0.92}));
+  new THREE.MeshLambertMaterial({color:0x1a3044,transparent:true,opacity:0.94}));
  water.rotation.x=-Math.PI/2;water.position.y=-0.55;scene2.add(water);
  var ring=new THREE.Mesh(new THREE.TorusGeometry(1,0.02,6,48),
   new THREE.MeshBasicMaterial({color:0xe8c98a,transparent:true,opacity:0.5}));
  ring.rotation.x=Math.PI/2;ring.position.y=-0.5;scene2.add(ring);
  var holder=new THREE.Group();scene2.add(holder);
- var V={yaw:-0.7,pitch:0.34,dist:16,fit:8,auto:true,dead:false,obj:null,pop:0,
-  setObject:function(mesh,fit,waterY){
+ var V={yaw:-0.7,pitch:0.3,dist:16,fit:8,auto:true,dead:false,obj:null,pop:0,centerY:0,
+  setObject:function(mesh,fit,waterY,opts){
+   opts=opts||{};
    if(V.obj)holder.remove(V.obj);
    V.obj=mesh;V.fit=fit;V.dist=fit*2.05;
    holder.add(mesh);
-   water.position.y=waterY===undefined?-0.55:waterY;
-   water.scale.set(Math.max(1,fit/13),Math.max(1,fit/13),1);
-   scene2.fog.near=fit*1.6;scene2.fog.far=fit*5.5;
-   ring.position.y=water.position.y+0.05;
-   ring.scale.set(fit*0.72,fit*0.72,1);
+   if(opts.fill){ /* V6：依實際包圍盒填滿展示區 65–85% */
+    mesh.updateMatrixWorld(true);
+    var box=new THREE.Box3().setFromObject(mesh);
+    var size=new THREE.Vector3(),cen=new THREE.Vector3();
+    box.getSize(size);box.getCenter(cen);
+    mesh.position.sub(cen);V.centerY=0;
+    var wpx=wrap.clientWidth||Math.min(640,innerWidth*0.92);
+    var aspect=wpx/Math.max(80,height);
+    var vfov=42*Math.PI/180,hfov=2*Math.atan(Math.tan(vfov/2)*aspect);
+    var fill=opts.fill;
+    var projW=size.x*0.92+size.z*0.35; /* 初始斜側視角投影寬 */
+    var dW=(projW/2)/Math.tan(hfov/2)/fill;
+    var dH=(size.y/2)/Math.tan(vfov/2)/0.86;
+    V.dist=Math.max(dW,dH)+Math.max(size.x,size.z)*0.1;
+    V.fit=V.dist/2.05;
+    V.yaw=opts.yaw!==undefined?opts.yaw:-0.32;
+    V.pitch=opts.pitch!==undefined?opts.pitch:0.2;
+    water.position.y=-size.y*0.85-0.35;
+    ring.position.y=water.position.y+0.04;
+    ring.scale.set(Math.max(size.x,size.z)*0.58,Math.max(size.x,size.z)*0.58,1);
+    if(opts.cls)wrap.classList.add(opts.cls);
+   }
+   if(!opts.fill){
+    water.position.y=waterY===undefined?-0.55:waterY;
+    ring.position.y=water.position.y+0.05;
+    ring.scale.set(fit*0.72,fit*0.72,1);
+   }
+   water.scale.set(Math.max(1,V.fit/13),Math.max(1,V.fit/13),1);
+   scene2.fog.near=V.dist*1.8;scene2.fog.far=V.dist*6+30;
   },
   popIn:function(){V.pop=1},
   dispose:function(){
@@ -5103,11 +5552,11 @@ function makeViewer(container,height,badge){
   if(V.pop>0)V.pop=Math.max(0,V.pop-0.016);
   var popK=1+Math.sin(V.pop*Math.PI)*0.1;
   holder.scale.set(popK,popK,popK);
-  holder.position.y=Math.sin(t*1.1)*0.07;
-  if(V.obj&&V.obj.userData&&V.obj.userData.swim)animateFishMesh(V.obj,t,0.9);
+  holder.position.y=(V.centerY||0)+Math.sin(t*1.1)*0.07;
+  if(V.obj&&V.obj.userData&&V.obj.userData.swim){V.obj.userData.baseY=V.obj.position.y;animateFishMesh(V.obj,t,0.9)}
   cam.position.set(Math.sin(V.yaw)*Math.cos(V.pitch)*V.dist,
    Math.sin(V.pitch)*V.dist+1.1,Math.cos(V.yaw)*Math.cos(V.pitch)*V.dist);
-  cam.lookAt(0,V.fit*0.14,0);
+  cam.lookAt(0,(V.centerY||0)+V.fit*0.05,0);
   renderer.render(scene2,cam);
  })();
  activeViewers.push(V);
@@ -5307,8 +5756,8 @@ function renderRods(body){
  var html='<div class="grid">';
  RODS.forEach(function(r,i){
   var owned=P.rods.indexOf(i)>=0,eq=P.rod===i;
-  html+=itemCard({icon:"🎣",name:r.name,act:"rod"+i,
-   desc:r.desc+"<br>拋距 "+r.cast+"m · 承載難度 "+r.capDiff+" · 張力 ×"+r.tension+" · 捲線 ×"+r.reel
+  html+=itemCard({icon:gearIcon("rod",i),name:r.name,act:"rod"+i,
+   desc:r.desc+"<br>可挑戰約 "+r.maxKg+"kg / "+r.maxLen+"cm 級魚<br>拋距 "+r.cast+"m · 張力 ×"+r.tension+" · 捲線 ×"+r.reel
     +"<br>"+(owned?"已擁有":'<span class="price">'+fmt(r.price)+' 幣</span> · 需 Lv.'+r.lv),
    btn:eq?"使用中":owned?"裝備":"購買",
    cls:eq?"equipped":owned?"owned":"",disabled:eq});
@@ -5327,15 +5776,15 @@ function renderAccs(body){
  var html='<h3 style="letter-spacing:.12em;margin:4px 0 10px">捲線器</h3><div class="grid">';
  REELS.forEach(function(r,i){
   var owned=P.reels.indexOf(i)>=0,eq=P.reel===i;
-  html+=itemCard({icon:"◎",name:r.name,act:"reel"+i,
-   desc:r.desc+"<br>捲線力 ×"+r.power+"<br>"+(owned?"已擁有":'<span class="price">'+fmt(r.price)+' 幣</span> · 需 Lv.'+r.lv),
+  html+=itemCard({icon:gearIcon("reel",i,r.color),name:r.name,act:"reel"+i,
+   desc:r.desc+"<br>拖曳 "+r.dragKg+"kg · 收線 ×"+r.retrieve+"<br>穩定 ×"+r.stability+" · 耐久 ×"+r.endurance+"<br>"+(owned?"已擁有":'<span class="price">'+fmt(r.price)+' 幣</span> · 需 Lv.'+r.lv),
    btn:eq?"使用中":owned?"裝備":"購買",cls:eq?"equipped":owned?"owned":"",disabled:eq});
  });
  html+='</div><h3 style="letter-spacing:.12em;margin:18px 0 10px">魚線 / 魚鉤 / 浮標</h3><div class="grid">';
  ACCS.forEach(function(a){
   var owned=P.accs.indexOf(a.id)>=0,eq=P.accEq[a.kind]===a.id;
-  html+=itemCard({icon:a.kind==="line"?"〰":a.kind==="hook"?"🪝":"◉",name:a.name,act:"acc:"+a.id,
-   desc:a.desc+"<br>"+(owned?"已擁有":'<span class="price">'+fmt(a.price)+' 幣</span> · 需 Lv.'+a.lv),
+  html+=itemCard({icon:a.kind==="float"?"◉":gearIcon(a.kind,a.tier),name:a.name,act:"acc:"+a.id,
+   desc:a.desc+(a.maxKg?"<br>承受約 "+a.maxKg+"kg 級拉力":"")+"<br>"+(owned?"已擁有":'<span class="price">'+fmt(a.price)+' 幣</span> · 需 Lv.'+a.lv),
    btn:eq?"使用中":owned?"裝備":"購買",cls:eq?"equipped":owned?"owned":"",disabled:eq});
  });
  html+='</div><h3 style="letter-spacing:.12em;margin:18px 0 10px">魚餌（消耗品）</h3><div class="grid">';
@@ -5468,7 +5917,7 @@ function openBackpack(tab){
     var def=FISH[f.fid];
     html+='<div class="card"><span class="rar r'+def.rar+'">'+RARITY[def.rar]+'</span>'
      +'<div class="ic">'+fishSVG(def,104)+'</div><h4>'+def.name+'</h4>'
-     +'<p>'+f.len+' cm · '+f.kg+' kg · '+(f.quality||fishQuality(def,f.len).label)+'<br>售價 <span class="price">'+fmt(f.price)+' 幣</span> · '+ZONES[def.zones[0]].name+'</p>'
+     +'<p>'+f.len+' cm · '+f.kg+' kg · '+(f.quality||fishQuality(def,f.len).label)+'<br>售價 <span class="price">'+fmt(f.price)+' 幣</span> · '+(f.zone!==undefined?zoneLabel(zoneById(f.zone)):"捕獲海域未記錄")+'</p>'
      +'<button class="buyBtn'+(f.keep?" equipped":"")+'" data-keep="'+i+'">'+(f.keep?"★ 收藏中（點取消）":"標記收藏")+'</button>'
      +'<button class="buyBtn" data-sellone="'+i+'" '+(f.keep?"disabled":"")+'>出售</button></div>';
    });
@@ -5478,18 +5927,18 @@ function openBackpack(tab){
   html='<div class="grid">';
   RODS.forEach(function(r,i){
    if(P.rods.indexOf(i)<0)return;
-   html+=itemCard({icon:"🎣",name:r.name,act:"rod"+i,
-    desc:"拋距 "+r.cast+"m · 稀有 ×"+r.luck+" · 張力 ×"+r.tension,
+   html+=itemCard({icon:gearIcon("rod",i),name:r.name,act:"rod"+i,
+    desc:"可挑戰約 "+r.maxKg+"kg 級魚 · 拋距 "+r.cast+"m · 張力 ×"+r.tension,
     btn:P.rod===i?"使用中":"裝備",cls:P.rod===i?"equipped":"owned",disabled:P.rod===i});
   });
   REELS.forEach(function(r,i){
    if(P.reels.indexOf(i)<0)return;
-   html+=itemCard({icon:"◎",name:r.name,act:"reel"+i,desc:"捲線力 ×"+r.power,
+   html+=itemCard({icon:gearIcon("reel",i,r.color),name:r.name,act:"reel"+i,desc:"拖曳 "+r.dragKg+"kg · 收線 ×"+r.retrieve+" · 耐久 ×"+r.endurance,
     btn:P.reel===i?"使用中":"裝備",cls:P.reel===i?"equipped":"owned",disabled:P.reel===i});
   });
   ACCS.forEach(function(a){
    if(P.accs.indexOf(a.id)<0)return;
-   html+=itemCard({icon:a.kind==="line"?"〰":a.kind==="hook"?"🪝":"◉",name:a.name,act:"acc:"+a.id,
+   html+=itemCard({icon:a.kind==="float"?"◉":gearIcon(a.kind,a.tier),name:a.name,act:"acc:"+a.id,
     desc:a.desc,btn:P.accEq[a.kind]===a.id?"使用中":"裝備",
     cls:P.accEq[a.kind]===a.id?"equipped":"owned",disabled:P.accEq[a.kind]===a.id});
   });
@@ -5565,7 +6014,7 @@ function openCodex(){
  list.forEach(function(f){
   var n=P.codex[f.id]||0;
   html+='<div class="card codexCard" role="button" tabindex="0" aria-label="'+(n?f.name:"未捕獲的魚")+'" data-fish="'+f.id+'"><span class="rar r'+f.rar+'">'+RARITY[f.rar]+'</span>'
-   +'<div class="ic">'+fishSVG(f,104,!n)+'</div>'
+   +'<div class="ic">'+fishSVG(f,118,!n)+'</div>'
    +'<h4>'+(n?f.name:"？？？")+'</h4>'
    +'<p>'+(n
      ?f.en+'<br>'+f.minL+"–"+f.maxL+" cm · 已捕獲 "+n+" 條"
@@ -5592,33 +6041,48 @@ function openCodexDetail(id){
  var bestBaits=BAITS.slice().sort(function(a,b){
   return fishBaitPref(f,b)*b.rare-fishBaitPref(f,a)*a.rare;
  }).slice(0,3);
- var sugRod=RODS[clamp(Math.max(f.minRod,f.diff>8?3:f.diff>6?2:f.diff>4?1:0),0,4)];
+ var sugRod=RODS[clamp(f.minRod,0,4)];
+ var need=fishGearNeed(f,f.maxL,Math.pow(f.maxL/100,2.2)*4);
+ var cond=f.observe?"極稀有出現，只觀察拍攝記錄，不一般捕獲"
+  :f.rar>=5?"指定海域與時段天氣，機率千分之一以下"
+  :"在"+ZONES[f.primary].eco+"海域、"+({dawn:"清晨",day:"白天",dusk:"黃昏",night:"夜晚"}[f.time])+"、"+(WEATHERS[f.weather]||"晴天")+"時較易出現";
  var html='<div class="rowBtns"><button class="actBtn" id="codexBack">← 回圖鑑</button></div>'
   +'<div id="codexView"></div>'
   +'<div class="detailHead"><h3>'+(n?f.name:"？？？")+'</h3>'
   +'<span class="en">'+(n?f.en:"Unknown Species")+'</span>'
   +'<span class="rar r'+f.rar+'" style="position:static">'+RARITY[f.rar]+' · '+RARITY_EN[f.rar]+'</span></div>'
-  +'<p class="descTxt">'+(n?f.desc:"尚未捕獲。黑色剪影是牠的輪廓，去對的海域、用對的魚餌，慢慢等牠出現。")+'</p>'
+  +'<div class="codexSec">體型與生態</div>'
   +'<div class="statGrid">'
+  +statCell("長度範圍",f.minL+"–"+f.maxL+" cm")
+  +statCell("體型級別",({small:"小型",medium:"中型",large:"大型",giant:"巨型"}[f.sizeClass])+" · 搏魚難度 "+f.diff+"/12")
   +statCell("出現海域",f.zones.map(function(z){return ZONES[z].eco}).join("、"))
   +statCell("棲息水深",f.depth[0]+"–"+f.depth[1]+" m")
-  +statCell("體型範圍",f.minL+"–"+f.maxL+" cm")
-  +statCell("偏好時段 / 天氣",({dawn:"清晨",day:"白天",dusk:"黃昏",night:"夜晚"}[f.time])+" · "+(WEATHERS[f.weather]||"晴天"))
-  +statCell("喜歡的魚餌",bestBaits.map(function(b){return b.name}).join("、"))
-  +statCell("建議魚竿",sugRod.name)
+  +'</div>'
+  +'<p class="descTxt">'+(n?f.desc:"尚未捕獲。黑色剪影是牠的真實輪廓，去對的海域、用對的裝備與魚餌，慢慢等牠出現。")+'</p>'
+  +'<div class="codexSec">推薦裝備與出現條件</div>'
+  +'<div class="statGrid">'
+  +statCell("推薦魚竿",sugRod.name)
+  +statCell("推薦魚餌",bestBaits.map(function(b){return b.name}).join("、"))
+  +statCell("裝備門檻","約需 T"+(need.tier+1)+" 級裝備（"+Math.round(need.kg)+"kg 級）")
   +statCell("最低船級","T"+(f.minBoat+1)+" "+BOATS[f.minBoat].name.split(" ").slice(1).join(" "))
-  +statCell("搏魚難度","★".repeat(clamp(Math.round(f.diff/2),1,6))+" ("+f.diff+"/12)")
-  +(n?statCell("已捕獲數量",rec.count+" 條")
+  +'</div>'
+  +'<p class="descTxt">出現條件：'+cond+'。偏好時段 '+({dawn:"清晨",day:"白天",dusk:"黃昏",night:"夜晚"}[f.time])
+  +'，偏好天氣 '+(WEATHERS[f.weather]||"晴天")+'。</p>'
+  +'<div class="codexSec">個人紀錄</div>'
+  +'<div class="statGrid">'
+  +(n?statCell(f.observe?"已觀察記錄":"已捕獲數量",rec.count+(f.observe?" 次":" 條"))
      +statCell("最大紀錄",rec.maxLen?rec.maxLen+" cm · "+rec.maxKg+" kg":"—")
-     +statCell("首次捕獲",rec.firstAt||"—")
+     +statCell("首次記錄",rec.firstAt||"—")
      +statCell("首次地點",rec.firstZone||"—")
-    :statCell("捕獲狀態","尚未捕獲")+statCell("提示",f.rar>=5?"指定海域與條件，機率千分之一以下":"在"+ZONES[f.primary].eco+"海域試試"))
+     +statCell("最大紀錄地點",rec.maxZone||rec.firstZone||"—")
+    :statCell("捕獲狀態","尚未捕獲")+statCell("提示",f.observe?"遠洋外海極稀有出現":f.rar>=5?"指定海域與條件，機率千分之一以下":"在"+ZONES[f.primary].eco+"海域試試"))
   +'</div>';
  var body=$("panelBody");body.innerHTML=html;
- var viewer=makeViewer($("codexView"),Math.min(300,Math.max(210,innerHeight*0.32)),
+ var viewer=makeViewer($("codexView"),Math.min(360,Math.max(260,innerHeight*0.4)),
   n?RARITY[f.rar]:"未捕獲剪影");
  var mesh=buildFishMesh(f,(f.minL+f.maxL)/2,{silhouette:!n});
- viewer.setObject(mesh,Math.max(1.7,(mesh.userData.len||2)*0.66),-1.15);
+ viewer.setObject(mesh,2,-1.15,{fill:f.sizeClass==="giant"?0.85:0.78,
+  cls:f.rar>=5?"mythic":f.sizeClass==="giant"?"giant":""});
  $("codexBack").addEventListener("click",function(){sfxClick();openCodex()});
 }
 /* ---------- 任務 / 成就 ---------- */
@@ -6142,7 +6606,7 @@ function openMap(){
  ZONES.forEach(function(z){
   var un=zoneUnlocked(z);
   html+='<div class="card"><h4>'+z.name+(P.explored.indexOf(z.id)>=0?"":" · 未探索")+'</h4>'
-   +'<p>'+z.desc+'<br>'+(un?"已解鎖":"需 Lv."+z.lv+" + "+BOATS[z.boat].name)+'</p>'
+   +'<p>'+z.desc+'<br><span style="color:#ffd98f;white-space:nowrap">'+z.bonus.label+'</span><br>'+(un?"已解鎖":"需 Lv."+z.lv+" + "+BOATS[z.boat].name)+'</p>'
    +'<button class="buyBtn" data-goto="'+z.id+'" '+(un?"":"disabled")+'>'+(un?"航行前往":"尚未解鎖")+'</button></div>';
  });
  html+='</div>';
@@ -6151,7 +6615,7 @@ function openMap(){
  $("panelBody").querySelectorAll("[data-goto]").forEach(function(btn){
   btn.addEventListener("click",function(){
    var z=ZONES[+btn.getAttribute("data-goto")];
-   var spawn=[[-70,-70],[520,-215],[-560,-340],[240,-860],[-640,520]][z.id];
+   var spawn={0:[-70,-70],1:[520,-215],2:[-560,-340],3:[240,-860],4:[-640,520],5:[760,500]}[z.id];
    boat.x=spawn[0];boat.z=spawn[1];boat.speed=0;boat.turnVel=0;chartTrail=[];
    boat.heading=(Math.abs(z.x-boat.x)+Math.abs(z.z-boat.z)>1)
     ?Math.atan2(z.x-boat.x,z.z-boat.z):Math.PI;
@@ -7261,7 +7725,7 @@ function moveBoat(dt,t,anchored){
   }
  });
  var z=zoneAt(boat.x,boat.z);
- if(z!==curZone&&zoneUnlocked(z)){
+ if(z!==curZone){
   curZone=z;
   if(P.explored.indexOf(z.id)<0){
    P.explored.push(z.id);save();
@@ -7333,7 +7797,8 @@ function updateSailing(dt,t){
  hudTimer-=dt;
  if(hudTimer<=0){
   hudTimer=0.25;
-  $("zonePill").innerHTML="<b>"+curZone.eco+" · "+curZone.name+"</b>";
+  curZone=actualZone();
+  $("zonePill").innerHTML="<b>"+curZone.eco+" · "+curZone.name+"</b> "+curZone.bonus.label;
   var hh=Math.floor(gameHour),mm=Math.floor((gameHour-hh)*60);
   $("envPill").textContent=timeName(gameHour)+" "+String(hh).padStart(2,"0")+":"+String(mm).padStart(2,"0")
    +" · "+WEATHERS[weather];
