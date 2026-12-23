@@ -495,7 +495,7 @@ function defaultSave(){return{
  baits:{worm:12},boat:0,boats:[0],paint:0,paints:[0],boatAccs:[],sonar:0,sonars:[],
  explored:[0],stats:{caught:0,sold:0,earned:0,rare:0,casts:0},
  daily:null,achClaimed:{},
- settings:{quality:"mid",music:0.7,waves:0.8,splash:0.85,wind:0.6,engine:0.7,muted:false,sfx:0.9,timeMode:"auto",weatherMode:"auto"}
+ settings:{quality:"mid",music:0.9,waves:0.55,splash:0.6,wind:0.45,engine:0.5,muted:false,sfx:0.9,timeMode:"auto",weatherMode:"auto"}
 }}
 var P=defaultSave();
 function loadSave(){
@@ -600,7 +600,7 @@ function initAudio(){
   [gMusic,gWaves,gSplash,gWind,gEngine,gSfx].forEach(function(g){g.connect(gMaster)});
   var white=makeNoiseBuf(false),brown=makeNoiseBuf(true);
   AU={white:white,brown:brown,timer:0,slapT:2,creakT:6,gust:0.5,gustT:0,
-      swell:0.6,swellT:0,musicDuck:0.85,bar:0,nextBar:0};
+      swell:0.6,swellT:0,musicDuck:0.95,bar:0,nextBar:0};
   /* --- 海浪：低頻湧浪 + 泡沫細 hiss，起伏由 updateAudio 不規則調變 --- */
   var wSrc=noiseLoop(brown),wLp=filt("lowpass",430),wGain=gainNode(0.32);
   wSrc.connect(wLp);wLp.connect(wGain);wGain.connect(gWaves);
@@ -657,12 +657,14 @@ function applyVolumes(snap){
  if(!AC)return;
  var s=P.settings,t=AC.currentTime,tc=snap?0.05:0.25;
  function set(g,v){g.gain.setTargetAtTime(v,t,tc)}
- set(gMusic,s.music*0.42*(AU?AU.musicDuck:0.85));
- set(gWaves,s.waves*0.9);
- set(gSplash,s.splash*0.9);
- set(gWind,s.wind*0.9);
- set(gEngine,s.engine*0.9);
- set(gSfx,(s.sfx!==undefined?s.sfx:0.9)*0.9);
+ /* 預設混音：音樂明顯高於環境聲（音樂總線拉高、海浪/水花/風/引擎相對降低）；
+    五路滑桿仍各自獨立，存檔裡使用者調過的值不被覆寫 */
+ set(gMusic,s.music*0.95*(AU?AU.musicDuck:0.95));
+ set(gWaves,s.waves*0.62);
+ set(gSplash,s.splash*0.62);
+ set(gWind,s.wind*0.62);
+ set(gEngine,s.engine*0.62);
+ set(gSfx,(s.sfx!==undefined?s.sfx:0.9)*0.75);
  if(!snap)gMaster.gain.setTargetAtTime(s.muted?0:1,t,0.35);
 }
 /* 音畫同步：同一組 hydro 參數驅動海浪/水花/風/引擎與音樂 ducking */
@@ -744,7 +746,7 @@ function updateAudio(dt){
  AU.engOsc2.frequency.setTargetAtTime(ef*2.01,t3,tc);
  AU.engLp.frequency.setTargetAtTime(200+hydro.rpm*330,t3,tc);
  /* 音樂場景 ducking：釣魚降低、選單平順、航行完整 */
- var duck=mode==="fish"?0.52:mode==="menu"?0.85:1;
+ var duck=mode==="fish"?0.65:mode==="menu"?0.95:1;
  if(Math.abs(duck-AU.musicDuck)>0.01){
   AU.musicDuck=lerp(AU.musicDuck,duck,0.2);applyVolumes();
  }
