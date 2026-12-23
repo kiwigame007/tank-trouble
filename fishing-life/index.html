@@ -3745,87 +3745,161 @@ function nameSprite(name,level){
  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true}));
  sp.scale.set(7.5,2.1,1);return sp;
 }
-/* ---------- 尾流 V4：完整船尾水花結構 ----------
-   三條世界座標歷史緞帶（中央螺旋槳推進水流 + 左右 V 字弧形擴散浪流）
-   + 多型動態泡沫粒子（船頭分流 / 船身水線 / 轉彎側向水花 / 推進泡沫）。
-   緞帶節點留在世界座標，轉彎時尾流自然彎曲；外側臂擴大、內側變弱，
-   左右不對稱（隨機種子），邊緣以程序泡沫貼圖破碎消散，停船後漸弱漂浮融入。
-   手機 LOD：依畫質調整節點密度與粒子發射率，距離外不生成。 */
+/* ---------- 船尾水花 V3.0：立體三層尾流與治癒航行軌跡 ----------
+   不是平面貼圖：每條尾流都是有橫剖面高度的立體緞帶，節點留在世界座標，
+   隨海浪起伏、翻騰隆起、向外擴散、被海流帶走，轉彎時自然彎曲並保留消散。
+   三層同時存在：
+   1) 中央螺旋槳強烈尾流——連續白色泡沫軌跡，不規則堆積隆起 + 飛濺；
+   2) 兩側 V 型擴散浪脊——不對稱、帶波浪扭動（非尺線），距離越遠張得越開；
+   3) 外圍細碎泡沫——寬而薄的斑駁泡沫帶，隨流漂移、最後融入海面。
+   另有船頭分流浪脊與立體泡沫團/水滴飛濺。泡沫以程序噪聲破碎邊緣，
+   陰影面帶青灰濕泡沫色、受光面暖白 + 局部陽光碎光，清楚但不過曝塑膠；
+   中央下方壓一層擾動暗水帶，讓尾流在複雜反射海面上依然一眼可辨。
+   速度分級：低速少量短細、中速中央+V 成形、高速更長更寬更高更飛濺；
+   船越大尾流越寬越有份量。停船後軌跡保留，依生命週期擴散消失不突然。 */
 var foamPool=[],foamIdx=0,smokePool=[],smokeTimer=0;
-var wakeTrails=null,hullFoam=null,wakeEmitAcc=0,wakeSampleAcc=0;
-function foamGeometry(){
- var shape=new THREE.Shape();
- var n=15;
- for(var i=0;i<=n;i++){
-  var a=i/n*Math.PI*2,r=0.84+Math.random()*0.26;
-  var x=Math.cos(a)*r,y=Math.sin(a)*r*0.72;
-  if(i===0)shape.moveTo(x,y);else shape.lineTo(x,y);
+var wakeTrails=null,wakeTrailList=[],hullFoam=null,wakeEmitAcc=0,wakeSampleAcc=0;
+function foamLumpGeometry(){
+ /* 立體泡沫團：壓扁的半球穹頂 + 頂點抖動，每團輪廓不同，有厚度有起伏 */
+ var geo=new THREE.SphereGeometry(1,10,6,0,Math.PI*2,0,Math.PI*0.55);
+ var pos=geo.attributes.position;
+ for(var i=0;i<pos.count;i++){
+  var x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+  var j=1+Math.sin(x*12.9+z*7.7+y*5.3)*0.09+Math.sin(z*17.1+x*3.9)*0.05;
+  pos.setXYZ(i,x*j,Math.max(y,0)*0.40,z*j);
  }
- var geo=new THREE.ShapeGeometry(shape);
- geo.rotateX(-Math.PI/2);
+ geo.computeVertexNormals();
  return geo;
 }
 function wakeFoamTexture(){
- /* 程序泡沫：不規則大小斑塊 + 細碎氣泡，邊緣破碎而非整齊線條 */
+ /* 船體水線泡沫環用的程序泡沫貼圖：不規則斑塊 + 細碎氣泡 */
  var cv=document.createElement("canvas");cv.width=256;cv.height=256;
  var ctx=cv.getContext("2d");
- for(var i=0;i<460;i++){
+ for(var i=0;i<520;i++){
   var x=Math.random()*256,y=Math.random()*256;
   var r=2.5+Math.pow(Math.random(),2.0)*20;
-  var a=0.10+Math.random()*0.42;
+  var a=0.14+Math.random()*0.5;
   var g=ctx.createRadialGradient(x,y,0,x,y,r);
-  g.addColorStop(0,"rgba(248,244,236,"+a+")");
-  g.addColorStop(0.65,"rgba(240,238,230,"+(a*0.45)+")");
-  g.addColorStop(1,"rgba(240,238,230,0)");
+  g.addColorStop(0,"rgba(250,247,240,"+a+")");
+  g.addColorStop(0.65,"rgba(242,240,232,"+(a*0.45)+")");
+  g.addColorStop(1,"rgba(242,240,232,0)");
   ctx.fillStyle=g;ctx.beginPath();
   ctx.ellipse(x,y,r,r*rand(0.45,0.8),rand(0,3.14),0,6.29);ctx.fill();
  }
- for(var j=0;j<760;j++){ /* 細小水花點 */
-  ctx.fillStyle="rgba(250,248,242,"+rand(0.10,0.42)+")";
+ for(var j=0;j<820;j++){
+  ctx.fillStyle="rgba(252,250,244,"+rand(0.12,0.5)+")";
   ctx.beginPath();ctx.arc(Math.random()*256,Math.random()*256,rand(0.5,1.9),0,6.29);ctx.fill();
  }
  var tex=new THREE.CanvasTexture(cv);
  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
  return tex;
 }
-var WAKE_MAX=120;
-function makeWakeTrail(tex,renderOrder){
+var WAKE_MAX=190;
+var WAKE_KIND={
+ center:{ac:9,kind:0,opacity:0.90},
+ arm:{ac:7,kind:1,opacity:0.88},
+ outer:{ac:7,kind:2,opacity:0.58}};
+function wakeProfile(kind,a){
+ /* 橫剖面高度：中央穹頂堆積 / V 浪脊偏內側隆起 / 外圍薄層 */
+ if(kind===0)return Math.pow(Math.max(Math.cos(a*1.5708),0),1.2);
+ if(kind===1){var d=(a+0.12)/0.58;return Math.exp(-d*d)}
+ return Math.max(0,1-a*a)*0.4;
+}
+function makeWakeTrail(kindName,renderOrder){
+ var cfg=WAKE_KIND[kindName],ac=cfg.ac;
  var geo=new THREE.BufferGeometry();
- geo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(WAKE_MAX*2*3),3));
- geo.setAttribute("uv",new THREE.BufferAttribute(new Float32Array(WAKE_MAX*2*2),2));
- geo.setAttribute("aAlpha",new THREE.BufferAttribute(new Float32Array(WAKE_MAX*2),1));
+ geo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(WAKE_MAX*ac*3),3));
+ geo.setAttribute("aAcross",new THREE.BufferAttribute(new Float32Array(WAKE_MAX*ac),1));
+ geo.setAttribute("aAlpha",new THREE.BufferAttribute(new Float32Array(WAKE_MAX*ac),1));
+ geo.setAttribute("aH",new THREE.BufferAttribute(new Float32Array(WAKE_MAX*ac),1));
+ geo.setAttribute("aU",new THREE.BufferAttribute(new Float32Array(WAKE_MAX*ac),1));
  var idx=[];
- for(var i=0;i<WAKE_MAX-1;i++){
-  var a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);
+ for(var i=0;i<WAKE_MAX-1;i++)for(var j=0;j<ac-1;j++){
+  var a=i*ac+j,b=a+ac;
+  idx.push(a,b,a+1,a+1,b,b+1);
  }
  geo.setIndex(idx);
  var mat=new THREE.ShaderMaterial({
-  uniforms:{uMap:{value:tex},uTint:{value:new THREE.Color(0xf6f2e8)},
-   uScroll:{value:0},uOpacity:{value:1}},
-  vertexShader:"attribute float aAlpha;varying vec2 vUv;varying float vA;"+
-   "void main(){vUv=uv;vA=aAlpha;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
-  fragmentShader:"uniform sampler2D uMap;uniform vec3 uTint;uniform float uScroll;uniform float uOpacity;"+
-   "varying vec2 vUv;varying float vA;"+
-   "void main(){vec2 uv=vec2(vUv.x*0.55+uScroll,vUv.y);"+
-   "float f=texture2D(uMap,uv).a*0.75"+
-   "+texture2D(uMap,vec2(vUv.x*1.7-uScroll*1.6,vUv.y*0.6+0.37)).a*0.55;"+
-   "float edge=pow(sin(3.14159*clamp(vUv.y,0.0,1.0)),1.5);"+
-   "float a=clamp(f*1.05,0.0,0.72)*edge*vA*uOpacity;if(a<0.003)discard;"+
-   "gl_FragColor=vec4(uTint,a);}",
+  uniforms:{uTime:{value:0},uOpacity:{value:cfg.opacity},uKind:{value:cfg.kind},
+   uSunCol:{value:new THREE.Color(0xffc98a)},uHorizon:{value:new THREE.Color(0xf6b87c)},
+   uNight:{value:0},uFogColor:{value:new THREE.Color(0xe0a37c)},
+   uFogNear:{value:200},uFogFar:{value:1320}},
+  vertexShader:[
+   "attribute float aAcross;attribute float aAlpha;attribute float aH;attribute float aU;",
+   "varying vec3 vW;varying float vAc;varying float vA;varying float vH;varying float vU;",
+   "void main(){vW=position;vAc=aAcross;vA=aAlpha;vH=aH;vU=aU;",
+   "gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}"].join("\n"),
+  fragmentShader:[
+   "uniform float uTime;uniform float uOpacity;uniform float uKind;",
+   "uniform vec3 uSunCol;uniform vec3 uHorizon;uniform float uNight;",
+   "uniform vec3 uFogColor;uniform float uFogNear;uniform float uFogFar;",
+   "varying vec3 vW;varying float vAc;varying float vA;varying float vH;varying float vU;",
+   "float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}",
+   "float vnoise(vec2 p){vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.0-2.0*f);",
+   " return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}",
+   "float fbm(vec2 p){float v=0.0;float a=0.55;",
+   " for(int i=0;i<3;i++){v+=a*vnoise(p);p=mat2(0.8,-0.6,0.6,0.8)*p*2.13+17.3;a*=0.5;}",
+   " return v*1.12;}",
+   "void main(){",
+   " float ac=vAc;float aac=abs(ac);",
+   " float strength=clamp(vA,0.0,1.0);",
+   /* 泡沫噪聲：沿軌跡向後流動的翻騰 + 世界座標細碎斑駁，邊緣自然破碎 */
+   " float n1=fbm(vec2(vU*0.32+uTime*0.5,ac*3.6));",
+   " float n2=fbm(vW.xz*0.85+vec2(uTime*0.06,-uTime*0.04));",
+   " float n=n1*0.58+n2*0.42;",
+   " float base;float d;",
+   " if(uKind<0.5){", /* 中央：寬而連續，遠處密度下降碎成斑塊 */
+   "  base=pow(max(1.0-aac,0.0),0.52);",
+   "  d=base*(0.17+1.24*n)-(1.0-strength)*0.62;",
+   " }else if(uKind<1.5){", /* V 浪脊：脊線清楚、外側拖出細碎泡沫 */
+   "  float dd=(ac+0.12)/0.60;base=exp(-dd*dd);",
+   "  d=base*(0.08+1.34*n)-(1.0-strength)*0.56;",
+   " }else{", /* 外圍：高頻斑駁細泡沫 */
+   "  float speck=fbm(vW.xz*0.95+vec2(-uTime*0.04,uTime*0.03));",
+   "  base=max(1.0-aac*aac,0.0);",
+   "  d=base*smoothstep(0.38,0.82,speck)*1.25-(1.0-strength)*0.42;",
+   " }",
+   " float foamA=smoothstep(0.02,0.46,d)*strength*uOpacity;",
+   /* 中央下方擾動暗水帶：壓暗附近海面反射，襯出白色軌跡 */
+   " float wet=(uKind<0.5)?(1.0-aac)*(1.0-aac)*0.17*strength:0.0;",
+   " float alpha=max(foamA,wet);",
+   " if(alpha<0.004)discard;",
+   /* 泡沫著色：青灰濕陰影 → 暖白受光面，高度與噪聲決定層次，非純白塑膠 */
+   " vec3 shadowFoam=mix(vec3(0.29,0.43,0.47),uHorizon*0.5,0.30);",
+   " vec3 litFoam=mix(vec3(0.90,0.93,0.92),uHorizon,0.24);",
+   " float shade=clamp(0.16+0.80*vH+(n-0.5)*0.90,0.0,1.0);",
+   " vec3 foamCol=mix(shadowFoam,litFoam,shade);",
+   /* 隆起處的局部陽光碎光 */
+   " float glint=smoothstep(0.76,0.97,vnoise(vW.xz*3.2+uTime*0.65))*clamp(vH,0.0,1.0);",
+   " foamCol+=uSunCol*glint*0.30;",
+   " vec3 wetCol=mix(vec3(0.10,0.20,0.24),uHorizon*0.32,0.30);",
+   " vec3 col=mix(wetCol,foamCol,smoothstep(0.02,0.30,d));",
+   " col*=1.0-uNight*0.58;",
+   " float dist=length(cameraPosition-vW);",
+   " float fogK=smoothstep(uFogNear,uFogFar,dist);",
+   " col=mix(col,uFogColor,fogK*0.85);",
+   " alpha*=1.0-fogK*0.5;",
+   " gl_FragColor=vec4(col,alpha);}"].join("\n"),
   transparent:true,depthWrite:false,side:THREE.DoubleSide});
  var mesh=new THREE.Mesh(geo,mat);
  mesh.frustumCulled=false;mesh.renderOrder=renderOrder;mesh.visible=false;
  scene.add(mesh);
- return{mesh:mesh,nodes:[],dist:0};
+ var across=[],prof=[];
+ for(var j2=0;j2<ac;j2++){
+  var av=-1+2*j2/(ac-1);across.push(av);prof.push(wakeProfile(cfg.kind,av));
+ }
+ var trail={mesh:mesh,nodes:[],dist:0,ac:ac,across:across,prof:prof,kind:cfg.kind};
+ wakeTrailList.push(trail);
+ return trail;
 }
 function buildFoam(){
- var geos=[foamGeometry(),foamGeometry(),foamGeometry(),foamGeometry()];
- for(var i=0;i<240;i++){
-  var m=new THREE.Mesh(geos[i%4],new THREE.MeshBasicMaterial({
-   color:0xf6f2e8,transparent:true,opacity:0.5,depthWrite:false}));
+ var geos=[foamLumpGeometry(),foamLumpGeometry(),foamLumpGeometry(),foamLumpGeometry()];
+ for(var i=0;i<260;i++){
+  var m=new THREE.Mesh(geos[i%4],new THREE.MeshLambertMaterial({
+   color:0xf6f2e8,emissive:0x6b6257,transparent:true,opacity:0.6,depthWrite:false}));
   m.visible=false;
-  m.userData={t:0,life:1,s0:1,o0:0.5,vx:0,vz:0,grow:0.75,rotV:0};
-  m.renderOrder=3;
+  m.userData={t:0,life:1,s0:1,o0:0.6,vx:0,vz:0,grow:0.9,rotV:0,hgt:0.42,aspect:0.9};
+  m.renderOrder=7;
   scene.add(m);foamPool.push(m);
  }
  /* 煙囪輕煙 */
@@ -3835,181 +3909,266 @@ function buildFoam(){
   sp.visible=false;sp.userData={t:0,life:2.4};
   scene.add(sp);smokePool.push(sp);
  }
- var tex=wakeFoamTexture();
+ /* 三層立體尾流：外圍細泡沫(底) → V 浪脊/船頭浪 → 中央強烈軌跡(頂) */
+ wakeTrailList=[];
  wakeTrails={
-  center:makeWakeTrail(tex,2),
-  armL:makeWakeTrail(tex,2),
-  armR:makeWakeTrail(tex,2)};
- wakeTrails.center.mesh.material.uniforms.uOpacity.value=0.62;
- wakeTrails.armL.mesh.material.uniforms.uOpacity.value=0.5;
- wakeTrails.armR.mesh.material.uniforms.uOpacity.value=0.5;
+  outerL:makeWakeTrail("outer",3),outerR:makeWakeTrail("outer",3),
+  armL:makeWakeTrail("arm",4),armR:makeWakeTrail("arm",4),
+  bowL:makeWakeTrail("arm",4),bowR:makeWakeTrail("arm",4),
+  center:makeWakeTrail("center",5)};
  /* 船體接觸水線泡沫環 */
- var ringGeo=new THREE.RingGeometry(0.9,1.0,44);ringGeo.rotateX(-Math.PI/2);
+ var tex=wakeFoamTexture();
+ var ringGeo=new THREE.RingGeometry(0.86,1.02,48);ringGeo.rotateX(-Math.PI/2);
  hullFoam=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:0xf6f2e8,map:tex,
-  transparent:true,opacity:0.3,depthWrite:false,side:THREE.DoubleSide}));
- hullFoam.renderOrder=2;scene.add(hullFoam);
+  transparent:true,opacity:0.34,depthWrite:false,side:THREE.DoubleSide}));
+ hullFoam.renderOrder=3;scene.add(hullFoam);
 }
 function wakeQuality(){
  var q=P.settings.quality;
- return q==="low"?{sample:2.4,emit:0.45,maxNodes:56}
-  :q==="high"?{sample:1.15,emit:1.35,maxNodes:WAKE_MAX}
-  :{sample:1.3,emit:0.9,maxNodes:96};
+ return q==="low"?{density:0.6,emit:0.5,maxNodes:92}
+  :q==="high"?{density:1.12,emit:1.35,maxNodes:WAKE_MAX}
+  :{density:0.88,emit:0.95,maxNodes:148};
 }
-function pushWakeNode(trail,x,z,px,pz,ox,oz,w0,spread,strength,life){
- trail.nodes.unshift({x:x,z:z,px:px,pz:pz,ox:ox,oz:oz,w0:w0,spread:spread,
-  a:strength,age:0,life:life,seed:rand(0.82,1.18),u:trail.dist});
+function pushWakeNode(trail,o){
+ o.age=0;o.u=trail.dist;o.seed=Math.random();
+ o.lumps=[];
+ for(var j=0;j<trail.ac;j++)
+  o.lumps.push(0.78+0.44*Math.abs(Math.sin(o.seed*91.7+j*47.3)));
+ trail.nodes.unshift(o);
  var max=wakeQuality().maxNodes;
  if(trail.nodes.length>max)trail.nodes.length=max;
 }
 function sampleWake(){
- /* 依目前速度/轉向在船尾生成三條緞帶的新節點 */
+ /* 依目前速度/轉向/船型，在船尾與船頭生成三層尾流的新節點（世界座標） */
  var L=boatMesh.userData.L,W=boatMesh.userData.W;
- var sizeK=clamp(W/4.4,0.8,2.3); /* 大船水花尺度更大 */
+ var sizeK=clamp(W/4.4,0.8,2.3); /* 大船尾流更寬、更高、更有份量 */
  var h=boat.heading,fx=Math.sin(h),fz=Math.cos(h);
  var rx=-Math.cos(h),rz=Math.sin(h); /* 右舷方向 */
- var frac=hydro.frac,turn=hydro.turn,rev=boat.speed<0;
- var base=(0.25+0.75*frac)*(rev?0.55:1);
- /* 中央推進水流：窄而強，持續向後翻騰 */
- var cx=boat.x-fx*L*(rev?0.30:0.52),cz=boat.z-fz*L*(rev?0.30:0.52);
- pushWakeNode(wakeTrails.center,cx,cz,rx,rz,0,0,
-  W*(0.27+frac*0.46),0.7+frac*1.25,base*1.35,4.5+frac*8);
- /* 左右 V 臂：自船尾兩側向外擴散；轉彎外側擴大增強、內側收弱，不對稱 */
+ var frac=hydro.frac,turn=hydro.turn,spd=Math.abs(boat.speed),rev=boat.speed<0;
+ var base=(0.16+0.84*Math.pow(frac,0.78))*(rev?0.5:1);
+ var flowX=Math.cos(sea.flowAng),flowZ=Math.sin(sea.flowAng);
+ /* --- 第一層：中央螺旋槳強烈尾流 --- */
+ var cx=boat.x-fx*L*(rev?0.34:0.52),cz=boat.z-fz*L*(rev?0.34:0.52);
+ pushWakeNode(wakeTrails.center,{
+  x:cx,z:cz,px:rx,pz:rz,
+  vx:(rev?fx*1.1:-fx*(0.9+3.4*frac))+rx*(-turn)*(0.4+1.3*frac),
+  vz:(rev?fz*1.1:-fz*(0.9+3.4*frac))+rz*(-turn)*(0.4+1.3*frac),
+  drift:0,curK:0.8,flowX:flowX,flowZ:flowZ,wob:0.10*sizeK,
+  w0:W*(0.20+0.30*frac),spread:W*(0.045+0.10*frac),wMax:W*2.7,
+  a:base*1.18,life:(5.5+frac*17.5)*rand(0.92,1.08),
+  h0:Math.min((0.13+0.58*Math.pow(frac,1.35))*sizeK,1.05),
+  hNorm:clamp(0.22+1.05*Math.pow(frac,1.2),0,1.3),churn:2.3+frac*3.6});
+ /* --- 第二/三層：左右 V 浪脊 + 外圍細泡沫；轉彎外側擴大增強、內側收弱 --- */
  [-1,1].forEach(function(side){
-  var outer=turn*side<0; /* 右轉(turn>0)時左舷(side=-1)為外側 */
-  var asym=1+(outer?0.55:-0.38)*Math.abs(turn);
-  var ax=boat.x-fx*L*0.44+rx*W*0.30*side;
-  var az=boat.z-fz*L*0.44+rz*W*0.30*side;
-  pushWakeNode(side<0?wakeTrails.armL:wakeTrails.armR,ax,az,rx,rz,
-   rx*side,rz*side,
-   W*(0.23+frac*0.32)*asym,(1.05+frac*1.45)*asym,
-   base*1.15*asym*rand(0.88,1.12),5.5+frac*11);
+  var outerSide=turn*side<0; /* 右轉(turn>0)時左舷(side=-1)為外側 */
+  var asym=(1+(outerSide?0.62:-0.42)*Math.abs(turn))*rand(0.9,1.12);
+  var ox=rx*side,oz=rz*side; /* 向外方向 */
+  var ax=boat.x-fx*L*0.44+ox*W*0.31;
+  var az=boat.z-fz*L*0.44+oz*W*0.31;
+  pushWakeNode(side<0?wakeTrails.armL:wakeTrails.armR,{
+   x:ax,z:az,px:ox,pz:oz,
+   vx:ox*0.35-fx*0.6*frac,vz:oz*0.35-fz*0.6*frac,
+   drift:(0.30+0.145*spd)*asym*(0.72+0.28*sizeK),
+   curK:1.0,flowX:flowX,flowZ:flowZ,wob:rand(0.22,0.5)*sizeK,
+   w0:W*(0.17+0.22*frac)*asym,spread:W*0.05*asym,wMax:W*2.2,
+   a:base*1.05*asym,life:(6.5+frac*19)*rand(0.9,1.1)*(outerSide?1.12:1),
+   h0:Math.min((0.09+0.36*frac)*sizeK*asym,0.85),
+   hNorm:clamp((0.16+0.72*frac)*asym,0,1.15),churn:1.8+frac*2.6});
+  var gx=boat.x-fx*L*0.40+ox*W*0.46;
+  var gz=boat.z-fz*L*0.40+oz*W*0.46;
+  pushWakeNode(side<0?wakeTrails.outerL:wakeTrails.outerR,{
+   x:gx,z:gz,px:ox,pz:oz,
+   vx:ox*0.5-fx*0.4*frac,vz:oz*0.5-fz*0.4*frac,
+   drift:(0.46+0.20*spd)*asym*(0.72+0.28*sizeK),
+   curK:1.7,flowX:flowX,flowZ:flowZ,wob:rand(0.3,0.65)*sizeK,
+   w0:W*(0.30+0.38*frac)*asym,spread:W*0.13*asym,wMax:W*3.4,
+   a:base*0.92*asym,life:(8+frac*21)*rand(0.9,1.12),
+   h0:0.05*sizeK,hNorm:0.14,churn:1.2});
+  /* 船頭分流浪脊：中高速時自船頭兩側張開，與船尾 V 銜接 */
+  if(frac>0.2&&!rev){
+   var bx=boat.x+fx*L*0.40+ox*W*0.30;
+   var bz=boat.z+fz*L*0.40+oz*W*0.30;
+   pushWakeNode(side<0?wakeTrails.bowL:wakeTrails.bowR,{
+    x:bx,z:bz,px:ox,pz:oz,
+    vx:ox*(0.5+1.1*frac),vz:oz*(0.5+1.1*frac),
+    drift:(0.34+0.165*spd)*asym*(0.72+0.28*sizeK),
+    curK:0.9,flowX:flowX,flowZ:flowZ,wob:rand(0.18,0.42)*sizeK,
+    w0:W*(0.12+0.16*frac)*asym,spread:W*0.045*asym,wMax:W*2.0,
+    a:base*0.85*asym,life:(4.5+frac*11)*rand(0.9,1.1),
+    h0:Math.min((0.07+0.30*frac)*sizeK*asym,0.7),
+    hNorm:clamp((0.14+0.62*frac)*asym,0,1.0),churn:2.0+frac*2.8});
+  }
  });
 }
 function rebuildWakeTrail(trail,t){
- var nodes=trail.nodes,mesh=trail.mesh;
+ var nodes=trail.nodes,mesh=trail.mesh,ac=trail.ac;
  if(nodes.length<2){mesh.visible=false;return}
  var pos=mesh.geometry.attributes.position;
- var uv=mesh.geometry.attributes.uv;
- var al=mesh.geometry.attributes.aAlpha;
+ var aAc=mesh.geometry.attributes.aAcross;
+ var aAl=mesh.geometry.attributes.aAlpha;
+ var aH=mesh.geometry.attributes.aH;
+ var aU=mesh.geometry.attributes.aU;
  var n=Math.min(nodes.length,WAKE_MAX);
+ var curRate=0.10+sea.amp*0.16; /* 海流帶動泡沫漂移 */
+ var prevY=null;
  for(var i=0;i<n;i++){
-  var nd=nodes[i],k=nd.age/nd.life;
-  var drift=nd.age*(0.55+nd.spread*0.35); /* 泡沫向外漂移擴散 */
-  var cx=nd.x+nd.ox*drift,cz=nd.z+nd.oz*drift;
-  var w=(nd.w0+nd.age*nd.spread*0.62)*nd.seed;
-  var y=waveHeight(cx,cz,t)+0.12;
-  var fadeIn=Math.min(1,nd.age*2.4);
-  var alpha=nd.a*fadeIn*Math.pow(Math.max(0,1-k),1.35);
-  pos.setXYZ(i*2,cx-nd.px*w,y,cz-nd.pz*w);
-  pos.setXYZ(i*2+1,cx+nd.px*w,y,cz+nd.pz*w);
-  uv.setXY(i*2,nd.u*0.09,0);uv.setXY(i*2+1,nd.u*0.09,1);
-  al.setX(i*2,alpha);al.setX(i*2+1,alpha);
+  var nd=nodes[i],age=nd.age,k=age/nd.life;
+  /* 初始噴流速度衰減 + 向外擴散漂移 + 海流 + 橫向扭動（非尺線） */
+  var jet=(1-Math.exp(-age*0.85))/0.85;
+  var driftD=nd.drift*Math.pow(age,0.85);
+  var wobD=Math.sin(age*0.72+nd.seed*43.0)*nd.wob*Math.min(1,age*0.3);
+  var cx=nd.x+nd.vx*jet+nd.px*(driftD+wobD)+nd.flowX*curRate*nd.curK*age;
+  var cz=nd.z+nd.vz*jet+nd.pz*(driftD+wobD)+nd.flowZ*curRate*nd.curK*age;
+  var w=Math.min(nd.w0+nd.spread*Math.pow(age,0.72),nd.wMax)*(0.9+nd.seed*0.2);
+  /* 與海浪互動：節點高度跟隨實際波面（隔點採樣插值省效能） */
+  var baseY;
+  if(i%2===0||prevY===null){baseY=waveHeight(cx,cz,t);prevY=baseY}
+  else baseY=prevY;
+  /* 生命週期：近處強烈、中段張開、遠處密度下降逐漸消失，不突然截斷 */
+  var fadeIn=Math.min(1,age*2.6);
+  var alpha=nd.a*fadeIn*Math.pow(Math.max(0,1-k),1.05);
+  /* 翻騰隆起：生成時最高，隨年齡衰減，持續起伏 */
+  var hOsc=0.74+0.42*Math.sin(t*nd.churn+nd.seed*29.0-nd.u*0.5);
+  var hNode=nd.h0*Math.exp(-age*0.40)*hOsc;
+  var hShade=nd.hNorm*Math.exp(-age*0.34)*hOsc;
+  for(var j=0;j<ac;j++){
+   var av=trail.across[j],prof=trail.prof[j]*nd.lumps[j];
+   var vi=i*ac+j;
+   pos.setXYZ(vi,cx+nd.px*av*w,baseY+0.07+hNode*prof,cz+nd.pz*av*w);
+   aAc.setX(vi,av);
+   aAl.setX(vi,alpha);
+   aH.setX(vi,hShade*prof);
+   aU.setX(vi,nd.u);
+  }
  }
- mesh.geometry.setDrawRange(0,(n-1)*6);
- pos.needsUpdate=true;uv.needsUpdate=true;al.needsUpdate=true;
+ mesh.geometry.setDrawRange(0,(n-1)*(ac-1)*6);
+ pos.needsUpdate=true;aAc.needsUpdate=true;aAl.needsUpdate=true;
+ aH.needsUpdate=true;aU.needsUpdate=true;
  mesh.visible=true;
 }
 function updateWake(dt,t){
  if(!boatMesh)return;
  var L=boatMesh.userData.L,W=boatMesh.userData.W;
  var spd=Math.abs(boat.speed);
- /* 音畫共用狀態：速度分級（靜止/低速/正常/高速）與轉向 */
+ /* 音畫共用狀態：速度分級（靜止/低速/中速/高速）與轉向 */
  hydro.spd=spd;
  hydro.frac=lerp(hydro.frac,clamp(spd/Math.max(8,boatStats().speed*0.92),0,1),Math.min(1,dt*2.2));
  hydro.size=clamp(W/4.4,0.75,2.4);
  hydro.turn=lerp(hydro.turn,clamp(boat.turnVel/0.85,-1,1),Math.min(1,dt*2.6));
  if(wakeTrails){
   var sailing=(mode==="sail"||mode==="depart");
-  if(sailing&&spd>0.85){
+  if(sailing&&spd>0.45){
    wakeSampleAcc+=spd*dt;
-   var step=wakeQuality().sample*(0.75+hydro.frac*1.05); /* 快時節距拉長=尾流更長 */
+   var step=clamp(W*0.30,1.05,3.2)*(0.82+hydro.frac*0.45)/wakeQuality().density;
    if(wakeSampleAcc>=step){
-    wakeSampleAcc=0;
-    [wakeTrails.center,wakeTrails.armL,wakeTrails.armR]
-     .forEach(function(tr){tr.dist+=step});
+    wakeSampleAcc=wakeSampleAcc%step;
+    wakeTrailList.forEach(function(tr){tr.dist+=step});
     sampleWake();
    }
   }
-  var tint=dayFactor<0.3?0xaebfcc:0xf6f2e8;
-  [wakeTrails.center,wakeTrails.armL,wakeTrails.armR].forEach(function(tr){
+  wakeTrailList.forEach(function(tr){
    for(var i=tr.nodes.length-1;i>=0;i--){
     tr.nodes[i].age+=dt;
     if(tr.nodes[i].age>=tr.nodes[i].life)tr.nodes.splice(i,1);
    }
-   tr.mesh.material.uniforms.uTint.value.setHex(tint);
-   tr.mesh.material.uniforms.uScroll.value=-t*0.045;
+   var u=tr.mesh.material.uniforms;
+   u.uTime.value=t;
+   u.uNight.value=1-dayFactor;
+   if(typeof oceanMat!=="undefined"&&oceanMat){
+    u.uSunCol.value.copy(oceanMat.uniforms.uSunCol.value);
+    u.uHorizon.value.copy(oceanMat.uniforms.uHorizon.value);
+   }
+   if(scene&&scene.fog){
+    u.uFogColor.value.copy(scene.fog.color);
+    u.uFogNear.value=scene.fog.near;u.uFogFar.value=scene.fog.far;
+   }
    rebuildWakeTrail(tr,t);
   });
  }
  if(hullFoam){
-  hullFoam.position.set(boat.x,waveHeight(boat.x,boat.z,t)+0.14,boat.z);
+  hullFoam.position.set(boat.x,waveHeight(boat.x,boat.z,t)+0.13,boat.z);
   hullFoam.rotation.y=boat.heading-Math.PI/2;
-  hullFoam.scale.set(L*0.58,1,W*0.68);
-  hullFoam.material.opacity=((mode==="menu"||mode==="fish")?0.22
-   :0.28+hydro.frac*0.4+hydro.sea*0.08)*(0.85+Math.sin(t*1.7)*0.15);
-  hullFoam.material.color.setHex(dayFactor<0.3?0xb8c4cc:0xf6f2e8);
+  hullFoam.scale.set(L*0.60,1,W*0.74);
+  hullFoam.material.opacity=((mode==="menu"||mode==="fish")?0.26
+   :0.34+hydro.frac*0.42+hydro.sea*0.08)*(0.86+Math.sin(t*1.7)*0.14);
+  hullFoam.material.color.setHex(dayFactor<0.3?0xb8c4cc:0xf8f4ea);
  }
 }
 function spawnFoam(x,z,scale,life,opacity,vx,vz,grow){
+ /* 立體泡沫團：有高度厚度，隨波起伏、擴散攤平、逐漸消散 */
  var m=foamPool[foamIdx++%foamPool.length];
- m.position.set(x,waveHeight(x,z,elapsed)+0.13,z);
+ var s0=scale*0.46;
+ m.position.set(x,waveHeight(x,z,elapsed)+0.05,z);
  m.rotation.y=Math.random()*Math.PI*2;
- m.scale.set(scale*0.5,1,scale*0.5*rand(0.7,1.05));
- m.material.opacity=(opacity||0.5)*0.52;
- m.material.color.setHex(dayFactor<0.3?0xb8c4cc:0xf6f2e8);
+ var aspect=rand(0.7,1.05),hgt=rand(0.26,0.46);
+ m.scale.set(s0,s0*hgt,s0*aspect);
+ var o0=(opacity===undefined?0.55:opacity)*0.66;
+ m.material.opacity=o0;
+ m.material.color.setHex(dayFactor<0.3?0xa4b6c2:0xeef0ea);
+ m.material.emissive.setHex(dayFactor<0.3?0x1d262e:0x3f3a33);
  m.visible=true;
- m.userData={t:0,life:life||2.4,s0:scale*0.5,aspect:m.scale.z/(scale*0.5),o0:(opacity||0.5)*0.52,
-  vx:vx||0,vz:vz||0,grow:grow===undefined?0.75:grow,rotV:rand(-0.35,0.35)};
+ m.userData={t:0,life:life||2.6,s0:s0,aspect:aspect,hgt:hgt,o0:o0,
+  vx:vx||0,vz:vz||0,grow:grow===undefined?0.95:grow,rotV:rand(-0.4,0.4)};
 }
 function emitWakeFoam(dt){
- /* 多型泡沫粒子發射：中央推進 / V臂邊緣 / 船頭分流 / 船身水線 / 轉彎側向 */
+ /* 多型立體泡沫發射：中央翻騰 / V 脊 / 外圍細沫 / 船頭分流 / 轉彎側向 / 水線，
+    高速另有水滴飛濺；數量與尺度依速度與船型分級。 */
  var spd=Math.abs(boat.speed);
- if(spd<0.7||(mode!=="sail"&&mode!=="depart"))return;
+ if(spd<0.55||(mode!=="sail"&&mode!=="depart"))return;
  var frac=hydro.frac,turn=hydro.turn,rev=boat.speed<0;
  var L=boatMesh.userData.L,W=boatMesh.userData.W;
- var sizeK=clamp(W/4.4,0.8,2.3); /* 大船水花尺度更大 */
- var rate=(7+frac*46)*wakeQuality().emit*sizeK; /* 快多慢少、大船更多 */
+ var sizeK=clamp(W/4.4,0.8,2.3);
+ var rate=(6+frac*40)*wakeQuality().emit*(0.65+0.35*sizeK)*(rev?0.55:1);
  if(!isFinite(wakeEmitAcc))wakeEmitAcc=0;
  wakeEmitAcc+=dt*rate;
  var h=boat.heading,fx=Math.sin(h),fz=Math.cos(h);
  var rx=-Math.cos(h),rz=Math.sin(h);
  var guard=0;
- while(wakeEmitAcc>=1&&guard++<6){
+ while(wakeEmitAcc>=1&&guard++<9){
   wakeEmitAcc-=1;
   var r=Math.random();
-  if(r<0.34){ /* 螺旋槳推進泡沫：中央向後翻騰，不同尺度 */
-   var off=rand(-0.16,0.16)*W;
-   spawnFoam(boat.x-fx*L*0.54+rx*off,boat.z-fz*L*0.54+rz*off,
-    (rand(0.6,1.3)+frac*0.8)*sizeK,rand(2.4,4.6),0.62,
-    -fx*(1.2+frac*3.2)+rx*rand(-0.4,0.4),
-    -fz*(1.2+frac*3.2)+rz*rand(-0.4,0.4),1.15);
-  }else if(r<0.62){ /* V 臂邊緣泡沫：向外擴散，轉彎外側較多 */
-   var side=Math.random()<0.5+turn*0.22?-1:1;
-   var back=rand(0.42,0.62)*L;
-   spawnFoam(boat.x-fx*back+rx*W*0.34*side+rand(-0.3,0.3),
-    boat.z-fz*back+rz*W*0.34*side+rand(-0.3,0.3),
-    (rand(0.55,1.1)+frac*0.55)*sizeK,rand(3,5.6),0.52,
-    rx*side*(0.55+frac*1.25)-fx*0.7,
-    rz*side*(0.55+frac*1.25)-fz*0.7,1.35);
-  }else if(r<0.82&&spd>2.4&&!rev){ /* 船頭分流水花：兩側撥開，隨速增強 */
+  if(r<0.38){ /* 螺旋槳中央翻騰泡沫團：向後噴流、堆積隆起 */
+   var off=rand(-0.17,0.17)*W;
+   var px2=boat.x-fx*L*0.54+rx*off,pz2=boat.z-fz*L*0.54+rz*off;
+   spawnFoam(px2,pz2,(rand(0.5,1.25)+frac*0.8)*sizeK,
+    rand(2.2,4.4)*(0.65+frac*0.7),0.72,
+    (rev?fx*1.2:-fx*(1.5+4.2*frac))+rx*(rand(-0.45,0.45)-turn*0.7),
+    (rev?fz*1.2:-fz*(1.5+4.2*frac))+rz*(rand(-0.45,0.45)-turn*0.7),1.3);
+   if(frac>0.3&&Math.random()<0.5)
+    splash(px2,0.32,pz2,2,0.55+frac*0.8); /* 邊緣飛濺水滴 */
+  }else if(r<0.60){ /* V 浪脊泡沫：向外擴散，轉彎外側較多較強 */
+   var side=Math.random()<0.5+turn*0.24?-1:1;
+   var back=rand(0.40,0.60)*L;
+   spawnFoam(boat.x-fx*back+rx*W*0.35*side+rand(-0.3,0.3),
+    boat.z-fz*back+rz*W*0.35*side+rand(-0.3,0.3),
+    (rand(0.45,1.0)+frac*0.5)*sizeK,rand(2.6,5.0),0.60,
+    rx*side*(0.7+frac*1.7)-fx*0.8,
+    rz*side*(0.7+frac*1.7)-fz*0.8,1.45);
+  }else if(r<0.72){ /* 外圍細碎泡沫：小而多，隨流消散 */
+   var fs=Math.random()<0.5?-1:1;
+   spawnFoam(boat.x-fx*L*rand(0.34,0.55)+rx*W*0.52*fs,
+    boat.z-fz*L*rand(0.34,0.55)+rz*W*0.52*fs,
+    (rand(0.3,0.65)+frac*0.25)*sizeK,rand(3.5,6.5),0.40,
+    rx*fs*(1.0+frac*1.9)-fx*0.5,rz*fs*(1.0+frac*1.9)-fz*0.5,1.6);
+  }else if(r<0.86&&spd>2.2&&!rev){ /* 船頭分流水花：兩側撥開，隨速增強 */
    var bs=Math.random()<0.5?-1:1;
    var bx=boat.x+fx*L*rand(0.34,0.47)+rx*W*0.40*bs;
    var bz=boat.z+fz*L*rand(0.34,0.47)+rz*W*0.40*bs;
-   spawnFoam(bx,bz,(rand(0.4,0.8)+frac*0.4)*sizeK,rand(1.1,2.1),0.46,
-    rx*bs*(0.9+frac*2.1)-fx*0.9,rz*bs*(0.9+frac*2.1)-fz*0.9,0.9);
-   if(frac>0.45&&Math.random()<0.35)splash(bx,0.35,bz,2,0.55+frac*0.6);
-  }else if(Math.abs(turn)>0.28&&Math.random()<0.6){ /* 轉彎側向水花：外側船身推水 */
+   spawnFoam(bx,bz,(rand(0.38,0.75)+frac*0.4)*sizeK,rand(1.2,2.2),0.55,
+    rx*bs*(0.9+frac*2.2)-fx*0.9,rz*bs*(0.9+frac*2.2)-fz*0.9,0.95);
+   if(frac>0.42&&Math.random()<0.4)splash(bx,0.35,bz,2,0.55+frac*0.7);
+  }else if(Math.abs(turn)>0.25&&Math.random()<0.65){ /* 轉彎側向水花：外側船身推水 */
    var os=turn>0?-1:1;
-   spawnFoam(boat.x+fx*L*rand(-0.3,0.25)+rx*W*0.54*os,
-    boat.z+fz*L*rand(-0.3,0.25)+rz*W*0.54*os,
-    rand(0.5,0.95),rand(1.6,2.8),0.44,
-    rx*os*(0.8+Math.abs(turn)*1.4),rz*os*(0.8+Math.abs(turn)*1.4),1.0);
+   spawnFoam(boat.x+fx*L*rand(-0.3,0.25)+rx*W*0.55*os,
+    boat.z+fz*L*rand(-0.3,0.25)+rz*W*0.55*os,
+    (rand(0.5,0.95)+frac*0.3)*sizeK,rand(1.8,3.2),0.58,
+    rx*os*(0.8+Math.abs(turn)*1.6),rz*os*(0.8+Math.abs(turn)*1.6),1.05);
   }else{ /* 船身水線擾動泡沫 */
    var ss=Math.random()<0.5?-1:1;
-   spawnFoam(boat.x+fx*L*rand(-0.38,0.3)+rx*W*0.52*ss,
-    boat.z+fz*L*rand(-0.38,0.3)+rz*W*0.52*ss,
-    rand(0.4,0.8),rand(1.5,2.6),0.30,
-    rx*ss*0.35-fx*0.5,rz*ss*0.35-fz*0.5,0.8);
+   spawnFoam(boat.x+fx*L*rand(-0.38,0.3)+rx*W*0.53*ss,
+    boat.z+fz*L*rand(-0.38,0.3)+rz*W*0.53*ss,
+    (rand(0.4,0.8)+frac*0.2)*sizeK,rand(1.7,3.0),0.42,
+    rx*ss*0.4-fx*0.5,rz*ss*0.4-fz*0.5,0.85);
   }
  }
 }
@@ -4094,9 +4253,9 @@ function buildFishingGear(){
   seg.frustumCulled=false;seg.visible=false;lineMesh.add(seg);lineSegs.push(seg);
  }
  lineMesh.visible=false;lineMesh.frustumCulled=false;scene.add(lineMesh);
- for(var i=0;i<40;i++){
+ for(var i=0;i<96;i++){
   var s=new THREE.Mesh(new THREE.SphereGeometry(0.09,6,6),
-   new THREE.MeshBasicMaterial({color:0xeef6f8,transparent:true,opacity:0.85}));
+   new THREE.MeshBasicMaterial({color:0xf2f7f6,transparent:true,opacity:0.88}));
   s.visible=false;s.userData={vx:0,vy:0,vz:0,t:0};scene.add(s);splashPool.push(s);
  }
 }
@@ -4209,6 +4368,7 @@ function splash(x,y,z,n,power){
  for(var i=0;i<splashPool.length&&c<n;i++){
   var s=splashPool[i];if(s.visible)continue;c++;
   s.visible=true;s.position.set(x,y,z);
+  s.scale.setScalar(rand(0.55,1.8));
   var a=rand(0,6.28),sp=rand(0.4,1.6)*(power||1);
   s.userData={vx:Math.cos(a)*sp,vy:rand(2,4.4)*(power||1),vz:Math.sin(a)*sp,t:0};
  }
@@ -5095,7 +5255,7 @@ function updateMooring(t){
 function setMooringVisible(v){moorRopes.forEach(function(r){r.segs.forEach(function(sg){sg.visible=v})})}
 var camMode=0,camYaw=0,camPitch=0.32,camDist=26,menuCamT=0,menuCamSnap=true;
 /* 自由視角：follow 船後跟隨 / free 拖曳環繞（世界方位，放開停留）/ return 平順回船後 */
-var CAM_PRESETS=[{dist:26,pitch:0.32},{dist:15,pitch:0.3},{dist:52,pitch:0.62}];
+var CAM_PRESETS=[{dist:27,pitch:0.37},{dist:15,pitch:0.3},{dist:52,pitch:0.62}];
 var camState="follow",camFreeYaw=0,camHoldT=0,camDragging=false;
 var fishCamYaw=0,fishCamLift=0; /* 釣魚模式小幅鏡頭拖曳 */
 function camHomePitch(){return CAM_PRESETS[camMode].pitch}
@@ -8479,9 +8639,10 @@ function animate(){
   u.vx*=Math.max(0,1-dt*0.55);u.vz*=Math.max(0,1-dt*0.55); /* 泡沫漂浮漸緩融入海面 */
   m.rotation.y+=u.rotV*dt;
   var sc=u.s0*(1+k*u.grow);
-  m.scale.set(sc,1,sc*(u.aspect||1));
-  m.material.opacity=u.o0*Math.pow(1-k,1.25)*(k<0.10?k/0.10:1);
-  m.position.y=waveHeight(m.position.x,m.position.z,t)+0.13;
+  /* 立體泡沫團：擴散時逐漸攤平，高度隨生命週期消退 */
+  m.scale.set(sc,sc*(u.hgt||0.42)*(1-k*0.55),sc*(u.aspect||1));
+  m.material.opacity=u.o0*Math.pow(1-k,1.15)*(k<0.10?k/0.10:1);
+  m.position.y=waveHeight(m.position.x,m.position.z,t)+0.05;
  });
  splashPool.forEach(function(s){
   if(!s.visible)return;
@@ -8862,7 +9023,7 @@ function updateSailing(dt,t){
  var targetFov=55+clamp(Math.abs(boat.speed)/18,0,1)*4;
  if(Math.abs(camera.fov-targetFov)>0.05){camera.fov=lerp(camera.fov,targetFov,dt*2);camera.updateProjectionMatrix()}
  /* 船後視角看船頭前方海域；側面/正面環繞時改看船身中心，船不偏出畫面 */
- var ahead=Math.max(0,Math.cos(camYaw))*6.5;
+ var ahead=Math.max(0,Math.cos(camYaw))*4.6; /* 船後視角：船尾立體尾流朝畫面下方完整延伸 */
  lookSmooth(boat.x+Math.sin(boat.heading)*ahead,(boatMesh?boatMesh.userData.deckY:1.6)+1.6,
   boat.z+Math.cos(boat.heading)*ahead,dt,camDragging?7:3.2);
  /* HUD */
@@ -8948,9 +9109,14 @@ function init(){
   setHour:function(h){gameHour=h},setWeather:function(w){weather=w},
   setThrottle:function(v){thrSet=clamp(v,-1,1)},setHelm:function(v){setHelm(v)},
   hydro:function(){return hydro},
-  wake:function(){return wakeTrails?{center:wakeTrails.center.nodes.length,
+  wake:function(){if(!wakeTrails)return null;
+   var oldest=function(tr){return tr.nodes.length?Math.round(tr.nodes[tr.nodes.length-1].age*10)/10:0};
+   return{center:wakeTrails.center.nodes.length,
    armL:wakeTrails.armL.nodes.length,armR:wakeTrails.armR.nodes.length,
-   foam:foamPool.filter(function(m){return m.visible}).length}:null},
+   outerL:wakeTrails.outerL.nodes.length,outerR:wakeTrails.outerR.nodes.length,
+   bowL:wakeTrails.bowL.nodes.length,bowR:wakeTrails.bowR.nodes.length,
+   centerAge:oldest(wakeTrails.center),armAge:oldest(wakeTrails.armL),
+   foam:foamPool.filter(function(m){return m.visible}).length}},
   audio:function(){return{on:!!AC,state:AC?AC.state:null,
    music:gMusic?gMusic.gain.value:0,waves:gWaves?gWaves.gain.value:0,
    splash:gSplash?gSplash.gain.value:0,wind:gWind?gWind.gain.value:0,
