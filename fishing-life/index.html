@@ -463,7 +463,7 @@ function defaultSave(){return{
  baits:{worm:12},boat:0,boats:[0],paint:0,paints:[0],boatAccs:[],sonar:0,sonars:[],
  explored:[0],stats:{caught:0,sold:0,earned:0,rare:0,casts:0},
  daily:null,achClaimed:{},
- settings:{quality:"mid",music:0.7,ambient:0.8,sfx:0.9,timeMode:"auto",weatherMode:"auto"}
+ settings:{quality:"mid",music:0.7,waves:0.8,splash:0.85,wind:0.6,engine:0.7,muted:false,sfx:0.9,timeMode:"auto",weatherMode:"auto"}
 }}
 var P=defaultSave();
 function loadSave(){
@@ -471,6 +471,10 @@ function loadSave(){
   var d=JSON.parse(raw);if(!d||d.v!==1)return false;
   var base=defaultSave();for(var k in base)if(d[k]!==undefined)base[k]=d[k];
   base.settings=Object.assign(defaultSave().settings,d.settings||{});
+  if(d.settings&&d.settings.waves===undefined&&d.settings.ambient!==undefined)
+   base.settings.waves=d.settings.ambient;
+  if(d.settings&&d.settings.splash===undefined&&d.settings.sfx!==undefined)
+   base.settings.splash=d.settings.sfx;
   base.stats=Object.assign(defaultSave().stats,d.stats||{});
   P=base;return true;
  }catch(e){return false}
@@ -532,81 +536,270 @@ function dailyProgress(t){
  return{def:def,cur:Math.min(def.goal,(P.stats[def.key]||0)-(P.daily.base[def.key]||0))};
 }
 
-/* ---------- 音效（WebAudio 合成，無外部檔案） ---------- */
-var AC=null,gMusic,gAmb,gSfx,musicTimer=null,engineOsc=null,engineGain=null,engineFilter=null;
+/* ---------- 音效 V4：沉浸式環境音效（WebAudio 程序合成，原創，無外部檔案） ----------
+   五路獨立總線：背景音樂 / 海浪 / 船隻水花 / 海風 / 引擎，另有 UI 音效總線。
+   所有參數由 updateAudio 依同一組航行狀態（hydro：速度、轉向、海況）平滑驅動，
+   與尾流視覺共用參數，音畫同步；切換場景不中斷，首次互動淡入。 */
+var AC=null,gMaster,gMusic,gWaves,gSplash,gWind,gEngine,gSfx,AU=null;
+var hydro={spd:0,frac:0,turn:0,sea:0.25,rpm:0}; /* 音畫共用航行狀態，由 updateWake 更新 */
+function makeNoiseBuf(brown){
+ var len=AC.sampleRate*4,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0),last=0;
+ for(var i=0;i<len;i++){
+  var w=Math.random()*2-1;
+  if(brown){last=(last+0.025*w)/1.025;d[i]=last*3.4}else d[i]=w*0.7;
+ }
+ /* 首尾交叉淡化，循環無斷點 */
+ var fade=AC.sampleRate*0.4;
+ for(var j=0;j<fade;j++){var k=j/fade;d[j]=d[j]*k+d[len-fade+j]*(1-k)}
+ return buf;
+}
+function noiseLoop(buf){var s=AC.createBufferSource();s.buffer=buf;s.loop=true;s.start();return s}
+function filt(type,freq,q){var f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;if(q)f.Q.value=q;return f}
+function gainNode(v){var g=AC.createGain();g.gain.value=v;return g}
 function initAudio(){
- if(AC)return;
+ if(AC){if(AC.state==="suspended")AC.resume();return}
  try{
   AC=new (window.AudioContext||window.webkitAudioContext)();
-  gMusic=AC.createGain();gAmb=AC.createGain();gSfx=AC.createGain();
-  gMusic.connect(AC.destination);gAmb.connect(AC.destination);gSfx.connect(AC.destination);
-  applyVolumes();
-  /* 海浪：濾波噪音 + 緩慢起伏 */
-  var len=AC.sampleRate*3,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0),last=0;
-  for(var i=0;i<len;i++){var w=Math.random()*2-1;last=(last+0.03*w)/1.03;d[i]=last*3.2}
-  var src=AC.createBufferSource();src.buffer=buf;src.loop=true;
-  var lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=520;
-  var wg=AC.createGain();wg.gain.value=0.5;
-  var lfo=AC.createOscillator();lfo.frequency.value=0.09;
-  var lfoG=AC.createGain();lfoG.gain.value=0.28;
-  lfo.connect(lfoG);lfoG.connect(wg.gain);
-  src.connect(lp);lp.connect(wg);wg.connect(gAmb);src.start();lfo.start();
-  /* 引擎 */
-  engineOsc=AC.createOscillator();engineOsc.type="sawtooth";engineOsc.frequency.value=42;
-  engineFilter=AC.createBiquadFilter();engineFilter.type="lowpass";engineFilter.frequency.value=240;
-  engineGain=AC.createGain();engineGain.gain.value=0;
-  engineOsc.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(gAmb);engineOsc.start();
-  scheduleMusic();scheduleGull();
+  var comp=AC.createDynamicsCompressor();
+  comp.threshold.value=-20;comp.ratio.value=5;comp.connect(AC.destination);
+  gMaster=gainNode(0);gMaster.connect(comp);
+  gMusic=gainNode(0);gWaves=gainNode(0);gSplash=gainNode(0);
+  gWind=gainNode(0);gEngine=gainNode(0);gSfx=gainNode(0);
+  [gMusic,gWaves,gSplash,gWind,gEngine,gSfx].forEach(function(g){g.connect(gMaster)});
+  var white=makeNoiseBuf(false),brown=makeNoiseBuf(true);
+  AU={white:white,brown:brown,timer:0,slapT:2,creakT:6,gust:0.5,gustT:0,
+      swell:0.6,swellT:0,musicDuck:0.85,bar:0,nextBar:0};
+  /* --- 海浪：低頻湧浪 + 泡沫細 hiss，起伏由 updateAudio 不規則調變 --- */
+  var wSrc=noiseLoop(brown),wLp=filt("lowpass",430),wGain=gainNode(0.32);
+  wSrc.connect(wLp);wLp.connect(wGain);wGain.connect(gWaves);
+  var hSrc=noiseLoop(white),hBp=filt("bandpass",950,0.55),hGain=gainNode(0.016);
+  hSrc.connect(hBp);hBp.connect(hGain);hGain.connect(gWaves);
+  AU.waveGain=wGain;AU.waveLp=wLp;AU.hissGain=hGain;
+  /* --- 航行水花：船身切水（中頻）+ 船頭分流（高頻）+ 船尾推進泡沫（低頻脈動） --- */
+  var sSrc=noiseLoop(white),sBp=filt("bandpass",720,0.7),sGain=gainNode(0);
+  var sPan=AC.createStereoPanner?AC.createStereoPanner():gainNode(1);
+  sSrc.connect(sBp);sBp.connect(sGain);sGain.connect(sPan);sPan.connect(gSplash);
+  var bSrc=noiseLoop(white),bHp=filt("highpass",1650),bGain=gainNode(0);
+  bSrc.connect(bHp);bHp.connect(bGain);bGain.connect(gSplash);
+  var pSrc=noiseLoop(brown),pLp=filt("lowpass",320),pGain=gainNode(0);
+  var amOsc=AC.createOscillator();amOsc.frequency.value=7;
+  var amDepth=gainNode(0);amOsc.connect(amDepth);amDepth.connect(pGain.gain);amOsc.start();
+  pSrc.connect(pLp);pLp.connect(pGain);pGain.connect(gSplash);
+  AU.splashGain=sGain;AU.splashBp=sBp;AU.splashPan=sPan;AU.bowGain=bGain;
+  AU.propGain=pGain;AU.propAm=amOsc;AU.propDepth=amDepth;
+  /* --- 海風：雙層帶通噪音，緩慢遊走的聲像，柔和不尖銳 --- */
+  var windSrc=noiseLoop(white),windBp=filt("bandpass",470,0.42),windGain=gainNode(0.02);
+  var windPan=AC.createStereoPanner?AC.createStereoPanner():gainNode(1);
+  windSrc.connect(windBp);windBp.connect(windGain);windGain.connect(windPan);windPan.connect(gWind);
+  var wind2Src=noiseLoop(white),wind2Bp=filt("bandpass",1150,0.8),wind2Gain=gainNode(0.004);
+  wind2Src.connect(wind2Bp);wind2Bp.connect(wind2Gain);wind2Gain.connect(gWind);
+  AU.windGain=windGain;AU.windBp=windBp;AU.windPan=windPan;AU.wind2Gain=wind2Gain;
+  /* --- 引擎：低頻基音 + 諧波 + 機械噪音，克制 --- */
+  var eOsc=AC.createOscillator();eOsc.type="sawtooth";eOsc.frequency.value=40;
+  var eOsc2=AC.createOscillator();eOsc2.type="triangle";eOsc2.frequency.value=80.4;
+  var eLp=filt("lowpass",230),eGain=gainNode(0),eGain2=gainNode(0.4);
+  eOsc.connect(eLp);eOsc2.connect(eGain2);eGain2.connect(eLp);
+  eLp.connect(eGain);eGain.connect(gEngine);eOsc.start();eOsc2.start();
+  var mSrc=noiseLoop(brown),mBp=filt("bandpass",185,1.1),mGain=gainNode(0);
+  mSrc.connect(mBp);mBp.connect(mGain);mGain.connect(gEngine);
+  AU.engOsc=eOsc;AU.engOsc2=eOsc2;AU.engLp=eLp;AU.engGain=eGain;AU.mechGain=mGain;
+  /* --- 音樂殘響：程序生成脈衝響應 --- */
+  var conv=AC.createConvolver(),irLen=AC.sampleRate*2.8;
+  var ir=AC.createBuffer(2,irLen,AC.sampleRate);
+  for(var ch=0;ch<2;ch++){var dd=ir.getChannelData(ch);
+   for(var i2=0;i2<irLen;i2++)dd[i2]=(Math.random()*2-1)*Math.pow(1-i2/irLen,2.6)*0.5}
+  conv.buffer=ir;
+  var revGain=gainNode(0.55);conv.connect(revGain);revGain.connect(gMusic);
+  AU.reverb=conv;
+  applyVolumes(true);
+  /* 首次互動淡入 */
+  var t0=AC.currentTime;
+  gMaster.gain.setValueAtTime(0,t0);
+  gMaster.gain.linearRampToValueAtTime(P.settings.muted?0:1,t0+2.6);
+  AU.nextBar=t0+0.4;
+  setInterval(scheduleMusic,600);scheduleMusic();
+  scheduleGull();
  }catch(e){}
 }
-function applyVolumes(){
+function applyVolumes(snap){
  if(!AC)return;
- gMusic.gain.value=P.settings.music*0.5;
- gAmb.gain.value=P.settings.ambient*0.85;
- gSfx.gain.value=P.settings.sfx*0.9;
+ var s=P.settings,t=AC.currentTime,tc=snap?0.05:0.25;
+ function set(g,v){g.gain.setTargetAtTime(v,t,tc)}
+ set(gMusic,s.music*0.42*(AU?AU.musicDuck:0.85));
+ set(gWaves,s.waves*0.9);
+ set(gSplash,s.splash*0.9);
+ set(gWind,s.wind*0.9);
+ set(gEngine,s.engine*0.9);
+ set(gSfx,(s.sfx!==undefined?s.sfx:0.9)*0.9);
+ if(!snap)gMaster.gain.setTargetAtTime(s.muted?0:1,t,0.35);
 }
-var CHORDS=[[261.6,329.6,392,493.9],[220,261.6,329.6,392],[174.6,220,261.6,329.6],[196,246.9,293.7,392]];
-var chordIdx=0;
-function scheduleMusic(){
- if(!AC)return;
- var chord=CHORDS[chordIdx%CHORDS.length];chordIdx++;
- var t=AC.currentTime+0.05;
- chord.forEach(function(f){
-  var o=AC.createOscillator(),g=AC.createGain();
-  o.type="triangle";o.frequency.value=f;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.055,t+1.6);
-  g.gain.linearRampToValueAtTime(0.0001,t+7.5);
-  o.connect(g);g.connect(gMusic);o.start(t);o.stop(t+7.6);
- });
- /* 輕柔鋼琴旋律（五聲音階） */
- var scale=[523.3,587.3,659.3,784,880,1046.5],notes=randi(2,4);
- for(var i=0;i<notes;i++){
-  (function(tt,f){
-   var o=AC.createOscillator(),g=AC.createGain();
-   o.type="sine";o.frequency.value=f;
-   g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(0.075,tt+0.03);
-   g.gain.exponentialRampToValueAtTime(0.0001,tt+2.4);
-   o.connect(g);g.connect(gMusic);o.start(tt);o.stop(tt+2.5);
-  })(t+rand(0.4,5.6),pick(scale));
+/* 音畫同步：同一組 hydro 參數驅動海浪/水花/風/引擎與音樂 ducking */
+function updateAudio(dt){
+ if(!AC||!AU)return;
+ AU.timer-=dt;
+ var seaName=seaStateName();
+ var seaLvl=clamp(sea.amp*0.75+sea.rough*0.55,0.08,1.5); /* 港灣安靜、外海明顯 */
+ hydro.sea=lerp(hydro.sea,seaLvl,Math.min(1,dt*0.8));
+ var frac=hydro.frac,turn=hydro.turn;
+ /* 浪花拍船：間隔與強度隨海況，偶爾一記明顯的 */
+ AU.slapT-=dt;
+ if(AU.slapT<=0){
+  AU.slapT=rand(2.2,5.5)/(0.45+hydro.sea*0.8);
+  if(P.settings.waves>0.02&&!P.settings.muted){
+   var t=AC.currentTime,big=Math.random()<0.22+hydro.sea*0.18;
+   var src=AC.createBufferSource();src.buffer=AU.white;
+   src.playbackRate.value=rand(0.8,1.15);
+   var bp=filt("bandpass",rand(420,780),0.8),g=gainNode(0);
+   var pan=AC.createStereoPanner?AC.createStereoPanner():gainNode(1);
+   if(pan.pan)pan.pan.value=rand(-0.55,0.55);
+   var vol=(big?0.16:0.07)*(0.35+hydro.sea*0.75);
+   g.gain.setValueAtTime(0,t);
+   g.gain.linearRampToValueAtTime(vol,t+rand(0.08,0.2));
+   g.gain.exponentialRampToValueAtTime(0.0001,t+rand(0.7,1.4));
+   src.connect(bp);bp.connect(g);g.connect(pan);pan.connect(gWaves);
+   src.start(t,rand(0,2));src.stop(t+1.6);
+  }
  }
- musicTimer=setTimeout(scheduleMusic,6800);
+ /* 木板/結構輕響：晃動與轉向時偶爾，克制 */
+ AU.creakT-=dt;
+ if(AU.creakT<=0){
+  AU.creakT=rand(5,13)/(0.5+hydro.sea+Math.abs(turn));
+  if(P.settings.engine>0.02&&!P.settings.muted&&mode!=="menu"){
+   var t2=AC.currentTime,o=AC.createOscillator(),g2=gainNode(0);
+   o.type="sine";var f0=rand(85,150);
+   o.frequency.setValueAtTime(f0,t2);
+   o.frequency.exponentialRampToValueAtTime(f0*rand(0.72,0.9),t2+0.34);
+   g2.gain.setValueAtTime(0,t2);
+   g2.gain.linearRampToValueAtTime(0.016+hydro.sea*0.012,t2+0.09);
+   g2.gain.exponentialRampToValueAtTime(0.0001,t2+0.42);
+   o.connect(g2);g2.connect(gEngine);o.start(t2);o.stop(t2+0.5);
+  }
+ }
+ if(AU.timer>0)return;
+ AU.timer=0.12;
+ var t3=AC.currentTime,tc=0.35;
+ /* 不規則湧浪與陣風（隨機遊走，不固定重播） */
+ AU.swellT-=0.12;
+ if(AU.swellT<=0){AU.swellT=rand(2.4,5);AU.swell=rand(0.35,1)}
+ AU.gustT-=0.12;
+ if(AU.gustT<=0){AU.gustT=rand(3,7);AU.gust=rand(0.25,1)}
+ var swell=0.55+AU.swell*0.65;
+ AU.waveGain.gain.setTargetAtTime((0.13+hydro.sea*0.30)*swell,t3,1.1);
+ AU.waveLp.frequency.setTargetAtTime(340+hydro.sea*300+frac*120,t3,tc);
+ AU.hissGain.gain.setTargetAtTime(0.006+hydro.sea*0.030*swell+frac*0.012,t3,tc);
+ /* 航行水花：速度連動，轉彎時聲像偏向外側水花 */
+ AU.splashGain.gain.setTargetAtTime(Math.pow(frac,1.35)*0.34,t3,tc);
+ AU.splashBp.frequency.setTargetAtTime(560+frac*620,t3,tc);
+ if(AU.splashPan.pan)AU.splashPan.pan.setTargetAtTime(clamp(-turn*0.5,-0.6,0.6),t3,tc);
+ AU.bowGain.gain.setTargetAtTime(Math.pow(frac,1.8)*0.085,t3,tc);
+ AU.propGain.gain.setTargetAtTime(Math.pow(frac,1.2)*0.20,t3,tc);
+ AU.propDepth.gain.setTargetAtTime(Math.pow(frac,1.2)*0.10,t3,tc);
+ AU.propAm.frequency.setTargetAtTime(5.5+hydro.rpm*7,t3,tc);
+ /* 海風：平靜輕柔，航行與高速迎風增加 */
+ var windLvl=(0.016+hydro.sea*0.020+Math.pow(frac,1.5)*0.11)*(0.55+AU.gust*0.75);
+ AU.windGain.gain.setTargetAtTime(windLvl,t3,0.9);
+ AU.windBp.frequency.setTargetAtTime(400+frac*340+AU.gust*90,t3,0.9);
+ AU.wind2Gain.gain.setTargetAtTime(windLvl*0.22,t3,0.9);
+ if(AU.windPan.pan)AU.windPan.pan.setTargetAtTime(Math.sin(elapsed*0.07)*0.45,t3,1.4);
+ /* 引擎：油門/轉速連動，停船熄火漸弱 */
+ var engOn=(mode==="sail"||mode==="depart")?1:0;
+ var rpm=engOn*clamp(Math.abs(thrSet)*0.75+frac*0.45,0,1);
+ hydro.rpm=lerp(hydro.rpm,rpm,0.25);
+ AU.engGain.gain.setTargetAtTime(engOn*(0.012+hydro.rpm*0.115),t3,tc);
+ AU.mechGain.gain.setTargetAtTime(engOn*hydro.rpm*0.05,t3,tc);
+ var ef=37+hydro.rpm*44;
+ AU.engOsc.frequency.setTargetAtTime(ef,t3,tc);
+ AU.engOsc2.frequency.setTargetAtTime(ef*2.01,t3,tc);
+ AU.engLp.frequency.setTargetAtTime(200+hydro.rpm*330,t3,tc);
+ /* 音樂場景 ducking：釣魚降低、選單平順、航行完整 */
+ var duck=mode==="fish"?0.52:mode==="menu"?0.85:1;
+ if(Math.abs(duck-AU.musicDuck)>0.01){
+  AU.musicDuck=lerp(AU.musicDuck,duck,0.2);applyVolumes();
+ }
+}
+/* 原創 Ambient：柔和鋼琴 + 溫暖合成器音墊 + 輕弦樂，無強節拍，
+   和聲進行 Cmaj9–Am9–Fmaj9–Gadd9 循環，排程提前寫入、無斷點。 */
+var MUSIC_BARS=[
+ {root:130.81,pad:[261.63,329.63,392.00,493.88],mel:[523.25,587.33,659.25,783.99,987.77]},
+ {root:110.00,pad:[220.00,261.63,329.63,392.00],mel:[440.00,523.25,659.25,783.99,880.00]},
+ {root:87.31,pad:[174.61,220.00,261.63,329.63],mel:[349.23,440.00,523.25,659.25,783.99]},
+ {root:98.00,pad:[196.00,246.94,293.66,440.00],mel:[392.00,493.88,587.33,739.99,880.00]}];
+function pianoNote(f,t,vol){
+ /* 鋼琴式衰減：基音 + 泛音列，送殘響 */
+ [[1,1,3.6],[2,0.42,2.2],[3,0.16,1.2],[4.2,0.06,0.7]].forEach(function(p){
+  var o=AC.createOscillator(),g=gainNode(0);
+  o.type="sine";o.frequency.value=f*p[0];
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol*p[1],t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+p[2]);
+  o.connect(g);g.connect(gMusic);g.connect(AU.reverb);
+  o.start(t);o.stop(t+p[2]+0.1);
+ });
+}
+function scheduleBar(bar,t){
+ var dur=8.4;
+ /* 溫暖音墊：雙失諧三角波慢起慢落 */
+ bar.pad.forEach(function(f){
+  [-4,4].forEach(function(cents){
+   var o=AC.createOscillator(),g=gainNode(0);
+   o.type="triangle";o.frequency.value=f;o.detune.value=cents;
+   g.gain.setValueAtTime(0,t);
+   g.gain.linearRampToValueAtTime(0.026,t+2.6);
+   g.gain.setValueAtTime(0.026,t+dur-2.2);
+   g.gain.linearRampToValueAtTime(0.0001,t+dur+1.6);
+   o.connect(g);g.connect(gMusic);g.connect(AU.reverb);
+   o.start(t);o.stop(t+dur+1.8);
+  });
+ });
+ /* 輕弦樂：鋸齒經低通，極弱，只給空氣感 */
+ bar.pad.slice(1,3).forEach(function(f){
+  var o=AC.createOscillator(),g=gainNode(0),lp=filt("lowpass",1150);
+  o.type="sawtooth";o.frequency.value=f*2;o.detune.value=rand(-6,6);
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(0.0075,t+3.2);
+  g.gain.linearRampToValueAtTime(0.0001,t+dur+1.2);
+  o.connect(lp);lp.connect(g);g.connect(AU.reverb);
+  o.start(t);o.stop(t+dur+1.4);
+ });
+ /* 低音根音：柔和支撐，不打節拍 */
+ var bo=AC.createOscillator(),bg=gainNode(0);
+ bo.type="sine";bo.frequency.value=bar.root;
+ bg.gain.setValueAtTime(0,t);
+ bg.gain.linearRampToValueAtTime(0.045,t+0.7);
+ bg.gain.exponentialRampToValueAtTime(0.0001,t+dur*0.92);
+ bo.connect(bg);bg.connect(gMusic);bo.start(t);bo.stop(t+dur);
+ /* 鋼琴旋律：稀疏、留白，偶爾一小句上行 */
+ var notes=randi(2,4),tt=t+rand(0.5,1.6);
+ for(var i=0;i<notes;i++){
+  pianoNote(pick(bar.mel),tt,rand(0.045,0.085));
+  tt+=rand(1.1,2.6);
+  if(tt>t+dur-0.8)break;
+ }
+ if(Math.random()<0.4)pianoNote(pick(bar.mel)*0.5,t+rand(3.5,6),0.04);
+}
+function scheduleMusic(){
+ if(!AC||!AU)return;
+ while(AU.nextBar<AC.currentTime+2.2){
+  scheduleBar(MUSIC_BARS[AU.bar%MUSIC_BARS.length],Math.max(AU.nextBar,AC.currentTime+0.05));
+  AU.bar++;AU.nextBar+=8.4;
+ }
 }
 function scheduleGull(){
  setTimeout(function(){
-  if(AC&&P.settings.ambient>0&&dayFactor>0.25){
+  if(AC&&P.settings.waves>0.02&&!P.settings.muted&&dayFactor>0.25){
    var t=AC.currentTime;
    for(var i=0;i<randi(1,3);i++){
     var o=AC.createOscillator(),g=AC.createGain();
     o.type="sine";var st=t+i*0.34;
     o.frequency.setValueAtTime(rand(1250,1500),st);
     o.frequency.exponentialRampToValueAtTime(880,st+0.22);
-    g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(0.028,st+0.05);
+    g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(0.022,st+0.05);
     g.gain.linearRampToValueAtTime(0.0001,st+0.26);
-    o.connect(g);g.connect(gAmb);o.start(st);o.stop(st+0.3);
+    o.connect(g);g.connect(gWaves);o.start(st);o.stop(st+0.3);
    }
   }
   scheduleGull();
- },rand(7000,19000));
+ },rand(9000,22000));
 }
 function tone(f,dur,type,vol,slideTo,delay){
  if(!AC)return;var t=AC.currentTime+(delay||0);
@@ -635,6 +828,11 @@ function sfxReel(){noiseBurst(0.05,2400,0.05,"highpass")}
 function sfxCatch(){[523,659,784,1047].forEach(function(f,i){tone(f,0.4,"triangle",0.13,null,i*0.11)})}
 function sfxLevel(){[392,523,659,784,1047].forEach(function(f,i){tone(f,0.55,"triangle",0.12,null,i*0.13)})}
 function sfxBreak(){tone(320,0.3,"sawtooth",0.08,90);noiseBurst(0.25,500,0.12)}
+document.addEventListener("visibilitychange",function(){
+ if(!AC||!gMaster)return;
+ gMaster.gain.setTargetAtTime(document.hidden?0:(P.settings.muted?0:1),
+  AC.currentTime,document.hidden?0.12:0.8);
+});
 document.addEventListener("pointerdown",function(){initAudio();if(AC&&AC.state==="suspended")AC.resume()},{passive:true});
 
 /* ---------- 3D 世界 ---------- */
@@ -2076,8 +2274,14 @@ function nameSprite(name,level){
  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true}));
  sp.scale.set(7.5,2.1,1);return sp;
 }
-/* 尾流泡沫：不規則泡沫塊（非圓圈、非方形） */
+/* ---------- 尾流 V4：完整船尾水花結構 ----------
+   三條世界座標歷史緞帶（中央螺旋槳推進水流 + 左右 V 字弧形擴散浪流）
+   + 多型動態泡沫粒子（船頭分流 / 船身水線 / 轉彎側向水花 / 推進泡沫）。
+   緞帶節點留在世界座標，轉彎時尾流自然彎曲；外側臂擴大、內側變弱，
+   左右不對稱（隨機種子），邊緣以程序泡沫貼圖破碎消散，停船後漸弱漂浮融入。
+   手機 LOD：依畫質調整節點密度與粒子發射率，距離外不生成。 */
 var foamPool=[],foamIdx=0,smokePool=[],smokeTimer=0;
+var wakeTrails=null,hullFoam=null,wakeEmitAcc=0,wakeSampleAcc=0;
 function foamGeometry(){
  var shape=new THREE.Shape();
  var n=15;
@@ -2090,13 +2294,66 @@ function foamGeometry(){
  geo.rotateX(-Math.PI/2);
  return geo;
 }
+function wakeFoamTexture(){
+ /* 程序泡沫：不規則大小斑塊 + 細碎氣泡，邊緣破碎而非整齊線條 */
+ var cv=document.createElement("canvas");cv.width=256;cv.height=256;
+ var ctx=cv.getContext("2d");
+ for(var i=0;i<460;i++){
+  var x=Math.random()*256,y=Math.random()*256;
+  var r=2.5+Math.pow(Math.random(),2.0)*20;
+  var a=0.10+Math.random()*0.42;
+  var g=ctx.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,"rgba(248,244,236,"+a+")");
+  g.addColorStop(0.65,"rgba(240,238,230,"+(a*0.45)+")");
+  g.addColorStop(1,"rgba(240,238,230,0)");
+  ctx.fillStyle=g;ctx.beginPath();
+  ctx.ellipse(x,y,r,r*rand(0.45,0.8),rand(0,3.14),0,6.29);ctx.fill();
+ }
+ for(var j=0;j<760;j++){ /* 細小水花點 */
+  ctx.fillStyle="rgba(250,248,242,"+rand(0.10,0.42)+")";
+  ctx.beginPath();ctx.arc(Math.random()*256,Math.random()*256,rand(0.5,1.9),0,6.29);ctx.fill();
+ }
+ var tex=new THREE.CanvasTexture(cv);
+ tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+ return tex;
+}
+var WAKE_MAX=120;
+function makeWakeTrail(tex,renderOrder){
+ var geo=new THREE.BufferGeometry();
+ geo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(WAKE_MAX*2*3),3));
+ geo.setAttribute("uv",new THREE.BufferAttribute(new Float32Array(WAKE_MAX*2*2),2));
+ geo.setAttribute("aAlpha",new THREE.BufferAttribute(new Float32Array(WAKE_MAX*2),1));
+ var idx=[];
+ for(var i=0;i<WAKE_MAX-1;i++){
+  var a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);
+ }
+ geo.setIndex(idx);
+ var mat=new THREE.ShaderMaterial({
+  uniforms:{uMap:{value:tex},uTint:{value:new THREE.Color(0xf6f2e8)},
+   uScroll:{value:0},uOpacity:{value:1}},
+  vertexShader:"attribute float aAlpha;varying vec2 vUv;varying float vA;"+
+   "void main(){vUv=uv;vA=aAlpha;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
+  fragmentShader:"uniform sampler2D uMap;uniform vec3 uTint;uniform float uScroll;uniform float uOpacity;"+
+   "varying vec2 vUv;varying float vA;"+
+   "void main(){vec2 uv=vec2(vUv.x*0.55+uScroll,vUv.y);"+
+   "float f=texture2D(uMap,uv).a;"+
+   "float edge=pow(sin(3.14159*clamp(vUv.y,0.0,1.0)),0.65);"+
+   "float a=clamp(f*1.75,0.0,1.0)*edge*vA*uOpacity;if(a<0.003)discard;"+
+   "gl_FragColor=vec4(uTint,a);}",
+  transparent:true,depthWrite:false,side:THREE.DoubleSide});
+ var mesh=new THREE.Mesh(geo,mat);
+ mesh.frustumCulled=false;mesh.renderOrder=renderOrder;mesh.visible=false;
+ scene.add(mesh);
+ return{mesh:mesh,nodes:[],dist:0};
+}
 function buildFoam(){
  var geos=[foamGeometry(),foamGeometry(),foamGeometry(),foamGeometry()];
- for(var i=0;i<170;i++){
+ for(var i=0;i<240;i++){
   var m=new THREE.Mesh(geos[i%4],new THREE.MeshBasicMaterial({
    color:0xf6f2e8,transparent:true,opacity:0.5,depthWrite:false}));
-  m.visible=false;m.userData={t:0,life:1,s0:1,o0:0.5,rot:0};
-  m.renderOrder=2;
+  m.visible=false;
+  m.userData={t:0,life:1,s0:1,o0:0.5,vx:0,vz:0,grow:0.75,rotV:0};
+  m.renderOrder=3;
   scene.add(m);foamPool.push(m);
  }
  /* 煙囪輕煙 */
@@ -2106,61 +2363,176 @@ function buildFoam(){
   sp.visible=false;sp.userData={t:0,life:2.4};
   scene.add(sp);smokePool.push(sp);
  }
- /* V 形尾流帶 + 船體接觸泡沫環 */
- var wcv=document.createElement("canvas");wcv.width=256;wcv.height=128;
- var wctx=wcv.getContext("2d");
- for(var wi=0;wi<70;wi++){
-  var wk=Math.random();
-  var wx=250-wk*245,spread=6+wk*52;
-  var wy=64+(Math.random()<0.5?-1:1)*spread*(0.55+Math.random()*0.45);
-  var wr=3+Math.random()*9+wk*10;
-  var wg=wctx.createRadialGradient(wx,wy,0,wx,wy,wr);
-  wg.addColorStop(0,"rgba(246,242,232,"+(0.5*(1-wk)+0.08)+")");
-  wg.addColorStop(1,"rgba(246,242,232,0)");
-  wctx.fillStyle=wg;wctx.beginPath();wctx.arc(wx,wy,wr,0,6.29);wctx.fill();
- }
- var wakeTex=new THREE.CanvasTexture(wcv);
- var wakeGeo=new THREE.PlaneGeometry(1,1);wakeGeo.rotateX(-Math.PI/2);
- wakeMesh=new THREE.Mesh(wakeGeo,new THREE.MeshBasicMaterial({map:wakeTex,
-  transparent:true,opacity:0,depthWrite:false}));
- wakeMesh.renderOrder=1;wakeMesh.visible=false;scene.add(wakeMesh);
- var ringGeo=new THREE.RingGeometry(0.9,1.0,40);ringGeo.rotateX(-Math.PI/2);
+ var tex=wakeFoamTexture();
+ wakeTrails={
+  center:makeWakeTrail(tex,2),
+  armL:makeWakeTrail(tex,2),
+  armR:makeWakeTrail(tex,2)};
+ /* 船體接觸水線泡沫環 */
+ var ringGeo=new THREE.RingGeometry(0.9,1.0,44);ringGeo.rotateX(-Math.PI/2);
  hullFoam=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:0xf6f2e8,
   transparent:true,opacity:0.14,depthWrite:false,side:THREE.DoubleSide}));
- hullFoam.renderOrder=1;scene.add(hullFoam);
+ hullFoam.renderOrder=2;scene.add(hullFoam);
 }
-var wakeMesh=null,hullFoam=null;
-function updateWake(t){
- if(!wakeMesh||!boatMesh)return;
+function wakeQuality(){
+ var q=P.settings.quality;
+ return q==="low"?{sample:2.4,emit:0.45,maxNodes:56}
+  :q==="high"?{sample:1.15,emit:1.35,maxNodes:WAKE_MAX}
+  :{sample:1.3,emit:0.9,maxNodes:96};
+}
+function pushWakeNode(trail,x,z,px,pz,ox,oz,w0,spread,strength,life){
+ trail.nodes.unshift({x:x,z:z,px:px,pz:pz,ox:ox,oz:oz,w0:w0,spread:spread,
+  a:strength,age:0,life:life,seed:rand(0.82,1.18),u:trail.dist});
+ var max=wakeQuality().maxNodes;
+ if(trail.nodes.length>max)trail.nodes.length=max;
+}
+function sampleWake(){
+ /* 依目前速度/轉向在船尾生成三條緞帶的新節點 */
+ var L=boatMesh.userData.L,W=boatMesh.userData.W;
+ var h=boat.heading,fx=Math.sin(h),fz=Math.cos(h);
+ var rx=-Math.cos(h),rz=Math.sin(h); /* 右舷方向 */
+ var frac=hydro.frac,turn=hydro.turn,rev=boat.speed<0;
+ var base=(0.25+0.75*frac)*(rev?0.55:1);
+ /* 中央推進水流：窄而強，持續向後翻騰 */
+ var cx=boat.x-fx*L*(rev?0.30:0.52),cz=boat.z-fz*L*(rev?0.30:0.52);
+ pushWakeNode(wakeTrails.center,cx,cz,rx,rz,0,0,
+  W*(0.27+frac*0.40),0.7+frac*1.1,base*1.3,5.5+frac*5);
+ /* 左右 V 臂：自船尾兩側向外擴散；轉彎外側擴大增強、內側收弱，不對稱 */
+ [-1,1].forEach(function(side){
+  var outer=turn*side<0; /* 右轉(turn>0)時左舷(side=-1)為外側 */
+  var asym=1+(outer?0.55:-0.38)*Math.abs(turn);
+  var ax=boat.x-fx*L*0.44+rx*W*0.30*side;
+  var az=boat.z-fz*L*0.44+rz*W*0.30*side;
+  pushWakeNode(side<0?wakeTrails.armL:wakeTrails.armR,ax,az,rx,rz,
+   rx*side,rz*side,
+   W*(0.23+frac*0.32)*asym,(1.05+frac*1.45)*asym,
+   base*1.1*asym*rand(0.88,1.12),7+frac*7);
+ });
+}
+function rebuildWakeTrail(trail,t){
+ var nodes=trail.nodes,mesh=trail.mesh;
+ if(nodes.length<2){mesh.visible=false;return}
+ var pos=mesh.geometry.attributes.position;
+ var uv=mesh.geometry.attributes.uv;
+ var al=mesh.geometry.attributes.aAlpha;
+ var n=Math.min(nodes.length,WAKE_MAX);
+ for(var i=0;i<n;i++){
+  var nd=nodes[i],k=nd.age/nd.life;
+  var drift=nd.age*(0.55+nd.spread*0.35); /* 泡沫向外漂移擴散 */
+  var cx=nd.x+nd.ox*drift,cz=nd.z+nd.oz*drift;
+  var w=(nd.w0+nd.age*nd.spread*0.62)*nd.seed;
+  var y=waveHeight(cx,cz,t)+0.12;
+  var fadeIn=Math.min(1,nd.age*2.4);
+  var alpha=nd.a*fadeIn*Math.pow(Math.max(0,1-k),1.35);
+  pos.setXYZ(i*2,cx-nd.px*w,y,cz-nd.pz*w);
+  pos.setXYZ(i*2+1,cx+nd.px*w,y,cz+nd.pz*w);
+  uv.setXY(i*2,nd.u*0.09,0);uv.setXY(i*2+1,nd.u*0.09,1);
+  al.setX(i*2,alpha);al.setX(i*2+1,alpha);
+ }
+ mesh.geometry.setDrawRange(0,(n-1)*6);
+ pos.needsUpdate=true;uv.needsUpdate=true;al.needsUpdate=true;
+ mesh.visible=true;
+}
+function updateWake(dt,t){
+ if(!boatMesh)return;
  var L=boatMesh.userData.L,W=boatMesh.userData.W;
  var spd=Math.abs(boat.speed);
- var fx=Math.sin(boat.heading),fz=Math.cos(boat.heading);
- var wakeLen=8+spd*2.1;
- wakeMesh.visible=spd>0.9&&mode!=="menu";
- if(wakeMesh.visible){
-  wakeMesh.position.set(boat.x-fx*(L/2+wakeLen/2-1),
-   waveHeight(boat.x,boat.z,t)+0.13,
-   boat.z-fz*(L/2+wakeLen/2-1));
-  wakeMesh.rotation.y=boat.heading-Math.PI/2;
-  wakeMesh.scale.set(wakeLen,1,W*(1.6+spd*0.13));
-  wakeMesh.material.opacity=clamp(spd/14,0,1)*0.62;
+ /* 音畫共用狀態：速度分級（靜止/低速/正常/高速）與轉向 */
+ hydro.spd=spd;
+ hydro.frac=lerp(hydro.frac,clamp(spd/13.5,0,1),Math.min(1,dt*2.2));
+ hydro.turn=lerp(hydro.turn,clamp(boat.turnVel/0.85,-1,1),Math.min(1,dt*2.6));
+ if(wakeTrails){
+  var sailing=(mode==="sail"||mode==="depart");
+  if(sailing&&spd>0.85){
+   wakeSampleAcc+=spd*dt;
+   var step=wakeQuality().sample;
+   if(wakeSampleAcc>=step){
+    wakeSampleAcc=0;
+    [wakeTrails.center,wakeTrails.armL,wakeTrails.armR]
+     .forEach(function(tr){tr.dist+=step});
+    sampleWake();
+   }
+  }
+  var tint=dayFactor<0.3?0xaebfcc:0xf6f2e8;
+  [wakeTrails.center,wakeTrails.armL,wakeTrails.armR].forEach(function(tr){
+   for(var i=tr.nodes.length-1;i>=0;i--){
+    tr.nodes[i].age+=dt;
+    if(tr.nodes[i].age>=tr.nodes[i].life)tr.nodes.splice(i,1);
+   }
+   tr.mesh.material.uniforms.uTint.value.setHex(tint);
+   tr.mesh.material.uniforms.uScroll.value=-t*0.045;
+   rebuildWakeTrail(tr,t);
+  });
  }
- hullFoam.position.set(boat.x,waveHeight(boat.x,boat.z,t)+0.14,boat.z);
- hullFoam.rotation.y=boat.heading-Math.PI/2;
- hullFoam.scale.set(L*0.58,1,W*0.66);
- hullFoam.material.opacity=(mode==="menu"?0.13:0.16+clamp(spd/16,0,1)*0.2)
-  *(0.85+Math.sin(t*1.7)*0.15);
+ if(hullFoam){
+  hullFoam.position.set(boat.x,waveHeight(boat.x,boat.z,t)+0.14,boat.z);
+  hullFoam.rotation.y=boat.heading-Math.PI/2;
+  hullFoam.scale.set(L*0.58,1,W*0.68);
+  hullFoam.material.opacity=((mode==="menu"||mode==="fish")?0.12
+   :0.15+hydro.frac*0.22+hydro.sea*0.05)*(0.85+Math.sin(t*1.7)*0.15);
+  hullFoam.material.color.setHex(dayFactor<0.3?0xb8c4cc:0xf6f2e8);
+ }
 }
-function spawnFoam(x,z,scale,life,opacity){
- if(P.settings.quality==="low"&&(foamIdx%2===0)){foamIdx++;return}
+function spawnFoam(x,z,scale,life,opacity,vx,vz,grow){
  var m=foamPool[foamIdx++%foamPool.length];
- m.position.set(x,waveHeight(x,z,elapsed)+0.14,z);
+ m.position.set(x,waveHeight(x,z,elapsed)+0.13,z);
  m.rotation.y=Math.random()*Math.PI*2;
- m.scale.setScalar(scale*0.62);
+ m.scale.set(scale*0.62,1,scale*0.62*rand(0.7,1.05));
  m.material.opacity=(opacity||0.5)*0.72;
  m.material.color.setHex(dayFactor<0.3?0xb8c4cc:0xf6f2e8);
  m.visible=true;
- m.userData={t:0,life:life||2.4,s0:scale*0.62,o0:(opacity||0.5)*0.72};
+ m.userData={t:0,life:life||2.4,s0:scale*0.62,aspect:m.scale.z/(scale*0.62),o0:(opacity||0.5)*0.72,
+  vx:vx||0,vz:vz||0,grow:grow===undefined?0.75:grow,rotV:rand(-0.35,0.35)};
+}
+function emitWakeFoam(dt){
+ /* 多型泡沫粒子發射：中央推進 / V臂邊緣 / 船頭分流 / 船身水線 / 轉彎側向 */
+ var spd=Math.abs(boat.speed);
+ if(spd<0.7||(mode!=="sail"&&mode!=="depart"))return;
+ var frac=hydro.frac,turn=hydro.turn,rev=boat.speed<0;
+ var rate=(5+frac*34)*wakeQuality().emit;
+ wakeEmitAcc+=dt*rate;
+ var L=boatMesh.userData.L,W=boatMesh.userData.W;
+ var h=boat.heading,fx=Math.sin(h),fz=Math.cos(h);
+ var rx=-Math.cos(h),rz=Math.sin(h);
+ var guard=0;
+ while(wakeEmitAcc>=1&&guard++<6){
+  wakeEmitAcc-=1;
+  var r=Math.random();
+  if(r<0.34){ /* 螺旋槳推進泡沫：中央向後翻騰，不同尺度 */
+   var off=rand(-0.16,0.16)*W;
+   spawnFoam(boat.x-fx*L*0.54+rx*off,boat.z-fz*L*0.54+rz*off,
+    rand(0.6,1.3)+frac*0.8,rand(2.4,4.6),0.62,
+    -fx*(1.2+frac*3.2)+rx*rand(-0.4,0.4),
+    -fz*(1.2+frac*3.2)+rz*rand(-0.4,0.4),1.15);
+  }else if(r<0.62){ /* V 臂邊緣泡沫：向外擴散，轉彎外側較多 */
+   var side=Math.random()<0.5+turn*0.22?-1:1;
+   var back=rand(0.42,0.62)*L;
+   spawnFoam(boat.x-fx*back+rx*W*0.34*side+rand(-0.3,0.3),
+    boat.z-fz*back+rz*W*0.34*side+rand(-0.3,0.3),
+    rand(0.55,1.1)+frac*0.55,rand(3,5.6),0.52,
+    rx*side*(0.55+frac*1.25)-fx*0.7,
+    rz*side*(0.55+frac*1.25)-fz*0.7,1.35);
+  }else if(r<0.82&&spd>2.4&&!rev){ /* 船頭分流水花：兩側撥開，隨速增強 */
+   var bs=Math.random()<0.5?-1:1;
+   var bx=boat.x+fx*L*rand(0.34,0.47)+rx*W*0.40*bs;
+   var bz=boat.z+fz*L*rand(0.34,0.47)+rz*W*0.40*bs;
+   spawnFoam(bx,bz,rand(0.4,0.8)+frac*0.4,rand(1.1,2.1),0.46,
+    rx*bs*(0.9+frac*2.1)-fx*0.9,rz*bs*(0.9+frac*2.1)-fz*0.9,0.9);
+   if(frac>0.45&&Math.random()<0.35)splash(bx,0.35,bz,2,0.55+frac*0.6);
+  }else if(Math.abs(turn)>0.28&&Math.random()<0.6){ /* 轉彎側向水花：外側船身推水 */
+   var os=turn>0?-1:1;
+   spawnFoam(boat.x+fx*L*rand(-0.3,0.25)+rx*W*0.54*os,
+    boat.z+fz*L*rand(-0.3,0.25)+rz*W*0.54*os,
+    rand(0.5,0.95),rand(1.6,2.8),0.44,
+    rx*os*(0.8+Math.abs(turn)*1.4),rz*os*(0.8+Math.abs(turn)*1.4),1.0);
+  }else{ /* 船身水線擾動泡沫 */
+   var ss=Math.random()<0.5?-1:1;
+   spawnFoam(boat.x+fx*L*rand(-0.38,0.3)+rx*W*0.52*ss,
+    boat.z+fz*L*rand(-0.38,0.3)+rz*W*0.52*ss,
+    rand(0.4,0.8),rand(1.5,2.6),0.30,
+    rx*ss*0.35-fx*0.5,rz*ss*0.35-fz*0.5,0.8);
+  }
+ }
 }
 function updateSmoke(dt){
  smokeTimer-=dt;
@@ -3510,9 +3882,12 @@ function openSettings(){
  +'<input type="text" id="setName" maxlength="10" value="'+esc(P.name)+'" style="width:150px;text-align:center"></div>'
  +'<div class="setRow"><div>畫質<small>低畫質在舊手機上更流暢</small></div>'
  +'<select id="setQuality"><option value="low">Low 低</option><option value="mid">Medium 中</option><option value="high">High 高</option></select></div>'
- +'<div class="setRow"><div>背景音樂</div><input type="range" id="setMusic" min="0" max="100" value="'+(s.music*100)+'"></div>'
- +'<div class="setRow"><div>環境音效<small>海浪、海鷗、引擎</small></div><input type="range" id="setAmb" min="0" max="100" value="'+(s.ambient*100)+'"></div>'
- +'<div class="setRow"><div>遊戲音效</div><input type="range" id="setSfx" min="0" max="100" value="'+(s.sfx*100)+'"></div>'
+ +'<div class="setRow"><div>背景音樂<small>柔和鋼琴與氛圍音墊</small></div><input type="range" id="setMusic" min="0" max="100" value="'+Math.round(s.music*100)+'"></div>'
+ +'<div class="setRow"><div>海浪聲<small>拍打船身、浪花與泡沫</small></div><input type="range" id="setWaves" min="0" max="100" value="'+Math.round(s.waves*100)+'"></div>'
+ +'<div class="setRow"><div>船隻水花聲<small>船頭切水、兩側與船尾水流</small></div><input type="range" id="setSplash" min="0" max="100" value="'+Math.round(s.splash*100)+'"></div>'
+ +'<div class="setRow"><div>海風聲</div><input type="range" id="setWind" min="0" max="100" value="'+Math.round(s.wind*100)+'"></div>'
+ +'<div class="setRow"><div>引擎聲<small>低頻運轉與船體結構聲</small></div><input type="range" id="setEngine" min="0" max="100" value="'+Math.round(s.engine*100)+'"></div>'
+ +'<div class="setRow"><div>靜音</div><button class="actBtn" id="setMute">'+(s.muted?"已靜音（點按開啟聲音）":"開啟中（點按靜音）")+'</button></div>'
  +'<div class="setRow"><div>時間<small>自動流動，或固定在喜歡的時刻</small></div>'
  +'<select id="setTime"><option value="auto">自動流動</option><option value="dawn">清晨</option><option value="noon">中午</option><option value="dusk">黃昏</option><option value="night">夜晚</option></select></div>'
  +'<div class="setRow"><div>天氣</div>'
@@ -3529,10 +3904,15 @@ function openSettings(){
  $("setQuality").addEventListener("change",function(){P.settings.quality=this.value;save();applyQuality();toast("畫質已切換")});
  $("setTime").addEventListener("change",function(){P.settings.timeMode=this.value;save()});
  $("setWeather").addEventListener("change",function(){P.settings.weatherMode=this.value;save()});
- [["setMusic","music"],["setAmb","ambient"],["setSfx","sfx"]].forEach(function(pair){
+ [["setMusic","music"],["setWaves","waves"],["setSplash","splash"],["setWind","wind"],["setEngine","engine"]].forEach(function(pair){
   $(pair[0]).addEventListener("input",function(){
    P.settings[pair[1]]=this.value/100;applyVolumes();save();
   });
+ });
+ $("setMute").addEventListener("click",function(){
+  P.settings.muted=!P.settings.muted;initAudio();applyVolumes();save();
+  this.textContent=P.settings.muted?"已靜音（點按開啟聲音）":"開啟中（點按靜音）";
+  toast(P.settings.muted?"已靜音":"聲音開啟");
  });
  $("setSaveNow").addEventListener("click",function(){
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(P));toast("存檔完成")}catch(e){toast("存檔失敗（瀏覽器限制）")}
@@ -4357,12 +4737,16 @@ function animate(){
  /* 泡沫粒子 */
  foamPool.forEach(function(m){
   if(!m.visible)return;
-  m.userData.t+=dt;
-  var k=m.userData.t/m.userData.life;
+  var u=m.userData;u.t+=dt;
+  var k=u.t/u.life;
   if(k>=1){m.visible=false;return}
-  m.scale.setScalar(m.userData.s0*(1+k*0.75));
-  m.material.opacity=m.userData.o0*(1-k)*(k<0.12?k/0.12:1);
-  m.position.y=waveHeight(m.position.x,m.position.z,t)+0.14;
+  m.position.x+=u.vx*dt;m.position.z+=u.vz*dt;
+  u.vx*=Math.max(0,1-dt*0.55);u.vz*=Math.max(0,1-dt*0.55); /* 泡沫漂浮漸緩融入海面 */
+  m.rotation.y+=u.rotV*dt;
+  var sc=u.s0*(1+k*u.grow);
+  m.scale.set(sc,1,sc*(u.aspect||1));
+  m.material.opacity=u.o0*Math.pow(1-k,1.25)*(k<0.10?k/0.10:1);
+  m.position.y=waveHeight(m.position.x,m.position.z,t)+0.13;
  });
  splashPool.forEach(function(s){
   if(!s.visible)return;
@@ -4404,18 +4788,14 @@ function animate(){
  }
  updateFisher(dt,t);
  updateHelm(dt);
- updateWake(t);
+ updateWake(dt,t);
+ updateAudio(dt);
  updateMultiplayer(dt);
  /* 太陽跟隨 */
  var focus=boat;
  sunLight.position.set(focus.x+sunDir.x*260,sunDir.y*260+40,focus.z+sunDir.z*260);
  sunLight.target.position.set(focus.x,0,focus.z);
- /* 引擎聲 */
- if(engineGain){
-  var target=(mode==="sail"&&Math.abs(boat.speed)>0.4)?clamp(Math.abs(boat.speed)/26,0,1)*0.16:0;
-  engineGain.gain.value=lerp(engineGain.gain.value,target,dt*3);
-  engineOsc.frequency.value=40+Math.abs(boat.speed)*3.4;
- }
+ /* 引擎/海浪/水花/風聲由 updateAudio 依 hydro 同步驅動 */
  renderer.render(scene,camera);
 }
 function updateMenuCam(dt,t){
@@ -4681,37 +5061,7 @@ function moveBoat(dt,t,anchored){
  moveBoat._pitch=lerp(moveBoat._pitch,targetPitch,sm);
  boatMesh.rotation.set(moveBoat._roll,boat.heading-Math.PI/2,moveBoat._pitch);
  animateBoatParts(boatMesh,t);
- /* 尾流泡沫：船尾雙股小泡沫 + 船首浪花，隨速度增減，停船消失 */
- foamTimer-=dt;
- var spd=Math.abs(boat.speed);
- if(spd>1.1&&foamTimer<=0){
-  foamTimer=clamp(0.16-spd*0.008,0.05,0.16);
-  var L2=boatMesh.userData.L,W2=boatMesh.userData.W;
-  var fx2=Math.sin(boat.heading),fz2=Math.cos(boat.heading);
-  var rx2=-Math.cos(boat.heading),rz2=Math.sin(boat.heading);
-  [-0.32,0.32].forEach(function(off){
-   spawnFoam(
-    boat.x-fx2*L2*0.52+rx2*W2*off+rand(-0.35,0.35),
-    boat.z-fz2*L2*0.52+rz2*W2*off+rand(-0.35,0.35),
-    rand(0.45,0.8)+spd*0.03,rand(2.0,3.4),0.4);
-  });
-  if(spd>3.6){ /* 船頭水花 */
-   [-0.42,0.42].forEach(function(off){
-    spawnFoam(
-     boat.x+fx2*L2*0.42+rx2*W2*off+rand(-0.3,0.3),
-     boat.z+fz2*L2*0.42+rz2*W2*off+rand(-0.3,0.3),
-     rand(0.45,0.85),rand(1.2,1.9),0.4);
-   });
-  }
-  if(spd>2.6&&Math.random()<0.7){ /* 兩側水流泡沫，隨速度擴散 */
-   var sideOff=Math.random()<0.5?-0.56:0.56;
-   spawnFoam(
-    boat.x+fx2*L2*rand(-0.25,0.2)+rx2*W2*sideOff,
-    boat.z+fz2*L2*rand(-0.25,0.2)+rz2*W2*sideOff,
-    rand(0.5,0.9),rand(1.6,2.6),0.3);
-  }
- }
-
+ emitWakeFoam(dt); /* V4 多型泡沫粒子；緞帶尾流在 updateWake */
 }
 function updateSailing(dt,t){
  moveBoat(dt,t,false);
@@ -4794,7 +5144,16 @@ function init(){
  window.__FL={P:P,boat:boat,F:function(){return F},mode:function(){return mode},
   startSail:startSail,startFishing:startFishing,openShop:openShop,
   schools:schools,mp:function(){return{room:mpRoom,peers:Object.keys(mpPeers).length}},
-  setHour:function(h){gameHour=h},setWeather:function(w){weather=w}};
+  setHour:function(h){gameHour=h},setWeather:function(w){weather=w},
+  setThrottle:function(v){thrSet=clamp(v,-1,1)},setHelm:function(v){setHelm(v)},
+  hydro:function(){return hydro},
+  wake:function(){return wakeTrails?{center:wakeTrails.center.nodes.length,
+   armL:wakeTrails.armL.nodes.length,armR:wakeTrails.armR.nodes.length,
+   foam:foamPool.filter(function(m){return m.visible}).length}:null},
+  audio:function(){return{on:!!AC,state:AC?AC.state:null,
+   music:gMusic?gMusic.gain.value:0,waves:gWaves?gWaves.gain.value:0,
+   splash:gSplash?gSplash.gain.value:0,wind:gWind?gWind.gain.value:0,
+   engine:gEngine?gEngine.gain.value:0,muted:P.settings.muted}}};
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
 else init();
