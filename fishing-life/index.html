@@ -27,6 +27,11 @@ input[type=range]{touch-action:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#16222e;font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;color:#f4ead8}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font-family:inherit;cursor:pointer;color:inherit}
+button,.tab,.chip,.mbtn,.pill,#panelTitle,#panelCoins,#speedo,#fishBtn,#catchName,
+.rar,.newTag,.meter .lab span,.catchStats div,.catchStats b{white-space:nowrap}
+.card h4,.listRow h4{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card p,.listRow p,.empty,.setRow small,#toast{text-wrap:pretty;line-break:strict}
+#toast{text-wrap:balance}
 ::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:rgba(244,234,216,.25);border-radius:3px}
 /* ---------- 主選單 ---------- */
 #menu{position:fixed;inset:0;z-index:20;pointer-events:none;transition:opacity .55s ease,transform .55s ease}
@@ -69,8 +74,8 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 .hudTop{position:absolute;top:max(12px,env(safe-area-inset-top));left:14px;display:flex;flex-direction:column;gap:7px}
 .pill{background:rgba(13,24,36,.6);border:1px solid rgba(244,234,216,.16);border-radius:999px;padding:7px 14px;font-size:13px;letter-spacing:.06em;backdrop-filter:blur(7px);width:max-content;max-width:78vw}
 .pill b{color:#ffe9bd}
-#minimap{position:absolute;top:max(12px,env(safe-area-inset-top));right:14px;width:102px;height:102px;opacity:.88;border-radius:14px;border:1px solid rgba(244,234,216,.22);background:rgba(10,22,34,.55);pointer-events:auto;cursor:pointer}
-.hudBtns{position:absolute;right:14px;top:calc(max(12px,env(safe-area-inset-top)) + 112px);display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+#minimap{position:absolute;top:max(12px,env(safe-area-inset-top));right:14px;width:118px;height:118px;border-radius:16px;border:1.5px solid rgba(232,201,138,.45);background:#10283c;box-shadow:0 10px 28px rgba(0,0,0,.42),inset 0 0 0 1px rgba(244,234,216,.12);pointer-events:auto;cursor:pointer}
+.hudBtns{position:absolute;right:14px;top:calc(max(12px,env(safe-area-inset-top)) + 128px);display:flex;flex-direction:column;gap:8px;pointer-events:auto}
 .hbtn{width:42px;height:42px;opacity:.88;border-radius:50%;background:rgba(13,24,36,.62);border:1px solid rgba(244,234,216,.22);font-size:19px;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
 .hbtn:active{background:rgba(232,201,138,.35)}
  /* 傳統木質船舵：完整舵輪露出大半 + 中央軸心 + 底座，左下拇指區 */
@@ -215,35 +220,62 @@ select{background:rgba(30,48,66,.95);border:1px solid rgba(244,234,216,.3);borde
 @media (orientation:portrait){
  #menuLeft{inset:0;width:auto;min-width:0;max-width:none;overflow:visible;pointer-events:none;background:none;padding:0;
   display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto 1fr auto}
+ /* 上方全寬統一漸層：左右一致自然融入天空，不做半邊矩形硬邊 */
+ #menuLeft::before{content:"";position:absolute;top:0;left:0;right:0;height:210px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(13,24,36,.42),rgba(13,24,36,.14) 55%,rgba(13,24,36,0))}
  #menuLeft .logo{grid-area:1/1;pointer-events:auto;align-self:start;
-  padding:max(16px,env(safe-area-inset-top)) 6px 26px 20px;
-  background:linear-gradient(180deg,rgba(13,24,36,.55),rgba(13,24,36,0))}
- .logo h1{font-size:27px}.logo .en{font-size:9.5px}.logo .sub{font-size:11.5px}
- .logo svg{width:36px;height:25px}
- #playerChip{grid-area:2/1;align-self:start;justify-self:start;margin:2px 0 0 16px;
-  padding:7px 11px;min-width:0;width:196px;max-width:54vw;background:rgba(13,24,36,.58)}
- #playerChip .avatar{width:27px;height:27px}
- #playerChip .pname{font-size:13px}#playerChip .plv{font-size:10.5px}
- #playerChip .row2{font-size:11px;gap:8px}
+  padding:max(14px,env(safe-area-inset-top)) 6px 8px 20px;
+  background:none;position:relative;z-index:1}
+ .logo h1{font-size:26px}.logo .en{font-size:9px;text-shadow:0 1px 8px rgba(8,14,24,.8)}.logo .sub{font-size:11px;margin-top:3px;text-shadow:0 1px 8px rgba(8,14,24,.85)}
+ .logo svg{width:32px;height:22px;margin-bottom:2px}
+ #playerChip{grid-area:1/2;align-self:start;justify-self:end;margin:max(14px,env(safe-area-inset-top)) 16px 0 0;
+  padding:7px 11px;min-width:0;width:176px;max-width:48vw;background:rgba(13,24,36,.5);border-radius:12px;position:relative;z-index:1}
+ #playerChip .avatar{width:25px;height:25px;font-size:14px}
+ #playerChip .pname{font-size:12.5px;white-space:nowrap}#playerChip .plv{font-size:9.5px;letter-spacing:.02em;white-space:nowrap}
+ #playerChip .xpbar{height:4px;margin:5px 0 4px}
+ #playerChip .row2{font-size:10px;gap:6px;white-space:nowrap}#playerChip .row2 span{white-space:nowrap}
  #menuNav{grid-area:4/1/5/3;pointer-events:auto;margin:0;gap:2px 10px;
   display:grid;grid-template-columns:1fr 1fr;
   padding:10px 18px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-  background:linear-gradient(180deg,rgba(13,24,36,0),rgba(13,24,36,.55) 26%,rgba(13,24,36,.86));
+  background:linear-gradient(180deg,rgba(13,24,36,0),rgba(13,24,36,.38) 34%,rgba(13,24,36,.86));
   border-top:1px solid rgba(244,234,216,.12);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
  .mbtn{font-size:15.5px;padding:8px 10px;gap:10px;min-height:44px}
  .mbtn.primary{grid-column:1/3;font-size:17px}
  .mbtn small{display:none}
  .mbtn:active{background:rgba(244,234,216,.16);transform:none}
  #menuFoot{display:none}
- #minimap{width:86px;height:86px}
- .hudBtns{top:calc(max(12px,env(safe-area-inset-top)) + 96px)}
+ #minimap{width:106px;height:106px}
+ .hudBtns{top:calc(max(12px,env(safe-area-inset-top)) + 116px)}
  .hbtn{width:42px;height:42px}
  #helm{width:158px;height:122px;left:10px;border-radius:79px 79px 14px 14px}
  #helm svg{top:6px}
  #throttle{right:14px}.tbtn{width:52px;height:52px}
  #fishBtn{right:78px;padding:13px 19px;font-size:14.5px}
  #hintBar{display:none}
- .grid{grid-template-columns:repeat(auto-fill,minmax(138px,1fr))}
+ .grid{grid-template-columns:1fr 1fr;gap:10px}
+ .zoneCards{grid-template-columns:1fr 1fr;gap:9px}
+ .logo h1,.logo .en,.logo .sub{white-space:nowrap}
+ #panelHead{padding:14px 16px 8px}#panelTitle{font-size:19px}#panelCoins{font-size:14px}
+ #panelTabs{padding:2px 16px 10px}.tab{padding:8px 14px;font-size:13.5px;letter-spacing:.06em}
+ #panelBody{padding:4px 16px 18px}
+ .card{padding:12px}.card h4{font-size:14.5px}.card p{font-size:11.5px;line-height:1.6}
+ .buyBtn{font-size:13.5px;letter-spacing:.04em;padding:10px 6px}
+ .actBtn{font-size:13.5px;letter-spacing:.04em;padding:10px 14px}
+ .listRow{padding:11px 12px;gap:10px}.listRow h4{font-size:14.5px}.listRow p{font-size:12px}
+ .setRow{font-size:14px;gap:10px}.setRow small{font-size:11.5px}
+ .setRow input[type=range]{width:128px}.setRow select{max-width:46vw}
+ #fishMsg{font-size:14.5px;letter-spacing:.04em;white-space:nowrap}
+ #fishMsg.bite{font-size:19px}
+ .chip{font-size:12px;padding:6px 10px}
+ .bigBtn{font-size:16px;letter-spacing:.1em;padding:14px 28px}
+ .ghostBtn{font-size:13.5px;padding:11px 16px}
+ .pill{font-size:11.5px;letter-spacing:.02em;padding:6px 11px;max-width:calc(100vw - 142px);
+  overflow:hidden;text-overflow:ellipsis}
+ #speedo{font-size:12px;padding:4px 9px}
+ #toast{font-size:13.5px;border-radius:18px;padding:10px 18px}
+ #catchCard{padding:20px 16px 16px}#catchName{font-size:25px}
+ .catchStats div{font-size:12.5px;padding:8px 11px}.catchStats b{font-size:15.5px}
+ #levelUp .big{font-size:38px;white-space:nowrap}#levelUp .small{white-space:nowrap}
 }
 @media (orientation:landscape) and (max-height:500px){
  #menuLeft{padding-top:max(10px,env(safe-area-inset-top));padding-left:20px;padding-right:30px}
@@ -297,7 +329,7 @@ body.sailing #fsBtn{right:calc(14px + 102px + 10px)}
     <div class="pill" id="envPill">黃昏 · 晴天</div>
     <div class="pill" id="crewPill" style="display:none"></div>
   </div>
-  <canvas id="minimap" width="236" height="236" title="海圖"></canvas>
+  <canvas id="minimap" width="288" height="288" title="海圖（點按展開）" aria-label="小海圖，點按展開大海圖"></canvas>
   <div class="hudBtns">
     <button class="hbtn" id="camBtn" title="切換視角">◎</button>
     <button class="hbtn" id="bagBtn" title="背包">▦</button>
@@ -320,7 +352,7 @@ body.sailing #fsBtn{right:calc(14px + 102px + 10px)}
     <button class="tbtn" id="thrDown" title="減速（自己往下調）">▼</button>
   </div>
   <button id="fishBtn">🎣 釣魚</button>
-  <div id="hintBar">左下船舵轉向 · ▲▼調速度定速保持 · 拖曳鏡頭 · F 釣魚</div>
+  <div id="hintBar">左下船舵轉向 · ▲▼調速度定速保持 · 拖曳自由看四周（放開自動回船後）· F 釣魚</div>
 </div>
 
 <!-- 釣魚 UI -->
@@ -1089,7 +1121,7 @@ function buildClouds(){
  geo.computeVertexNormals();
  cloudMats=[0,1,2].map(function(){
   return new THREE.MeshLambertMaterial({color:0xf2c4a4,flatShading:true,
-   emissive:0x8a5a44,emissiveIntensity:0.58,fog:false});
+   emissive:0x8a5a44,emissiveIntensity:0.62,fog:false});
  });
  var puffs=[[],[],[]];
  function addCloud(cx,cy,cz,scale,shadeBase){
@@ -1099,16 +1131,16 @@ function buildClouds(){
    var pz=cz+srandR(-18,18),sp=srandR(1.0,2.4);
    /* 灰紫平底層（中間色為主，偶爾深一階） */
    puffs[srand()<0.3?2:1].push({x:px,y:cy-scale*0.1+srandR(-3,3),z:pz,
-    sx:scale*srandR(0.7,1.1),sy:scale*srandR(0.17,0.25),sz:scale*srandR(0.44,0.68),
+    sx:scale*srandR(0.66,1.02),sy:scale*srandR(0.24,0.34),sz:scale*srandR(0.44,0.68),
     ry:srandR(0,Math.PI),speed:sp});
    /* 中層 */
    var shade=clamp(shadeBase+(srand()<0.35?(srand()<0.5?1:-1):0),0,2);
    puffs[shade].push({x:px+srandR(-8,8),y:cy+scale*0.08+srandR(-4,6),z:pz+srandR(-10,10),
-    sx:scale*srandR(0.62,1.0),sy:scale*srandR(0.22,0.32),sz:scale*srandR(0.42,0.66),
+    sx:scale*srandR(0.58,0.94),sy:scale*srandR(0.3,0.42),sz:scale*srandR(0.42,0.66),
     ry:srandR(0,Math.PI),speed:sp});
    /* 頂部受光層（暖粉） */
    if(srand()<0.72)puffs[0].push({x:px+srandR(-10,10),y:cy+scale*srandR(0.22,0.36),z:pz+srandR(-12,12),
-    sx:scale*srandR(0.42,0.72),sy:scale*srandR(0.18,0.3),sz:scale*srandR(0.36,0.56),
+    sx:scale*srandR(0.42,0.7),sy:scale*srandR(0.26,0.4),sz:scale*srandR(0.36,0.56),
     ry:srandR(0,Math.PI),speed:sp});
   }
  }
@@ -1163,7 +1195,7 @@ function tree(x,z,s,style){
  trunk.position.y=1.3*s;trunk.castShadow=true;g.add(trunk);
  var r=srand();
  if(style==="frost"||r<0.62){ /* 松樹 */
-  var greens=style==="frost"?[0x33524c,0x3f6258,0xdfe9ec]
+  var greens=style==="frost"?[0x33524c,0x3f6258,0xe2d2c2]
    :style==="rock"?[0x2e4a3e,0x3a5a48,0x46644e]
    :style==="emerald"?[0x2e6a4e,0x3a7d58,0x4a8f64]:[0x35573f,0x40664a,0x4f7a56];
   var layers=3+Math.floor(srand()*2);
@@ -1188,7 +1220,7 @@ var ISLAND_PALETTES={
  grass:{sand:0xd8ba8c,low:0x5c7f56,mid:0x4e7050,high:0x688a5c,rock:0x847468},
  emerald:{sand:0xe0cc9c,low:0x438a5c,mid:0x357a50,high:0x559c68,rock:0x74847e},
  rock:{sand:0xbc9878,low:0x6d6d50,mid:0x7d6d54,high:0x8d7d66,rock:0x90746c},
- frost:{sand:0xdfe9ec,low:0xbdd2d8,mid:0xd4e4e8,high:0xf0f5f7,rock:0x7d8f9c},
+ frost:{sand:0xd8c2b2,low:0x93a8ae,mid:0xaebbbc,high:0xe0d0c2,rock:0x867985},
  deep:{sand:0xb8a888,low:0x4e6a5c,mid:0x425e54,high:0x5c7a68,rock:0x6a767e}
 };
 /* 不規則岩石島嶼：切面地形 + 沙灘 + 懸崖岩 + 樹木灌木 */
@@ -1296,9 +1328,9 @@ function colliderRadiusAt(c,ang){
 }
 function addIsland(x,z,r,h,style,opts){
  var g=island(x,z,r,h,style,opts);
- colliders.push({x:x,z:z,r:r*1.08,isl:1,ir:r,h:h,beachR:g.userData.beachR,maxR:r*1.3});
+ colliders.push({x:x,z:z,r:r*1.08,isl:1,ir:r,h:h,beachR:g.userData.beachR,maxR:r*1.3,style:style});
  (g.userData.rocks||[]).forEach(function(rk){
-  colliders.push({x:rk.x,z:rk.z,r:rk.r,mapSkip:1});
+  colliders.push({x:rk.x,z:rk.z,r:rk.r,mapSkip:1,rock:1});
  });
 }
 function buildZones(){
@@ -1339,7 +1371,7 @@ function buildZones(){
    var hill=new THREE.Mesh(geo,mat(k?0x6d7d92:0x5d6f86));
    hill.position.set(m[0]+k*m[2]*0.55,m[3]*(k?0.36:0.5)-4,m[1]+k*40);
    scene.add(hill);
-   colliders.push({x:m[0]+k*m[2]*0.55,z:m[1]+k*40,r:m[2]*(k?0.62:1)*0.7,mapSkip:1});
+   colliders.push({x:m[0]+k*m[2]*0.55,z:m[1]+k*40,r:m[2]*(k?0.62:1)*0.7,mapSkip:1,mountain:1,mapR:m[2]*(k?0.62:1)*0.94,h:m[3]*(k?0.72:1)});
   });
  });
  /* 遠方貨船剪影（緩慢橫越地平線） */
@@ -1374,7 +1406,7 @@ function buildZones(){
    tip.position.y=2.25;buoy.add(tip);lamps.push(tip);
    addGlow(0,2.25,0,3.2,buoy);
    buoy.position.set(bx,0,bz);scene.add(buoy);
-   colliders.push({x:bx,z:bz,r:1.0});
+   colliders.push({x:bx,z:bz,r:1.0,buoy:1});
    window._buoys=window._buoys||[];window._buoys.push(buoy);
   }
  });
@@ -1500,7 +1532,7 @@ function buildPort(){
   var rock=new THREE.Mesh(new THREE.DodecahedronGeometry(rockSize2,0),mat(0x8a7a72));
   rock.position.set(rx,srandR(-0.7,0.9),rz);rock.scale.y=srandR(0.9,1.7);
   rock.rotation.set(srandR(0,3),srandR(0,3),srandR(0,3));rock.castShadow=true;scene.add(rock);
-  colliders.push({x:rx,z:rz,r:rockSize2*0.82,mapSkip:1});
+  colliders.push({x:rx,z:rz,r:rockSize2*0.82,mapSkip:1,rock:1});
  }
  for(var ti=0;ti<22;ti++){
   var ta=srandR(0,6.28),td=srandR(52,84);
@@ -1621,7 +1653,7 @@ function buildPort(){
   var bwSize=srandR(2.2,3.8);
   var bwRock=new THREE.Mesh(new THREE.DodecahedronGeometry(bwSize,0),mat(0x7e7168));
   bwRock.position.set(-80-bwi*5.5,srandR(-0.9,0.4),-4-bwi*2.4);
-  colliders.push({x:-80-bwi*5.5,z:-4-bwi*2.4,r:bwSize*0.85,mapSkip:1});
+  colliders.push({x:-80-bwi*5.5,z:-4-bwi*2.4,r:bwSize*0.85,mapSkip:1,rock:1});
   bwRock.scale.y=srandR(0.9,1.5);
   bwRock.rotation.set(srandR(0,3),srandR(0,3),srandR(0,3));
   bwRock.castShadow=true;scene.add(bwRock);
@@ -1634,16 +1666,16 @@ function buildPort(){
   new THREE.MeshBasicMaterial({color:0xff9a7a}));
  bcLamp.position.set(-82,6.5,-5);scene.add(bcLamp);lamps.push(bcLamp);
  addGlow(-82,6.5,-5,5.2);
- colliders.push({x:-82,z:-5,r:0.6});
+ colliders.push({x:-82,z:-5,r:0.6,beacon:1});
  /* 中景岸邊岩石 */
  [[28,-52,3.1],[53,-71,4.3],[-8,-66,2.4]].forEach(function(r){
   var rk=new THREE.Mesh(new THREE.DodecahedronGeometry(r[2],0),mat(0x8a7a72));
   rk.position.set(r[0],-0.5,r[1]);rk.scale.y=1.35;
   rk.rotation.set(srandR(0,3),srandR(0,3),srandR(0,3));rk.castShadow=true;scene.add(rk);
-  colliders.push({x:r[0],z:r[1],r:r[2]*0.9});
+  colliders.push({x:r[0],z:r[1],r:r[2]*0.9,rock:1});
  });
  /* 港口建築與石砌碼頭碰撞 */
- colliders.push({box:1,cx:-12,cz:26,hw:12.15,hd:8.65,x:-12,z:26,r:8.65,mapR:7});
+ colliders.push({box:1,cx:-12,cz:26,hw:12.15,hd:8.65,x:-12,z:26,r:8.65,mapR:7,quay:1});
  /* 停泊的其他小船（中景） */
  [[-98,-38,0.9,0x9ab4c0],[36,-78,-0.5,0xc4a284],[-24,-38,0.8,0xb45e4a]].forEach(function(b){
   var mb=buildBoatMesh(0,b[3],[]);
@@ -1654,7 +1686,7 @@ function buildPort(){
   var mDirX=Math.cos(b[2]),mDirZ=-Math.sin(b[2]);
   colliders.push({seg:1,
    x1:b[0]-mDirX*3.2,z1:b[1]-mDirZ*3.2,x2:b[0]+mDirX*3.2,z2:b[1]+mDirZ*3.2,
-   r:1.9,x:b[0],z:b[1],mapR:4});
+   r:1.9,x:b[0],z:b[1],mapR:4,moored:1,heading:Math.PI/2+b[2]});
  });
 }
 function buildBirds(){
@@ -2723,8 +2755,8 @@ function updateEnvironment(dt,t){
  oceanMat.uniforms.uNight.value=night;
  var fogC=new THREE.Color(curZone.fog).lerp(sky.bot,0.45);
  scene.fog.color.copy(fogC);
- var fogFar=weather==="fog"?380:weather==="storm"?560:weather==="rain"?820:1650;
- var fogNear=weather==="fog"?46:320;
+ var fogFar=weather==="fog"?380:weather==="storm"?560:weather==="rain"?820:1320;
+ var fogNear=weather==="fog"?46:200;
  scene.fog.near=lerp(scene.fog.near,fogNear,dt);
  scene.fog.far=lerp(scene.fog.far,fogFar,dt);
  oceanMat.uniforms.uFogColor.value.copy(scene.fog.color);
@@ -2732,13 +2764,13 @@ function updateEnvironment(dt,t){
  oceanMat.uniforms.uFogFar.value=scene.fog.far;
  /* 幾何雲層三色：亮面 / 中間 / 紫灰暗面 */
  if(cloudMats.length){
-  var cLight=sky.bot.clone().lerp(new THREE.Color(0xffe9da),0.42);
-  var cMid=sky.mid.clone().lerp(sky.top,0.22).lerp(new THREE.Color(0xc49aa8),0.24);
-  var cDark=sky.top.clone().lerp(sky.mid,0.48).lerp(new THREE.Color(0x7a708c),0.26);
+  var cLight=sky.bot.clone().lerp(new THREE.Color(0xffe0cc),0.5).lerp(sky.sun,0.14);
+  var cMid=sky.mid.clone().lerp(sky.top,0.14).lerp(new THREE.Color(0xe8a88e),0.3).lerp(sky.sun,0.26);
+  var cDark=sky.top.clone().lerp(sky.mid,0.55).lerp(new THREE.Color(0x9a7f96),0.3).lerp(sky.sun,0.12);
   if(overcast<1){cLight.multiplyScalar(0.78);cMid.multiplyScalar(0.74);cDark.multiplyScalar(0.78)}
   cloudMats[0].color.copy(cLight);cloudMats[1].color.copy(cMid);cloudMats[2].color.copy(cDark);
   cloudMats.forEach(function(m,i){
-   m.emissive.copy(m.color).multiplyScalar(0.55);
+   m.emissive.copy(m.color).multiplyScalar(0.62);
   });
  }
  /* 燈光光暈、房屋窗、燈塔光束隨夜晚 */
@@ -2805,6 +2837,16 @@ function updateMooring(t){
 }
 function setMooringVisible(v){moorRopes.forEach(function(r){r.segs.forEach(function(sg){sg.visible=v})})}
 var camMode=0,camYaw=0,camPitch=0.32,camDist=26,menuCamT=0,menuCamSnap=true;
+/* 自由視角：follow 船後跟隨 / free 拖曳環繞（世界方位，放開停留）/ return 平順回船後 */
+var CAM_PRESETS=[{dist:26,pitch:0.32},{dist:15,pitch:0.3},{dist:52,pitch:0.62}];
+var camState="follow",camFreeYaw=0,camHoldT=0,camDragging=false;
+var fishCamYaw=0,fishCamLift=0; /* 釣魚模式小幅鏡頭拖曳 */
+function camHomePitch(){return CAM_PRESETS[camMode].pitch}
+function camGrab(){
+ if(camState==="follow")camFreeYaw=boat.heading+Math.PI;
+ camState="free";camDragging=true;camHoldT=2.6;
+}
+function camResetFollow(){camState="follow";camYaw=0;camHoldT=0;camDragging=false}
 var camLook=null;
 function lookSmooth(x,y,z,dt,k){
  if(!camLook)camLook=new THREE.Vector3(x,y,z);
@@ -2879,9 +2921,10 @@ function setupInput(){
   if(e.key===" ")spaceUp();
  });
  /* 鏡頭拖曳 + 雙指縮放：每根手指獨立追蹤，與船舵/按鈕多點觸控互不干擾 */
- var cv=$("gl"),camPtrs={},camPinch=0;
- cv.addEventListener("pointerdown",function(e){
-  camPtrs[e.pointerId]={x:e.clientX,y:e.clientY};
+  var cv=$("gl"),camPtrs={},camPinch=0;
+  cv.addEventListener("pointerdown",function(e){
+   camPtrs[e.pointerId]={x:e.clientX,y:e.clientY};
+   if(mode==="sail")camGrab();
   try{cv.setPointerCapture(e.pointerId)}catch(err){}
   var ids=Object.keys(camPtrs);
   if(ids.length===2){
@@ -2896,28 +2939,46 @@ function setupInput(){
   var dx=e.clientX-pt.x,dy=e.clientY-pt.y;
   pt.x=e.clientX;pt.y=e.clientY;
   var ids=Object.keys(camPtrs);
-  if(ids.length>=2){ /* 雙指捏合縮放 */
-   var a=camPtrs[ids[0]],b=camPtrs[ids[1]];
-   var d=Math.hypot(a.x-b.x,a.y-b.y);
-   if(camPinch>0&&d>0)camDist=clamp(camDist*camPinch/d,11,64);
-   camPinch=d;
-   return;
-  }
-  if(mode==="sail"||mode==="fish"){
-   camYaw-=dx*0.0052;camPitch=clamp(camPitch+dy*0.004,0.06,1.25);
-  }
+   if(ids.length>=2){ /* 雙指捏合縮放距離 */
+    var a=camPtrs[ids[0]],b=camPtrs[ids[1]];
+    var d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(mode==="sail"){
+     if(camPinch>0&&d>0)camDist=clamp(camDist*camPinch/d,11,64);
+     camHoldT=2.6;
+    }
+    camPinch=d;
+    return;
+   }
+   if(mode==="fish"){
+    /* 釣魚時輕微旋轉/升降鏡頭（不干擾拋竿方向） */
+    fishCamYaw=clamp(fishCamYaw+dx*0.004,-1.0,1.0);
+    fishCamLift=clamp(fishCamLift+dy*0.03,-3.5,5);
+   }else if(mode==="sail"){
+    /* 直觀拖曳：手指往哪滑、視角就往哪轉——右滑往右看、左滑往左看、
+       上滑鏡頭降低往上看、下滑鏡頭升高往下俯瞰；可自由環繞整圈 */
+    camFreeYaw-=dx*0.0052;
+    camPitch=clamp(camPitch+dy*0.0042,0.05,1.25);
+    camHoldT=2.6;
+   }
  });
- function camEnd(e){
-  if(!camPtrs[e.pointerId])return;
-  delete camPtrs[e.pointerId];
-  camPinch=0; /* 剩下一指時其座標已記錄，不跳角度 */
- }
+  function camEnd(e){
+   if(!camPtrs[e.pointerId])return;
+   delete camPtrs[e.pointerId];
+   camPinch=0; /* 剩下一指時其座標已記錄，不跳角度 */
+   if(Object.keys(camPtrs).length===0){
+    camDragging=false;
+    if(mode==="sail"&&camState==="free")camHoldT=2.6; /* 放開停留約2.6秒再自動回船後 */
+   }
+  }
  cv.addEventListener("pointerup",camEnd);
  cv.addEventListener("pointercancel",camEnd);
- cv.addEventListener("wheel",function(e){
-  e.preventDefault();
-  camDist=clamp(camDist+Math.sign(e.deltaY)*3.2,11,64);
- },{passive:false});
+  cv.addEventListener("wheel",function(e){
+   e.preventDefault();
+   if(mode!=="sail")return;
+   if(camState==="follow")camFreeYaw=boat.heading+Math.PI;
+   camState="free";camHoldT=2.6;
+   camDist=clamp(camDist+Math.sign(e.deltaY)*3.2,11,64);
+  },{passive:false});
  /* 半圓船舵：按住左右拖曳連續旋轉（以抓握點角度差計算，不跳角度），
     pointer capture 移出範圍不失控，放開由 updateHelm 平順回正 */
  var helm=$("helm"),helmId=null,helmGrab=null;
@@ -3043,7 +3104,9 @@ function setupInput(){
 var aimOffset=0;
 function cycleCam(){
  camMode=(camMode+1)%3;
- toast(["第三人稱追蹤視角","船隻近距離視角","自由觀景視角"][camMode],1600);
+ camDist=CAM_PRESETS[camMode].dist;camPitch=CAM_PRESETS[camMode].pitch;
+ camResetFollow();
+ toast(["第三人稱追蹤視角","船隻近距離視角","高空遠景視角"][camMode]+"（拖曳可自由環繞）",1800);
 }
 function goMenu(){
  var wasSailing=(mode!=="menu");
@@ -3052,7 +3115,7 @@ function goMenu(){
  $("hud").classList.remove("on");$("fishUI").classList.remove("on");
  rodGroup.visible=false;bobber.visible=false;lineMesh.visible=false;
  function reset(){
-  boat.x=MOOR.x;boat.z=moorZ();boat.heading=MOOR.heading;boat.speed=0;boat.turnVel=0;thrSet=0;
+  boat.x=MOOR.x;boat.z=moorZ();boat.heading=MOOR.heading;boat.speed=0;boat.turnVel=0;thrSet=0;camResetFollow();chartTrail=[];
   var m=$("menu");m.style.display="block";m.classList.remove("leaving");
   menuCamSnap=true;
   setMooringVisible(true);refreshPlayerChip();save();
@@ -3072,7 +3135,7 @@ function startSail(){
   tone(392,0.5,"triangle",0.08);tone(523,0.6,"triangle",0.07,null,0.18);
   return;
  }
- mode="sail";updateRadarBtn();
+ mode="sail";updateRadarBtn();camResetFollow();
  document.body.classList.add("sailing");
  var m=$("menu");m.style.display="none";m.classList.remove("leaving");
  $("hud").classList.add("on");
@@ -3094,7 +3157,7 @@ function updateDepart(dt,t){
  if(Math.abs(camera.fov-55)>0.05){camera.fov=lerp(camera.fov,55,dt*2);camera.updateProjectionMatrix()}
  lookSmooth(boat.x+Math.sin(boat.heading)*8,3.2,boat.z+Math.cos(boat.heading)*8,dt,1.2+ease*2.2);
  if(k>=1){
-  mode="sail";departT=-1;thrSet=0.72;updateRadarBtn();
+  mode="sail";departT=-1;thrSet=0.72;updateRadarBtn();camResetFollow();
   document.body.classList.add("sailing");
   var m=$("menu");m.style.display="none";m.classList.remove("leaving");
   $("hud").classList.add("on");
@@ -3109,7 +3172,7 @@ function startFishing(){
  thrSet=0; /* 停船釣魚：油門歸零 */
  if(P.fish.length>=capacity()){toast("魚箱滿了（"+capacity()+" 條），先回商店賣魚吧");return}
  if(Math.abs(boat.speed)>3.2){toast("先按 ▼ 把速度調到 0 再釣魚");return}
- mode="fish";aimOffset=0;
+ mode="fish";aimOffset=0;fishCamYaw=0;fishCamLift=0;
  F={phase:"enter",enterT:0,quickWait:false,charge:0,charging:false,bobX:0,bobZ:0,castT:0,from:null,to:null,
     biteTimer:0,biteWindow:0,fish:null,tension:0,progress:0,struggle:0,struggleT:0,
     danger:0,reeling:false,waitT:0};
@@ -3123,7 +3186,7 @@ function startFishing(){
 function exitFishing(){
  if(mode!=="fish")return;
  if(F&&(F.phase==="reel"||F.phase==="bite")){toast("魚還在線上，先把牠處理完再收竿");return}
- mode="sail";F=null;
+ mode="sail";F=null;camResetFollow();
  $("fishUI").classList.remove("on");$("hud").classList.add("on");
  rodGroup.visible=false;bobber.visible=false;lineMesh.visible=false;
 }
@@ -3953,13 +4016,402 @@ function applyQuality(){
  });
 }
 
-/* ---------- 海圖 ---------- */
+/* ---------- 海圖（小地圖 + 大海圖共用真實海圖繪製） ----------
+   北朝上、東向右：世界 x 向東、z 向南，投影等比例不拉伸。
+   航向定義 f=(sin h, cos h)：h=π 朝北、π/2 朝東、0 朝南、-π/2 朝西；
+   右轉（順時針）h 減少。船圖示以船頭朝上繪製，旋轉角 = π-h，
+   故北朝上、東朝右、南朝下、西朝左，右轉時圖示順時針右轉，不鏡像不反向。
+   海岸線直接取碰撞系統的實際水線半徑 colliderRadiusAt，島形與 3D 世界一致。 */
+var chartTrail=[];
+var CHART_LAND={
+ grass:{land:"#49684c",inner:"#5b7d57",sand:"#c8b183"},
+ emerald:{land:"#2f6b52",inner:"#3d8262",sand:"#d3bd8d"},
+ rock:{land:"#6e5c4b",inner:"#826e57",sand:"#b99a76"},
+ frost:{land:"#a8bfc7",inner:"#c9d9de",sand:"#e6edef"},
+ deep:{land:"#405c50",inner:"#4f705e",sand:"#b3a37f"},
+ port:{land:"#55704f",inner:"#68845d",sand:"#d3ba8f"},
+ mountain:{land:"#46586c",inner:"#576d82",sand:"#7d8fa0"}};
+var CHART_HOUSES=[[8,56,0.5,1.1],[32,72,0.25,1.3],[-4,84,0.85,1],[54,50,-0.3,1.2],
+ [72,82,-0.65,1.05],[18,110,0.15,0.95],[88,58,-0.9,0.9],[-9,31.5,0.12,0.62],[-18.5,32.5,-0.08,0.5]];
+function chartBearing(heading){return ((180-heading*180/Math.PI)%360+360)%360}
+function chartDirName(b){return ["北","東北","東","東南","南","西南","西","西北"][Math.round(b/45)%8]}
+function chartText(ctx,txt,x,y,font,fill,align){
+ ctx.font=font;ctx.textAlign=align||"center";ctx.textBaseline="middle";
+ ctx.lineWidth=4;ctx.strokeStyle="rgba(8,20,32,.8)";ctx.strokeText(txt,x,y);
+ ctx.fillStyle=fill;ctx.fillText(txt,x,y);
+}
+function drawChartBoat(ctx,x,y,heading,size,fill,edge,glow){
+ ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI-heading);
+ var L=size,W=size*0.44;
+ if(glow){
+  ctx.beginPath();ctx.arc(0,0,L*0.8,0,6.29);
+  ctx.fillStyle="rgba(255,217,143,.15)";ctx.fill();
+  ctx.strokeStyle="rgba(255,217,143,.6)";ctx.lineWidth=1.8;ctx.stroke();
+ }
+ ctx.beginPath();
+ ctx.moveTo(0,-L/2);
+ ctx.quadraticCurveTo(W/2,-L*0.16,W*0.46,L*0.3);
+ ctx.lineTo(W*0.37,L/2);ctx.lineTo(-W*0.37,L/2);ctx.lineTo(-W*0.46,L*0.3);
+ ctx.quadraticCurveTo(-W/2,-L*0.16,0,-L/2);ctx.closePath();
+ ctx.fillStyle=fill;ctx.fill();
+ ctx.strokeStyle=edge;ctx.lineWidth=Math.max(1.5,size*0.06);ctx.lineJoin="round";ctx.stroke();
+ ctx.fillStyle="rgba(20,34,46,.9)"; /* 駕駛室 */
+ ctx.fillRect(-W*0.27,-L*0.06,W*0.54,L*0.3);
+ ctx.fillStyle="#c4503e"; /* 紅色船頭尖端：方向一眼可辨 */
+ ctx.beginPath();ctx.moveTo(0,-L/2);ctx.lineTo(W*0.21,-L*0.22);ctx.lineTo(-W*0.21,-L*0.22);
+ ctx.closePath();ctx.fill();
+ ctx.strokeStyle="rgba(20,34,46,.5)";ctx.lineWidth=1.2;
+ ctx.beginPath();ctx.moveTo(0,-L*0.4);ctx.lineTo(0,L*0.44);ctx.stroke();
+ ctx.restore();
+}
+function drawChartLight(ctx,x,y,r,color){
+ ctx.save();ctx.translate(x,y);
+ ctx.strokeStyle=color;ctx.lineWidth=2;ctx.lineCap="round";
+ for(var i=0;i<8;i++){
+  var a=i/8*Math.PI*2;
+  ctx.beginPath();
+  ctx.moveTo(Math.cos(a)*r*0.52,Math.sin(a)*r*0.52);
+  ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);ctx.stroke();
+ }
+ ctx.beginPath();ctx.arc(0,0,r*0.36,0,6.29);
+ ctx.fillStyle=color;ctx.fill();ctx.strokeStyle="rgba(10,22,34,.85)";ctx.lineWidth=1.4;ctx.stroke();
+ ctx.restore();
+}
+function drawChartSchool(ctx,x,y,color,size,pulse){
+ ctx.save();ctx.translate(x,y);
+ ctx.beginPath();ctx.arc(0,0,size*(pulse||1),0,6.29);
+ ctx.strokeStyle=color;ctx.globalAlpha=0.75;ctx.lineWidth=1.8;ctx.stroke();ctx.globalAlpha=1;
+ ctx.fillStyle=color;
+ [[-0.3,-0.08,0.5],[0.26,0.2,-0.4],[0.04,-0.36,0.15]].forEach(function(f){
+  ctx.save();ctx.translate(f[0]*size,f[1]*size);ctx.rotate(f[2]);
+  ctx.beginPath();ctx.ellipse(0,0,size*0.34,size*0.15,0,0,6.29);ctx.fill();
+  ctx.beginPath();ctx.moveTo(-size*0.3,0);ctx.lineTo(-size*0.54,-size*0.19);
+  ctx.lineTo(-size*0.54,size*0.19);ctx.closePath();ctx.fill();
+  ctx.restore();
+ });
+ ctx.restore();
+}
+function drawCompass(ctx,x,y,r,full){
+ ctx.save();ctx.translate(x,y);
+ ctx.beginPath();ctx.arc(0,0,r,0,6.29);
+ ctx.fillStyle="rgba(10,22,34,.62)";ctx.fill();
+ ctx.strokeStyle="rgba(232,201,138,.65)";ctx.lineWidth=1.6;ctx.stroke();
+ for(var i=0;i<24;i++){
+  var a=i/24*Math.PI*2,long=i%6===0;
+  ctx.beginPath();
+  ctx.moveTo(Math.cos(a)*r*(long?0.78:0.88),Math.sin(a)*r*(long?0.78:0.88));
+  ctx.lineTo(Math.cos(a)*r*0.96,Math.sin(a)*r*0.96);
+  ctx.strokeStyle=long?"rgba(255,233,189,.9)":"rgba(244,234,216,.4)";
+  ctx.lineWidth=long?2:1.2;ctx.stroke();
+ }
+ /* 北針（紅金）與南針 */
+ ctx.beginPath();ctx.moveTo(0,-r*0.82);ctx.lineTo(r*0.16,0);ctx.lineTo(-r*0.16,0);ctx.closePath();
+ ctx.fillStyle="#e8843a";ctx.fill();
+ ctx.beginPath();ctx.moveTo(0,r*0.82);ctx.lineTo(r*0.16,0);ctx.lineTo(-r*0.16,0);ctx.closePath();
+ ctx.fillStyle="rgba(200,220,235,.75)";ctx.fill();
+ ctx.beginPath();ctx.arc(0,0,r*0.09,0,6.29);ctx.fillStyle="#ffe9bd";ctx.fill();
+ var fs=Math.round(r*(full?0.34:0.52));
+ chartText(ctx,"N",0,-r*0.98,"800 "+fs+"px sans-serif","#ffd98f");
+ if(full){
+  chartText(ctx,"E",r*1.02,0,"700 "+fs+"px sans-serif","rgba(244,234,216,.9)");
+  chartText(ctx,"S",0,r*1.02,"700 "+fs+"px sans-serif","rgba(244,234,216,.9)");
+  chartText(ctx,"W",-r*1.02,0,"700 "+fs+"px sans-serif","rgba(244,234,216,.9)");
+ }
+ ctx.restore();
+}
+function drawScaleBar(ctx,x,y,scale,targetPx,fs){
+ var cands=[50,100,200,500,1000],best=100,bd=1e9;
+ cands.forEach(function(m){
+  var d=Math.abs(m*scale-targetPx);if(d<bd){bd=d;best=m}
+ });
+ var px=best*scale,hh=Math.max(5,fs*0.32);
+ ctx.save();
+ ctx.fillStyle="rgba(10,22,34,.55)";
+ ctx.fillRect(x-5,y-fs-6,px+10,hh+fs+13);
+ ctx.fillStyle="#f4ead8";ctx.fillRect(x,y,px/2,hh);
+ ctx.fillStyle="#22384c";ctx.fillRect(x+px/2,y,px/2,hh);
+ ctx.strokeStyle="rgba(244,234,216,.8)";ctx.lineWidth=1.2;ctx.strokeRect(x,y,px,hh);
+ chartText(ctx,"0",x,y-fs*0.55,"600 "+fs+"px sans-serif","rgba(244,234,216,.9)");
+ if(px>=95)chartText(ctx,String(best/2),x+px/2,y-fs*0.55,"600 "+fs+"px sans-serif","rgba(244,234,216,.9)");
+ chartText(ctx,best+"m",x+px,y-fs*0.55,"600 "+fs+"px sans-serif","#ffe9bd");
+ ctx.restore();
+ return px;
+}
+function chartLandPath(ctx,proj,c,k){
+ ctx.beginPath();
+ var steps=72;
+ for(var i=0;i<=steps;i++){
+  var ang=i/steps*Math.PI*2,R;
+  if(c.mountain)R=c.mapR*(1+Math.sin(ang*3+c.x*0.01)*0.08+Math.sin(ang*7+c.z*0.013)*0.05);
+  else R=colliderRadiusAt(c,ang);
+  R*=k;
+  var p=proj(c.x+Math.cos(ang)*R,c.z+Math.sin(ang)*R);
+  if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);
+ }
+ ctx.closePath();
+}
+function drawChart(ctx,view){
+ var proj=view.proj,scale=view.scale,rect=view.rect,big=view.detail==="big";
+ var fs=big?19:25,fsS=big?16:22;
+ function inRect(p,m){m=m||0;return p[0]>rect.x-m&&p[0]<rect.x+rect.w+m&&p[1]>rect.y-m&&p[1]<rect.y+rect.h+m}
+ /* 海水 */
+ var grad=ctx.createLinearGradient(rect.x,rect.y,rect.x+rect.w,rect.y+rect.h);
+ grad.addColorStop(0,"#14314a");grad.addColorStop(0.55,"#173c52");grad.addColorStop(1,"#0e2639");
+ ctx.fillStyle=grad;ctx.fillRect(rect.x,rect.y,rect.w,rect.h);
+ /* 海域水色 + 邊界 */
+ var tints=["rgba(232,201,138,.06)","rgba(110,220,170,.07)","rgba(240,160,110,.07)",
+  "rgba(110,160,230,.08)","rgba(190,220,235,.08)"];
+ ZONES.forEach(function(z){
+  var p=proj(z.x,z.z),r=z.r*scale;
+  if(!inRect(p,r))return;
+  ctx.beginPath();ctx.arc(p[0],p[1],r,0,6.29);
+  ctx.fillStyle=tints[z.id];ctx.fill();
+  ctx.strokeStyle=zoneUnlocked(z)?"rgba(232,201,138,.5)":"rgba(150,165,175,.42)";
+  ctx.lineWidth=big?1.8:2;ctx.setLineDash([9,7]);ctx.stroke();ctx.setLineDash([]);
+ });
+ /* 經緯格網（每 200m） */
+ ctx.strokeStyle="rgba(160,200,220,.09)";ctx.lineWidth=1;
+ var gx,gz,gp;
+ for(gx=Math.ceil(view.bounds.x0/200)*200;gx<=view.bounds.x1;gx+=200){
+  gp=proj(gx,view.bounds.z0);
+  ctx.beginPath();ctx.moveTo(gp[0],rect.y);ctx.lineTo(gp[0],rect.y+rect.h);ctx.stroke();
+  if(big)chartText(ctx,gx===0?"0":(gx>0?"E"+gx:"W"+(-gx)),gp[0],rect.y+15,
+   "600 14px sans-serif","rgba(180,210,225,.55)");
+ }
+ for(gz=Math.ceil(view.bounds.z0/200)*200;gz<=view.bounds.z1;gz+=200){
+  gp=proj(view.bounds.x0,gz);
+  ctx.beginPath();ctx.moveTo(rect.x,gp[1]);ctx.lineTo(rect.x+rect.w,gp[1]);ctx.stroke();
+  if(big)chartText(ctx,gz===0?"0":(gz<0?"N"+(-gz):"S"+gz),rect.x+24,gp[1]-11,
+   "600 14px sans-serif","rgba(180,210,225,.55)");
+ }
+ /* 世界邊界（半徑 1420） */
+ var bp0=proj(0,0);
+ ctx.beginPath();ctx.arc(bp0[0],bp0[1],1420*scale,0,6.29);
+ ctx.strokeStyle="rgba(240,140,110,.45)";ctx.lineWidth=big?1.8:2.2;
+ ctx.setLineDash([4,8]);ctx.stroke();ctx.setLineDash([]);
+ /* 陸地：遠山 -> 島嶼 -> 港口，淺灘等深圈 + 沙灘 + 海岸線 + 高地輪廓 */
+ var lands=colliders.filter(function(c){return c.isl||c.port||c.mountain});
+ lands.sort(function(a,b){return (b.mountain?1:0)-(a.mountain?1:0)});
+ lands.forEach(function(c){
+  var p=proj(c.x,c.z),rPx=(c.maxR||c.mapR||c.r)*scale*1.4;
+  if(!inRect(p,rPx))return;
+  var pal=CHART_LAND[c.mountain?"mountain":c.port?"port":c.style]||CHART_LAND.grass;
+  chartLandPath(ctx,proj,c,1.34);
+  ctx.strokeStyle="rgba(140,210,200,.22)";ctx.lineWidth=1.2;
+  ctx.setLineDash([3,6]);ctx.stroke();ctx.setLineDash([]);
+  chartLandPath(ctx,proj,c,1.16);
+  ctx.fillStyle="rgba(94,168,164,.14)";ctx.fill();
+  ctx.strokeStyle="rgba(140,210,200,.4)";ctx.lineWidth=1.3;ctx.stroke();
+  chartLandPath(ctx,proj,c,1.022);ctx.fillStyle=pal.sand;ctx.fill();
+  chartLandPath(ctx,proj,c,1);
+  ctx.fillStyle=pal.land;ctx.fill();
+  ctx.strokeStyle="rgba(245,230,195,.8)";ctx.lineWidth=big?1.7:1.5;ctx.stroke();
+  chartLandPath(ctx,proj,c,0.66);ctx.fillStyle=pal.inner;ctx.globalAlpha=0.85;ctx.fill();ctx.globalAlpha=1;
+  chartLandPath(ctx,proj,c,0.38);
+  ctx.fillStyle="rgba(255,246,225,.10)";ctx.fill();
+  ctx.strokeStyle="rgba(245,230,195,.28)";ctx.lineWidth=1;ctx.stroke();
+ });
+ /* 港口細節：石砌碼頭、木碼頭（向西伸入海中）、漁村建築 */
+ function wRect(x1,z1,x2,z2,fill,stroke){
+  var a=proj(x1,z1),b=proj(x2,z2);
+  ctx.fillStyle=fill;ctx.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.2;ctx.strokeRect(a[0],a[1],b[0]-a[0],b[1]-a[1])}
+ }
+ if(inRect(proj(-12,26),120*scale+60)){
+  wRect(-24,17.5,0,34.5,"#9a8d80","rgba(245,230,195,.7)"); /* 石砌碼頭平台 */
+  wRect(-64.4,22.3,-22,29.7,"#8a6f52","rgba(245,230,195,.75)"); /* 木碼頭 */
+  ctx.strokeStyle="rgba(60,42,26,.55)";ctx.lineWidth=1;
+  for(var px=-60;px<-24;px+=4.4){
+   var pa=proj(px,22.3),pb=proj(px,29.7);
+   ctx.beginPath();ctx.moveTo(pa[0],pa[1]);ctx.lineTo(pb[0],pb[1]);ctx.stroke();
+  }
+  if(big)CHART_HOUSES.forEach(function(hs){
+   var hp=proj(hs[0],hs[1]);
+   ctx.save();ctx.translate(hp[0],hp[1]);ctx.rotate(-hs[2]);
+   var hw=Math.max(7*hs[3]*scale,6),hd=Math.max(6*hs[3]*scale,5);
+   ctx.fillStyle="#e8dcc2";ctx.fillRect(-hw/2,-hd/2,hw,hd);
+   ctx.strokeStyle="rgba(110,80,55,.9)";ctx.lineWidth=1.1;ctx.strokeRect(-hw/2,-hd/2,hw,hd);
+   ctx.restore();
+  });
+ }
+ /* 岩石 / 航道浮標 / 港口燈標 / 停泊船隻 */
+ colliders.forEach(function(c){
+  if(!c.rock&&!c.buoy&&!c.beacon&&!c.moored)return;
+  var p=proj(c.x,c.z);if(!inRect(p,26))return;
+  if(c.rock){
+   var rs=clamp(c.r*scale,2.2,7);
+   ctx.strokeStyle="rgba(216,198,170,.9)";ctx.lineWidth=1.7;ctx.lineCap="round";
+   for(var i=0;i<3;i++){
+    var a=i/3*Math.PI+0.5;
+    ctx.beginPath();
+    ctx.moveTo(p[0]-Math.cos(a)*rs,p[1]-Math.sin(a)*rs);
+    ctx.lineTo(p[0]+Math.cos(a)*rs,p[1]+Math.sin(a)*rs);ctx.stroke();
+   }
+   ctx.beginPath();ctx.arc(p[0],p[1],1.6,0,6.29);ctx.fillStyle="#d8c6aa";ctx.fill();
+  }else if(c.buoy){
+   var bs=big?6.5:6;
+   ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(Math.PI/4);
+   ctx.fillStyle="#f2ead8";ctx.fillRect(-bs/2,-bs/2,bs,bs);
+   ctx.strokeStyle="#c4503e";ctx.lineWidth=2;ctx.strokeRect(-bs/2,-bs/2,bs,bs);
+   ctx.restore();
+  }else if(c.beacon){
+   drawChartLight(ctx,p[0],p[1],big?11:12,"#ff9a7a");
+   if(big)chartText(ctx,"港口燈標",p[0]+8,p[1]-16,"600 15px sans-serif","rgba(255,205,180,.95)","left");
+  }else if(c.moored){
+   drawChartBoat(ctx,p[0],p[1],c.heading,big?21:18,"#b9cdd6","rgba(16,30,42,.9)",false);
+  }
+ });
+ /* 燈塔（岩石島上 150,-195） */
+ var lhP=proj(150,-195);
+ if(inRect(lhP,30)){
+  drawChartLight(ctx,lhP[0],lhP[1],big?15:15,"#ffd98f");
+  if(big)chartText(ctx,"燈塔",lhP[0]+20,lhP[1]-4,"700 17px sans-serif","#ffe9bd","left");
+ }
+ /* 遠方貨船（實際位置，船頭朝東） */
+ if(window._farShip){
+  var fsP=proj(window._farShip.position.x,-980);
+  if(inRect(fsP,40)){
+   drawChartBoat(ctx,fsP[0],fsP[1],Math.PI/2,big?34:26,"#7e93a8","rgba(16,30,42,.9)",false);
+   if(big)chartText(ctx,"遠方貨船",fsP[0],fsP[1]+30,"600 15px sans-serif","rgba(200,220,235,.9)");
+  }
+ }
+ /* 魚群：大海圖顯示最近掃描結果，小地圖需裝雷達/探測器（即時位置） */
+ var schoolList=[];
+ if(big){
+  if(lastScan)lastScan.signals.forEach(function(sig){
+   schoolList.push({x:sig.school.position.x,z:sig.school.position.z,type:sig.type});
+  });
+ }else if(P.sonar||hasBoatAcc("radar")){
+  schools.forEach(function(s){
+   schoolList.push({x:s.position.x,z:s.position.z,type:s.userData.type});
+  });
+ }
+ schoolList.forEach(function(s){
+  var p=proj(s.x,s.z);if(!inRect(p,24))return;
+  var pulse=s.type==="unknown"?1+Math.sin(Date.now()*0.006)*0.22:1;
+  drawChartSchool(ctx,p[0],p[1],SCHOOL_TYPES[s.type].color,big?15:14,pulse);
+ });
+ /* 航跡線（實際走過的路線） */
+ if(chartTrail.length>1){
+  ctx.lineCap="round";ctx.lineJoin="round";
+  for(var ti=1;ti<chartTrail.length;ti++){
+   var t0=proj(chartTrail[ti-1][0],chartTrail[ti-1][1]);
+   var t1=proj(chartTrail[ti][0],chartTrail[ti][1]);
+   if(!inRect(t0,30)&&!inRect(t1,30))continue;
+   ctx.beginPath();ctx.moveTo(t0[0],t0[1]);ctx.lineTo(t1[0],t1[1]);
+   ctx.strokeStyle="rgba(255,240,210,"+(0.1+0.45*ti/chartTrail.length)+")";
+   ctx.lineWidth=big?2.4:3;ctx.stroke();
+  }
+ }
+ /* 導航目標：虛線航線 + 距離；超出小地圖範圍時邊緣箭頭指方向 */
+ var pp=proj(boat.x,boat.z);
+ if(navTarget){
+  var tx=navTarget.school.position.x,tz=navTarget.school.position.z;
+  var tp=proj(tx,tz);
+  var dist=Math.hypot(tx-boat.x,tz-boat.z);
+  if(inRect(tp,10)){
+   ctx.beginPath();ctx.moveTo(pp[0],pp[1]);ctx.lineTo(tp[0],tp[1]);
+   ctx.strokeStyle="rgba(255,217,143,.85)";ctx.lineWidth=big?2.2:3;
+   ctx.setLineDash([8,7]);ctx.stroke();ctx.setLineDash([]);
+   ctx.beginPath();ctx.arc(tp[0],tp[1],big?21:22,0,6.29);
+   ctx.strokeStyle="#ffd98f";ctx.lineWidth=2.4;ctx.stroke();
+   ctx.beginPath();ctx.arc(tp[0],tp[1],big?27:28,0,6.29);
+   ctx.strokeStyle="rgba(255,217,143,.45)";ctx.lineWidth=1.6;ctx.stroke();
+   chartText(ctx,Math.round(dist)+"m",(pp[0]+tp[0])/2,(pp[1]+tp[1])/2-13,
+    "700 "+fsS+"px sans-serif","#ffd98f");
+  }else{
+   var ang=Math.atan2(tp[1]-pp[1],tp[0]-pp[0]);
+   var ex=clamp(pp[0]+Math.cos(ang)*rect.w,rect.x+30,rect.x+rect.w-30);
+   var ey=clamp(pp[1]+Math.sin(ang)*rect.h,rect.y+30,rect.y+rect.h-30);
+   /* 沿方向走到圖框邊緣 */
+   var tt=1e9;
+   if(Math.cos(ang)>0.001)tt=Math.min(tt,(rect.x+rect.w-30-pp[0])/Math.cos(ang));
+   if(Math.cos(ang)<-0.001)tt=Math.min(tt,(rect.x+30-pp[0])/Math.cos(ang));
+   if(Math.sin(ang)>0.001)tt=Math.min(tt,(rect.y+rect.h-30-pp[1])/Math.sin(ang));
+   if(Math.sin(ang)<-0.001)tt=Math.min(tt,(rect.y+30-pp[1])/Math.sin(ang));
+   ex=pp[0]+Math.cos(ang)*tt;ey=pp[1]+Math.sin(ang)*tt;
+   ctx.save();ctx.translate(ex,ey);ctx.rotate(ang);
+   ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(-9,-10);ctx.lineTo(-9,10);ctx.closePath();
+   ctx.fillStyle="#ffd98f";ctx.fill();
+   ctx.strokeStyle="rgba(10,22,34,.85)";ctx.lineWidth=1.6;ctx.stroke();
+   ctx.restore();
+   chartText(ctx,Math.round(dist)+"m",
+    clamp(ex-Math.cos(ang)*6,rect.x+42,rect.x+rect.w-42),
+    clamp(ey-Math.sin(ang)*6-20,rect.y+22,rect.y+rect.h-22),
+    "700 "+fsS+"px sans-serif","#ffd98f");
+  }
+ }
+ /* 連線隊友（船圖示方向同其實際航向） */
+ Object.keys(mpPeers).forEach(function(id){
+  var peer=mpPeers[id];if(!peer.state)return;
+  var p=proj(peer.state.x,peer.state.z);if(!inRect(p,26))return;
+  drawChartBoat(ctx,p[0],p[1],peer.state.heading,big?27:23,"#a8d8f0","rgba(16,30,42,.92)",false);
+  chartText(ctx,peer.name,p[0],p[1]-(big?24:26),
+   "600 "+(big?15:21)+"px sans-serif","#cfeaff");
+ });
+ /* 本船航速向量 */
+ if(Math.abs(boat.speed)>0.6){
+  var vl=clamp(Math.abs(boat.speed)*scale*3.4,18,60)*(boat.speed<0?-1:1);
+  var vx=Math.sin(boat.heading)*vl,vy=Math.cos(boat.heading)*vl;
+  ctx.beginPath();ctx.moveTo(pp[0],pp[1]);ctx.lineTo(pp[0]+vx,pp[1]+vy);
+  ctx.strokeStyle="rgba(255,217,143,.8)";ctx.lineWidth=big?2.2:3;ctx.lineCap="round";ctx.stroke();
+  ctx.save();ctx.translate(pp[0]+vx,pp[1]+vy);
+  ctx.rotate(Math.atan2(vy,vx));
+  ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(-5,-5.5);ctx.lineTo(-5,5.5);ctx.closePath();
+  ctx.fillStyle="#ffd98f";ctx.fill();ctx.restore();
+ }
+ /* 本船 */
+ drawChartBoat(ctx,pp[0],pp[1],boat.heading,big?38:34,"#fff3da","rgba(90,45,30,.95)",true);
+ /* 海域名稱 + 漁港標籤 */
+ ZONES.forEach(function(z){
+  var p=proj(z.x,z.z),r=z.r*scale;
+  var ly=p[1]-r+(big?30:20);
+  if(!inRect([p[0],ly],-4))return;
+  if(!big&&Math.hypot(z.x-boat.x,z.z-boat.z)>view.range*1.25)return;
+  var label=z.name+(zoneUnlocked(z)?"":(big?" 🔒 Lv."+z.lv:" 🔒"));
+  chartText(ctx,label,p[0],ly,"700 "+(big?fs:23)+"px sans-serif",
+   zoneUnlocked(z)?"#ffe9bd":"rgba(175,192,202,.95)");
+ });
+ var portP=proj(-2,2);
+ if(inRect(portP,40)){
+  chartText(ctx,"⚓︎",portP[0],portP[1],(big?24:27)+"px sans-serif","#ffd98f");
+  if(big)chartText(ctx,"漁港",portP[0]+30,portP[1],"700 "+fsS+"px sans-serif","#ffd98f","left");
+ }
+ /* 小地圖圖框資訊：指北針、比例尺、航向讀數、顯示範圍 */
+ if(view.chrome){
+  drawCompass(ctx,rect.x+40,rect.y+47,26,false);
+  drawScaleBar(ctx,rect.x+16,rect.y+rect.h-20,scale,84,20);
+  var bDeg=Math.round(chartBearing(boat.heading));
+  var hTxt="航向 "+String(bDeg).padStart(3,"0")+"° "+chartDirName(bDeg);
+  ctx.font="700 22px sans-serif";
+  var tw=ctx.measureText(hTxt).width+22;
+  ctx.fillStyle="rgba(10,22,34,.62)";
+  ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(rect.x+rect.w-tw-10,rect.y+rect.h-44,tw,34,17);
+  else ctx.rect(rect.x+rect.w-tw-10,rect.y+rect.h-44,tw,34);
+  ctx.fill();
+  ctx.strokeStyle="rgba(232,201,138,.5)";ctx.lineWidth=1.4;ctx.stroke();
+  chartText(ctx,hTxt,rect.x+rect.w-tw/2-10,rect.y+rect.h-26,"700 22px sans-serif","#ffe9bd");
+  chartText(ctx,"±"+view.range+"m",rect.x+rect.w-14,rect.y+rect.h-62,
+   "600 19px sans-serif","rgba(200,224,238,.8)","right");
+ }
+}
 function openMap(){
  panelState={kind:"map",tab:""};
  openPanel("海圖",null,"",function(){});
- var html='<canvas id="mapCanvas" width="900" height="620"></canvas>'
+ var navTxt="";
+ if(navTarget){
+  var ndx=navTarget.school.position.x-boat.x,ndz=navTarget.school.position.z-boat.z;
+  var nb=Math.round((Math.atan2(ndx,-ndz)*180/Math.PI+360)%360);
+  navTxt="導航目標在"+chartDirName(nb)+"方（方位 "+String(nb).padStart(3,"0")+"°），距離 "
+   +Math.round(Math.hypot(ndx,ndz))+"m。";
+ }
+ var portraitMap=innerHeight>innerWidth;
+ var html='<canvas id="mapCanvas" width="'+(portraitMap?720:960)+'" height="'+(portraitMap?1120:720)+'"></canvas>'
   +'<p style="font-size:12.5px;color:rgba(244,234,216,.65);margin:9px 2px 0">'
-  +(P.sonar?"彩色光點是最近一次雷達掃描到的魚群。":"裝上魚群探測器後，海圖會顯示掃描到的魚群。")
+  +'北朝上、等比例海圖：海岸線、碼頭、燈塔、浮標與岩石皆依實際世界位置繪製，'
+  +'船頭紅色尖端指向實際航向。'+navTxt
+  +(P.sonar?"彩色魚群是最近一次雷達掃描到的位置。":"裝上魚群探測器後，海圖會顯示掃描到的魚群。")
   +'點海域卡片可航行前往（需解鎖）。</p><div class="zoneCards">';
  ZONES.forEach(function(z){
   var un=zoneUnlocked(z);
@@ -3974,7 +4426,7 @@ function openMap(){
   btn.addEventListener("click",function(){
    var z=ZONES[+btn.getAttribute("data-goto")];
    var spawn=[[-70,-70],[520,-215],[-560,-340],[240,-860],[-640,520]][z.id];
-   boat.x=spawn[0];boat.z=spawn[1];boat.speed=0;boat.turnVel=0;
+   boat.x=spawn[0];boat.z=spawn[1];boat.speed=0;boat.turnVel=0;chartTrail=[];
    boat.heading=(Math.abs(z.x-boat.x)+Math.abs(z.z-boat.z)>1)
     ?Math.atan2(z.x-boat.x,z.z-boat.z):Math.PI;
    closePanel();
@@ -3983,104 +4435,122 @@ function openMap(){
   });
  });
 }
-function mapProject(x,z,w,h){
- /* 世界座標 -> 海圖（x 右、z 下為南） */
- return[(x+1050)/2100*w,(z+1250)/2050*h];
-}
 function drawMapCanvas(cv){
  var ctx=cv.getContext("2d"),w=cv.width,h=cv.height;
- var grad=ctx.createLinearGradient(0,0,0,h);
- grad.addColorStop(0,"#1d3648");grad.addColorStop(1,"#274a5c");
- ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
- ZONES.forEach(function(z){
-  var p=mapProject(z.x,z.z,w,h),r=z.r/2100*w;
-  ctx.beginPath();ctx.arc(p[0],p[1],r,0,6.29);
-  ctx.fillStyle=zoneUnlocked(z)?"rgba(232,201,138,0.10)":"rgba(120,130,140,0.10)";ctx.fill();
-  ctx.strokeStyle=zoneUnlocked(z)?"rgba(232,201,138,0.5)":"rgba(160,170,180,0.35)";
-  ctx.setLineDash([6,6]);ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle=zoneUnlocked(z)?"#ffe9bd":"#9fb2bc";
-  ctx.font="600 19px sans-serif";ctx.textAlign="center";
-  ctx.fillText(z.name+(zoneUnlocked(z)?"":" 🔒"),p[0],p[1]-r+24);
- });
- colliders.forEach(function(c){
-  var mr=c.mapR||c.r;
-  if(c.mapSkip||mr>90)return;
-  var p=mapProject(c.x,c.z,w,h);
-  ctx.beginPath();ctx.arc(p[0],p[1],Math.max(3,mr/2100*w),0,6.29);
-  ctx.fillStyle="rgba(140,170,130,0.75)";ctx.fill();
- });
- /* 港口 */
- var pp=mapProject(58,92,w,h);
- ctx.fillStyle="#ffd98f";ctx.font="17px sans-serif";ctx.textAlign="center";
- ctx.fillText("⚓ 漁港",pp[0],pp[1]+34);
- /* 最近掃描魚群 */
- if(lastScan){
-  lastScan.signals.forEach(function(sig){
-   var p=mapProject(sig.school.position.x,sig.school.position.z,w,h);
-   ctx.beginPath();ctx.arc(p[0],p[1],7,0,6.29);
-   ctx.fillStyle=SCHOOL_TYPES[sig.type].color;ctx.fill();
-   ctx.strokeStyle="rgba(255,255,255,.8)";ctx.stroke();
+ var portrait=h>w;
+ ctx.fillStyle="#0d2233";ctx.fillRect(0,0,w,h);
+ /* 圖面正方形等比例（世界 2360m）；橫式右欄、直式下欄放羅盤/資訊/圖例 */
+ var chartSize=(portrait?w:h)-36,scale=chartSize/2360;
+ var rect={x:18,y:18,w:chartSize,h:chartSize};
+ var proj=function(x,z){return[rect.x+chartSize/2+x*scale,rect.y+chartSize/2+(z+230)*scale]};
+ ctx.save();
+ ctx.beginPath();
+ if(ctx.roundRect)ctx.roundRect(rect.x,rect.y,rect.w,rect.h,14);
+ else ctx.rect(rect.x,rect.y,rect.w,rect.h);
+ ctx.clip();
+ drawChart(ctx,{proj:proj,scale:scale,detail:"big",rect:rect,chrome:false,
+  bounds:{x0:-1180,x1:1180,z0:-1410,z1:950}});
+ ctx.restore();
+ ctx.strokeStyle="rgba(232,201,138,.55)";ctx.lineWidth=2;
+ ctx.beginPath();
+ if(ctx.roundRect)ctx.roundRect(rect.x,rect.y,rect.w,rect.h,14);
+ else ctx.rect(rect.x,rect.y,rect.w,rect.h);
+ ctx.stroke();
+ var bDeg=Math.round(chartBearing(boat.heading));
+ var posTxt=(boat.x>=0?"東 ":"西 ")+Math.abs(Math.round(boat.x))+"m · "
+  +(boat.z<=0?"北 ":"南 ")+Math.abs(Math.round(boat.z))+"m";
+ var info=[
+  ["位置",posTxt],
+  ["航向",String(bDeg).padStart(3,"0")+"° "+chartDirName(bDeg)],
+  ["海域",curZone.name],
+  ["船速",(boat.speed*0.8).toFixed(1)+" 節"]];
+ if(navTarget){
+  var ndx=navTarget.school.position.x-boat.x,ndz=navTarget.school.position.z-boat.z;
+  var nb=Math.round((Math.atan2(ndx,-ndz)*180/Math.PI+360)%360);
+  info.push(["導航",chartDirName(nb)+"方 "+String(nb).padStart(3,"0")+"° · "
+   +Math.round(Math.hypot(ndx,ndz))+"m"]);
+ }else info.push(["導航","未設定目標"]);
+ var legend=[
+  ["land","陸地與海岸線"],["shallow","淺灘等深圈"],["light","燈塔 / 燈標"],
+  ["buoy","航道浮標"],["rock","岩石"],["school","魚群（雷達）"],
+  ["nav","導航目標"],["boat","其他船隻"]];
+ function drawInfo(x,y,step,fs){
+  info.forEach(function(row,i){
+   chartText(ctx,row[0],x,y+i*step,"600 "+fs+"px sans-serif","rgba(200,220,235,.75)","left");
+   chartText(ctx,row[1],x+fs*3.1,y+i*step,"700 "+(fs+1.5)+"px sans-serif","#ffe9bd","left");
   });
  }
- if(navTarget){
-  var np=mapProject(navTarget.school.position.x,navTarget.school.position.z,w,h);
-  ctx.strokeStyle="#ffd98f";ctx.lineWidth=2;
-  ctx.beginPath();ctx.arc(np[0],np[1],14,0,6.29);ctx.stroke();
+ function drawLegend(x,y,step,cols,fs){
+  legend.forEach(function(it,i){
+   var lx=x+(i%cols)*330,ly=y+Math.floor(i/cols)*step,sx=lx+15;
+   if(it[0]==="land"){
+    ctx.fillStyle="#49684c";ctx.beginPath();ctx.ellipse(sx,ly,14,9.5,0.4,0,6.29);ctx.fill();
+    ctx.strokeStyle="rgba(245,230,195,.85)";ctx.lineWidth=1.5;ctx.stroke();
+   }else if(it[0]==="shallow"){
+    ctx.beginPath();ctx.ellipse(sx,ly,15,10.5,0.4,0,6.29);
+    ctx.strokeStyle="rgba(140,210,200,.75)";ctx.lineWidth=1.8;ctx.stroke();
+    ctx.beginPath();ctx.ellipse(sx,ly,8.5,5.5,0.4,0,6.29);
+    ctx.fillStyle="rgba(94,168,164,.3)";ctx.fill();
+   }else if(it[0]==="light")drawChartLight(ctx,sx,ly,12,"#ffd98f");
+   else if(it[0]==="buoy"){
+    ctx.save();ctx.translate(sx,ly);ctx.rotate(Math.PI/4);
+    ctx.fillStyle="#f2ead8";ctx.fillRect(-5.5,-5.5,11,11);
+    ctx.strokeStyle="#c4503e";ctx.lineWidth=2;ctx.strokeRect(-5.5,-5.5,11,11);ctx.restore();
+   }else if(it[0]==="rock"){
+    ctx.strokeStyle="rgba(216,198,170,.95)";ctx.lineWidth=2;ctx.lineCap="round";
+    for(var k=0;k<3;k++){
+     var a=k/3*Math.PI+0.5;
+     ctx.beginPath();ctx.moveTo(sx-Math.cos(a)*8.5,ly-Math.sin(a)*8.5);
+     ctx.lineTo(sx+Math.cos(a)*8.5,ly+Math.sin(a)*8.5);ctx.stroke();
+    }
+   }else if(it[0]==="school")drawChartSchool(ctx,sx,ly,"#f0c04e",13,1);
+   else if(it[0]==="nav"){
+    ctx.beginPath();ctx.arc(sx,ly,10.5,0,6.29);ctx.strokeStyle="#ffd98f";ctx.lineWidth=2.2;ctx.stroke();
+    ctx.beginPath();ctx.arc(sx,ly,3,0,6.29);ctx.fillStyle="#ffd98f";ctx.fill();
+   }else drawChartBoat(ctx,sx,ly,Math.PI/2,25,"#b9cdd6","rgba(16,30,42,.9)",false);
+   chartText(ctx,it[1],lx+42,ly,"600 "+fs+"px sans-serif","rgba(244,234,216,.92)","left");
+  });
  }
- /* 隊友 */
- Object.keys(mpPeers).forEach(function(id){
-  var peer=mpPeers[id];if(!peer.state)return;
-  var p=mapProject(peer.state.x,peer.state.z,w,h);
-  ctx.fillStyle="#a8d8f0";ctx.beginPath();ctx.arc(p[0],p[1],6,0,6.29);ctx.fill();
-  ctx.font="14px sans-serif";ctx.fillText(peer.name,p[0],p[1]-11);
- });
- /* 玩家 */
- var mp=mapProject(boat.x,boat.z,w,h);
- ctx.save();ctx.translate(mp[0],mp[1]);ctx.rotate(Math.atan2(Math.sin(boat.heading),-Math.cos(boat.heading))+Math.PI);
- ctx.fillStyle="#fff3da";
- ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(7,9);ctx.lineTo(-7,9);ctx.closePath();ctx.fill();
- ctx.restore();
- ctx.fillStyle="rgba(244,234,216,.75)";ctx.font="15px sans-serif";ctx.textAlign="left";
- ctx.fillText("北 ↑",14,26);
+ if(portrait){
+  chartText(ctx,"海圖",36,748,"800 34px sans-serif","#fdf3df","left");
+  chartText(ctx,"NAUTICAL CHART · 北朝上",150,750,"600 17px sans-serif","rgba(200,220,235,.7)","left");
+  drawCompass(ctx,614,826,54,true);
+  drawInfo(36,802,34,19);
+  drawScaleBar(ctx,540,916,scale,120,17);
+  chartText(ctx,"圖例",36,968,"800 21px sans-serif","#fdf3df","left");
+  drawLegend(36,1006,31,2,18);
+ }else{
+  var rx=724;
+  chartText(ctx,"海圖",rx,44,"800 32px sans-serif","#fdf3df","left");
+  chartText(ctx,"NAUTICAL CHART · 北朝上",rx,74,"600 14.5px sans-serif","rgba(200,220,235,.7)","left");
+  drawCompass(ctx,834,168,54,true);
+  drawInfo(rx,252,29,16);
+  chartText(ctx,"圖例",rx,414,"800 19px sans-serif","#fdf3df","left");
+  drawLegend(rx,446,26,1,16.5);
+  drawScaleBar(ctx,rx+6,h-34,scale,120,16);
+ }
 }
 function drawMinimap(){
  var cv=$("minimap");if(!cv||mode==="menu")return;
- var ctx=cv.getContext("2d"),w=cv.width,h=cv.height;
- ctx.clearRect(0,0,w,h);
- ctx.fillStyle="rgba(18,38,54,0.88)";ctx.fillRect(0,0,w,h);
- var range=hasBoatAcc("radar")?760:520,scale=w/(range*2);
- function proj(x,z){return[w/2+(x-boat.x)*scale,h/2+(z-boat.z)*scale]}
- ZONES.forEach(function(z){
-  var p=proj(z.x,z.z);
-  ctx.beginPath();ctx.arc(p[0],p[1],z.r*scale,0,6.29);
-  ctx.strokeStyle="rgba(232,201,138,.4)";ctx.stroke();
- });
- colliders.forEach(function(c){
-  if(c.mapSkip)return;
-  var p=proj(c.x,c.z);if(p[0]<-30||p[0]>w+30||p[1]<-30||p[1]>h+30)return;
-  ctx.beginPath();ctx.arc(p[0],p[1],Math.max(2.5,(c.mapR||c.r)*scale),0,6.29);
-  ctx.fillStyle="rgba(140,170,130,.8)";ctx.fill();
- });
- if(P.sonar||hasBoatAcc("radar")){
-  schools.forEach(function(s){
-   var p=proj(s.position.x,s.position.z);
-   if(p[0]<0||p[0]>w||p[1]<0||p[1]>h)return;
-   ctx.beginPath();ctx.arc(p[0],p[1],3.4,0,6.29);
-   ctx.fillStyle=SCHOOL_TYPES[s.userData.type].color;ctx.fill();
-  });
+ /* 航跡記錄（瞬移/跨海域時重置） */
+ var last=chartTrail[chartTrail.length-1];
+ if(!last||Math.hypot(boat.x-last[0],boat.z-last[1])>90)chartTrail=[[boat.x,boat.z]];
+ else if(Math.hypot(boat.x-last[0],boat.z-last[1])>7){
+  chartTrail.push([boat.x,boat.z]);
+  if(chartTrail.length>110)chartTrail.shift();
  }
- Object.keys(mpPeers).forEach(function(id){
-  var peer=mpPeers[id];if(!peer.state)return;
-  var p=proj(peer.state.x,peer.state.z);
-  ctx.fillStyle="#a8d8f0";ctx.beginPath();ctx.arc(p[0],p[1],4.5,0,6.29);ctx.fill();
- });
- ctx.save();ctx.translate(w/2,h/2);
- ctx.rotate(Math.atan2(Math.sin(boat.heading),-Math.cos(boat.heading))+Math.PI);
- ctx.fillStyle="#fff3da";
- ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,8);ctx.lineTo(-6,8);ctx.closePath();ctx.fill();
+ var ctx=cv.getContext("2d"),w=cv.width,h=cv.height;
+ var range=hasBoatAcc("radar")?520:340,scale=w/(range*2);
+ var proj=function(x,z){return[w/2+(x-boat.x)*scale,h/2+(z-boat.z)*scale]};
+ ctx.clearRect(0,0,w,h);
+ ctx.save();
+ ctx.beginPath();
+ if(ctx.roundRect)ctx.roundRect(0,0,w,h,36);else ctx.rect(0,0,w,h);
+ ctx.clip();
+ drawChart(ctx,{proj:proj,scale:scale,detail:"mini",chrome:true,range:range,
+  rect:{x:0,y:0,w:w,h:h},
+  bounds:{x0:boat.x-range,x1:boat.x+range,z0:boat.z-range,z1:boat.z+range}});
  ctx.restore();
- ctx.fillStyle="rgba(244,234,216,.8)";ctx.font="15px sans-serif";ctx.textAlign="left";
- ctx.fillText("N",8,20);
 }
 
 /* ---------- 雷達面板 ---------- */
@@ -4099,10 +4569,10 @@ function buildRadarUI(){
   +"#radarPanel{display:none;width:min(320px,88vw);background:rgba(10,20,30,.92);border:1px solid rgba(120,220,190,.4);border-radius:20px;padding:14px;backdrop-filter:blur(10px);box-shadow:0 18px 50px rgba(0,0,0,.55)}"
   +"#radarPanel.on{display:block}"
   +"#radarCanvas{width:100%;border-radius:50%;display:block;cursor:pointer}"
-  +"#radarInfo{text-align:center;font-size:13.5px;color:#c8ecdc;margin:10px 0;min-height:20px;letter-spacing:.05em}"
+  +"#radarInfo{text-align:center;font-size:12.5px;color:#c8ecdc;margin:10px 0;min-height:20px;letter-spacing:.03em;white-space:nowrap}"
   +".radarBtns{display:flex;gap:9px;justify-content:center}"
   +"#radarList{margin-top:10px;max-height:168px;overflow-y:auto}"
-  +".sigRow{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:rgba(244,234,216,.06);border:1px solid rgba(244,234,216,.14);border-radius:11px;padding:9px 12px;margin-bottom:7px;font-size:13.5px;min-height:42px}"
+  +".sigRow{display:flex;align-items:center;gap:9px;width:100%;text-align:left;white-space:nowrap;background:rgba(244,234,216,.06);border:1px solid rgba(244,234,216,.14);border-radius:11px;padding:9px 12px;margin-bottom:7px;font-size:13.5px;min-height:42px}"
   +".sigDot{width:12px;height:12px;border-radius:50%;flex:0 0 auto}"
   +"@media (orientation:portrait){#radarWrap{bottom:calc(138px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}}";
  document.head.appendChild(st);
@@ -4821,17 +5291,17 @@ function updateMenuCam(dt,t){
   Math.atan2(mhBow-mhStern,L*0.72)*0.75+Math.sin(t*0.52)*0.006);
  animateBoatParts(boatMesh,t);
  updateMooring(t);
- /* 依方向獨立構圖：直式船在中央偏上、橫式船在右側70%中央 */
+ /* 依方向獨立構圖：直式船與港口往下移、上方留給天空雲層夕陽遠景；橫式船在右側70%中央 */
  var aspect=innerWidth/innerHeight,portrait=aspect<1;
  var panelOpen=$("panelWrap").classList.contains("on");
  var fov=portrait?58:55;
  var tanV=Math.tan(fov*Math.PI/360),tanH=tanV*aspect;
  var dist,ndcX,ndcY,dirA,camY;
  if(portrait){
-  dist=Math.max(25,(L/2+1.6)/(tanH*0.8));
-  ndcX=0.1;ndcY=panelOpen?0.52:0.26;
+  dist=Math.max(25,(L/2+1.6)/(tanH*0.84));
+  ndcX=0.02;ndcY=panelOpen?0.46:0.03; /* 船與漁港置中偏下、上方完整雲景，船底水線不被下方選單擋 */
   dirA=Math.atan2(0.55,-0.83); /* 東北水面側面：整船水線完整，碼頭在船後不遮船，夕陽在船頭方向 */
-  camY=dist*0.27+1.4;
+  camY=dist*0.20+1.2; /* 鏡頭降低：地平線與雲層進畫面上半部 */
  }else{
   dist=(13.5+L*0.62)*(aspect>1.9?0.9:1);
   var panelFrac=clamp(($("menuLeft").offsetWidth||0)/innerWidth,0.14,0.34);
@@ -5065,20 +5535,43 @@ function moveBoat(dt,t,anchored){
 }
 function updateSailing(dt,t){
  moveBoat(dt,t,false);
- /* 鏡頭 */
- var dist=camMode===1?15:camMode===2?52:camDist;
- var pitch=camMode===1?0.3:camMode===2?0.62:camPitch;
- var yaw=boat.heading+Math.PI+camYaw;
- if(camMode!==2)camYaw=lerp(camYaw,0,dt*0.55); /* 慢慢回到船後 */
+ /* 鏡頭：拖曳自由環繞（世界方位，船轉向時視角不被拖走），
+    放開停留約2.6秒，再平順調回船正後方跟隨 */
+ var dist=camDist,pitch=camPitch,yaw;
+ if(camState==="free"){
+  if(!camDragging){camHoldT-=dt;if(camHoldT<=0)camState="return"}
+  yaw=camFreeYaw;
+ }else if(camState==="return"){
+  var targetYaw=boat.heading+Math.PI;
+  camFreeYaw=angLerp(camFreeYaw,targetYaw,Math.min(1,dt*1.45));
+  camPitch=pitch=lerp(camPitch,camHomePitch(),Math.min(1,dt*1.45));
+  yaw=camFreeYaw;
+  var dyaw=Math.abs(((targetYaw-camFreeYaw)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);
+  if(dyaw<0.012&&Math.abs(camPitch-camHomePitch())<0.01){
+   camPitch=pitch=camHomePitch();camResetFollow();
+  }
+ }else yaw=boat.heading+Math.PI;
+ camYaw=((yaw-(boat.heading+Math.PI))%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI;
  var cx=boat.x+Math.sin(yaw)*Math.cos(pitch)*dist;
  var cz=boat.z+Math.cos(yaw)*Math.cos(pitch)*dist;
  var cy=Math.sin(pitch)*dist+3.2;
- camera.position.x=lerp(camera.position.x,cx,Math.min(1,dt*3.2));
- camera.position.y=lerp(camera.position.y,Math.max(2.6,cy),Math.min(1,dt*3.2));
- camera.position.z=lerp(camera.position.z,cz,Math.min(1,dt*3.2));
+ /* 環繞時鏡頭不鑽進島嶼/港口地形：進入陸地上空自動抬高 */
+ for(var ci=0;ci<colliders.length;ci++){
+  var cc=colliders[ci];
+  if(!cc.isl&&!cc.port)continue;
+  var cdx=cx-cc.x,cdz=cz-cc.z,cR=(cc.ir||100)*1.04;
+  if(cdx*cdx+cdz*cdz<cR*cR)cy=Math.max(cy,(cc.h||6)+7.5);
+ }
+ var camRate=Math.min(1,dt*(camDragging?14:3.4)); /* 拖曳即時跟手，回正平順 */
+ camera.position.x=lerp(camera.position.x,cx,camRate);
+ camera.position.y=lerp(camera.position.y,Math.max(2.6,cy),camRate);
+ camera.position.z=lerp(camera.position.z,cz,camRate);
  var targetFov=55+clamp(Math.abs(boat.speed)/18,0,1)*4;
  if(Math.abs(camera.fov-targetFov)>0.05){camera.fov=lerp(camera.fov,targetFov,dt*2);camera.updateProjectionMatrix()}
- lookSmooth(boat.x+Math.sin(boat.heading)*7,3.2,boat.z+Math.cos(boat.heading)*7,dt,3.2);
+ /* 船後視角看船頭前方海域；側面/正面環繞時改看船身中心，船不偏出畫面 */
+ var ahead=Math.max(0,Math.cos(camYaw))*6.5;
+ lookSmooth(boat.x+Math.sin(boat.heading)*ahead,3.1,
+  boat.z+Math.cos(boat.heading)*ahead,dt,camDragging?7:3.2);
  /* HUD */
  hudTimer-=dt;
  if(hudTimer<=0){
@@ -5090,7 +5583,7 @@ function updateSailing(dt,t){
   if(navTarget){
    var info=schoolInfo(navTarget.school);
    var eta=boatStats().speed>0?Math.round(info.dist/Math.max(4,Math.abs(boat.speed)||boatStats().speed*0.7)):0;
-   $("envPill").textContent+=" · 📍"+info.dirName+" "+Math.round(info.dist)+"m（約 "+eta+" 秒）";
+   $("envPill").textContent+=" 📍"+info.dirName+Math.round(info.dist)+"m·約"+eta+"秒";
    if(info.dist<34){toast("到魚群附近了，停船釣魚吧！");navTarget=null}
   }
   $("speedo").textContent=(boat.speed*0.8).toFixed(1)+" 節"
@@ -5106,15 +5599,15 @@ function updateSailing(dt,t){
   updateRadarBtn();
  }
  minimapTimer-=dt;
- if(minimapTimer<=0){minimapTimer=0.3;drawMinimap()}
+ if(minimapTimer<=0){minimapTimer=0.18;drawMinimap()}
 }
 function updateFishCam(dt,t){
- var ang=boat.heading+Math.PI+aimOffset;
+ var ang=boat.heading+Math.PI+aimOffset+fishCamYaw;
  var dist=innerHeight>innerWidth?30:23;
  var cx=boat.x-Math.sin(ang)*dist*0.8+Math.cos(ang)*9;
  var cz=boat.z-Math.cos(ang)*dist*0.8-Math.sin(ang)*9;
  camera.position.x=lerp(camera.position.x,cx,Math.min(1,dt*2.2));
- camera.position.y=lerp(camera.position.y,10.5,Math.min(1,dt*2.2));
+ camera.position.y=lerp(camera.position.y,10.5+fishCamLift,Math.min(1,dt*2.2));
  camera.position.z=lerp(camera.position.z,cz,Math.min(1,dt*2.2));
  var lookX=F&&F.bobX?lerp(boat.x,F.bobX,0.42):boat.x;
  var lookZ=F&&F.bobZ?lerp(boat.z,F.bobZ,0.42):boat.z;
