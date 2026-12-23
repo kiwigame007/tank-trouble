@@ -1398,6 +1398,152 @@ function oceanGeometry(seg){
  return geo;
 }
 function mat(c,opts){return new THREE.MeshLambertMaterial(Object.assign({color:c,flatShading:true},opts||{}))}
+/* ===== 船艙 V2 材質系統（T2–T5 共用，依材質合併幾何保效能）=====
+   玻璃：Fresnel 半透明著色器——正視透見室內、斜視反射天空/海面/夕陽，
+   夜晚室內暖光透出但保留反射，永遠不是整片黃色發光方塊。
+   牆面/金屬：PBR 標準材質（粗糙度/金屬度/程序環境反射各異）。 */
+var CABIN_MATS=null;
+function cabinEnvTexture(){
+ var faces=[];
+ for(var f=0;f<6;f++){
+  var cv=document.createElement("canvas");cv.width=cv.height=64;
+  var ctx=cv.getContext("2d");
+  var gr=ctx.createLinearGradient(0,0,0,64);
+  if(f===2){gr.addColorStop(0,"#93aacd");gr.addColorStop(1,"#c8d4e2")}
+  else if(f===3){gr.addColorStop(0,"#33525e");gr.addColorStop(1,"#1d2c34")}
+  else{
+   gr.addColorStop(0,"#7d94b8");gr.addColorStop(0.48,"#d9b490");
+   gr.addColorStop(0.58,"#f2b183");gr.addColorStop(0.66,"#4a6a72");
+   gr.addColorStop(1,"#2c454e");
+  }
+  ctx.fillStyle=gr;ctx.fillRect(0,0,64,64);
+  if(f===0){ /* 夕陽光斑，讓反射有方向性 */
+   var rg=ctx.createRadialGradient(40,36,2,40,36,26);
+   rg.addColorStop(0,"rgba(255,214,160,0.95)");
+   rg.addColorStop(1,"rgba(255,190,130,0)");
+   ctx.fillStyle=rg;ctx.fillRect(0,0,64,64);
+  }
+  faces.push(cv);
+ }
+ var tex=new THREE.CubeTexture(faces);
+ tex.needsUpdate=true;
+ return tex;
+}
+function getCabinMats(){
+ if(CABIN_MATS)return CABIN_MATS;
+ var env=cabinEnvTexture();
+ function std(c,r,m,e){
+  var mt=new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,
+   envMap:env,envMapIntensity:e});
+  mt.userData.envBase=e;return mt;
+ }
+ var M={env:env,
+  /* 船舶塗裝外牆：半霧面、細微金屬反光，逐階色調不同 */
+  wall:[null,std(0xf2f6f7,0.62,0.04,0.22),std(0xf4f1e8,0.64,0.04,0.22),
+        std(0xf3efe2,0.62,0.05,0.24),std(0xf7f5ef,0.58,0.06,0.28)],
+  accent:[null,std(0x1c7fc4,0.42,0.22,0.45),std(0x0d4aa8,0.44,0.22,0.45),
+          std(0xe8843a,0.46,0.18,0.42),std(0x39424a,0.4,0.3,0.5)],
+  trim:[null,std(0x7fb6d8,0.38,0.35,0.55),std(0x9fc6d8,0.38,0.35,0.55),
+        std(0x14555a,0.42,0.3,0.5),std(0xc9a86a,0.34,0.55,0.7)],
+  wallShade:std(0xd9dee0,0.58,0.1,0.32),
+  roof:std(0xe9edee,0.6,0.08,0.3),
+  dark:std(0x27313a,0.52,0.32,0.4),       /* 深色窗框（柔和霧面） */
+  steel:std(0x9aa4ac,0.45,0.5,0.45),      /* 扶手/支架 */
+  dash:std(0x232b33,0.72,0.18,0.25),
+  seat:std(0x2c4750,0.86,0.02,0.12),
+  seatTrim:std(0x96684a,0.8,0.02,0.12),
+  floor:std(0x394149,0.92,0.05,0.1),
+  lifeboat:std(0xe8843a,0.55,0.05,0.2),
+  box:std(0x7d99a4,0.62,0.08,0.2),
+  interior:new THREE.MeshStandardMaterial({color:0xe8dfcd,roughness:0.92,
+   metalness:0,emissive:0xffa95e,emissiveIntensity:0.05}),
+  interior2:new THREE.MeshStandardMaterial({color:0xa37f5f,roughness:0.95,
+   metalness:0,emissive:0xff9a52,emissiveIntensity:0.03}),
+  screen:new THREE.MeshBasicMaterial({color:0x1d4a52}),
+  ceil:new THREE.MeshBasicMaterial({color:0xffe2b8}),
+  glass:new THREE.ShaderMaterial({
+   transparent:true,depthWrite:false,side:THREE.DoubleSide,
+   uniforms:{
+    uSky:{value:new THREE.Color(0x7d94b8)},
+    uHorizon:{value:new THREE.Color(0xf2b183)},
+    uSea:{value:new THREE.Color(0x2c4a56)},
+    uSunCol:{value:new THREE.Color(0xffab66)},
+    uSunDir:{value:new THREE.Vector3(0.6,0.2,-0.75)},
+    uNight:{value:0},uDay:{value:0.55}},
+   vertexShader:[
+    "varying vec3 vN;varying vec3 vWp;",
+    "void main(){vN=normalize(mat3(modelMatrix)*normal);",
+    "vec4 wp=modelMatrix*vec4(position,1.0);vWp=wp.xyz;",
+    "gl_Position=projectionMatrix*viewMatrix*wp;}"].join("\n"),
+   fragmentShader:[
+    "uniform vec3 uSky;uniform vec3 uHorizon;uniform vec3 uSea;",
+    "uniform vec3 uSunCol;uniform vec3 uSunDir;",
+    "uniform float uNight;uniform float uDay;",
+    "varying vec3 vN;varying vec3 vWp;",
+    "void main(){",
+    "vec3 V=normalize(cameraPosition-vWp);",
+    "vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;",
+    "float ndv=max(dot(N,V),0.0);",
+    "float F=0.05+0.78*pow(1.0-ndv,3.0);", /* Fresnel：斜視反射強、正視透明 */
+    "vec3 R=reflect(-V,N);",
+    "vec3 refl=R.y>0.0?mix(uHorizon,uSky,pow(clamp(R.y,0.0,1.0),0.55))",
+    "                  :mix(uHorizon,uSea,pow(clamp(-R.y,0.0,1.0),0.6));",
+    "refl*=vec3(0.84,0.93,1.02);", /* 輕微藍灰玻璃色調 */
+    "vec3 base=vec3(0.09,0.15,0.19)*(0.3+0.7*uDay);",
+    "vec3 col=mix(base,refl,0.32+0.68*F);",
+    "float sd=max(dot(R,normalize(uSunDir)),0.0);",
+    "col+=uSunCol*(pow(sd,90.0)*0.85+pow(sd,16.0)*0.1)*(0.25+0.75*uDay);",
+    "col+=vec3(1.0,0.58,0.3)*uNight*0.15*(1.0-F);", /* 夜晚暖光透出、反射仍在 */
+    "float a=clamp(mix(0.38,0.95,F)+uNight*0.08,0.0,0.96);",
+    "gl_FragColor=vec4(col,a);}"].join("\n")})};
+ /* 船舶編號牌（逐階） */
+ M.plate=[null];
+ var plateTxt=[null,["FL-02","現代捲網漁船"],["FL-03","遠洋拖網漁船"],
+  ["FL-04","大型遠洋漁船"],["FL-05","旗艦遠洋漁船"]];
+ for(var ti=1;ti<=4;ti++){
+  var pc=document.createElement("canvas");pc.width=320;pc.height=80;
+  var px=pc.getContext("2d");
+  px.fillStyle="#1d2a36";px.fillRect(0,0,320,80);
+  px.strokeStyle="rgba(216,190,140,0.85)";px.lineWidth=3;
+  px.strokeRect(5,5,310,70);
+  px.fillStyle="#f2ead8";px.font="bold 38px sans-serif";
+  px.textAlign="center";px.fillText(plateTxt[ti][0],160,42);
+  px.font="20px sans-serif";px.fillStyle="#c8d4de";
+  px.fillText(plateTxt[ti][1],160,68);
+  var ptex=new THREE.CanvasTexture(pc);
+  M.plate.push(new THREE.MeshStandardMaterial({map:ptex,roughness:0.5,
+   metalness:0.25,envMap:env,envMapIntensity:0.35}));
+ }
+ M.envMats=[];
+ [M.wall,M.accent,M.trim].forEach(function(arr){
+  arr.forEach(function(m){if(m)M.envMats.push(m)});
+ });
+ [M.wallShade,M.roof,M.dark,M.steel,M.dash].forEach(function(m){
+  M.envMats.push(m)});
+ M._c1=new THREE.Color();M._c2=new THREE.Color();
+ CABIN_MATS=M;
+ return M;
+}
+/* 隨天空/時間更新玻璃反射與室內燈光（白天反射、黃昏暖反射、夜晚暖室內） */
+function updateCabinMats(sky,sunDir,night){
+ if(!CABIN_MATS||!sky)return;
+ var M=CABIN_MATS,u=M.glass.uniforms;
+ var nf=clamp(night*1.25-0.18,0,1);
+ u.uSky.value.copy(sky.top).lerp(M._c1.setHex(0x0d1626),nf*0.85);
+ u.uHorizon.value.copy(sky.bot).lerp(sky.mid,0.35)
+  .lerp(M._c1.setHex(0x1a2436),nf*0.8);
+ u.uSea.value.setHex(0x2c4a56).lerp(M._c1.setHex(0x0a1420),nf*0.85);
+ u.uSunCol.value.copy(sky.sun);
+ u.uSunDir.value.copy(sunDir);
+ u.uNight.value=nf;u.uDay.value=dayFactor;
+ M.interior.emissiveIntensity=0.05+nf*0.5;
+ M.interior2.emissiveIntensity=0.03+nf*0.36;
+ M.ceil.color.setHex(0xd8cdb8).lerp(M._c1.setHex(0xffd9a0),nf);
+ M.screen.color.setHex(0x1d4a52).lerp(M._c1.setHex(0x2e8a96),nf*0.8);
+ var ek=0.42+0.58*dayFactor;
+ M.envMats.forEach(function(m){m.envMapIntensity=m.userData.envBase*ek});
+}
+
 var _glowTex=null;
 function glowTexture(){
  if(_glowTex)return _glowTex;
@@ -2653,8 +2799,8 @@ function buildModernBoat(tier,paintColor,accs){
  var g=new THREE.Group();g.rotation.order="YZX";
  var eq=Math.pow(L/9.8,0.62);
  var steel=0x39424a,ropeC=0xc4b294,white=0xf4f7f8;
- var winMat=new THREE.MeshBasicMaterial({color:0x22384c,transparent:true,opacity:0.94});
- g.userData.winMat=winMat;g.userData.wipers=[];
+ var CM=getCabinMats();
+ g.userData.winMat=null;g.userData.wipers=[];
  function B(w,h,d,x,y,z,c,parent){
   var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));
   m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;
@@ -2731,7 +2877,7 @@ function buildModernBoat(tier,paintColor,accs){
  /* 舷牆壓頂 + 艏柱 */
  [-1,1].forEach(function(s){
   var capPts=stations.map(function(st){return new THREE.Vector3(st.x,st.sheer+0.02,s*st.hw*0.99)});
-  var cap=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(capPts),44,0.07*eq,6),mat(D.cap));
+  var cap=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(capPts),44,0.07*Math.min(eq,1.5),6),mat(D.cap));
   cap.castShadow=true;g.add(cap);
  });
  tubeBetween(g,new THREE.Vector3(L/2-0.5*eq,deckY+0.2*eq,0),
@@ -2752,76 +2898,408 @@ function buildModernBoat(tier,paintColor,accs){
    var n=Math.max(2,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/1.1));
    for(var i=0;i<=n;i++){
     var px=lerp(a[0],b[0],i/n),pz=lerp(a[1],b[1],i/n);
-    CY(0.035*eq,0.035*eq,0.85*eq,px,y+0.42*eq,pz,c||0xd7dde2,g,5);
+    CY(0.035*Math.min(eq,1.5),0.035*Math.min(eq,1.5),0.85*Math.min(eq,1.5),px,y+0.42*Math.min(eq,1.5),pz,c||0xd7dde2,g,5);
    }
-   tubeBetween(g,new THREE.Vector3(a[0],y+0.85*eq,a[1]),new THREE.Vector3(b[0],y+0.85*eq,b[1]),0.04*eq,rm);
-   tubeBetween(g,new THREE.Vector3(a[0],y+0.45*eq,a[1]),new THREE.Vector3(b[0],y+0.45*eq,b[1]),0.028*eq,rm);
+   tubeBetween(g,new THREE.Vector3(a[0],y+0.85*Math.min(eq,1.5),a[1]),new THREE.Vector3(b[0],y+0.85*Math.min(eq,1.5),b[1]),0.04*Math.min(eq,1.5),rm);
+   tubeBetween(g,new THREE.Vector3(a[0],y+0.45*Math.min(eq,1.5),a[1]),new THREE.Vector3(b[0],y+0.45*Math.min(eq,1.5),b[1]),0.028*Math.min(eq,1.5),rm);
   }
  }
  function deckRail(s,i0,i1){
   var top=[],mid=[];
   for(var ri=i0;ri<=i1;ri++){
-   var st=stations[ri],rz=s*st.hw*0.9,ry=st.sheer-0.14*eq;
-   CY(0.04*eq,0.04*eq,0.9*eq,st.x,ry+0.45*eq,rz,0xd7dde2,g,5);
-   top.push(new THREE.Vector3(st.x,ry+0.9*eq,rz));
-   mid.push(new THREE.Vector3(st.x,ry+0.48*eq,rz));
+   var st=stations[ri],rz=s*st.hw*0.9,ry=st.sheer-0.14*Math.min(eq,1.5);
+   CY(0.04*Math.min(eq,1.5),0.04*Math.min(eq,1.5),0.9*Math.min(eq,1.5),st.x,ry+0.45*Math.min(eq,1.5),rz,0xd7dde2,g,5);
+   top.push(new THREE.Vector3(st.x,ry+0.9*Math.min(eq,1.5),rz));
+   mid.push(new THREE.Vector3(st.x,ry+0.48*Math.min(eq,1.5),rz));
   }
   [top,mid].forEach(function(pts){
-   g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),36,0.04*eq,5),mat(0xd7dde2)));
+   g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),36,0.04*Math.min(eq,1.5),5),mat(0xd7dde2)));
   });
+ }
+ /* ===== 船艙 V2 建模：中空船艙、厚窗框、內退玻璃、真實室內 =====
+    零件依材質收集後合併成少數網格（手機效能）；每層＝下層鋼板牆體 +
+    窗帶（深色金屬厚框/柱 + 內退玻璃 + 室內空間）+ 屋頂簷口接合。 */
+ var cabGeos={};
+ function cabAdd(key,geo,m4){
+  var gg=geo.index?geo.toNonIndexed():geo;
+  if(m4)gg.applyMatrix4(m4);
+  if(!cabGeos[key])cabGeos[key]=[];
+  cabGeos[key].push(gg);
+ }
+ function cabM4(x,y,z,rx,ry,rz){
+  var m=new THREE.Matrix4();
+  m.makeRotationFromEuler(new THREE.Euler(rx||0,ry||0,rz||0,"YXZ"));
+  m.setPosition(x,y,z);return m;
+ }
+ function cabBox(key,w,h,d,x,y,z,rx,ry,rz){
+  cabAdd(key,new THREE.BoxGeometry(w,h,d),cabM4(x,y,z,rx,ry,rz));
+ }
+ function cabCyl(key,rt,rb,h,x,y,z,rx,ry,rz,seg){
+  cabAdd(key,new THREE.CylinderGeometry(rt,rb,h,seg||12),
+   cabM4(x,y,z,rx,ry,rz));
+ }
+ function cabSph(key,r,x,y,z,sx,sy,sz){
+  var geo=new THREE.SphereGeometry(r,14,11);
+  geo.scale(sx||1,sy||1,sz||1);
+  cabAdd(key,geo,cabM4(x,y,z,0,0,0));
+ }
+ function cabTorus(key,r,tube,x,y,z,rx,ry,rz){
+  cabAdd(key,new THREE.TorusGeometry(r,tube,8,20),
+   cabM4(x,y,z,rx,ry,rz));
+ }
+ function cabTube(key,ax,ay,az,bx,by,bz,r){
+  var a=new THREE.Vector3(ax,ay,az),b=new THREE.Vector3(bx,by,bz);
+  var dir=b.clone().sub(a),len=dir.length();
+  if(len<0.001)return;
+  var q=new THREE.Quaternion().setFromUnitVectors(
+   new THREE.Vector3(0,1,0),dir.normalize());
+  var m=new THREE.Matrix4().makeRotationFromQuaternion(q);
+  var mid=a.add(b).multiplyScalar(0.5);
+  m.setPosition(mid.x,mid.y,mid.z);
+  cabAdd(key,new THREE.CylinderGeometry(r,r,len,7),m);
+ }
+ /* 平面輪廓（前緣圓角/斜角、後緣小圓角），繞行方向使法線朝外 */
+ function planPts(cx,len,wid,rF,rR){
+  var pts=[],xF=cx+len/2,xR=cx-len/2,zH=wid/2;
+  function arc(ccx,ccz,r,a0,a1,n){
+   for(var i=0;i<=n;i++){
+    var a=lerp(a0,a1,i/n);
+    pts.push([ccx+Math.cos(a)*r,ccz+Math.sin(a)*r]);
+   }
+  }
+  arc(xF-rF,-(zH-rF),rF,0,-Math.PI/2,3);
+  arc(xR+rR,-(zH-rR),rR,-Math.PI/2,-Math.PI,2);
+  arc(xR+rR,zH-rR,rR,Math.PI,Math.PI/2,2);
+  arc(xF-rF,zH-rF,rF,Math.PI/2,0,3);
+  return pts;
+ }
+ /* 放樣稜柱：牆體/屋頂/簷口，頂面可微收窄（上層建築收分） */
+ function cabPrism(key,cx,yBase,len,wid,h,rF,rR,tsX,tsZ,shiftX,capTop,capBot){
+  var pts=planPts(cx,len,wid,rF,rR),pos=[];
+  var top=pts.map(function(p){
+   return[cx+(p[0]-cx)*(tsX||1)+(shiftX||0),p[1]*(tsZ||1)]});
+  function tri(a,b,c){pos.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2])}
+  for(var i=0;i<pts.length;i++){
+   var j=(i+1)%pts.length;
+   var b0=[pts[i][0],yBase,pts[i][1]],b1=[pts[j][0],yBase,pts[j][1]];
+   var t0=[top[i][0],yBase+h,top[i][1]],t1=[top[j][0],yBase+h,top[j][1]];
+   tri(b0,b1,t1);tri(b0,t1,t0);
+   if(capTop)tri([cx+(shiftX||0),yBase+h,0],t0,t1);
+   if(capBot)tri([cx,yBase,0],b1,b0);
+  }
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",
+   new THREE.BufferAttribute(new Float32Array(pos),3));
+  var uv=new Float32Array(pos.length/3*2);
+  geo.setAttribute("uv",new THREE.BufferAttribute(uv,2));
+  geo.computeVertexNormals();
+  cabAdd(key,geo,null);
+ }
+ function cabBuild(){
+  Object.keys(cabGeos).forEach(function(key){
+   var list=cabGeos[key],total=0;
+   list.forEach(function(geo){total+=geo.attributes.position.count});
+   var pos=new Float32Array(total*3),nor=new Float32Array(total*3),
+       uv=new Float32Array(total*2),off=0;
+   list.forEach(function(geo){
+    pos.set(geo.attributes.position.array,off*3);
+    nor.set(geo.attributes.normal.array,off*3);
+    if(geo.attributes.uv)uv.set(geo.attributes.uv.array,off*2);
+    off+=geo.attributes.position.count;
+   });
+   var geo=new THREE.BufferGeometry();
+   geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+   geo.setAttribute("normal",new THREE.BufferAttribute(nor,3));
+   geo.setAttribute("uv",new THREE.BufferAttribute(uv,2));
+   var material=key==="wall"?CM.wall[tier]:
+    key==="accent"?CM.accent[tier]:
+    key==="trim"?CM.trim[tier]:CM[key];
+   var mesh=new THREE.Mesh(geo,material);
+   mesh.castShadow=key!=="glass"&&key!=="screen"&&key!=="ceil";
+   mesh.receiveShadow=key!=="glass";
+   if(key==="glass")mesh.renderOrder=6;
+   g.add(mesh);
+  });
+  cabGeos={};
+ }
+ function hullHalfW(x){
+  for(var i=0;i<stations.length-1;i++){
+   var A=stations[i],B=stations[i+1];
+   if(x>=A.x&&x<=B.x)return lerp(A.hw,B.hw,(x-A.x)/Math.max(0.001,B.x-A.x));
+  }
+  return stations[x<0?0:stations.length-1].hw;
+ }
+ /* 牆面小窗（下層艙室/船體）：厚框 + 內退玻璃 + 室內背板/窗簾 */
+ function framedWallWindow(x,y,s,halfW,w,h,backKey){
+  cabBox("dark",w+0.18,h+0.18,0.16,x,y,s*(halfW+0.03));
+  cabBox(backKey||"interior2",w,h,0.05,x,y,s*(halfW+0.09));
+  cabBox("glass",w-0.04,h-0.04,0.04,x,y,s*(halfW+0.135));
+  cabBox("dark",0.06,h,0.05,x,y,s*(halfW+0.15));
+  cabBox("dark",w+0.24,0.08,0.24,x,y-h/2-0.1,s*(halfW+0.05));
  }
  function glassPane(w,h,x,y,z,ry){
-  var p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),winMat);
-  p.position.set(x,y,z);p.rotation.y=ry||0;g.add(p);return p;
+  cabBox("glass",w,h,0.045,x,y,z,0,ry||0,0);
  }
- /* 圓弧前緣上層建築一層：白牆 + 深色玻璃帶 + 白色窗柱 */
- function layer(cx,yBase,len,wid,h,glassFrac,wallC){
-  var grp=new THREE.Group();g.add(grp);
-  var body=B(len,h,wid,cx,yBase+h/2,0,wallC||white,grp);
-  var cap=CY(wid/2,wid/2,h,cx+len/2,yBase+h/2,0,wallC||white,grp,18);
-  cap.scale.x=0.52;
-  var gh=h*(glassFrac||0.42),gy=yBase+h-gh/2-h*0.1;
-  var gb=B(len+0.06,gh,wid+0.06,cx,gy,0,0x22384c,grp);
-  gb.material=winMat;
-  var gcap=CY(wid/2+0.03,wid/2+0.03,gh,cx+len/2,gy,0,0x22384c,grp,18);
-  gcap.scale.x=0.52;gcap.material=winMat;
-  /* 前弧窗柱 */
-  for(var mi=-3;mi<=3;mi++){
-   var a=mi/3*1.15;
-   var mx=cx+len/2+Math.cos(a)*(wid/2+0.05)*0.52,mz=Math.sin(a)*(wid/2+0.05);
-   var mull=B(0.09*eq,gh,0.09*eq,mx,gy,mz,wallC||white,grp);
-   mull.rotation.y=-a;
+ /* 一層上層建築 V2。opts: bridge/style/frontPanes/sidePanes/seats/rake/
+    topPad/plate/detail/ladder/terrace/roofEquip/doorZ */
+ function layerV2(cx,yBase,len,wid,h,glassFrac,opts){
+  opts=opts||{};
+  var bridge=!!opts.bridge,style=opts.style||"round";
+  var pad=opts.topPad!==undefined?opts.topPad:0.14*eq;
+  var yTop=yBase+h+pad;
+  var roofT=clamp(0.17*eq,0.16,0.28),roofY=yTop-roofT,headerY=roofY-0.05;
+  var bandH=h*glassFrac;
+  var sillY=yBase+h-bandH-0.1*eq,bandTop=sillY+bandH,bandCY=(sillY+bandTop)/2;
+  var sillH=sillY-yBase;
+  var rF=style==="angular"?wid*0.17:style==="stream"?wid*0.37:wid*0.32;
+  var rR=style==="angular"?wid*0.09:wid*0.14;
+  rF=Math.min(rF,len*0.42);rR=Math.min(rR,len*0.3);
+  var rake=opts.rake!==undefined?opts.rake:(bridge?0.14:0.05);
+  /* 下層鋼板牆體（微收分）+ 基座踢腳 + 窗下飾帶 */
+  cabPrism("wall",cx,yBase,len,wid,sillH,rF,rR,0.995,0.99,0,true,false);
+  cabPrism("dark",cx,yBase-0.03,len+0.16,wid+0.16,0.24,
+   rF+0.08,rR+0.08,1,1,0,false,false);
+  cabPrism(bridge?"trim":"accent",cx,sillY-0.24,len+0.1,wid+0.1,0.13,
+   rF+0.05,rR+0.05,1,1,0,false,false);
+  /* 窗帶周邊分段：側面→轉角→全景前擋（傾斜）→轉角→側面 */
+  var inset=0.16,rFg=Math.max(0.28,rF-inset);
+  var frontX=cx+len/2-inset,sideZ=wid/2-inset,rearX=cx-len/2+0.36;
+  var nF=opts.frontPanes||(bridge?5:3),nS=opts.sidePanes||3;
+  var nC=style==="angular"?1:2;
+  var pts=[[rearX,-sideZ]],i,a;
+  for(i=1;i<=nS;i++)pts.push([lerp(rearX,frontX-rFg,i/nS),-sideZ]);
+  for(i=1;i<=nC;i++){
+   a=lerp(-Math.PI/2,0,i/nC);
+   pts.push([frontX-rFg+Math.cos(a)*rFg,-(sideZ-rFg)+Math.sin(a)*rFg]);
   }
-  [-1,1].forEach(function(s){
-   for(var wi=1;wi<=3;wi++)
-    B(0.08*eq,gh,0.06,cx-len/2+len*wi/4,gy,s*(wid/2+0.05),wallC||white,grp);
-   /* 下層舷窗列 */
-   for(var pi=0;pi<Math.floor(len/1.5);pi++)
-    glassPane(0.55*eq,0.5*eq,cx-len/2+0.9+pi*1.5,yBase+h*0.3,s*(wid/2+0.04),s<0?Math.PI:0);
+  for(i=1;i<=nF;i++)pts.push([frontX,lerp(-(sideZ-rFg),sideZ-rFg,i/nF)]);
+  for(i=1;i<=nC;i++){
+   a=lerp(0,Math.PI/2,i/nC);
+   pts.push([frontX-rFg+Math.cos(a)*rFg,(sideZ-rFg)+Math.sin(a)*rFg]);
+  }
+  for(i=1;i<=nS;i++)pts.push([lerp(frontX-rFg,rearX,i/nS),sideZ]);
+  var pillarW=bridge?0.18:(style==="stream"?0.36:0.52);
+  function segInfo(p0,p1){
+   var dx=p1[0]-p0[0],dz=p1[1]-p0[1],L=Math.hypot(dx,dz)||0.001;
+   return{dx:dx/L,dz:dz/L,L:L,nx:dz/L,nz:-dx/L,
+    mx:(p0[0]+p1[0])/2,mz:(p0[1]+p1[1])/2};
+  }
+  for(i=0;i<pts.length-1;i++){
+   var sg=segInfo(pts[i],pts[i+1]);
+   var yaw=Math.atan2(sg.nx,sg.nz);
+   var frontish=Math.abs(sg.nx)>0.35;
+   var rk=frontish?rake:0;
+   /* 上下窗框橫樑（深色金屬、厚、有深度）+ 窗台突出 */
+   cabBox("dark",sg.L+0.05,0.16,0.32,sg.mx+sg.nx*0.02,sillY+0.03,
+    sg.mz+sg.nz*0.02,0,yaw,0);
+   cabBox("dark",sg.L+0.05,0.16,0.32,sg.mx+sg.nx*0.02,bandTop-0.03,
+    sg.mz+sg.nz*0.02,0,yaw,0);
+   cabBox("wallShade",sg.L+0.07,0.09,0.38,sg.mx+sg.nx*0.06,sillY-0.09,
+    sg.mz+sg.nz*0.06,0,yaw,0);
+   /* 玻璃：內退於牆面、真厚度、前擋傾斜 */
+   var gShift=Math.sin(rk)*bandH*0.34;
+   cabBox("glass",Math.max(0.2,sg.L-pillarW*0.6),bandH-0.14,0.045,
+    sg.mx-sg.nx*gShift,bandCY,sg.mz-sg.nz*gShift,-rk,yaw,0);
+   /* 額板：玻璃頂與屋頂接合（前擋隨傾斜收分） */
+   var fh=Math.max(0.14,headerY-bandTop+0.18);
+   cabBox("wall",sg.L+0.06,fh,0.36,
+    sg.mx+sg.nx*(0.03-gShift*0.55),(bandTop+headerY)/2+0.03,
+    sg.mz+sg.nz*(0.03-gShift*0.55),-rk*0.65,yaw,0);
+   /* 下層艙室窗簾：部分窗半掩，室內明暗不一 */
+   if(!bridge&&Math.abs(sg.nz)>0.7&&i%2===0){
+    cabBox("interior2",sg.L*0.42,bandH-0.24,0.05,
+     sg.mx-sg.nx*0.24+sg.dx*sg.L*0.22,bandCY,
+     sg.mz-sg.nz*0.24+sg.dz*sg.L*0.22,0,yaw,0);
+   }
+   /* 駕駛室前擋雨刷（雨天擺動） */
+   if(bridge&&sg.nx>0.85){
+    var wiper=new THREE.Group();
+    wiper.position.set(sg.mx+0.17,sillY+0.14,sg.mz);
+    var wArm=CY(0.02,0.02,bandH*0.66,0,bandH*0.33,0,0x22262a,wiper,5);
+    wArm.rotation.x=0.42;wArm.position.z=bandH*0.13;
+    var wBlade=B(0.045,bandH*0.52,0.07,0.03,bandH*0.4,bandH*0.26,
+     0x22262a,wiper);
+    wBlade.rotation.x=0.42;
+    var wPivot=CY(0.055,0.055,0.12,0,0,0,0x39424a,wiper,8);
+    wPivot.rotation.z=Math.PI/2;
+    g.add(wiper);g.userData.wipers.push(wiper);
+   }
+  }
+  /* 窗柱：駕駛室深色金屬細柱、下層牆體寬柱；轉角柱加厚 */
+  for(i=0;i<pts.length;i++){
+   var pPrev=pts[Math.max(0,i-1)],pNext=pts[Math.min(pts.length-1,i+1)];
+   var s0=segInfo(pPrev,pts[i]),s1=segInfo(pts[i],pNext);
+   var anx=s0.nx+s1.nx,anz=s0.nz+s1.nz,al=Math.hypot(anx,anz)||1;
+   anx/=al;anz/=al;
+   var pyaw=Math.atan2(anx,anz);
+   var corner=Math.abs(anx)>0.3&&Math.abs(anz)>0.3;
+   cabBox(bridge?"dark":"wall",
+    (corner?pillarW*1.35:pillarW),bandH+0.12,0.32,
+    pts[i][0]+anx*0.02,bandCY,pts[i][1]+anz*0.02,0,pyaw,0);
+  }
+  /* 後牆 + 艙門（門框/門窗/把手/鉸鏈/踢腳板）+ 後小窗 + 通風百葉 */
+  var rearFaceX=cx-len/2;
+  cabBox("wall",0.28,bandH+0.14,wid-0.2,rearFaceX+0.16,bandCY,0);
+  cabBox("wall",0.34,Math.max(0.16,headerY-bandTop+0.18),wid-0.1,
+   rearFaceX+0.15,(bandTop+headerY)/2+0.03,0);
+  var doorZ=opts.doorZ!==undefined?opts.doorZ:wid*0.22;
+  var doorH=bandTop-yBase-0.12,doorCY=yBase+doorH/2+0.04;
+  cabBox("dark",0.16,doorH+0.14,1.0,rearFaceX-0.02,doorCY,doorZ);
+  cabBox("accent",0.1,doorH,0.84,rearFaceX-0.09,doorCY,doorZ);
+  cabBox("interior2",0.05,0.62,0.5,rearFaceX-0.13,bandCY+0.08,doorZ);
+  cabBox("glass",0.04,0.58,0.46,rearFaceX-0.165,bandCY+0.08,doorZ);
+  cabBox("dark",0.05,0.66,0.06,rearFaceX-0.17,bandCY+0.08,doorZ);
+  cabTube("steel",rearFaceX-0.2,doorCY-0.1,doorZ-0.3,
+   rearFaceX-0.2,doorCY+0.35,doorZ-0.3,0.035);
+  cabBox("steel",0.05,0.3,0.8,rearFaceX-0.15,yBase+0.22,doorZ);
+  [0.25,0.75].forEach(function(f){
+   cabBox("steel",0.07,0.18,0.09,rearFaceX-0.12,
+    yBase+doorH*f,doorZ+0.46);
   });
-  /* 屋簷 */
-  B(len+0.5*eq,0.16*eq,wid+0.5*eq,cx+0.1,yBase+h+0.06*eq,0,wallC||white,grp);
-  var ecap=CY(wid/2+0.25*eq,wid/2+0.25*eq,0.16*eq,cx+len/2+0.1,yBase+h+0.06*eq,0,wallC||white,grp,18);
-  ecap.scale.x=0.52;
-  return{yTop:yBase+h+0.14*eq,gy:gy};
+  /* 後窗（另一側） */
+  cabBox("dark",0.14,0.78,0.92,rearFaceX-0.02,bandCY,-wid*0.24);
+  cabBox("interior2",0.05,0.64,0.78,rearFaceX-0.08,bandCY,-wid*0.24);
+  cabBox("glass",0.04,0.6,0.74,rearFaceX-0.12,bandCY,-wid*0.24);
+  /* 扶手：門邊直立抓桿 */
+  cabTube("steel",rearFaceX-0.24,yBase+0.5,doorZ+0.68,
+   rearFaceX-0.24,bandTop-0.2,doorZ+0.68,0.035);
+  cabTube("steel",rearFaceX-0.24,yBase+0.5,doorZ+0.68,
+   rearFaceX-0.02,yBase+0.5,doorZ+0.68,0.03);
+  cabTube("steel",rearFaceX-0.24,bandTop-0.2,doorZ+0.68,
+   rearFaceX-0.02,bandTop-0.2,doorZ+0.68,0.03);
+  /* ===== 室內空間（透過玻璃可見深度）===== */
+  cabBox("floor",len-0.5,0.09,wid-0.5,cx,sillY-0.03,0);
+  cabBox("interior",len-0.45,0.08,wid-0.45,cx,headerY-0.04,0);
+  cabBox("interior",0.09,bandH,wid-0.55,rearFaceX+0.36,bandCY,0);
+  [-1,1].forEach(function(s){ /* 天花燈帶 */
+   cabBox("dark",len*0.55,0.06,0.2,cx,headerY-0.09,s*wid*0.22);
+   cabBox("ceil",len*0.52,0.045,0.13,cx,headerY-0.13,s*wid*0.22);
+  });
+  var is=clamp(wid/4.6,0.8,1.45); /* 室內家具尺度 */
+  var ss=clamp(bandH*0.7,0.6,1.02); /* 座椅/儀表依窗帶高縮放，不穿天花 */
+  if(bridge){
+   var dashX=cx+len/2-0.92;
+   cabBox("dash",0.66,0.58,wid*0.66,dashX,sillY+0.3,0);
+   cabBox("dash",0.78,0.11,wid*0.68,dashX-0.04,sillY+0.66,0,0,0,-0.3);
+   [-0.24,0,0.24].forEach(function(fz,si){ /* 儀表螢幕列 */
+    cabBox("dark",0.09,0.5*ss,0.7*ss,dashX-0.3,sillY+0.86,fz*wid,0,0,0.22);
+    cabBox("screen",0.05,0.42*ss,0.62*ss,dashX-0.36,sillY+0.87,
+     fz*wid,0,0,0.22);
+   });
+   /* 舵輪 + 舵柱 + 油門桿 */
+   var wheelZ=-wid*0.17;
+   cabTorus("dash",0.31*ss,0.04,dashX-0.62,sillY+0.78,wheelZ,0,Math.PI/2,0);
+   [0,2.1,4.2].forEach(function(wa){
+    cabBox("steel",0.045,0.56*ss,0.045,dashX-0.62,sillY+0.78,wheelZ,wa,0,0);
+   });
+   cabTube("steel",dashX-0.35,sillY+0.55,wheelZ,
+    dashX-0.6,sillY+0.76,wheelZ,0.045);
+   cabTube("steel",dashX-0.45,sillY+0.6,wheelZ+0.55*ss,
+    dashX-0.62,sillY+0.92,wheelZ+0.55*ss,0.03);
+   cabSph("dark",0.07,dashX-0.63,sillY+0.95,wheelZ+0.55*ss,1,1,1);
+   /* 駕駛座椅 */
+   var nSeat=opts.seats||2;
+   for(i=0;i<nSeat;i++){
+    var sz=nSeat===1?0:lerp(-wid*0.24,wid*0.24,i/(nSeat-1));
+    var seatX=dashX-1.3*ss;
+    cabCyl("steel",0.09,0.13,0.5,seatX,sillY+0.27,sz,0,0,0,10);
+    cabBox("seat",0.62*ss,0.17,0.64*ss,seatX,sillY+0.58,sz);
+    cabBox("seat",0.17,0.92*ss,0.64*ss,seatX-0.36*ss,
+     sillY+1.02*ss,sz,0,0,0.13);
+    cabBox("seatTrim",0.06,0.7*ss,0.2*ss,seatX-0.46*ss,
+     sillY+1.02*ss,sz,0,0,0.13);
+    cabBox("seat",0.15,0.24,0.4*ss,seatX-0.44*ss,sillY+1.58*ss,sz,0,0,0.13);
+    [-1,1].forEach(function(s2){
+     cabBox("dash",0.5*ss,0.08,0.1,seatX,sillY+0.86,sz+s2*0.4*ss);
+    });
+   }
+   /* 海圖桌 + 檯燈、後牆設備櫃、頭頂操縱面板 */
+   cabBox("dash",1.15*ss,0.1,0.8*ss,cx-len*0.28,sillY+0.72,wid*0.27);
+   cabBox("interior",1.0*ss,0.04,0.66*ss,cx-len*0.28,sillY+0.79,wid*0.27);
+   cabBox("dash",0.9*ss,0.68,0.7*ss,cx-len*0.28,sillY+0.36,wid*0.27);
+   cabBox("dash",0.32,bandH*0.82,wid*0.4,rearFaceX+0.58,bandCY,-wid*0.2);
+   cabBox("dash",0.44,0.2,wid*0.52,frontX-0.5,headerY-0.24,0,0,0,0.28);
+  }else{
+   /* 下層艙室：隔間、臥鋪/桌椅剪影，窗後有深度而非色塊 */
+   [-0.18,0.16].forEach(function(fx,pi){
+    cabBox("interior",0.09,bandH,wid*0.6,cx+len*fx,bandCY,
+     (pi?1:-1)*wid*0.14);
+   });
+   [-1,1].forEach(function(s){
+    cabBox("interior2",len*0.3,0.42,0.85,cx-len*0.22,sillY+0.24,
+     s*(wid/2-0.75));
+    cabBox("interior",len*0.3,0.14,0.8,cx-len*0.22,sillY+0.52,
+     s*(wid/2-0.75));
+    cabBox("dash",0.95,0.09,0.8,cx+len*0.24,sillY+0.62,s*wid*0.24);
+    cabBox("dash",0.8,0.6,0.65,cx+len*0.24,sillY+0.3,s*wid*0.24);
+   });
+  }
+  /* ===== 屋頂：簷口飾帶 + 屋頂板（收分）+ 邊緣壓條接合 ===== */
+  cabPrism("accent",cx,headerY-0.04,len+0.22,wid+0.22,0.12,
+   rF+0.15,rR+0.12,1,1,0.03,false,false);
+  cabPrism("roof",cx+0.04,roofY,len+0.34,wid+0.34,roofT,
+   rF+0.22,rR+0.16,0.965,0.965,0,true,true);
+  if(opts.terrace){ /* 露台欄杆（後段與側後段，避開救生艇/翼橋） */
+   var tPts=planPts(cx+0.04,len+0.06,wid+0.06,rF+0.03,rR+0.03);
+   for(i=0;i<tPts.length;i++){
+    var tp0=tPts[i],tp1=tPts[(i+1)%tPts.length];
+    var tmx=(tp0[0]+tp1[0])/2;
+    if(tmx>cx+0.25)continue;
+    if(Math.abs(tp0[0]-tp1[0])<0.01&&tp0[0]<cx-len/2+0.4&&
+       (tp0[1]+tp1[1])/2<-wid*0.12&&(tp0[1]+tp1[1])/2>-wid*0.48)continue;
+    cabTube("steel",tp0[0],yTop+0.84,tp0[1],tp1[0],yTop+0.84,tp1[1],0.038);
+    cabTube("steel",tp0[0],yTop,tp0[1],tp0[0],yTop+0.84,tp0[1],0.034);
+   }
+  }
+  if(opts.roofEquip){ /* 屋頂設備：空調箱/通風/排氣/喇叭/探照燈/GPS */
+   var acX=cx-len*0.33,acZ=-wid*0.27;
+   cabBox("wallShade",1.15*is,0.55,0.85*is,acX,yTop+0.3,acZ);
+   cabCyl("dark",0.3*is,0.3*is,0.09,acX,yTop+0.62,acZ,0,0,0,16);
+   var ventX=cx-len*0.3,ventZ=wid*0.3;
+   cabCyl("wallShade",0.16,0.2,0.62,ventX,yTop+0.31,ventZ,0,0,0,12);
+   cabSph("wall",0.3,ventX,yTop+0.68,ventZ,1,0.72,1);
+   cabCyl("dark",0.11,0.14,0.85,cx-len*0.42,yTop+0.42,wid*0.12,0,0,0,10);
+   cabCyl("dark",0.19,0.19,0.1,cx-len*0.42,yTop+0.88,wid*0.12,0,0,0,10);
+  }
+  if(opts.detail){ /* 外牆只留編號牌與側抓桿，與地圖風格統一 */
+   [-1,1].forEach(function(s){
+    cabTube("steel",cx-len*0.42,yBase+sillH*0.82,s*(wid/2+0.17),
+     cx-len*0.08,yBase+sillH*0.82,s*(wid/2+0.17),0.035);
+    if(opts.plate){
+     var pw=clamp(len*0.24,1.25,2.3);
+     var plate=new THREE.Mesh(new THREE.PlaneGeometry(pw,pw*0.25),
+      CM.plate[tier]);
+     plate.position.set(cx+len*0.14,yBase+sillH*0.74,s*(wid/2+0.09));
+     if(s<0)plate.rotation.y=Math.PI;
+     g.add(plate);
+     cabBox("dark",pw+0.1,pw*0.25+0.1,0.05,cx+len*0.14,
+      yBase+sillH*0.74,s*(wid/2+0.02));
+    }
+   });
+  }
+  if(opts.ladder){ /* 後牆梯子（扶手 + 踏棍 + 支撐） */
+   var ladX=rearFaceX-0.26,ladZ=-wid*0.3;
+   [-0.24,0.24].forEach(function(dz){
+    cabTube("steel",ladX,yBase+0.15,ladZ+dz,ladX,yTop+0.55,ladZ+dz,0.038);
+    cabTube("steel",ladX,yBase+sillH*0.7,ladZ+dz,
+     rearFaceX-0.02,yBase+sillH*0.7,ladZ+dz,0.028);
+    cabTube("steel",ladX,bandTop-0.1,ladZ+dz,
+     rearFaceX-0.02,bandTop-0.1,ladZ+dz,0.028);
+   });
+   var nRung=Math.max(4,Math.floor((yTop-yBase)/0.42));
+   for(i=0;i<=nRung;i++)
+    cabTube("steel",ladX,yBase+0.35+i*0.42,ladZ-0.24,
+     ladX,yBase+0.35+i*0.42,ladZ+0.24,0.028);
+  }
+  return{yTop:yTop,gy:bandCY,sillY:sillY,bandTop:bandTop,roofY:roofY};
  }
- /* 方正階梯上層一層：平前緣、斜玻璃帶、寬屋簷（T4 專用造型） */
- function angularLayer(cx,yBase,len,wid,h,glassFrac,wallC){
-  var grp=new THREE.Group();g.add(grp);
-  B(len,h,wid,cx,yBase+h/2,0,wallC||white,grp);
-  var gh=h*(glassFrac||0.42),gy=yBase+h-gh/2-h*0.08;
-  var gb=B(len+0.08,gh,wid+0.08,cx,gy,0,0x22384c,grp);gb.material=winMat;
-  for(var mi=-2;mi<=2;mi++)
-   B(0.1*eq,gh,0.1*eq,cx+len/2+0.06,gy,mi*wid/5.2,wallC||white,grp);
-  [-1,1].forEach(function(s){
-   for(var wi=1;wi<=3;wi++)
-    B(0.09*eq,gh,0.07,cx-len/2+len*wi/4,gy,s*(wid/2+0.06),wallC||white,grp);
-   for(var pi=0;pi<Math.floor(len/1.7);pi++)
-    glassPane(0.62*eq,0.52*eq,cx-len/2+1.0+pi*1.7,yBase+h*0.28,s*(wid/2+0.04),s<0?Math.PI:0);
-  });
-  B(len+0.36*eq,0.15*eq,wid+0.36*eq,cx,yBase+h+0.06*eq,0,wallC||white,grp);
-  B(len+0.4*eq,0.07*eq,wid+0.4*eq,cx,yBase+h-0.02*eq,0,0xe8843a,grp);
-  return{yTop:yBase+h+0.16*eq,gy:gy};
+ function layer(cx,yBase,len,wid,h,glassFrac,wallC,opts){
+  return layerV2(cx,yBase,len,wid,h,glassFrac,opts);
+ }
+ function angularLayer(cx,yBase,len,wid,h,glassFrac,wallC,opts){
+  opts=opts||{};opts.style="angular";
+  if(opts.topPad===undefined)opts.topPad=0.16*eq;
+  return layerV2(cx,yBase,len,wid,h,glassFrac,opts);
  }
  function mast(x,yBase,h,c,platforms){
   CY(0.07*eq,0.16*eq,h,x,yBase+h/2,0,c);
@@ -2841,8 +3319,16 @@ function buildModernBoat(tier,paintColor,accs){
  }
  function radarBar(x,y,z,len){
   var grp=new THREE.Group();grp.position.set(x,y,z);g.add(grp);
-  CY(0.16*eq,0.22*eq,0.5*eq,0,0.25*eq,0,white,grp,10);
+  var base=CY(0.16*eq,0.24*eq,0.5*eq,0,0.25*eq,0,white,grp,12);
+  base.material=CM.wall[tier];
+  var collar=CY(0.24*eq,0.28*eq,0.12*eq,0,0.06*eq,0,steel,grp,12);
+  collar.material=CM.dark;
   var bar=B(len,0.13*eq,0.34*eq,0,0.58*eq,0,white,grp);
+  bar.material=CM.wall[tier];
+  [-1,1].forEach(function(sd){
+   var tip=B(0.22*eq,0.15*eq,0.36*eq,sd*(len/2-0.1*eq),0.58*eq,0,steel,grp);
+   tip.material=CM.dark;
+  });
   g.userData.radar=bar;return grp;
  }
  function netDrum(x,y,z,r,wid,netC,flangeC){
@@ -2861,6 +3347,7 @@ function buildModernBoat(tier,paintColor,accs){
   return drum;
  }
  function gantry(x,topY,halfW,c,thick){
+  thick=Math.min(thick,0.16);
   [-1,1].forEach(function(s){
    tubeBetween(g,new THREE.Vector3(x,deckY,s*halfW),
     new THREE.Vector3(x-0.3*eq,topY,s*halfW*0.88),thick,mat(c));
@@ -2877,37 +3364,57 @@ function buildModernBoat(tier,paintColor,accs){
   g.add(hook);g.userData.hook=hook;
  }
  function crane(x,z,h,reach,c,dir){
-  CY(0.3*eq,0.42*eq,h*0.42,x,deckY+h*0.21,z,c,g,12);
-  CY(0.55*eq,0.62*eq,0.22,x,deckY+0.13,z,steel,g,12);
-  var top=new THREE.Vector3(x,deckY+h*0.42,z);
+  cabCyl("dark",0.52,0.62,0.24,x,deckY+0.12,z,0,0,0,14);
+  cabCyl("accent",0.3,0.42,h*0.4,x,deckY+h*0.2+0.1,z,0,0,0,14);
+  cabBox("wallShade",0.95,0.72,0.85,x+(dir||-1)*0.25,deckY+h*0.42,z);
+  var top=new THREE.Vector3(x,deckY+h*0.46,z);
   var tip=new THREE.Vector3(x+(dir||-1)*reach,deckY+h,z+(dir?0:-W*0.08));
-  tubeBetween(g,top,tip,0.1*eq,mat(c));
-  tubeBetween(g,new THREE.Vector3(x,deckY+h*0.42,z),new THREE.Vector3(x-(dir||-1)*reach*0.32,deckY+h*0.62,z),0.07*eq,mat(c));
-  tubeBetween(g,tip,new THREE.Vector3(tip.x,deckY+1.3*eq,tip.z),0.028,mat(ropeC));
-  B(0.3*eq,0.4*eq,0.2*eq,tip.x,deckY+1.1*eq,tip.z,0x8a5a3a);
+  cabTube("accent",top.x,top.y,top.z,tip.x,tip.y,tip.z,0.1*Math.min(eq,1.45));
+  cabTube("accent",top.x,top.y-0.42,tip.z*0+z,tip.x,tip.y-0.3,tip.z,0.07*Math.min(eq,1.45));
+  cabTube("accent",x,deckY+h*0.46,z,x-(dir||-1)*reach*0.3,deckY+h*0.64,z,0.07*Math.min(eq,1.45));
+  cabTube("dark",x-(dir||-1)*reach*0.3,deckY+h*0.64,z,tip.x,tip.y,tip.z,0.025);
+  cabTube("dark",tip.x,tip.y,tip.z,tip.x,deckY+1.35*Math.min(eq,1.45),tip.z,0.028);
+  cabBox("dark",0.34,0.46,0.24,tip.x,deckY+1.12*Math.min(eq,1.45),tip.z);
+  cabTorus("steel",0.16,0.045,tip.x,deckY+0.78*Math.min(eq,1.45),tip.z,0,0,2.2);
  }
  function lifeboat(x,y,z){
-  var lb=new THREE.Group();
-  var le=clamp(eq*0.72,0.85,1.3);var hull=SP(1,0,0,0,0xe8843a,2.1*le,0.6*le,0.66*le,lb);
-  SP(1,0,0.36*le,0,white,1.85*le,0.45*le,0.55*le,lb);
-  lb.position.set(x,y,z);g.add(lb);
+  var le=clamp(eq*0.72,0.85,1.3);
+  /* 艇體 + 龍骨 + 防撞舷邊 */
+  cabSph("lifeboat",1,x,y,z,2.05*le,0.58*le,0.64*le);
+  cabBox("dark",2.6*le,0.16,0.2,x,y-0.52*le,z);
+  var rub=new THREE.TorusGeometry(1,0.07,7,28);
+  rub.scale(2.02*le,0.62*le,1);rub.rotateX(Math.PI/2);
+  cabAdd("dark",rub,cabM4(x,y+0.08*le,z,0,0,0));
+  /* 全封閉座艙 + 獨立窗（深框玻璃）+ 頂艙口 */
+  cabSph("wall",1,x,y+0.34*le,z,1.8*le,0.46*le,0.55*le);
+  cabBox("lifeboat",1.1*le,0.12,0.6*le,x-0.2*le,y+0.78*le,z);
+  [-1,1].forEach(function(sd){
+   for(var wi=0;wi<3;wi++){
+    var wx=x+(-1.05+wi*0.95)*le;
+    cabBox("dark",0.62*le,0.4*le,0.08,wx,y+0.42*le,z+sd*0.53*le);
+    cabBox("glass",0.52*le,0.31*le,0.05,wx,y+0.42*le,z+sd*0.57*le);
+   }
+   cabBox("trim",3.3*le,0.13,0.06,x,y-0.05*le,z+sd*0.63*le);
+  });
+  cabBox("dark",0.1,0.44*le,0.72*le,x+1.72*le,y+0.4*le,z,0,0,-0.35);
+  cabBox("glass",0.06,0.36*le,0.62*le,x+1.78*le,y+0.42*le,z,0,0,-0.35);
+  cabBox("dark",0.1,0.4*le,0.6*le,x-1.78*le,y+0.38*le,z,0,0,0.3);
+  /* 吊艇架：立柱 + 吊臂 + 鋼索 + 基座 */
   [-1.55,1.55].forEach(function(dx){
-   tubeBetween(g,new THREE.Vector3(x+dx*le,y+1.05*le,z*0.84),
-    new THREE.Vector3(x+dx*le,y+0.5*le,z),0.045*eq,mat(steel));
-   tubeBetween(g,new THREE.Vector3(x+dx*le,y+0.5*le,z),
-    new THREE.Vector3(x+dx*le,y-0.62*le,z),0.035*eq,mat(ropeC));
+   var px=x+dx*le,pz=z*0.84;
+   cabBox("dark",0.34,0.16,0.34,px,y-0.72*le,pz);
+   cabTube("steel",px,y-0.68*le,pz,px,y+1.05*le,pz,0.055*eq);
+   cabTube("steel",px,y+1.05*le,pz,px,y+0.62*le,z,0.05*eq);
+   cabTube("dark",px,y+0.62*le,z,px,y+0.72*le,z,0.03);
+   cabTube("steel",px,y+0.2*le,pz,px,y+0.62*le,z,0.032);
   });
  }
  /* 低矮冷藏魚艙箱：貼甲板、留走道，不再堆高貨櫃擠甲板 */
  function coldBox(x,z,len,wid,h,c){
-  var grp=new THREE.Group();grp.position.set(x,deckY,z);g.add(grp);
-  B(len,h,wid,0,h/2+0.06,0,c,grp);
-  B(len+0.12,0.12,wid+0.12,0,h+0.12,0,0xd8dee2,grp);
-  for(var ci=0;ci<4;ci++)
-   B(0.07,h*0.82,wid+0.04,-len/2+len*(ci+0.5)/4,h/2+0.06,0,
-    new THREE.Color(c).multiplyScalar(0.8).getHex(),grp);
-  B(len*0.34,0.1,0.16,0,h+0.22,0,steel,grp);
-  return grp;
+  cabBox("box",len,h,wid,x,deckY+h/2+0.06,z);
+  cabBox("dark",len+0.1,0.12,wid+0.1,x,deckY+0.08,z);
+  cabBox("roof",len+0.14,0.13,wid+0.14,x,deckY+h+0.13,z);
+  cabBox("accent",len+0.16,0.07,wid+0.16,x,deckY+h+0.03,z);
  }
  function crateStack(x,z,n){
   for(var i=0;i<n;i++){
@@ -2928,21 +3435,22 @@ function buildModernBoat(tier,paintColor,accs){
  }
  function navLights(x,y,halfW){
   [[-1,0xe84a3a],[1,0x3ad86a]].forEach(function(nv){
-   var lamp=new THREE.Mesh(new THREE.SphereGeometry(0.13*eq,8,8),
+   var lamp=new THREE.Mesh(new THREE.SphereGeometry(0.13*Math.min(eq,1.4),8,8),
     new THREE.MeshBasicMaterial({color:nv[1]}));
    lamp.position.set(x,y,nv[0]*halfW);g.add(lamp);
-   addGlow(x,y,nv[0]*halfW,1.1*eq,g);
+   addGlow(x,y,nv[0]*halfW,1.1*Math.min(eq,1.4),g);
   });
  }
  function portholes(y,x0,x1,n,r,c){
   [-1,1].forEach(function(s){
    for(var i=0;i<n;i++){
     var px=lerp(x0,x1,n===1?0.5:i/(n-1));
-    var hwAt=W/2*0.99;
-    var ring=new THREE.Mesh(new THREE.TorusGeometry(r,r*0.32,6,14),mat(c||0xd7dde2));
-    ring.position.set(px,y,s*(hwAt+0.03));g.add(ring);
-    var pg=new THREE.Mesh(new THREE.CircleGeometry(r*0.92,12),winMat);
-    pg.position.set(px,y,s*(hwAt+0.045));if(s<0)pg.rotation.y=Math.PI;g.add(pg);
+    var hwAt=hullHalfW(px)*0.995;
+    cabTorus("dark",r,r*0.36,px,y,s*(hwAt+0.05),0,0,0);
+    cabCyl(i%2?"dash":"interior2",r*0.9,r*0.9,0.05,px,y,s*(hwAt+0.03),
+     Math.PI/2,0,0,16);
+    cabCyl("glass",r*0.88,r*0.88,0.04,px,y,s*(hwAt+0.075),
+     Math.PI/2,0,0,16);
    }
   });
  }
@@ -2964,35 +3472,23 @@ function buildModernBoat(tier,paintColor,accs){
   var cabW=3.15,cabH=2.45,cabY=deckY-0.05;
   /* 藍腰線上的黑色舷窗矩形（圖1特徵）*/
   [-1,1].forEach(function(s){
-   [-2.6,-0.6,1.4,3.2].forEach(function(px){
-    B(0.95,0.62,0.08,px,deckY*0.52,s*(W/2*0.985),0x14181c);
+    [-2.6,-0.6,1.4,3.2].forEach(function(px,pi){
+     framedWallWindow(px,deckY*0.52,s,hullHalfW(px)*0.99,0.82,0.52,
+      pi%2?"dash":"interior2");
+    });
+  });
+   /* 封閉駕駛艙 V2：中空艙室、傾斜全景前擋、厚深框、室內駕駛台 */
+   var t2cab=layer(cabX,cabY,cabL,cabW,cabH,0.46,white,
+    {bridge:true,style:"round",frontPanes:3,sidePanes:2,seats:2,
+     topPad:0.45,plate:"FL-02",detail:true,ladder:true,roofEquip:true,
+     rake:0.16});
+   var glassY=t2cab.gy;
+   [-1,1].forEach(function(s){
+    lifering(cabX-0.4,cabY+cabH*0.3,s*(cabW/2+0.16),s,0.42);
+    framedWallWindow(cabX+1.5,cabY+cabH*0.3,s,cabW/2,0.62,0.48,"interior2");
    });
-  });
-  /* 封閉駕駛艙：白牆、藍邊、大玻璃環繞 */
-  B(cabL,cabH,cabW,cabX,cabY+cabH/2,0,white);
-  var cabCap=CY(cabW/2,cabW/2,cabH,cabX+cabL/2,cabY+cabH/2,0,white,g,18);
-  cabCap.scale.x=0.5;
-  var glassY=cabY+cabH*0.68,glassH=cabH*0.44;
-  var gb2=B(cabL+0.07,glassH,cabW+0.07,cabX,glassY,0,0x22384c);gb2.material=winMat;
-  var gcap2=CY(cabW/2+0.04,cabW/2+0.04,glassH,cabX+cabL/2,glassY,0,0x22384c,g,18);
-  gcap2.scale.x=0.5;gcap2.material=winMat;
-  for(var mi=-3;mi<=3;mi++){
-   var a=mi/3*1.2;
-   var mull=B(0.1,glassH,0.1,cabX+cabL/2+Math.cos(a)*(cabW/2+0.06)*0.5,glassY,Math.sin(a)*(cabW/2+0.06),white);
-   mull.rotation.y=-a;
-  }
-  [-1,1].forEach(function(s){
-   for(var wi=1;wi<=3;wi++)B(0.09,glassH,0.07,cabX-cabL/2+cabL*wi/4,glassY,s*(cabW/2+0.06),white);
-   lifering(cabX-0.4,cabY+cabH*0.3,s*(cabW/2+0.16),s,0.42);
-   glassPane(0.7,0.55,cabX+1.5,cabY+cabH*0.3,s*(cabW/2+0.04),s<0?Math.PI:0);
-  });
-  /* 藍色屋簷邊 + 白屋頂 */
-  B(cabL+0.85,0.34,cabW+0.8,cabX+0.12,cabY+cabH+0.12,0,0x1c7fc4);
-  var roofCap=CY(cabW/2+0.4,cabW/2+0.4,0.34,cabX+cabL/2+0.12,cabY+cabH+0.12,0,0x1c7fc4,g,18);
-  roofCap.scale.x=0.5;
-  B(cabL+0.4,0.16,cabW+0.35,cabX+0.05,cabY+cabH+0.36,0,white);
-  cabTopY=cabY+cabH+0.45;
-  navLights(cabX+cabL*0.52,glassY+0.5,cabW/2+0.22);
+   cabTopY=cabY+cabH+0.45;
+  navLights(cabX+cabL*0.4,glassY+0.5,cabW/2+0.1);
   /* 駕駛艙後桅杆：白桿橫桁 + 紅燈 + 雷達 */
   mastTop=mast(cabX-cabL*0.28,cabTopY,3.6,white,[[0.55,0.55],[0.85,0.42]]);
   radarBar(cabX+0.7,cabTopY+0.15,0,1.7);
@@ -3004,6 +3500,7 @@ function buildModernBoat(tier,paintColor,accs){
    lamp.position.set(mastTop.x,cabTopY+3.6*0.85+0.35,rl[1]);g.add(lamp);
   });
   chimney=CY(0.24,0.32,1.5,cabX-cabL*0.42,cabTopY+0.6,-cabW*0.3,0x2c343a,g,12);
+   chimney.material=CM.dark;
   CY(0.36,0.36,0.16,cabX-cabL*0.42,cabTopY+1.38,-cabW*0.3,0x1c7fc4,g,12);
   /* 前甲板：不鏽鋼欄杆、錨機、艙口 */
   deckRail(1,5,10);deckRail(-1,5,10);
@@ -3023,84 +3520,93 @@ function buildModernBoat(tier,paintColor,accs){
   cabX=big?-L*0.01:L*0.015;cabL=big?9.5:7.2; /* 上層前移，船尾留完整作業甲板 */
   var baseW=W*0.8;
   /* 球鼻艏 + 錨穴 + 吃水標記 + 白色腰線掃掠 */
-  SP(0.62*eq,L/2-0.7*eq,-0.55*eq,0,0x8a332a,2.1,0.95,0.8);
+  SP(0.55*eq,L/2-1.15*eq,-0.68*eq,0,0x8a332a,1.7,0.9,0.75);
   [-1,1].forEach(function(s){
-   B(0.85*eq,0.95*eq,0.1,L*0.4,deckY*0.78,s*(W*0.4),0x10161c);
-   for(var di=0;di<5;di++)
-    B(0.34*eq,0.09*eq,0.06,L*0.435,0.35+di*0.42*eq,s*(W*0.335-di*0.02),white);
    var swooshPts=[];
-   for(var si=1;si<=10;si++){
-    var st=stations[si];
-    swooshPts.push(new THREE.Vector3(st.x,deckY*0.34+Math.pow(Math.max(0,st.x)/L,2)*deckY*1.15,s*(st.hw*0.985+0.05)));
+   for(var si=1;si<=8;si++){
+     var st=stations[si];
+     swooshPts.push(new THREE.Vector3(st.x,deckY*0.34+Math.pow(Math.max(0,st.x)/L,2)*deckY*0.9,s*(st.hw*0.99+0.03)));
    }
    g.add(new THREE.Mesh(new THREE.TubeGeometry(
     new THREE.CatmullRomCurve3(swooshPts),40,0.09*eq,6),mat(big?0xe8843a:white)));
-   if(!big){ /* T3 船首白色波浪紋飾 */
-    var wavePts=[];
-    for(var wv=0;wv<=6;wv++){
-     var wt=wv/6;
-     wavePts.push(new THREE.Vector3(L*0.3+wt*L*0.16,deckY*0.86+Math.sin(wt*5.2)*0.22*eq,s*(W*(0.47-wt*0.13))));
-    }
-    g.add(new THREE.Mesh(new THREE.TubeGeometry(
-     new THREE.CatmullRomCurve3(wavePts),24,0.11*eq,6),mat(white)));
-   }else{ /* T4 船首橘色斜紋 + 方窗列 */
-    for(var oi=0;oi<3;oi++){
-     var stripe=B(1.7,0.34,0.08,L*0.36-oi*1.15,deckY*0.8-oi*0.32,s*(W*(0.43-oi*0.012)),0xe8843a);
-     stripe.rotation.z=-0.5;
-    }
-    for(var qi=0;qi<8;qi++)
-     B(0.72,0.62,0.08,-L*0.32+qi*L*0.082,deckY*0.62,s*(W/2*0.99),0x1c2c30);
+   if(big){ /* T4 船體窗列 */
+     for(var qi=0;qi<8;qi++)
+      framedWallWindow(-L*0.3+qi*L*0.078,deckY*0.62,s,hullHalfW(-L*0.3+qi*L*0.078)*0.99,0.58,0.48,
+       qi%3===1?"interior2":"dash");
    }
   });
-  if(!big)portholes(deckY*0.62,-L*0.34,L*0.22,7,0.17*eq,0xd7dde2);
+  if(!big)portholes(deckY*0.62,-L*0.3,L*0.2,6,0.16*Math.min(eq,1.6),0xd7dde2);
   var y=deckY-0.05,brR,brH=big?1.9:1.9,brX;
   if(big){
    /* T4 方正階梯上層 + 寬幅平前駕駛艙（與 T3 圓弧環形完全不同） */
-   var a1=angularLayer(cabX,y,cabL-0.5,baseW*0.94,2.0,0.34,0xf2efe6);y=a1.yTop;
-   var a2=angularLayer(cabX+0.4,y,cabL*0.82,baseW*0.85,1.85,0.4,0xf2efe6);y=a2.yTop;
-   var a3=angularLayer(cabX+0.8,y,cabL*0.66,baseW*0.76,1.7,0.42,0xf2efe6);y=a3.yTop;
-   brR=baseW*0.38;brX=cabX+1.2;
-   var abr=angularLayer(brX,y,4.6,baseW*0.76,brH,0.56,0xf2efe6);
+    var a1=angularLayer(cabX,y,cabL-0.5,baseW*0.94,2.0,0.3,0xf2efe6,
+     {frontPanes:4,sidePanes:4,plate:"FL-04",detail:true,ladder:true});y=a1.yTop;
+    var a2=angularLayer(cabX+0.4,y,cabL*0.82,baseW*0.85,1.85,0.34,0xf2efe6,
+     {frontPanes:4,sidePanes:4});y=a2.yTop;
+    var a3=angularLayer(cabX+0.8,y,cabL*0.66,baseW*0.76,1.7,0.38,0xf2efe6,
+     {frontPanes:4,sidePanes:3});y=a3.yTop;
+    brR=baseW*0.38;brX=cabX+1.2;
+    var abr=angularLayer(brX,y,4.6,baseW*0.76,brH,0.58,0xf2efe6,
+     {bridge:true,frontPanes:5,sidePanes:3,seats:3,roofEquip:true,rake:0.11});
    y=abr.yTop-brH-0.16*eq; /* 翼橋/導航燈以駕駛艙底為基準 */
   }else{
    /* T3 白色圓弧多層上層 + 環形駕駛艙 */
-    var l1=layer(cabX,y,cabL,baseW,2.0,0.36);y=l1.yTop;
-   var l2=layer(cabX+0.3,y,cabL*0.82,baseW*0.9,1.85,0.42);y=l2.yTop;
-   brR=baseW*0.42;brX=cabX+cabL*0.16;
-   var br=CY(brR,brR*1.04,brH,brX,y+brH/2,0,white,g,22);br.scale.x=1.28;
-   var brGlass=CY(brR+0.05,brR+0.05,brH*0.46,brX,y+brH*0.7,0,0x22384c,g,22);
-   brGlass.scale.x=1.28;brGlass.material=winMat;
-   for(var bmi=0;bmi<14;bmi++){
-    var ba=bmi/14*Math.PI*2;
-    if(Math.cos(ba)<-0.55)continue;
-    var bm=B(0.1*eq,brH*0.46,0.1*eq,brX+Math.cos(ba)*(brR+0.07)*1.28,y+brH*0.7,Math.sin(ba)*(brR+0.07),white);
-    bm.rotation.y=-ba;
-   }
-   var brRoof=CY(brR+0.42*eq,brR+0.42*eq,0.22*eq,brX,y+brH+0.1*eq,0,white,g,22);
-   brRoof.scale.x=1.28;
+     var l1=layer(cabX,y,cabL,baseW,2.0,0.33,white,
+     {frontPanes:3,sidePanes:4,plate:"FL-03",detail:true,ladder:true});y=l1.yTop;
+    var l2=layer(cabX+0.3,y,cabL*0.82,baseW*0.9,1.85,0.37,white,
+     {frontPanes:3,sidePanes:3});y=l2.yTop;
+    brR=baseW*0.42;brX=cabX+cabL*0.16;
+    layer(brX,y,5.4,4.15,brH,0.58,white,
+     {bridge:true,style:"round",frontPanes:5,sidePanes:3,seats:2,
+      topPad:0.22*eq,roofEquip:true,rake:0.15});
   }
-  [-1,1].forEach(function(s){ /* 翼橋伸到舷邊 */
-   B(cabL*0.34,0.18*eq,W*0.17,brX+0.4*eq,y+0.25*eq,s*(brR+W*0.075),white);
-   railingRect(brX+0.4*eq,y+0.34*eq,cabL*0.16,W*0.08);
-   lifering(cabX-cabL*0.2,deckY+1.5*eq,s*(baseW/2+0.18),s,0.46*eq);
-  });
+   [-1,1].forEach(function(s){ /* 翼橋：平台/擋風玻璃/欄杆/斜撐 */
+    var wingX=brX+0.4*eq,wingZ=s*(brR+W*0.075),wingY=y+0.25*eq;
+    cabBox("wall",cabL*0.34,0.16*eq,W*0.17,wingX,wingY,wingZ);
+    cabBox("accent",cabL*0.34+0.06,0.09,W*0.17+0.06,wingX,wingY-0.12,wingZ);
+    cabTube("steel",wingX-cabL*0.12,wingY-0.1,wingZ+s*W*0.06,
+     wingX-cabL*0.12,wingY-1.05,wingZ-s*W*0.1,0.045);
+    cabTube("steel",wingX+cabL*0.12,wingY-0.1,wingZ+s*W*0.06,
+     wingX+cabL*0.12,wingY-1.05,wingZ-s*W*0.1,0.045);
+    cabBox("glass",0.05,0.52,W*0.13,wingX+cabL*0.175,wingY+0.44,wingZ,0,0,-0.14);
+    cabBox("dark",0.09,0.09,W*0.15,wingX+cabL*0.19,wingY+0.72,wingZ,0,0,-0.14);
+    cabBox("dark",0.09,0.09,W*0.15,wingX+cabL*0.16,wingY+0.16,wingZ,0,0,-0.14);
+    cabTube("steel",wingX-cabL*0.16,wingY+0.82,wingZ+s*W*0.075,
+     wingX+cabL*0.16,wingY+0.82,wingZ+s*W*0.075,0.035);
+    cabTube("steel",wingX-cabL*0.16,wingY+0.45,wingZ+s*W*0.075,
+     wingX+cabL*0.16,wingY+0.45,wingZ+s*W*0.075,0.026);
+    [-0.16,0,0.16].forEach(function(fx){
+     cabTube("steel",wingX+cabL*fx,wingY+0.08,wingZ+s*W*0.075,
+      wingX+cabL*fx,wingY+0.82,wingZ+s*W*0.075,0.03);
+    });
+    lifering(cabX+cabL*0.3,deckY+0.88,s*(baseW/2+0.2),s,0.44*eq);
+   });
   cabTopY=y+brH+0.22*eq;
-  navLights(brX+brR*0.9,y+brH*0.55,W*0.48);
-  railingRect(brX,cabTopY,brR*1.05,brR*0.85);
+  navLights(brX+0.4*eq+cabL*0.14,y+brH*0.55,brR+W*0.145);
   radarBar(brX-0.4*eq,cabTopY+0.1,0,big?3.2:2.5);
-  SP(0.42*eq,brX+0.9*eq,cabTopY+0.42*eq,brR*0.5,white,1,0.85,1);
-  SP(0.34*eq,brX+0.9*eq,cabTopY+0.36*eq,-brR*0.5,white,1,0.85,1);
+  SP(0.34*Math.min(eq,1.5),brX+0.9*eq,cabTopY+0.36*eq,brR*0.5,white,1,0.85,1);
+  SP(0.27*Math.min(eq,1.5),brX+0.9*eq,cabTopY+0.3*eq,-brR*0.5,white,1,0.85,1);
   whip(brX-1.4*eq,cabTopY,brR*0.6,3.2*eq);whip(brX-1.4*eq,cabTopY,-brR*0.6,3.2*eq);
    if(big){
    /* T4 單座寬幅方煙囪（青綠身橘帶），立在第一層甲板後段 */
-    chimney=B(1.0,3.0,2.0,-4.28,deckY+3.65,0,0x14555a);
-   B(1.08,0.5,2.08,-4.28,deckY+4.85,0,0xe8843a);
-   B(1.08,0.2,2.08,-4.28,deckY+5.2,0,0x22282e);
+     cabPrism("dark",-4.28,deckY+2.05,1.3,2.3,0.3,0.3,0.3,1,1,0,false,false);
+    cabPrism("trim",-4.28,deckY+2.3,1.05,2.0,2.55,0.3,0.3,0.88,0.9,0,true,false);
+    cabPrism("accent",-4.28,deckY+4.42,0.98,1.88,0.42,0.27,0.27,0.94,0.95,0,false,false);
+    cabPrism("dark",-4.28,deckY+4.84,0.94,1.82,0.22,0.25,0.25,0.96,0.97,0,true,false);
+    [-0.45,0.45].forEach(function(dz){
+     cabCyl("dark",0.17,0.2,0.55,-4.28,deckY+5.25,dz,0,0,0,12);
+    });
+    chimney=CY(0.16,0.16,0.5,-4.28,deckY+5.3,0,0x22282e,g,10);
+    chimney.material=CM.dark;
   }else{
    /* T3 白身藍帶圓煙囪 */
-    var ch=CY(0.42*eq,0.52*eq,1.9*eq,cabX-cabL*0.3,deckY+2.95*eq,0,white,g,14);
-   CY(0.47*eq,0.47*eq,0.44*eq,cabX-cabL*0.3,deckY+3.62*eq,0,0x0d4aa8,g,14);
-   CY(0.44*eq,0.44*eq,0.15*eq,cabX-cabL*0.3,deckY+3.9*eq,0,0x22282e,g,14);
+     var chX=cabX-cabL*0.3;
+    cabCyl("dark",0.62*eq,0.72*eq,0.3,chX,deckY+2.15*eq,0,0,0,0,16);
+    var ch=CY(0.42*eq,0.54*eq,1.9*eq,chX,deckY+2.95*eq,0,white,g,18);
+    ch.material=CM.wall[tier];
+    cabCyl("accent",0.48*eq,0.5*eq,0.44*eq,chX,deckY+3.62*eq,0,0,0,0,18);
+    cabCyl("dark",0.45*eq,0.45*eq,0.16*eq,chX,deckY+3.92*eq,0,0,0,0,18);
+    cabTube("steel",chX+0.55*eq,deckY+2.3*eq,0,chX+0.55*eq,deckY+3.7*eq,0,0.035);
    chimney=ch;
   }
   /* 船首樓 + 前桅：T3 高桅雙平台／T4 A 型桅 */
@@ -3154,19 +3660,9 @@ function buildModernBoat(tier,paintColor,accs){
      var bb2=CY(0.06*eq,0.06*eq,0.72*eq,bp[0],deckY+0.72*eq,s*bp[1],steel,g,6);
      bb2.rotation.x=Math.PI/2;
    });
-   for(var fi=0;fi<6;fi++)
-     B(0.55*eq,0.3*eq,0.07,-L*0.36+fi*L*0.14,deckY*0.88,s*(W/2*0.995),0x10161c);
-   var doorX=cabX-cabL*0.32;
-   B(0.78,1.55,0.07,doorX,deckY+0.85,s*((big?baseW*0.94:baseW)/2+0.04),big?0x14555a:0x0d4aa8);
-   glassPane(0.44,0.5,doorX,deckY+1.25,s*((big?baseW*0.94:baseW)/2+0.09),s<0?Math.PI:0);
-   var ladX=cabX-cabL*0.44;
-   [-0.22,0.22].forEach(function(dx){
-     CY(0.03,0.03,1.9,ladX+dx,deckY+1.0,s*((big?baseW*0.94:baseW)/2+0.16),steel,g,5);
-   });
-   for(var ri2=0;ri2<5;ri2++){
-     var rung=CY(0.025,0.025,0.44,ladX,deckY+0.3+ri2*0.36,s*((big?baseW*0.94:baseW)/2+0.16),steel,g,5);
-     rung.rotation.z=Math.PI/2;
-   }
+   for(var fi=0;fi<5;fi++)
+     B(0.5*Math.min(eq,1.5),0.26*Math.min(eq,1.5),0.07,-L*0.34+fi*L*0.13,
+      deckY*0.88,s*(hullHalfW(-L*0.34+fi*L*0.13)*0.99),0x10161c);
    });
    var search=CY(0.2*eq,0.24*eq,0.4*eq,brX+brR*0.9,cabTopY+0.35*eq,0,steel,g,10);
    search.rotation.z=Math.PI/2.3;
@@ -3179,39 +3675,42 @@ function buildModernBoat(tier,paintColor,accs){
   var baseW5=W*0.82;
   /* 船體兩列深色窗 + 灰色掃掠線 */
   [-1,1].forEach(function(s){
-   for(var wi=0;wi<9;wi++)
-    B(1.15,0.95,0.08,-L*0.3+wi*L*0.075,deckY*0.72,s*(W/2*0.985),0x22303c);
-   for(var wi2=0;wi2<6;wi2++)
-    B(0.8,0.8,0.08,-L*0.32+wi2*L*0.075,deckY*0.42,s*(W/2*0.975),0x2c3a46);
+   for(var wi=0;wi<7;wi++)
+    framedWallWindow(-9+wi*3,deckY*0.7,s,hullHalfW(-9+wi*3)*0.99,1.5,0.72,
+     wi%3===1?"interior2":"dash");
    var swPts=[];
-   for(var si=1;si<=10;si++){
-    var st=stations[si];
-    swPts.push(new THREE.Vector3(st.x,deckY*0.88+Math.pow(Math.max(0,st.x)/L,2)*deckY*0.5,s*(st.hw*0.99+0.05)));
+   for(var si=1;si<=9;si++){
+     var st=stations[si];
+     swPts.push(new THREE.Vector3(st.x,deckY*0.44+Math.pow(Math.max(0,st.x)/L,2)*deckY*0.3,s*(st.hw*0.995+0.03)));
    }
    g.add(new THREE.Mesh(new THREE.TubeGeometry(
     new THREE.CatmullRomCurve3(swPts),40,0.1*eq,6),mat(0x8d979e)));
   });
-  portholes(deckY*0.2,-L*0.36,L*0.3,10,0.16*eq,0x8d979e);
+  portholes(deckY*0.18,-L*0.3,L*0.24,8,0.15*Math.min(eq,1.6),0x8d979e);
   /* 簡潔旗艦層次：兩層流線上層 + 一層大玻璃駕駛艙，不重複堆疊 */
   var y5=deckY-0.05;
-  var tiers5=[[13,baseW5,3.0,0,0.42],[10.6,baseW5*0.86,2.7,0.9,0.48],[7.4,baseW5*0.66,2.5,1.9,0.62]];
-  tiers5.forEach(function(td,ti){
-   var lr=layer(cabX+td[3],y5,td[0],td[1],td[2],td[4]);
-   if(ti===1)railingRect(cabX+td[3]+0.2,lr.yTop,td[0]/2-0.3,td[1]/2-0.25);
-   y5=lr.yTop;
-  });
+   var tiers5=[[13,baseW5,3.0,0,0.34],[10.6,baseW5*0.86,2.7,0.9,0.4],[7.4,baseW5*0.66,2.5,1.9,0.62]];
+   var tiers5opts=[
+    {style:"stream",frontPanes:3,sidePanes:4,plate:"FL-05",detail:true,ladder:true},
+    {style:"stream",frontPanes:3,sidePanes:3},
+    {style:"stream",bridge:true,frontPanes:5,sidePanes:3,seats:3,
+     roofEquip:true,rake:0.19}];
+   tiers5.forEach(function(td,ti){
+    var lr=layer(cabX+td[3],y5,td[0],td[1],td[2],td[4],white,tiers5opts[ti]);
+    y5=lr.yTop;
+   });
   cabTopY=y5;
-  navLights(cabX+5.2,cabTopY-1.2,3.05);
+  navLights(cabX+4.6,cabTopY-1.2,2.72);
   /* 黑色桅杆 + 三顆雷達球 + 橫桁（圖3特徵）*/
   var mastX5=cabX+1.6;
-  CY(0.34,0.55,4.6,mastX5,cabTopY+2.3,0,0x2c343a,g,12);
+  CY(0.2,0.36,4.6,mastX5,cabTopY+2.3,0,0x2c343a,g,12);
   [0.35,0.62,0.88].forEach(function(f,i){
-   var yard=CY(0.07,0.07,5.4-i*1.1,mastX5,cabTopY+4.6*f,0,0x2c343a,g,8);
+   var yard=CY(0.045,0.045,4.4-i*0.9,mastX5,cabTopY+4.6*f,0,0x2c343a,g,8);
    yard.rotation.x=Math.PI/2;
   });
-  SP(0.85,mastX5,cabTopY+5.15,0,white,1,1,1);
-  SP(0.68,mastX5-0.4,cabTopY+1.15,baseW5*0.34,white,1,1,1);
-  SP(0.68,mastX5-0.4,cabTopY+1.15,-baseW5*0.34,white,1,1,1);
+  SP(0.66,mastX5,cabTopY+5.0,0,white,1,1,1);
+  SP(0.52,mastX5-0.4,cabTopY+1.05,baseW5*0.34,white,1,1,1);
+  SP(0.52,mastX5-0.4,cabTopY+1.05,-baseW5*0.34,white,1,1,1);
   CY(0.3,0.42,0.8,mastX5-0.4,cabTopY+0.4,baseW5*0.34,0x8d979e,g,10);
   CY(0.3,0.42,0.8,mastX5-0.4,cabTopY+0.4,-baseW5*0.34,0x8d979e,g,10);
   radarBar(mastX5+1.8,cabTopY+0.1,0,3.4);
@@ -3222,14 +3721,20 @@ function buildModernBoat(tier,paintColor,accs){
   addGlow(mastX5,cabTopY+6.15,0,2.2,g);
   whip(mastX5-2.2,cabTopY,baseW5*0.3,3.6);whip(mastX5-2.2,cabTopY,-baseW5*0.3,3.6);
   /* 整合式煙囪（深色流線）*/
-  chimney=B(1.5,2.6,1.9,-3.35,deckY+4.14,0,0x39424a); /* 立在第一層甲板後段，不穿上層 */
-  B(1.6,0.4,2.0,-3.35,deckY+5.6,0,0x22282e);
+   cabPrism("dark",-3.35,deckY+2.8,1.85,2.25,0.32,0.35,0.35,1,1,0,false,false);
+   cabPrism("wall",-3.35,deckY+3.05,1.55,1.95,2.2,0.34,0.34,0.88,0.9,0,true,false);
+   cabPrism("trim",-3.35,deckY+4.9,1.42,1.82,0.3,0.3,0.3,0.94,0.95,0,false,false);
+   cabPrism("dark",-3.35,deckY+5.2,1.38,1.78,0.24,0.28,0.28,0.96,0.97,0,true,false);
+   [-0.42,0.42].forEach(function(dz){
+    cabCyl("dark",0.18,0.21,0.6,-3.35,deckY+5.68,dz,0,0,0,12);
+   });
+   chimney=CY(0.17,0.17,0.55,-3.35,deckY+5.75,0,0x22282e,g,10);
+   chimney.material=CM.dark;
   /* 前甲板欄杆 + 錨機 + 直升機坪圓圈（旗艦感）*/
   deckRail(1,6,10);deckRail(-1,6,10);
   windlass(L*0.43);
-  var heli=new THREE.Mesh(new THREE.TorusGeometry(2.0,0.11,6,36),mat(0xd8b25e));
-  heli.rotation.x=Math.PI/2;heli.position.set(12.9,deckY+0.55,0);g.add(heli);
-  B(2.7,0.45,2.4,12.9,deckY+0.28,0,0x9aa6ad);
+   cabPrism("wallShade",12.9,deckY+0.12,3.0,2.5,0.42,0.9,0.5,0.92,0.92,0,true,false);
+   cabPrism("trim",12.9,deckY+0.5,2.7,2.2,0.09,0.8,0.45,0.95,0.95,0,true,false);
   /* 船尾專業捕魚作業區重排：單一合理比例捲網筒、移除貨櫃與第二捲筒，
      右舷一列低矮冷藏魚艙箱、左舷吊機+漁具箱+低魚箱，中央走道留白 */
   gantry(-18.3,deckY+5.9,3.9,0x39424a,0.11*eq);
@@ -3242,7 +3747,7 @@ function buildModernBoat(tier,paintColor,accs){
   lifeboat(cabX+0.7,deckY+4.23,4.55);
   lifeboat(cabX+0.7,deckY+4.23,-4.55);
   [-1,1].forEach(function(s){
-   lifering(cabX-4.5,deckY+1.8,s*(baseW5/2+0.18),s,0.55);
+   lifering(cabX+4.9,deckY+1.05,s*(baseW5/2+0.2),s,0.55);
    for(var dli=0;dli<10;dli++){
     var dl=new THREE.Mesh(new THREE.SphereGeometry(0.1,7,7),
      new THREE.MeshBasicMaterial({color:0xffe2ae}));
@@ -3312,7 +3817,8 @@ function buildModernBoat(tier,paintColor,accs){
   B(1.68,0.15,1.18,-L/2+2.4,deckY+0.9,-W*0.36,0x87a8ba);
  }
  if(accs.indexOf("engine")>=0)B(0.9*eq,1.3*eq,0.95*eq,-L/2-0.65*eq,deckY-0.1,0,0x2c343c);
- g.userData.L=L;g.userData.W=W;g.userData.deckY=deckY;g.userData.tier=tier;
+ cabBuild(); /* 合併船艙 V2 零件 */
+  g.userData.L=L;g.userData.W=W;g.userData.deckY=deckY;g.userData.tier=tier;
  g.userData.cabX=cabX;g.userData.cabL=cabL;
  return g;
 }
@@ -5652,6 +6158,7 @@ function updateEnvironment(dt,t){
  glowSprites.forEach(function(sp){if(!sp.userData.fixedGlow)sp.material.opacity=glowO});
  var winC=new THREE.Color(0x33485c).lerp(new THREE.Color(0xffd98f),clamp(night*1.3-0.25,0,1));
  windowMats.forEach(function(m){m.color.copy(winC)});
+ updateCabinMats(sky,sunDir,night);
  if(window._lhBeamMat){
   window._lhBeamMat.opacity=clamp((night-0.22)*0.15,0,0.09);
   window._lhPivot.rotation.y=t*0.3;
@@ -9847,8 +10354,8 @@ function animateBoatParts(mesh,t){
   mesh.userData.flag.scale.x=1+Math.sin(t*6.1)*0.07;
  }
  if(mesh.userData.deckLight)mesh.userData.deckLight.intensity=(1-dayFactor)*1.15;
- if(mesh.userData.winMat)
-  mesh.userData.winMat.color.setHex(dayFactor<0.35?0xffd98f:0x2c4256);
+ if(mesh.userData.winMat&&mesh.userData.winMat.color)
+  mesh.userData.winMat.color.setHex(dayFactor<0.35?0x7a5c3e:0x2c4256);
 }
 /* ---------- 船撞船物理 ----------
    質量依船長×船寬（大船明顯更重），膠囊船身求最近點，
