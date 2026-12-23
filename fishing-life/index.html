@@ -114,24 +114,27 @@ button,.tab,.chip,.mbtn,.pill,#panelTitle,#panelCoins,#speedo,#fishBtn,#catchNam
 #hintBar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
  font-size:12px;color:rgba(244,234,216,.75);background:rgba(13,24,36,.45);padding:6px 14px;border-radius:999px;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
 /* ---------- 釣魚面板 ---------- */
-#fishUI{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:16;display:none;width:min(560px,94vw)}
+#fishUI{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:16;display:none;width:min(480px,96vw)}
 #fishUI.on{display:block}
-.fpanel{background:rgba(12,22,34,.78);border:1px solid rgba(244,234,216,.2);border-radius:18px;padding:14px 16px;backdrop-filter:blur(10px);box-shadow:0 14px 40px rgba(0,0,0,.4)}
-#fishMsg{text-align:center;font-size:16px;letter-spacing:.1em;min-height:24px;color:#fdf3df}
-#fishMsg.bite{color:#ffd98f;font-weight:800;font-size:20px;animation:pulse .45s infinite alternate}
+.fpanel{background:rgba(12,22,34,.66);border:1px solid rgba(244,234,216,.18);border-radius:15px;padding:8px 11px 9px;backdrop-filter:blur(9px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#fishMsg{text-align:center;font-size:13.5px;letter-spacing:.06em;min-height:19px;line-height:19px;color:#fdf3df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fishMsg.bite{color:#ffd98f;font-weight:800;font-size:16px;animation:pulse .45s infinite alternate}
 @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.07)}}
-.baitRow{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin:10px 0 4px}
-.chip{background:rgba(244,234,216,.1);border:1px solid rgba(244,234,216,.25);border-radius:999px;padding:7px 13px;font-size:13px;min-height:36px}
+.baitRow{display:flex;gap:5px;justify-content:center;flex-wrap:nowrap;margin:6px 0 2px}
+.baitRow.open{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.chip{background:rgba(244,234,216,.1);border:1px solid rgba(244,234,216,.25);border-radius:999px;padding:4px 10px;font-size:12px;min-height:30px;white-space:nowrap}
+.baitRow.open .chip{border-radius:10px;padding:5px 4px;font-size:11.5px}
 .chip.sel{background:rgba(232,201,138,.4);border-color:#e8c98a;color:#ffeec9}
 .chip:disabled{opacity:.38}
-.fishBtns{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:11px}
-.bigBtn{background:linear-gradient(160deg,#f0a56b,#c96e4a);border:1px solid rgba(255,236,200,.6);color:#fff8ec;font-size:17px;font-weight:800;letter-spacing:.16em;border-radius:999px;padding:14px 34px;min-height:54px;touch-action:none;user-select:none;-webkit-user-select:none}
+.fishBtns{display:flex;gap:7px;justify-content:center;align-items:center;margin-top:7px}
+.bigBtn{background:linear-gradient(160deg,#f0a56b,#c96e4a);border:1px solid rgba(255,236,200,.6);color:#fff8ec;font-size:15px;font-weight:800;letter-spacing:.14em;border-radius:999px;padding:10px 28px;min-height:44px;touch-action:none;user-select:none;-webkit-user-select:none;white-space:nowrap}
 .bigBtn:active{transform:scale(.96)}
-.ghostBtn{background:rgba(244,234,216,.1);border:1px solid rgba(244,234,216,.3);border-radius:999px;padding:11px 20px;font-size:14px;min-height:46px}
-.aimBtn{width:48px;height:48px;border-radius:50%;background:rgba(244,234,216,.12);border:1px solid rgba(244,234,216,.3);font-size:19px}
-.meter{margin-top:11px}
-.meter .lab{display:flex;justify-content:space-between;font-size:12px;color:rgba(244,234,216,.8);letter-spacing:.08em;margin-bottom:4px}
-.meter .bar{height:13px;border-radius:7px;background:rgba(244,234,216,.14);overflow:hidden;position:relative}
+.ghostBtn{background:rgba(244,234,216,.1);border:1px solid rgba(244,234,216,.3);border-radius:999px;padding:8px 15px;font-size:13px;min-height:40px;white-space:nowrap}
+.aimBtn{width:40px;height:40px;border-radius:50%;background:rgba(244,234,216,.12);border:1px solid rgba(244,234,216,.3);font-size:16px;flex:0 0 auto}
+.meter{margin-top:6px;display:flex;align-items:center;gap:8px}
+.meter .lab{display:flex;gap:8px;justify-content:flex-start;font-size:11px;color:rgba(244,234,216,.85);letter-spacing:.04em;margin:0;white-space:nowrap}
+#tensionHint{overflow:hidden;text-overflow:ellipsis;max-width:48vw}
+.meter .bar{flex:1;height:9px;border-radius:5px;background:rgba(244,234,216,.14);overflow:hidden;position:relative}
 .meter .bar i{display:block;height:100%;border-radius:7px;transition:width .08s linear}
 #chargeFill{background:linear-gradient(90deg,#9fc6b8,#e8c98a,#f08a5b)}
 #tensionFill{background:linear-gradient(90deg,#8fc1a9,#e8c98a 62%,#e06a4e 88%)}
@@ -583,9 +586,9 @@ function repriceSavedFish(){
 }
 var BOATS=[
  {name:"T1 基礎小型漁船",price:0,lv:1,speed:9.6,accel:2.1,turn:0.9,stable:0.8,cap:12,fuelTank:60,fuelUse:0.55,inertia:0.7,lenM:9.8,desc:"小型單層簡單漁船，低矮駕駛艙、轉向靈活，故事從這裡開始。"},
- {name:"T2 現代捲網漁船",price:2600,lv:4,speed:12,accel:2.5,turn:0.78,stable:1,cap:20,fuelTank:110,fuelUse:0.85,inertia:1.25,lenM:14.7,desc:"白藍現代漁船：藍腰線、封閉駕駛艙大玻璃、船尾藍色門架大型捲網筒。"},
+ {name:"T2 現代捲網漁船",price:2600,lv:4,speed:12,accel:2.5,turn:0.78,stable:1,cap:20,fuelTank:110,fuelUse:0.85,inertia:1.25,lenM:14.7,desc:"白藍現代漁船：藍腰線、封閉駕駛艙大玻璃、船尾藍色門架與捲網筒、整齊低矮魚艙箱。"},
  {name:"T3 深藍遠洋拖網漁船",price:9200,lv:8,speed:14.6,accel:2.9,turn:0.64,stable:1.3,cap:34,fuelTank:200,fuelUse:1.3,inertia:2.1,lenM:21.6,desc:"深藍大型遠洋拖網船：高聳船頭、白色圓弧多層上層、環形駕駛艙、船尾吊機作業區。"},
- {name:"T4 大型遠洋拖網漁船",price:27000,lv:13,speed:17,accel:3.2,turn:0.52,stable:1.6,cap:55,fuelTank:330,fuelUse:1.9,inertia:3.2,lenM:29.4,desc:"更大型遠洋拖網船：四層白色上層、雙煙囪、雙吊機、大型拖網門架與救生艇。"},
+ {name:"T4 青綠大型遠洋漁船",price:27000,lv:13,speed:17,accel:3.2,turn:0.52,stable:1.6,cap:55,fuelTank:330,fuelUse:1.9,inertia:3.2,lenM:29.4,desc:"青綠船體橘色腰線：方正階梯上層、寬幅駕駛艙、單座寬煙囪、A 型前桅與鏡像作業甲板，與 T3 一眼分得出。"},
  {name:"T5 白色旗艦漁船",price:72000,lv:18,speed:19.6,accel:3.6,turn:0.42,stable:1.9,cap:90,fuelTank:520,fuelUse:2.7,inertia:4.6,lenM:39.2,desc:"白色旗艦漁船：流線多層船體、大面積深色玻璃、雷達球桅杆、船尾專業捕魚作業區。"}];
 var PAINTS=[
  {name:"漁港紅褐",c:0x74332a,price:0},{name:"暖白",c:0xf2ead8,price:300},{name:"海軍藍",c:0x2e4a66,price:400},{name:"夕陽橘",c:0xd97a4a,price:400},
@@ -1937,8 +1940,8 @@ var MODERN_DESIGN=[null,
   hw:[0.86,0.94,0.99,1,1,0.995,0.97,0.92,0.78,0.52,0.22,0.02],
   sh:[0.5,0.34,0.16,0.05,0,0,0.05,0.18,0.52,0.98,1.45,1.78],
   kl:[-0.5,-0.82,-0.98,-1.08,-1.12,-1.12,-1.04,-0.86,-0.54,-0.06,0.62,0]},
- {L:29.4,W:7.7,deckY:3.2,deck:0x525e66,cap:0x0b3a85,
-  bands:[0x0c46a0,0x0c46a0,0x0b4094,0xf2f5f7,0x0b4094,0x6e2a24,0x5e2420,0x4e1e1a,0x4e1e1a],
+ {L:29.4,W:7.7,deckY:3.2,deck:0x4c5a58,cap:0xe8843a,
+  bands:[0x14555a,0x14555a,0x114a4f,0xe8843a,0x114a4f,0x5e2a20,0x4e241c,0x3e1e18,0x3e1e18],
   hw:[0.88,0.95,1,1,1,0.998,0.98,0.94,0.82,0.57,0.26,0.03],
   sh:[0.62,0.44,0.22,0.07,0,0,0.06,0.22,0.64,1.18,1.72,2.1],
   kl:[-0.64,-1.04,-1.24,-1.36,-1.42,-1.42,-1.32,-1.1,-0.7,-0.1,0.76,0]},
@@ -2104,6 +2107,24 @@ function buildModernBoat(tier,paintColor,accs){
   ecap.scale.x=0.52;
   return{yTop:yBase+h+0.14*eq,gy:gy};
  }
+ /* 方正階梯上層一層：平前緣、斜玻璃帶、寬屋簷（T4 專用造型） */
+ function angularLayer(cx,yBase,len,wid,h,glassFrac,wallC){
+  var grp=new THREE.Group();g.add(grp);
+  B(len,h,wid,cx,yBase+h/2,0,wallC||white,grp);
+  var gh=h*(glassFrac||0.42),gy=yBase+h-gh/2-h*0.08;
+  var gb=B(len+0.08,gh,wid+0.08,cx,gy,0,0x22384c,grp);gb.material=winMat;
+  for(var mi=-2;mi<=2;mi++)
+   B(0.1*eq,gh,0.1*eq,cx+len/2+0.06,gy,mi*wid/5.2,wallC||white,grp);
+  [-1,1].forEach(function(s){
+   for(var wi=1;wi<=3;wi++)
+    B(0.09*eq,gh,0.07,cx-len/2+len*wi/4,gy,s*(wid/2+0.06),wallC||white,grp);
+   for(var pi=0;pi<Math.floor(len/1.7);pi++)
+    glassPane(0.62*eq,0.52*eq,cx-len/2+1.0+pi*1.7,yBase+h*0.28,s*(wid/2+0.04),s<0?Math.PI:0);
+  });
+  B(len+0.36*eq,0.15*eq,wid+0.36*eq,cx,yBase+h+0.06*eq,0,wallC||white,grp);
+  B(len+0.4*eq,0.07*eq,wid+0.4*eq,cx,yBase+h-0.02*eq,0,0xe8843a,grp);
+  return{yTop:yBase+h+0.16*eq,gy:gy};
+ }
  function mast(x,yBase,h,c,platforms){
   CY(0.07*eq,0.16*eq,h,x,yBase+h/2,0,c);
   (platforms||[]).forEach(function(pf){
@@ -2128,13 +2149,15 @@ function buildModernBoat(tier,paintColor,accs){
  }
  function netDrum(x,y,z,r,wid,netC,flangeC){
   var drum=CY(r,r,wid,x,y,z,netC,g,18);drum.rotation.x=Math.PI/2;
+  var axle=CY(r*0.2,r*0.2,wid+0.5,x,y,z,steel,g,10);axle.rotation.x=Math.PI/2;
   [-1,1].forEach(function(s){
-   var fl=CY(r*1.22,r*1.22,0.14*eq,x,y,s*(wid/2+0.07*eq)+z,flangeC,g,18);
+   var fl=CY(r*1.16,r*1.16,0.1,x,y,s*(wid/2+0.05)+z,flangeC,g,18);
    fl.rotation.x=Math.PI/2;
-   B(0.22*eq,y-deckY+0.4*eq,0.22*eq,x,(y+deckY)/2-0.1*eq,z+s*(wid/2+0.07*eq),steel);
+   B(0.18,y-deckY+0.3,0.18,x,(y+deckY)/2-0.08,z+s*(wid/2+0.05),steel);
+   B(0.7,0.14,0.34,x,deckY+0.09,z+s*(wid/2+0.05),steel);
   });
   for(var wi=0;wi<5;wi++){
-   var wrap=new THREE.Mesh(new THREE.TorusGeometry(r*1.01,0.05*eq,6,22),mat(0x46584c));
+   var wrap=new THREE.Mesh(new THREE.TorusGeometry(r*1.01,0.035,6,22),mat(0x46584c));
    wrap.position.set(x,y,z-wid/2+wid*(wi+0.5)/5);g.add(wrap);
   }
   return drum;
@@ -2149,43 +2172,49 @@ function buildModernBoat(tier,paintColor,accs){
   var bar=CY(thick*0.8,thick*0.8,halfW*1.85,x-0.3*eq,topY,0,c,g,10);
   bar.rotation.x=Math.PI/2;
   var hook=new THREE.Group();hook.position.set(x-0.3*eq,topY,0);
-  CY(0.03,0.03,1.7*eq,0,-0.85*eq,0,ropeC,hook,5);
-  B(0.34*eq,0.46*eq,0.22*eq,0,-1.85*eq,0,0x8a5a3a,hook);
-  var hk=new THREE.Mesh(new THREE.TorusGeometry(0.19*eq,0.055*eq,6,12,4.2),mat(steel));
-  hk.position.set(0,-2.3*eq,0);hk.rotation.z=2.4;hook.add(hk);
+  CY(0.03,0.03,1.05*eq,0,-0.52*eq,0,ropeC,hook,5);
+  B(0.3*eq,0.4*eq,0.2*eq,0,-1.2*eq,0,0x8a5a3a,hook);
+  var hk=new THREE.Mesh(new THREE.TorusGeometry(0.16*eq,0.05*eq,6,12,4.2),mat(steel));
+  hk.position.set(0,-1.58*eq,0);hk.rotation.z=2.4;hook.add(hk);
   g.add(hook);g.userData.hook=hook;
  }
  function crane(x,z,h,reach,c,dir){
-  CY(0.4*eq,0.52*eq,h*0.42,x,deckY+h*0.21,z,c,g,12);
+  CY(0.3*eq,0.42*eq,h*0.42,x,deckY+h*0.21,z,c,g,12);
+  CY(0.55*eq,0.62*eq,0.22,x,deckY+0.13,z,steel,g,12);
   var top=new THREE.Vector3(x,deckY+h*0.42,z);
   var tip=new THREE.Vector3(x+(dir||-1)*reach,deckY+h,z+(dir?0:-W*0.08));
-  tubeBetween(g,top,tip,0.13*eq,mat(c));
+  tubeBetween(g,top,tip,0.1*eq,mat(c));
   tubeBetween(g,new THREE.Vector3(x,deckY+h*0.42,z),new THREE.Vector3(x-(dir||-1)*reach*0.32,deckY+h*0.62,z),0.07*eq,mat(c));
   tubeBetween(g,tip,new THREE.Vector3(tip.x,deckY+1.3*eq,tip.z),0.028,mat(ropeC));
   B(0.3*eq,0.4*eq,0.2*eq,tip.x,deckY+1.1*eq,tip.z,0x8a5a3a);
  }
  function lifeboat(x,y,z){
   var lb=new THREE.Group();
-  var le=Math.min(eq,1.6);var hull=SP(1,0,0,0,0xe8843a,2.1*le,0.6*le,0.66*le,lb);
+  var le=clamp(eq*0.72,0.85,1.3);var hull=SP(1,0,0,0,0xe8843a,2.1*le,0.6*le,0.66*le,lb);
   SP(1,0,0.36*le,0,white,1.85*le,0.45*le,0.55*le,lb);
   lb.position.set(x,y,z);g.add(lb);
-  [-1.6,1.6].forEach(function(dx){
-   tubeBetween(g,new THREE.Vector3(x+dx*eq,y+1.1*eq,z*0.86),
-    new THREE.Vector3(x+dx*eq,y+0.55*eq,z),0.05*eq,mat(steel));
+  [-1.55,1.55].forEach(function(dx){
+   tubeBetween(g,new THREE.Vector3(x+dx*le,y+1.05*le,z*0.84),
+    new THREE.Vector3(x+dx*le,y+0.5*le,z),0.045*eq,mat(steel));
+   tubeBetween(g,new THREE.Vector3(x+dx*le,y+0.5*le,z),
+    new THREE.Vector3(x+dx*le,y-0.62*le,z),0.035*eq,mat(ropeC));
   });
  }
- function container(x,y,z,c,ry){
-  var grp=new THREE.Group();grp.position.set(x,y,z);grp.rotation.y=ry||0;grp.scale.setScalar(0.66);g.add(grp);
-  B(3.4*eq,1.5*eq,1.7*eq,0,0.75*eq,0,c,grp);
-  for(var ci=0;ci<7;ci++)
-   B(0.09*eq,1.44*eq,1.74*eq,-1.5*eq+ci*0.5*eq,0.75*eq,0,
-    new THREE.Color(c).multiplyScalar(0.82).getHex(),grp);
+ /* 低矮冷藏魚艙箱：貼甲板、留走道，不再堆高貨櫃擠甲板 */
+ function coldBox(x,z,len,wid,h,c){
+  var grp=new THREE.Group();grp.position.set(x,deckY,z);g.add(grp);
+  B(len,h,wid,0,h/2+0.06,0,c,grp);
+  B(len+0.12,0.12,wid+0.12,0,h+0.12,0,0xd8dee2,grp);
+  for(var ci=0;ci<4;ci++)
+   B(0.07,h*0.82,wid+0.04,-len/2+len*(ci+0.5)/4,h/2+0.06,0,
+    new THREE.Color(c).multiplyScalar(0.8).getHex(),grp);
+  B(len*0.34,0.1,0.16,0,h+0.22,0,steel,grp);
   return grp;
  }
  function crateStack(x,z,n){
   for(var i=0;i<n;i++){
-   var s=(1.25-i*0.16)*Math.min(eq,1.7);
-   var cr=B(s,s*0.8,s,x+(i%2)*0.3*eq,deckY+0.42*eq+i*s*0.82,z,0xa8845e);
+   var s=(0.85-i*0.11)*Math.min(eq,1.35);
+   var cr=B(s,s*0.8,s,x+(i%2)*0.16,deckY+0.38+i*s*0.82,z,0xa8845e);
    cr.rotation.y=0.2*i-0.15;
    B(s*1.05,s*0.14,s*1.05,cr.position.x,cr.position.y,z,0x8a6a4e).rotation.y=cr.rotation.y;
   }
@@ -2220,12 +2249,13 @@ function buildModernBoat(tier,paintColor,accs){
   });
  }
  function windlass(x){
-  B(1.1*eq,0.7*eq,1.2*eq,x,deckY+0.55*eq,0,0x4a545e);
-  var drum=CY(0.34*eq,0.34*eq,1.4*eq,x,deckY+1.05*eq,0,0x6a767e,g,12);
+  var we=Math.min(eq,1.45);
+  B(1.05*we,0.62*we,1.1*we,x,deckY+0.48*we,0,0x4a545e);
+  var drum=CY(0.3*we,0.3*we,1.25*we,x,deckY+0.92*we,0,0x6a767e,g,12);
   drum.rotation.x=Math.PI/2;
   [-1,1].forEach(function(s){
-   CY(0.1*eq,0.12*eq,0.6*eq,x+1.3*eq,deckY+0.7*eq,s*W*0.2,steel,g,8);
-   var cb=CY(0.055*eq,0.055*eq,0.7*eq,x+1.3*eq,deckY+1.0*eq,s*W*0.2,steel,g,6);
+   CY(0.09*we,0.11*we,0.55*we,x+1.15*we,deckY+0.62*we,s*W*0.2,steel,g,8);
+   var cb=CY(0.05*we,0.05*we,0.62*we,x+1.15*we,deckY+0.9*we,s*W*0.2,steel,g,6);
    cb.rotation.x=Math.PI/2;
   });
  }
@@ -2279,22 +2309,20 @@ function buildModernBoat(tier,paintColor,accs){
   CY(0.36,0.36,0.16,cabX-cabL*0.42,cabTopY+1.38,-cabW*0.3,0x1c7fc4,g,12);
   /* 前甲板：不鏽鋼欄杆、錨機、艙口 */
   deckRail(1,5,10);deckRail(-1,5,10);
-  windlass(L*0.36);
-  B(2.0,0.42,1.9,L*0.27,deckY+0.45,0,0x9aa6ad);
-  B(2.15,0.14,2.05,L*0.27,deckY+0.72,0,0x7e8a91);
-  /* 船尾：藍色門架 + 大型捲網筒（圖1主角）*/
-  gantry(-L*0.4,deckY+4.3,W*0.42,0x1c7fc4,0.17);
-  netDrum(-L*0.3,deckY+1.75,0,1.32,W*0.62,0x6a8a72,white);
-  B(1.6,0.5,W*0.7,-L*0.44,deckY+0.4,0,0x39424a); /* 艉滾輪台 */
-  var roller=CY(0.3,0.3,W*0.6,-L*0.47,deckY+0.85,0,steel,g,12);
+  windlass(L*0.41);
+  /* 船尾工作區（重排：捲網筒縮到合理比例、設備分區留走道、不穿模）
+     駕駛艙後緣 x=-0.39、船尾 x=-7.35；右舷低魚艙箱、左舷漁具箱、中央捲網筒 */
+  gantry(-6.55,deckY+2.75,1.72,0x1c7fc4,0.13);
+  netDrum(-5.35,deckY+0.92,0,0.68,1.85,0x6a8a72,white);
+  B(1.05,0.34,2.5,-6.95,deckY+0.24,0,0x39424a); /* 艉滾輪台 */
+  var roller=CY(0.21,0.21,2.15,-7.12,deckY+0.58,0,steel,g,12);
   roller.rotation.x=Math.PI/2;
-  crateStack(-L*0.12,-W*0.32,2);
-  container(-L*0.14,deckY,W*0.3,0x2e7a8c,0.06).scale.setScalar(0.62);
-  B(1.5,0.75,1.2,-L*0.05,deckY+0.5,W*0.32,0x87a8ba); /* 魚艙 */
+  coldBox(-3.3,0.95,2.2,1.45,0.52,0x2e7a8c);
+  crateStack(-3.35,-1.28,2);
  }
  else if(tier===2||tier===3){ /* ===== T3/T4 深藍遠洋拖網漁船（圖2）===== */
   var big=tier===3;
-  cabX=big?-L*0.04:-L*0.06;cabL=big?9.5:7.2;
+  cabX=big?-L*0.01:L*0.015;cabL=big?9.5:7.2; /* 上層前移，船尾留完整作業甲板 */
   var baseW=W*0.8;
   /* 球鼻艏 + 錨穴 + 吃水標記 + 白色腰線掃掠 */
   SP(0.62*eq,L/2-0.7*eq,-0.55*eq,0,0x8a332a,2.1,0.95,0.8);
@@ -2308,35 +2336,51 @@ function buildModernBoat(tier,paintColor,accs){
     swooshPts.push(new THREE.Vector3(st.x,deckY*0.34+Math.pow(Math.max(0,st.x)/L,2)*deckY*1.15,s*(st.hw*0.985+0.05)));
    }
    g.add(new THREE.Mesh(new THREE.TubeGeometry(
-    new THREE.CatmullRomCurve3(swooshPts),40,0.09*eq,6),mat(white)));
-   /* 船首白色波浪紋飾 */
-   var wavePts=[];
-   for(var wv=0;wv<=6;wv++){
-    var wt=wv/6;
-    wavePts.push(new THREE.Vector3(L*0.3+wt*L*0.16,deckY*0.86+Math.sin(wt*5.2)*0.22*eq,s*(W*(0.47-wt*0.13))));
+    new THREE.CatmullRomCurve3(swooshPts),40,0.09*eq,6),mat(big?0xe8843a:white)));
+   if(!big){ /* T3 船首白色波浪紋飾 */
+    var wavePts=[];
+    for(var wv=0;wv<=6;wv++){
+     var wt=wv/6;
+     wavePts.push(new THREE.Vector3(L*0.3+wt*L*0.16,deckY*0.86+Math.sin(wt*5.2)*0.22*eq,s*(W*(0.47-wt*0.13))));
+    }
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(
+     new THREE.CatmullRomCurve3(wavePts),24,0.11*eq,6),mat(white)));
+   }else{ /* T4 船首橘色斜紋 + 方窗列 */
+    for(var oi=0;oi<3;oi++){
+     var stripe=B(1.7,0.34,0.08,L*0.36-oi*1.15,deckY*0.8-oi*0.32,s*(W*(0.43-oi*0.012)),0xe8843a);
+     stripe.rotation.z=-0.5;
+    }
+    for(var qi=0;qi<8;qi++)
+     B(0.72,0.62,0.08,-L*0.32+qi*L*0.082,deckY*0.62,s*(W/2*0.99),0x1c2c30);
    }
-   g.add(new THREE.Mesh(new THREE.TubeGeometry(
-    new THREE.CatmullRomCurve3(wavePts),24,0.11*eq,6),mat(white)));
   });
-  portholes(deckY*0.62,-L*0.34,L*0.22,big?9:7,0.17*eq,0xd7dde2);
-  /* 白色圓弧多層上層建築 */
-  var y=deckY-0.05;
-  var l1=layer(cabX,y,cabL,baseW,big?2.5:2.2,0.34);y=l1.yTop;
-  var l2=layer(cabX+0.3,y,cabL*0.82,baseW*0.9,big?2.3:2.0,0.4);y=l2.yTop;
-  if(big){var l25=layer(cabX+0.5,y,cabL*0.68,baseW*0.8,2.1,0.42);y=l25.yTop;}
-  /* 環形駕駛艙（圓形玻璃環 + 窗柱 + 翼橋）*/
-  var brR=baseW*(big?0.4:0.42),brH=big?2.2:2.0,brX=cabX+cabL*0.16;
-  var br=CY(brR,brR*1.04,brH,brX,y+brH/2,0,white,g,22);br.scale.x=1.28;
-  var brGlass=CY(brR+0.05,brR+0.05,brH*0.46,brX,y+brH*0.7,0,0x22384c,g,22);
-  brGlass.scale.x=1.28;brGlass.material=winMat;
-  for(var bmi=0;bmi<14;bmi++){
-   var ba=bmi/14*Math.PI*2;
-   if(Math.cos(ba)<-0.55)continue;
-   var bm=B(0.1*eq,brH*0.46,0.1*eq,brX+Math.cos(ba)*(brR+0.07)*1.28,y+brH*0.7,Math.sin(ba)*(brR+0.07),white);
-   bm.rotation.y=-ba;
+  if(!big)portholes(deckY*0.62,-L*0.34,L*0.22,7,0.17*eq,0xd7dde2);
+  var y=deckY-0.05,brR,brH=big?1.9:1.9,brX;
+  if(big){
+   /* T4 方正階梯上層 + 寬幅平前駕駛艙（與 T3 圓弧環形完全不同） */
+   var a1=angularLayer(cabX,y,cabL-0.5,baseW*0.94,2.0,0.34,0xf2efe6);y=a1.yTop;
+   var a2=angularLayer(cabX+0.4,y,cabL*0.82,baseW*0.85,1.85,0.4,0xf2efe6);y=a2.yTop;
+   var a3=angularLayer(cabX+0.8,y,cabL*0.66,baseW*0.76,1.7,0.42,0xf2efe6);y=a3.yTop;
+   brR=baseW*0.38;brX=cabX+1.2;
+   var abr=angularLayer(brX,y,4.6,baseW*0.76,brH,0.56,0xf2efe6);
+   y=abr.yTop-brH-0.16*eq; /* 翼橋/導航燈以駕駛艙底為基準 */
+  }else{
+   /* T3 白色圓弧多層上層 + 環形駕駛艙 */
+    var l1=layer(cabX,y,cabL,baseW,2.0,0.36);y=l1.yTop;
+   var l2=layer(cabX+0.3,y,cabL*0.82,baseW*0.9,1.85,0.42);y=l2.yTop;
+   brR=baseW*0.42;brX=cabX+cabL*0.16;
+   var br=CY(brR,brR*1.04,brH,brX,y+brH/2,0,white,g,22);br.scale.x=1.28;
+   var brGlass=CY(brR+0.05,brR+0.05,brH*0.46,brX,y+brH*0.7,0,0x22384c,g,22);
+   brGlass.scale.x=1.28;brGlass.material=winMat;
+   for(var bmi=0;bmi<14;bmi++){
+    var ba=bmi/14*Math.PI*2;
+    if(Math.cos(ba)<-0.55)continue;
+    var bm=B(0.1*eq,brH*0.46,0.1*eq,brX+Math.cos(ba)*(brR+0.07)*1.28,y+brH*0.7,Math.sin(ba)*(brR+0.07),white);
+    bm.rotation.y=-ba;
+   }
+   var brRoof=CY(brR+0.42*eq,brR+0.42*eq,0.22*eq,brX,y+brH+0.1*eq,0,white,g,22);
+   brRoof.scale.x=1.28;
   }
-  var brRoof=CY(brR+0.42*eq,brR+0.42*eq,0.22*eq,brX,y+brH+0.1*eq,0,white,g,22);
-  brRoof.scale.x=1.28;
   [-1,1].forEach(function(s){ /* 翼橋伸到舷邊 */
    B(cabL*0.34,0.18*eq,W*0.17,brX+0.4*eq,y+0.25*eq,s*(brR+W*0.075),white);
    railingRect(brX+0.4*eq,y+0.34*eq,cabL*0.16,W*0.08);
@@ -2349,32 +2393,89 @@ function buildModernBoat(tier,paintColor,accs){
   SP(0.42*eq,brX+0.9*eq,cabTopY+0.42*eq,brR*0.5,white,1,0.85,1);
   SP(0.34*eq,brX+0.9*eq,cabTopY+0.36*eq,-brR*0.5,white,1,0.85,1);
   whip(brX-1.4*eq,cabTopY,brR*0.6,3.2*eq);whip(brX-1.4*eq,cabTopY,-brR*0.6,3.2*eq);
-  /* 煙囪（白身藍帶；T4 雙煙囪）*/
-  var chimXs=big?[cabX-cabL*0.34,cabX-cabL*0.16]:[cabX-cabL*0.3];
-  chimXs.forEach(function(cx2,ci){
-   var ch=CY(0.5*eq,0.62*eq,2.6*eq,cx2,deckY+2.2*eq+1.3*eq,0,white,g,14);
-   CY(0.56*eq,0.56*eq,0.55*eq,cx2,deckY+4.35*eq,0,0x0d4aa8,g,14);
-   CY(0.52*eq,0.52*eq,0.18*eq,cx2,deckY+4.72*eq,0,0x22282e,g,14);
-   if(ci===0)chimney=ch;
-  });
-  /* 船首樓 + 前桅（圖2船頭高桅雙平台）*/
-  B(L*0.2,0.5*eq,W*0.72,L*0.34,deckY+D.sh[9]*0.55,0,0x0c439c);
-  mastTop=mast(L*0.33,deckY+D.sh[9]*0.55+0.25*eq,big?8.5:7,white,[[0.45,0.75],[0.72,0.58]]);
+   if(big){
+   /* T4 單座寬幅方煙囪（青綠身橘帶），立在第一層甲板後段 */
+    chimney=B(1.0,3.0,2.0,-4.28,deckY+3.65,0,0x14555a);
+   B(1.08,0.5,2.08,-4.28,deckY+4.85,0,0xe8843a);
+   B(1.08,0.2,2.08,-4.28,deckY+5.2,0,0x22282e);
+  }else{
+   /* T3 白身藍帶圓煙囪 */
+    var ch=CY(0.42*eq,0.52*eq,1.9*eq,cabX-cabL*0.3,deckY+2.95*eq,0,white,g,14);
+   CY(0.47*eq,0.47*eq,0.44*eq,cabX-cabL*0.3,deckY+3.62*eq,0,0x0d4aa8,g,14);
+   CY(0.44*eq,0.44*eq,0.15*eq,cabX-cabL*0.3,deckY+3.9*eq,0,0x22282e,g,14);
+   chimney=ch;
+  }
+  /* 船首樓 + 前桅：T3 高桅雙平台／T4 A 型桅 */
+  B(L*0.2,0.5*eq,W*0.72,L*0.34,deckY+D.sh[9]*0.55,0,big?0x114a4f:0x0c439c);
+  if(big){
+   var fmX=L*0.33,fmY=deckY+D.sh[9]*0.55+0.25*eq;
+   [-1,1].forEach(function(s){
+     tubeBetween(g,new THREE.Vector3(fmX,fmY,s*W*0.26),
+     new THREE.Vector3(fmX,deckY+7.0,0),0.09*eq,mat(0x39424a));
+   });
+   var fmBar=CY(0.05*eq,0.05*eq,W*0.46,fmX,deckY+4.8,0,0x39424a,g,8);
+   fmBar.rotation.x=Math.PI/2;
+   CY(0.06*eq,0.1*eq,1.7,fmX,deckY+7.8,0,0x39424a,g,8);
+   var fmLamp=new THREE.Mesh(new THREE.SphereGeometry(0.14*eq,9,9),
+    new THREE.MeshBasicMaterial({color:0xffe2ae}));
+   fmLamp.position.set(fmX,deckY+8.8,0);g.add(fmLamp);
+   addGlow(fmX,deckY+8.8,0,1.7*eq,g);
+   mastTop={x:fmX,yTop:deckY+8.65};
+  }else{
+   mastTop=mast(L*0.33,deckY+D.sh[9]*0.55+0.25*eq,6,white,[[0.45,0.7],[0.72,0.54]]);
+  }
   deckRail(1,6,10);deckRail(-1,6,10);
   windlass(L*0.4);
-  B(2.6*eq,0.55*eq,2.2*eq,L*0.24,deckY+0.5*eq,0,0x46525c);
-  /* 船尾作業區：門架、捲網筒、吊機、貨櫃、救生艇 */
-  gantry(-L*0.42,deckY+(big?7.2:5.8),W*0.43,0x39424a,0.15*eq);
-  netDrum(-L*0.31,deckY+1.9*eq,0,1.45*eq,W*0.58,0x5e7263,0x8a949c);
-  crane(-L*0.2,-W*0.3,big?6.4:5.2,big?5.2:4.2,0xd97a3a,-1);
-  if(big)crane(-L*0.2,W*0.3,5.6,4.6,0xd97a3a,-1);
-  container(-L*0.16,deckY,W*0.28,0x2e7a8c,0.03);
-  container(-L*0.16,deckY+1.0*eq,W*0.28,0xc4503e,-0.02);
-  crateStack(-L*0.38,W*0.3,2);
-  lifeboat(cabX-cabL*0.05,deckY+(big?3.7:3.0),W*0.47);
-  lifeboat(cabX-cabL*0.05,deckY+(big?3.7:3.0),-W*0.47);
-  B(2.2*eq,0.9*eq,1.6*eq,-L*0.08,deckY+0.6*eq,-W*0.3,0x87a8ba);
- }
+  if(big){B(2.0,0.5,1.9,8.0,deckY+0.42,0,0x46525c);B(2.15,0.14,2.05,8.0,deckY+0.72,0,0x39424a);}
+  else{B(1.4,0.45,1.7,5.9,deckY+0.4,0,0x46525c);B(1.55,0.13,1.85,5.9,deckY+0.68,0,0x39424a);}
+  /* 船尾作業區重排：捲網筒大幅縮小、移除高貨櫃改低矮冷藏魚艙箱，
+     左舷吊機+漁具箱、右舷低魚艙箱、中央捲網筒與門架，彼此留白不重疊 */
+  if(big){
+   /* T4 甲板與 T3 左右鏡像：吊機右舷、魚艙箱左舷 */
+   gantry(-13.55,deckY+4.9,3.15,0x14555a,0.11*eq);
+   netDrum(-11.7,deckY+1.25,0,1.0,3.3,0x4a6a5e,0xe8843a);
+   crane(-9.3,2.65,5.6,4.2,0xe8843a,-1);
+   coldBox(-8.95,-1.95,3.0,2.0,0.78,0x2e7a8c);
+   coldBox(-6.2,-2.0,2.0,1.8,0.68,0x87a8ba);
+   crateStack(-6.35,2.35,2);
+    lifeboat(cabX-0.3,deckY+3.07,3.56);
+   lifeboat(cabX-0.3,deckY+3.07,-3.56);
+  }else{
+   gantry(-9.85,deckY+3.9,2.45,0x39424a,0.11*eq);
+   netDrum(-8.55,deckY+1.05,0,0.82,2.5,0x5e7263,0x8a949c);
+   crane(-6.9,-2.05,4.6,3.4,0xd97a3a,-1);
+   coldBox(-6.35,1.55,2.3,1.7,0.62,0x2e7a8c);
+   crateStack(-4.55,-1.85,2);
+     lifeboat(cabX-0.2,deckY+3.02,3.02);
+   lifeboat(cabX-0.2,deckY+3.02,-3.02);
+   }
+   /* 細節層：繫纜樁、舷側排水口、艙門與梯子、橋頂探照燈與喇叭 */
+   [-1,1].forEach(function(s){
+   [[-L/2+1.1,W*0.36],[L*0.38,W*0.3]].forEach(function(bp){
+     CY(0.11*eq,0.13*eq,0.62*eq,bp[0],deckY+0.42*eq,s*bp[1],steel,g,8);
+     var bb2=CY(0.06*eq,0.06*eq,0.72*eq,bp[0],deckY+0.72*eq,s*bp[1],steel,g,6);
+     bb2.rotation.x=Math.PI/2;
+   });
+   for(var fi=0;fi<6;fi++)
+     B(0.55*eq,0.3*eq,0.07,-L*0.36+fi*L*0.14,deckY*0.88,s*(W/2*0.995),0x10161c);
+   var doorX=cabX-cabL*0.32;
+   B(0.78,1.55,0.07,doorX,deckY+0.85,s*((big?baseW*0.94:baseW)/2+0.04),big?0x14555a:0x0d4aa8);
+   glassPane(0.44,0.5,doorX,deckY+1.25,s*((big?baseW*0.94:baseW)/2+0.09),s<0?Math.PI:0);
+   var ladX=cabX-cabL*0.44;
+   [-0.22,0.22].forEach(function(dx){
+     CY(0.03,0.03,1.9,ladX+dx,deckY+1.0,s*((big?baseW*0.94:baseW)/2+0.16),steel,g,5);
+   });
+   for(var ri2=0;ri2<5;ri2++){
+     var rung=CY(0.025,0.025,0.44,ladX,deckY+0.3+ri2*0.36,s*((big?baseW*0.94:baseW)/2+0.16),steel,g,5);
+     rung.rotation.z=Math.PI/2;
+   }
+   });
+   var search=CY(0.2*eq,0.24*eq,0.4*eq,brX+brR*0.9,cabTopY+0.35*eq,0,steel,g,10);
+   search.rotation.z=Math.PI/2.3;
+   var horn2=new THREE.Mesh(new THREE.ConeGeometry(0.18*eq,0.62*eq,9),mat(0xd8c9a4));
+   horn2.rotation.z=-Math.PI/2.2;
+   horn2.position.set(brX+brR*0.55,cabTopY+0.3*eq,-brR*0.55);g.add(horn2);
+  }
  else{ /* ===== T5 白色旗艦漁船（圖3格局漁船化）===== */
   cabX=L*0.06;cabL=13;
   var baseW5=W*0.82;
@@ -2393,16 +2494,16 @@ function buildModernBoat(tier,paintColor,accs){
     new THREE.CatmullRomCurve3(swPts),40,0.1*eq,6),mat(0x8d979e)));
   });
   portholes(deckY*0.2,-L*0.36,L*0.3,10,0.16*eq,0x8d979e);
-  /* 流線多層上層：每層大面積深色玻璃帶 + 甲板欄杆 */
+  /* 簡潔旗艦層次：兩層流線上層 + 一層大玻璃駕駛艙，不重複堆疊 */
   var y5=deckY-0.05;
-  var tiers5=[[13,baseW5,2.7,0],[11.2,baseW5*0.9,2.5,0.7],[9.2,baseW5*0.78,2.4,1.4],[6.8,baseW5*0.62,2.3,2.1]];
+  var tiers5=[[13,baseW5,3.0,0,0.42],[10.6,baseW5*0.86,2.7,0.9,0.48],[7.4,baseW5*0.66,2.5,1.9,0.62]];
   tiers5.forEach(function(td,ti){
-   var lr=layer(cabX+td[3],y5,td[0],td[1],td[2],ti>=2?0.55:0.46);
-   railingRect(cabX+td[3]+0.2,lr.yTop,td[0]/2-0.3,td[1]/2-0.25);
+   var lr=layer(cabX+td[3],y5,td[0],td[1],td[2],td[4]);
+   if(ti===1)railingRect(cabX+td[3]+0.2,lr.yTop,td[0]/2-0.3,td[1]/2-0.25);
    y5=lr.yTop;
   });
   cabTopY=y5;
-  navLights(cabX+5.6,cabTopY-1.4,W*0.42);
+  navLights(cabX+5.2,cabTopY-1.2,3.05);
   /* 黑色桅杆 + 三顆雷達球 + 橫桁（圖3特徵）*/
   var mastX5=cabX+1.6;
   CY(0.34,0.55,4.6,mastX5,cabTopY+2.3,0,0x2c343a,g,12);
@@ -2423,25 +2524,25 @@ function buildModernBoat(tier,paintColor,accs){
   addGlow(mastX5,cabTopY+6.15,0,2.2,g);
   whip(mastX5-2.2,cabTopY,baseW5*0.3,3.6);whip(mastX5-2.2,cabTopY,-baseW5*0.3,3.6);
   /* 整合式煙囪（深色流線）*/
-  chimney=B(3.2,2.6,2.2,cabX-3.6,deckY+5.6,0,0x39424a);
-  B(3.3,0.5,2.3,cabX-3.6,deckY+7.05,0,0x22282e);
+  chimney=B(1.5,2.6,1.9,-3.35,deckY+4.14,0,0x39424a); /* 立在第一層甲板後段，不穿上層 */
+  B(1.6,0.4,2.0,-3.35,deckY+5.6,0,0x22282e);
   /* 前甲板欄杆 + 錨機 + 直升機坪圓圈（旗艦感）*/
   deckRail(1,6,10);deckRail(-1,6,10);
-  windlass(L*0.4);
-  var heli=new THREE.Mesh(new THREE.TorusGeometry(2.6,0.13,6,36),mat(0xd8b25e));
-  heli.rotation.x=Math.PI/2;heli.position.set(L*0.3,deckY+0.62,0);g.add(heli);
-  B(3.4,0.5,3.0,L*0.3,deckY+0.32,0,0x9aa6ad);
-  /* 船尾專業捕魚作業區：大門架、雙捲網筒、大吊機、貨櫃、救生艇 */
-  gantry(-L*0.43,deckY+8.6,W*0.44,0x39424a,0.17*eq);
-  netDrum(-L*0.34,deckY+2.2,0,1.8,W*0.6,0x5e7263,0x8a949c);
-  netDrum(-L*0.22,deckY+1.7,W*0.22,1.3,W*0.34,0x6a8a72,white);
-  crane(-L*0.24,-W*0.32,7.6,6.2,0xd97a3a,-1);
-  container(-L*0.14,deckY,W*0.3,0x2e7a8c,0.02);
-  container(-L*0.14,deckY+1.0*eq,W*0.3,0xe8e2d2,-0.02);
-  container(-L*0.14,deckY,-W*0.3,0xc4503e,-0.03);
-  crateStack(-L*0.4,-W*0.32,3);
-  lifeboat(cabX-1,deckY+3.6,W*0.47);
-  lifeboat(cabX-1,deckY+3.6,-W*0.47);
+  windlass(L*0.43);
+  var heli=new THREE.Mesh(new THREE.TorusGeometry(2.0,0.11,6,36),mat(0xd8b25e));
+  heli.rotation.x=Math.PI/2;heli.position.set(12.9,deckY+0.55,0);g.add(heli);
+  B(2.7,0.45,2.4,12.9,deckY+0.28,0,0x9aa6ad);
+  /* 船尾專業捕魚作業區重排：單一合理比例捲網筒、移除貨櫃與第二捲筒，
+     右舷一列低矮冷藏魚艙箱、左舷吊機+漁具箱+低魚箱，中央走道留白 */
+  gantry(-18.3,deckY+5.9,3.9,0x39424a,0.11*eq);
+  netDrum(-16.1,deckY+1.45,0,1.15,4.0,0x5e7263,0x8a949c);
+  crane(-13.2,-3.1,6.8,5.0,0xd97a3a,-1);
+  coldBox(-12.6,2.55,4.0,2.3,0.85,0x2e7a8c);
+  coldBox(-8.2,2.55,3.6,2.3,0.85,0xe8e2d2);
+  crateStack(-9.8,-2.85,3);
+  coldBox(-6.9,-2.7,2.8,2.0,0.75,0x87a8ba);
+  lifeboat(cabX+0.7,deckY+4.23,4.55);
+  lifeboat(cabX+0.7,deckY+4.23,-4.55);
   [-1,1].forEach(function(s){
    lifering(cabX-4.5,deckY+1.8,s*(baseW5/2+0.18),s,0.55);
    for(var dli=0;dli<10;dli++){
@@ -2462,16 +2563,19 @@ function buildModernBoat(tier,paintColor,accs){
  g.userData.boatLamp=sternLamp;
  g.userData.chimney=chimney;
  /* ===== 配件外觀（購買後同步顯示）===== */
- if(accs.indexOf("radar")>=0){
-  SP(0.5*eq,cabX,cabTopY+0.55*eq,W*0.24,white,1,0.85,1);
-  B(1.4*eq,0.9*eq,0.14,-L*0.1,deckY+1.7*eq,W*0.3,0x1e6a72).rotation.z=0.2;
- }
  var sonarTier=0;
  accs.forEach(function(a){if(a.indexOf("sonar")===0)sonarTier=+a.slice(5)});
+ if(accs.indexOf("radar")>=0){
+  SP(0.5*eq,cabX,cabTopY+0.55*eq,W*0.24,white,1,0.85,1);
+  if(!sonarTier){ /* 與聲納共用同一支船尾螢幕架，不疊兩台 */
+   B(1.15,0.8,0.12,-L/2+2.2,deckY+1.55,W*0.38,0x1e6a72).rotation.z=0.2;
+   CY(0.05,0.07,1.15,-L/2+2.2,deckY+0.6,W*0.38,steel,g,6);
+  }
+ }
  if(sonarTier>0){
-  var scr=B(0.14,0.7+sonarTier*0.16,0.95+sonarTier*0.18,-L*0.12,deckY+1.8*eq,W*0.3,0x1e6a72);
+  var scr=B(0.12,0.62+sonarTier*0.13,0.85+sonarTier*0.15,-L/2+2.2,deckY+1.6,W*0.38,0x1e6a72);
   scr.material=new THREE.MeshBasicMaterial({color:0x1e6a72});scr.rotation.z=0.25;
-  CY(0.06,0.08,1.2*eq,-L*0.12,deckY+0.9*eq,W*0.3,steel,g,6);
+  CY(0.05,0.07,1.2,-L/2+2.2,deckY+0.62,W*0.38,steel,g,6);
   var antH=1.3+sonarTier*0.6;
   CY(0.04,0.06,antH,cabX-1,cabTopY+antH/2,-W*0.22,steel,g,6);
   var dish=new THREE.Mesh(new THREE.SphereGeometry(0.4+sonarTier*0.14,12,8,0,Math.PI*2,0,Math.PI/2.4),mat(0xe6ddca));
@@ -2500,12 +2604,14 @@ function buildModernBoat(tier,paintColor,accs){
   g.add(flag);g.userData.flag=flag;
  }
  if(accs.indexOf("seat")>=0){
-  B(0.95*eq,0.3*eq,0.95*eq,-L*0.06,deckY+0.95*eq,-W*0.28,0x7a4a3e);
-  B(0.26*eq,1.05*eq,0.95*eq,-L*0.06-0.48*eq,deckY+1.4*eq,-W*0.28,0x7a4a3e);
+  var seatX=cabX-cabL/2-1.35; /* 中央走道，不擋釣魚位與設備 */
+  B(0.85,0.26,0.85,seatX,deckY+0.62,0,0x7a4a3e);
+  B(0.22,0.95,0.85,seatX+0.43,deckY+1.05,0,0x7a4a3e);
+  CY(0.09,0.12,0.55,seatX,deckY+0.28,0,steel,g,8);
  }
  if(accs.indexOf("fishbox")>=0){
-  B(1.9*eq,0.95*eq,1.3*eq,-L*0.44,deckY+0.7*eq,W*0.1,0x6a8a9c);
-  B(2.0*eq,0.18*eq,1.38*eq,-L*0.44,deckY+1.25*eq,W*0.1,0x87a8ba);
+  B(1.6,0.78,1.1,-L/2+2.4,deckY+0.45,-W*0.36,0x6a8a9c);
+  B(1.68,0.15,1.18,-L/2+2.4,deckY+0.9,-W*0.36,0x87a8ba);
  }
  if(accs.indexOf("engine")>=0)B(0.9*eq,1.3*eq,0.95*eq,-L/2-0.65*eq,deckY-0.1,0,0x2c343c);
  g.userData.L=L;g.userData.W=W;g.userData.deckY=deckY;g.userData.tier=tier;
@@ -3424,16 +3530,27 @@ function updateSmoke(dt){
  });
 }
 /* 釣竿 + 浮標 + 魚線 */
-var rodGroup,bobber,lineMesh,lineGeo,splashPool=[];
+var rodGroup,rodUpper,bobber,lineMesh,lineSegs=[],lastRodTip=null,splashPool=[];
 function buildFishingGear(){
  rodGroup=new THREE.Group();
- var rod=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.055,5.6,7),mat(0x4a3a2e));
- rod.position.y=2.8;rodGroup.add(rod);
+ var rod=new THREE.Mesh(new THREE.CylinderGeometry(0.032,0.058,3.15,7),mat(0x4a3a2e));
+ rod.position.y=1.575;rod.castShadow=true;rodGroup.add(rod);
+ rodUpper=new THREE.Group();rodUpper.position.y=3.1;rodGroup.add(rodUpper);
+ var rod2=new THREE.Mesh(new THREE.CylinderGeometry(0.014,0.032,2.55,7),mat(0x5a4636));
+ rod2.position.y=1.275;rod2.castShadow=true;rodUpper.add(rod2);
+ [0.7,1.5,2.3].forEach(function(gy){
+  var guide=new THREE.Mesh(new THREE.TorusGeometry(0.055,0.012,5,10),mat(0xb8a888));
+  guide.position.set(0,gy,0.05);rodGroup.add(guide);
+ });
+ [0.8,1.6,2.35].forEach(function(gy){
+  var guide=new THREE.Mesh(new THREE.TorusGeometry(0.045,0.01,5,10),mat(0xb8a888));
+  guide.position.set(0,gy,0.04);rodUpper.add(guide);
+ });
  var grip=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.075,0.9,7),mat(0x8a6a4e));
  grip.position.y=0.45;rodGroup.add(grip);
  var reelM=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.24,0.16,12),mat(0xb8a888));
  reelM.rotation.x=Math.PI/2;reelM.position.set(0,0.95,0.22);rodGroup.add(reelM);
- rodGroup.visible=false;scene.add(rodGroup);
+ rodGroup.visible=false;rodGroup.frustumCulled=false;scene.add(rodGroup);
  bobber=new THREE.Group();
  var bb=new THREE.Mesh(new THREE.SphereGeometry(0.21,12,10),mat(0xe8563e));bobber.add(bb);
  var bt=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.55,6),mat(0xf4eee0));
@@ -3441,14 +3558,34 @@ function buildFishingGear(){
  var btip=new THREE.Mesh(new THREE.SphereGeometry(0.09,8,8),new THREE.MeshBasicMaterial({color:0xffd98f}));
  btip.position.y=0.66;bobber.add(btip);
  bobber.visible=false;scene.add(bobber);
- lineGeo=new THREE.BufferGeometry();
- lineGeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(3*24),3));
- lineMesh=new THREE.Line(lineGeo,new THREE.LineBasicMaterial({color:0xf8f2e2,transparent:true,opacity:0.75}));
- lineMesh.visible=false;scene.add(lineMesh);
+ /* 魚線用實體細段組成：手機上看得見、連續不斷、不被視錐裁切 */
+ lineMesh=new THREE.Group();lineSegs=[];
+ var lineMat=new THREE.MeshBasicMaterial({color:0xfdf6e0,transparent:true,opacity:0.95});
+ for(var li=0;li<34;li++){
+  var seg=new THREE.Mesh(new THREE.CylinderGeometry(0.021,0.021,1,5),lineMat);
+  seg.frustumCulled=false;seg.visible=false;lineMesh.add(seg);lineSegs.push(seg);
+ }
+ lineMesh.visible=false;lineMesh.frustumCulled=false;scene.add(lineMesh);
  for(var i=0;i<40;i++){
   var s=new THREE.Mesh(new THREE.SphereGeometry(0.09,6,6),
    new THREE.MeshBasicMaterial({color:0xeef6f8,transparent:true,opacity:0.85}));
   s.visible=false;s.userData={vx:0,vy:0,vz:0,t:0};scene.add(s);splashPool.push(s);
+ }
+}
+var _lv1=new THREE.Vector3(),_lv2=new THREE.Vector3(),_lup=new THREE.Vector3(0,1,0),_lq=new THREE.Quaternion();
+function drawFishLine(points){
+ var n=Math.min(lineSegs.length,points.length-1);
+ for(var i=0;i<lineSegs.length;i++){
+  var seg=lineSegs[i];
+  if(i>=n){seg.visible=false;continue}
+  _lv1.copy(points[i]);_lv2.copy(points[i+1]);
+  var len=_lv1.distanceTo(_lv2);
+  if(len<0.001){seg.visible=false;continue}
+  seg.visible=true;
+  seg.position.copy(_lv1).add(_lv2).multiplyScalar(0.5);
+  seg.scale.set(1,len,1);
+  _lv2.sub(_lv1).normalize();
+  seg.quaternion.setFromUnitVectors(_lup,_lv2);
  }
 }
 function splash(x,y,z,n,power){
@@ -4287,12 +4424,16 @@ function exitFishing(){
  $("fishUI").classList.remove("on");$("hud").classList.add("on");
  rodGroup.visible=false;bobber.visible=false;lineMesh.visible=false;clearFightFish();
 }
+var baitOpen=false;
 function renderBaitRow(){
  var row=$("baitRow");row.innerHTML="";
+ var canPick=!(F&&F.phase!=="aim"&&F.phase!=="enter");
+ if(!canPick)baitOpen=false;
+ row.className="baitRow"+(baitOpen?" open":"");
  var rodBtn=document.createElement("button");
- rodBtn.className="chip";rodBtn.textContent="🎣 "+RODS[P.rod].name.replace("初級","").replace("輕量","")+" ⇄";
+ rodBtn.className="chip";rodBtn.textContent="🎣 "+RODS[P.rod].name.replace("初級","").replace("輕量","").replace("釣竿","竿")+" ⇄";
  rodBtn.title="點一下換下一支已擁有的魚竿";
- rodBtn.disabled=!!(F&&F.phase!=="aim"&&F.phase!=="enter");
+ rodBtn.disabled=!canPick;
  rodBtn.addEventListener("click",function(){
   var owned=P.rods.slice().sort(function(a,b){return a-b});
   var idx=owned.indexOf(P.rod);
@@ -4301,15 +4442,35 @@ function renderBaitRow(){
   renderBaitRow();
  });
  row.appendChild(rodBtn);
+ if(!baitOpen){
+  /* 收合狀態只佔一小列：目前魚餌 + 展開鈕，不擋船與浮標 */
+  var cur=baitById(selBait);
+  var curBtn=document.createElement("button");
+  curBtn.className="chip sel";
+  curBtn.innerHTML=baitIcon(cur.id,13)+cur.name+" ×"+(P.baits[cur.id]||0);
+  curBtn.title=cur.desc+" 吸引："+baitTargetText(cur);
+  curBtn.disabled=!canPick;
+  curBtn.addEventListener("click",function(){baitOpen=true;sfxClick();renderBaitRow()});
+  row.appendChild(curBtn);
+  var tog=document.createElement("button");
+  tog.className="chip";tog.textContent="換魚餌 ▾";tog.disabled=!canPick;
+  tog.addEventListener("click",function(){baitOpen=true;sfxClick();renderBaitRow()});
+  row.appendChild(tog);
+  return;
+ }
  BAITS.forEach(function(b){
   var n=P.baits[b.id]||0;
   var btn=document.createElement("button");
   btn.className="chip"+(selBait===b.id?" sel":"");
-  btn.innerHTML=baitIcon(b.id,14)+b.name+" ×"+n;btn.disabled=n<=0||(F&&F.phase!=="aim");
+  btn.innerHTML=baitIcon(b.id,13)+b.name+" ×"+n;btn.disabled=n<=0||!canPick;
   btn.title=b.desc+" 吸引："+baitTargetText(b);
-  btn.addEventListener("click",function(){selBait=b.id;sfxClick();renderBaitRow()});
+  btn.addEventListener("click",function(){selBait=b.id;baitOpen=false;sfxClick();renderBaitRow()});
   row.appendChild(btn);
  });
+ var closeBtn=document.createElement("button");
+ closeBtn.className="chip";closeBtn.textContent="收起 ▴";
+ closeBtn.addEventListener("click",function(){baitOpen=false;sfxClick();renderBaitRow()});
+ row.appendChild(closeBtn);
 }
 function fishMsg(txt,bite){
  var el=$("fishMsg");el.textContent=txt;el.className=bite?"bite":"";
@@ -4345,16 +4506,47 @@ function spaceUp(){
  if(F.phase==="aim"&&F.charging){F.charging=false;doCast()}
  if(F.phase==="reel")F.reeling=false;
 }
+function fishStationLocal(){
+ var L=boatMesh?boatMesh.userData.L:9.8,W=boatMesh?boatMesh.userData.W:3.5;
+ var deckY=boatMesh?boatMesh.userData.deckY:1.32;
+ return{x:-L/2+1.45,y:deckY+0.04,z:W*0.34};
+}
+function fishStationWorld(){
+ var lp=fishStationLocal();
+ if(boatMesh){boatMesh.updateMatrixWorld();
+  return boatMesh.localToWorld(new THREE.Vector3(lp.x,lp.y,lp.z));}
+ return new THREE.Vector3(boat.x,lp.y,boat.z);
+}
+/* 浮標/魚永遠留在船體外，不被拉進船殼或甲板下 */
+function clampBobberOutsideHull(){
+ if(!boatMesh)return;
+ var L=boatMesh.userData.L,W=boatMesh.userData.W;
+ var dx=F.bobX-boat.x,dz=F.bobZ-boat.z;
+ var fx=Math.sin(boat.heading),fz=Math.cos(boat.heading);
+ var lx=dx*fx+dz*fz,lz=dx*(-fz)+dz*fx;
+ var hx=L/2+1.15,hz=W/2+1.15;
+ if(Math.abs(lx)<hx&&Math.abs(lz)<hz){
+  var pushAft=lx+hx,pushBow=hx-lx,pushSide=hz-Math.abs(lz);
+  if(pushAft<=pushBow&&pushAft<=pushSide)lx=-hx;
+  else if(pushSide<pushBow)lz=(lz<0?-hz:hz);
+  else lx=hx;
+  F.bobX=boat.x+lx*fx+lz*(-fz);
+  F.bobZ=boat.z+lx*fz+lz*fx;
+ }
+}
 function doCast(){
  if(!(P.baits[selBait]>0)){toast("沒有"+BAITS.filter(function(b){return b.id===selBait})[0].name+"了，去商店買魚餌");F.charge=0;return}
  P.baits[selBait]--;P.stats.casts++;F.baitId=selBait;save();
  var rod=RODS[P.rod];
- var dist=6+(F.charge/100)*rod.cast;
- var ang=boat.heading+Math.PI+aimOffset; /* 朝船尾外側拋 */
- var tx=boat.x+Math.sin(ang)*dist,tz=boat.z+Math.cos(ang)*dist;
+ /* 拋距從船尾釣魚位往外算（不再從船中心算，大船浮標不會落進船體） */
+ var dist=5+(F.charge/100)*rod.cast*0.62;
+ var ang=boat.heading+Math.PI+0.32+aimOffset; /* 船尾右舷外側拋 */
+ var st=fishStationWorld();
+ var tx=st.x+Math.sin(ang)*dist,tz=st.z+Math.cos(ang)*dist;
  F.phase="cast";F.castT=0;F.castDist=dist;
- F.depthEst=curZone.depth[0]+(curZone.depth[1]-curZone.depth[0])*clamp(dist/(rod.cast+8),0,1);
- F.from={x:boat.x,y:3.4,z:boat.z};F.to={x:tx,z:tz};
+ F.depthEst=curZone.depth[0]+(curZone.depth[1]-curZone.depth[0])*clamp(dist/(rod.cast*0.62+6),0,1);
+ var tip=lastRodTip||{x:st.x,y:st.y+3.6,z:st.z};
+ F.from={x:tip.x,y:tip.y,z:tip.z};F.to={x:tx,z:tz};
  bobber.visible=true;lineMesh.visible=true;
  sfxCast();fishUIUpdate();
 }
@@ -4460,18 +4652,24 @@ function updateFishing(dt,t){
   F.enterT+=dt;boat.speed=lerp(boat.speed,0,dt*2);
   if(F.enterT>0.95){F.phase="aim";fishUIUpdate()}
  }
- /* 釣竿位置：船尾，朝拋竿方向，依張力彎曲 */
- var ang=boat.heading+Math.PI+aimOffset;
- var deckY=boatMesh.userData.deckY;
- rodGroup.position.set(boat.x-Math.sin(boat.heading)*boatMesh.userData.L*0.34,
-  waveHeight(boat.x,boat.z,t)+deckY+0.6,
-  boat.z-Math.cos(boat.heading)*boatMesh.userData.L*0.34);
- var bend=F.phase==="reel"?F.tension/100*0.55:F.phase==="bite"?0.4:0.08;
+ /* 釣竿握在船尾釣魚位（跟隨船身起伏橫搖，不穿甲板），上半段依張力彎曲 */
+ var ang=boat.heading+Math.PI+0.32+aimOffset;
+ var lp=fishStationLocal();
+ boatMesh.updateMatrixWorld();
+ var hand=boatMesh.localToWorld(new THREE.Vector3(lp.x,lp.y+1.02,lp.z));
+ rodGroup.position.copy(hand);
+ var bend=F.phase==="reel"?clamp(F.tension/100,0,1.25):F.phase==="bite"?0.55:0.12;
+ var tilt=0.52+bend*0.34;
+ if(F.charging)tilt-=F.charge/100*0.22;
+ if(F.phase==="cast")tilt-=Math.sin(clamp(F.castT,0,1)*Math.PI)*0.3;
  rodGroup.rotation.set(0,0,0);
  rodGroup.rotateY(ang);
- rodGroup.rotateX(0.58+bend);
- var tip=new THREE.Vector3(0,5.6,0);
- rodGroup.localToWorld(tip);
+ rodGroup.rotateX(tilt);
+ if(rodUpper)rodUpper.rotation.x=bend*0.5;
+ rodGroup.updateMatrixWorld(true);
+ var tip=new THREE.Vector3(0,2.55,0);
+ if(rodUpper)rodUpper.localToWorld(tip);else rodGroup.localToWorld(tip);
+ lastRodTip=tip;
  if(F.phase==="aim"){
   if(F.charging){
    F.charge=clamp(F.charge+dt*62,0,100);
@@ -4483,7 +4681,7 @@ function updateFishing(dt,t){
   F.castT+=dt/0.85;
   var k=Math.min(1,F.castT);
   var bx=lerp(F.from.x,F.to.x,k),bz=lerp(F.from.z,F.to.z,k);
-  var by=lerp(F.from.y,0.15,k)+Math.sin(k*Math.PI)*(3.5+F.charge*0.05);
+  var by=lerp(F.from.y,0.15,k)+Math.sin(k*Math.PI)*(2.2+F.charge*0.035);
   bobber.position.set(bx,by,bz);
   if(k>=1){
    F.phase="wait";F.bobX=F.to.x;F.bobZ=F.to.z;F.charge=0;
@@ -4570,6 +4768,7 @@ function updateFishing(dt,t){
   $("tensionHint").textContent=(F.stamina<=0?"魚累了，趁現在捲線！"
    :bursting?"魚在猛烈掙扎，放線控竿！":"魚喘口氣，趁現在捲線")+" · 距離 "+distM+"m";
   $("fishStamina").textContent="魚的體力 "+clamp(Math.round(F.stamina/F.staminaMax*100),0,100)+"%";
+  clampBobberOutsideHull();
   bobber.position.set(F.bobX,waveHeight(F.bobX,F.bobZ,t)+0.05-(bursting?0.16:0),F.bobZ);
   if(F.fishMesh){
    F.fishMesh.position.set(F.bobX,-0.5+Math.sin(t*3.1)*0.16+(bursting?0.3:0),F.bobZ);
@@ -4593,17 +4792,35 @@ function updateFishing(dt,t){
   }else F.danger=Math.max(0,F.danger-dt*2);
   if(F.progress>=100){catchFish();return}
  }
- /* 魚線（垂曲線） */
+ /* 魚線：竿尖→浮標頂連續垂曲（張力越大越直），不沉入水面；
+    搏魚時再接浮標→魚嘴，水上水下同一條線 */
  if(lineMesh.visible){
-  var pos=lineGeo.attributes.position.array;
-  for(var i=0;i<24;i++){
-   var k=i/23;
-   var sag=Math.sin(k*Math.PI)*(F.phase==="reel"?0.25:1.5);
-   pos[i*3]=lerp(tip.x,bobber.position.x,k);
-   pos[i*3+1]=lerp(tip.y,bobber.position.y,k)-sag;
-   pos[i*3+2]=lerp(tip.z,bobber.position.z,k);
+  var endY=bobber.position.y+0.52;
+  var dxL=bobber.position.x-tip.x,dzL=bobber.position.z-tip.z;
+  var distL=Math.sqrt(dxL*dxL+dzL*dzL);
+  var taut=F.phase==="reel"?clamp(1-F.tension/110,0.1,1)
+   :F.phase==="cast"?0.35:0.75;
+  var sagAmt=clamp(distL*0.05,0.1,1.05)*taut;
+  var pts=[];
+  for(var i=0;i<=25;i++){
+   var k=i/25;
+   var px=lerp(tip.x,bobber.position.x,k);
+   var pz=lerp(tip.z,bobber.position.z,k);
+   var py=lerp(tip.y,endY,k)-Math.sin(k*Math.PI)*sagAmt;
+   if(k>0.04&&k<0.96)py=Math.max(py,waveHeight(px,pz,t)+0.17);
+   pts.push(new THREE.Vector3(px,py,pz));
   }
-  lineGeo.attributes.position.needsUpdate=true;
+  if(F.phase==="reel"&&F.fishMesh){
+   var mouth=F.fishMesh.position.clone();mouth.y+=0.18;
+   for(var j=1;j<=5;j++){
+    var kk=j/5;
+    pts.push(new THREE.Vector3(
+     lerp(bobber.position.x,mouth.x,kk),
+     lerp(bobber.position.y-0.1,mouth.y,kk)-Math.sin(kk*Math.PI)*0.12,
+     lerp(bobber.position.z,mouth.z,kk)));
+   }
+  }
+  drawFishLine(pts);
  }
 }
 function catchFish(){
@@ -4860,7 +5077,9 @@ function makeViewer(container,height,badge){
    if(pinchD>0)V.dist=clamp(V.dist*pinchD/Math.max(10,d),V.fit*0.85,V.fit*4.2);
    pinchD=d;return;
   }
-  V.yaw+=(e.clientX-lastX)*0.011;
+  /* 直覺拖曳（與駕駛視角一致）：右滑視角往右、左滑往左、
+     上滑鏡頭降低往上看、下滑鏡頭升高俯瞰 */
+  V.yaw-=(e.clientX-lastX)*0.011;
   V.pitch=clamp(V.pitch+(e.clientY-lastY)*0.008,-0.15,1.25);
   lastX=e.clientX;lastY=e.clientY;
  });
@@ -6602,10 +6821,14 @@ function updateFisher(dt,t){
  var mk=fisherState.menuK,menuEase=mk*mk*(3-2*mk);
  var L=boatMesh.userData.L,W=boatMesh.userData.W,deckY=boatMesh.userData.deckY;
  /* 三個站位：主選單尾甲板工作 / 駕駛位 / 船尾釣魚位 */
- var menuPos={x:-L*0.3,y:deckY+0.04,z:W*0.2,yaw:-2.3};
- var helmPos={x:(boatMesh.userData.cabX||0)-(boatMesh.userData.cabL||3)/2-0.85,
-  y:deckY-0.08,z:-W*0.1,yaw:0};
- var fishPos={x:-L*0.36,y:deckY+0.04,z:0,yaw:Math.PI-aimOffset};
+ var tierF=boatMesh.userData.tier||0;
+ var cabRear=(boatMesh.userData.cabX||0)-(boatMesh.userData.cabL||3)/2;
+ var menuPos=tierF>=1
+  ?{x:cabRear-1.0,y:deckY+0.04,z:(tierF===3?W*0.16:-W*0.16),yaw:-2.3}
+  :{x:-L*0.3,y:deckY+0.04,z:W*0.2,yaw:-2.3};
+ var helmPos={x:cabRear-0.85,y:deckY-0.08,z:-W*0.1,yaw:0};
+ var fsLp=fishStationLocal();
+ var fishPos={x:fsLp.x,y:deckY+0.04,z:fsLp.z,yaw:Math.PI+0.32-aimOffset};
  var ax=lerp(menuPos.x,helmPos.x,menuEase),
      ay=lerp(menuPos.y,helmPos.y,menuEase),
      az=lerp(menuPos.z,helmPos.z,menuEase),
@@ -7138,16 +7361,18 @@ function updateSailing(dt,t){
  if(minimapTimer<=0){minimapTimer=0.18;drawMinimap()}
 }
 function updateFishCam(dt,t){
- var ang=boat.heading+Math.PI+aimOffset+fishCamYaw;
- var dist=(innerHeight>innerWidth?30:23)*clamp(0.68+(boatMesh?boatMesh.userData.L:12)/26,0.95,2.2);
- var cx=boat.x-Math.sin(ang)*dist*0.8+Math.cos(ang)*9;
- var cz=boat.z-Math.cos(ang)*dist*0.8-Math.sin(ang)*9;
+ var ang=boat.heading+Math.PI+0.32+aimOffset+fishCamYaw;
+ var portrait=innerHeight>innerWidth;
+ var dist=(portrait?25:23)*clamp(0.68+(boatMesh?boatMesh.userData.L:12)/26,0.95,1.8);
+ /* 側面鏡頭：船身、釣竿、魚線、浮標同一畫面看得清，不被船體擋住 */
+ var cx=boat.x+Math.cos(ang)*dist*0.94-Math.sin(ang)*dist*0.3;
+ var cz=boat.z-Math.sin(ang)*dist*0.94-Math.cos(ang)*dist*0.3;
  camera.position.x=lerp(camera.position.x,cx,Math.min(1,dt*2.2));
- camera.position.y=lerp(camera.position.y,10.5+fishCamLift,Math.min(1,dt*2.2));
+ camera.position.y=lerp(camera.position.y,(portrait?8.5:9.5)+fishCamLift,Math.min(1,dt*2.2));
  camera.position.z=lerp(camera.position.z,cz,Math.min(1,dt*2.2));
- var lookX=F&&F.bobX?lerp(boat.x,F.bobX,0.42):boat.x;
- var lookZ=F&&F.bobZ?lerp(boat.z,F.bobZ,0.42):boat.z;
- lookSmooth(lookX,1.6,lookZ,dt,2.4);
+ var lookX=F&&F.bobX?lerp(boat.x,F.bobX,0.4):boat.x;
+ var lookZ=F&&F.bobZ?lerp(boat.z,F.bobZ,0.4):boat.z;
+ lookSmooth(lookX,1.9,lookZ,dt,2.4);
 }
 
 /* ---------- 初始化 ---------- */
