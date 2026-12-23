@@ -1557,37 +1557,44 @@ function buildWorld(){
    "  if(dist<110.0){float mn1=vnoise(adv*1.7+31.0);",
    "   grad+=vec2(vnoise(adv*1.7+vec2(0.37,0.0)+31.0)-mn1,",
    "    vnoise(adv*1.7+vec2(0.0,0.37)+31.0)-mn1)*0.65*exp(-dist/70.0);}}",
-   " vec3 N=normalize(vNormal+vec3(-grad.x*uDetail*1.32,0.0,-grad.y*uDetail*1.32));",
+   " vec3 N=normalize(vNormal+vec3(-grad.x*uDetail*1.08,0.0,-grad.y*uDetail*1.08));",
    " vec3 V=normalize(cameraPosition-vWorld);",
    " float ndv=max(dot(N,V),0.0);",
-   " float fres=0.02+0.98*pow(1.0-ndv,5.0);",
-   /* 水色：波高漸層 + 大尺度手繪色塊（旋轉噪聲域，無格紋） */
-   " float patchV=fbm(mat2(0.8,-0.6,0.6,0.8)*adv*0.012);",
-   " float patchQ=mix(patchV,floor(patchV*4.0)/4.0+0.125,0.25);",
-   " float depthMix=clamp(0.42+vCrest*0.42+(patchQ-0.5)*0.62+shoreK*(0.35+uClarity*0.45),0.0,1.0);",
+   " float fres=0.025+0.975*pow(1.0-ndv,3.5);",
+   /* 水色：深藍灰到青綠連續漸變，大尺度變化只作柔和明暗，不切色塊 */
+   " float patchV=fbm(mat2(0.8,-0.6,0.6,0.8)*adv*0.0075);",
+   " float patchQ=smoothstep(0.16,0.84,patchV);",
+   " float depthMix=clamp(0.44+vCrest*0.44+(patchQ-0.5)*0.30+shoreK*(0.30+uClarity*0.38),0.0,1.0);",
    " vec3 base=mix(uDeep,uShallow,depthMix);",
-   " base=mix(base,uShallow*1.22+vec3(0.02,0.10,0.08),shoreK*uClarity*0.55);",
-   " base=mix(base,uSand,smoothstep(10.0,1.0,shoreD)*uClarity*0.5);",
+   " base=mix(base,uShallow*1.16+vec3(0.01,0.07,0.06),shoreK*uClarity*0.42);",
+   " base=mix(base,uSand,smoothstep(15.0,1.0,shoreD)*uClarity*0.26);",
    /* 波峰透光：朝太陽的波峰柔和發亮 */
    " vec3 sunDir=normalize(uSunDir);",
    " float crestGlow=smoothstep(0.15,0.9,vCrest)*pow(max(dot(V,-sunDir)*0.5+0.5,0.0),2.0);",
-   " base+=uCrestCol*crestGlow*0.55;",
-   " base*=0.80+0.40*smoothstep(-1.0,1.0,vCrest);",
-   /* 天空反射：地平線暖色到天頂色，Fresnel 控制 */
+   " base+=uCrestCol*crestGlow*0.46;",
+   " base*=0.82+0.38*smoothstep(-1.0,1.0,vCrest);",
+   /* 天空反射：暖色只留在朝夕陽的一側，其餘方向維持藍灰海色，
+      避免整片海面被地平線棕色覆蓋成色塊 */
    " vec3 R=reflect(-V,N);R.y=abs(R.y);",
-   " vec3 skyRef=mix(uHorizon,uSky,smoothstep(0.0,0.55,R.y))*(0.82+0.38*(1.0-R.y));",
-   " float cloudRef=smoothstep(0.52,0.86,vnoise(R.xz/(0.28+R.y)*1.35+vec2(uTime*0.008,0.0)));",
-   " skyRef+=vec3(1.0,0.92,0.82)*cloudRef*0.16*(1.0-uNight);",
-   " float reflAmt=clamp((0.05+fres*1.05)*uReflect,0.0,0.74);",
+   " vec2 sunAz=normalize(sunDir.xz+vec2(0.0001));",
+   " vec2 reflAz=normalize(R.xz+vec2(0.0001));",
+   " float sunSide=pow(clamp(dot(reflAz,sunAz)*0.5+0.5,0.0,1.0),2.2);",
+   " vec3 horizonRef=mix(uSky*1.10,uHorizon,sunSide);",
+   " vec3 skyRef=mix(horizonRef,uSky,smoothstep(0.02,0.58,R.y))*(0.74+0.20*(1.0-R.y));",
+   " float skyLum=dot(skyRef,vec3(0.299,0.587,0.114));",
+   " skyRef=mix(skyRef,vec3(skyLum)*vec3(0.74,0.89,1.06),0.30+0.34*uNight);",
+   " float cloudRef=smoothstep(0.42,0.92,vnoise(R.xz/(0.28+R.y)*1.35+vec2(uTime*0.008,0.0)));",
+   " skyRef+=vec3(0.92,0.94,0.96)*cloudRef*0.07*(1.0-uNight);",
+   " float reflAmt=clamp((0.035+fres*0.82)*uReflect,0.0,0.58);",
    " vec3 col=mix(base,skyRef,reflAmt);",
-   /* 太陽反射：粗糙度控制的碎光 + 寬光暈，隨波面不規則閃爍 */
+   /* 太陽反射：收窄成連續碎光光帶，不用寬幅光暈鋪滿海面 */
    " vec3 H=normalize(V+sunDir);",
    " float ndh=max(dot(N,H),0.0);",
-   " float shininess=mix(540.0,58.0,uRough);",
-   " float sparkle=0.45+1.25*vnoise(adv*0.9);",
-   " float glit=dist<320.0?smoothstep(0.74,0.96,vnoise(adv*6.5))*pow(ndh,16.0)*1.9:0.0;",
-   " float spec=pow(ndh,shininess)*3.4*sparkle+pow(ndh,28.0)*0.55+pow(ndh,5.0)*0.15+glit;",
-   " col+=uSunCol*spec*(0.45+0.75*fres);",
+   " float shininess=mix(620.0,90.0,uRough);",
+   " float sparkle=0.22+1.65*pow(vnoise(adv*0.9),1.6);",
+   " float glit=dist<320.0?smoothstep(0.80,0.97,vnoise(adv*6.5))*pow(ndh,24.0)*2.3:0.0;",
+   " float spec=pow(ndh,shininess)*4.2*sparkle+pow(ndh,90.0)*0.34+pow(ndh,18.0)*0.055+glit;",
+   " col+=uSunCol*spec*(0.34+0.86*fres);",
    /* 夜間局部光：船燈 + 漁港燈塔在水面的光暈 */
    " float lampK=uNight;",
    " vec3 toBoat=uBoatPos-vWorld;float bd=length(toBoat);",
@@ -1599,19 +1606,20 @@ function buildWorld(){
    " vec2 fp=vec2(dot(adv,flow)*0.16,dot(adv,perp)*0.42);",
    " float foamN=fbm(fp);",
    " float foamN2=dist<560.0?fbm(adv*1.15):0.5;",
-   " float foam=smoothstep(0.40,0.92,vCrest+(foamN-0.5)*0.62)*uFoam;",
-   " foam*=0.30+0.70*smoothstep(0.28,0.72,foamN2);",
+   " float foam=smoothstep(0.34,0.88,vCrest+(foamN-0.5)*0.48)*uFoam;",
+   " foam*=0.22+0.78*smoothstep(0.38,0.78,foamN2);",
    " foam*=exp(-dist/700.0);",
    " float band=pow(0.5+0.5*sin(shoreD*0.85-uTime*1.8+foamN*5.0),3.0);",
-   " float shoreFoam=(band*0.6*smoothstep(18.0,2.0,shoreD)",
-   "  +smoothstep(3.5,0.4,shoreD)*0.85)*shoreType*(0.45+uFoam);",
-   " shoreFoam*=0.45+0.55*smoothstep(0.25,0.7,foamN2);",
+   " float shoreFoam=(band*0.45*smoothstep(18.0,2.0,shoreD)",
+   "  +smoothstep(3.5,0.4,shoreD)*0.68)*shoreType*(0.45+uFoam);",
+   " shoreFoam*=0.38+0.62*smoothstep(0.32,0.74,foamN2);",
    " foam=max(foam,shoreFoam*exp(-dist/520.0));",
-   " vec3 foamCol=mix(vec3(0.93,0.95,0.94),uHorizon,0.28)*(1.0-uNight*0.55);",
-   " col=mix(col,foamCol,clamp(foam,0.0,0.85));",
+   " vec3 foamCol=mix(vec3(0.90,0.94,0.94),uHorizon,0.13)*(1.0-uNight*0.48);",
+   " col=mix(col,foamCol,clamp(foam,0.0,0.68));",
    " col*=1.0-uNight*0.22;",
-   /* 遠海融合地平線 + 霧 */
-   " col=mix(col,uHorizon*0.9,smoothstep(700.0,1700.0,dist)*0.22);",
+   /* 遠海融合地平線 + 霧：暖色同樣只朝夕陽方向，遠近連續過渡 */
+   " vec3 farRef=mix(uSky,uHorizon,sunSide)*0.84;",
+   " col=mix(col,farRef,smoothstep(700.0,1700.0,dist)*0.16);",
    " col=mix(col,uFogColor,smoothstep(uFogNear,uFogFar,dist));",
    " gl_FragColor=vec4(col,1.0);}"].join("\n")});
  oceanSeg=P.settings.quality==="low"?128:P.settings.quality==="high"?224:176;
@@ -1620,7 +1628,9 @@ function buildWorld(){
  ocean.frustumCulled=false;scene.add(ocean);
  var farSea=new THREE.Mesh(new THREE.CircleGeometry(3400,64),
   new THREE.MeshBasicMaterial({color:0x35566a,fog:true}));
- farSea.rotation.x=-Math.PI/2;farSea.position.y=-0.35;farSea.frustumCulled=false;
+ /* 遠海底面必須低於最大波谷（rough 振幅 1.55），否則會從波谷間
+    露出整片平面色塊，看起來像破圖／陸地 */
+ farSea.rotation.x=-Math.PI/2;farSea.position.y=-2.65;farSea.frustumCulled=false;
  scene.add(farSea);window._farSea=farSea;
  buildClouds();buildZones();buildPort();buildBirds();buildRain();buildSchools();
  applyQuality();
@@ -5612,7 +5622,7 @@ function updateEnvironment(dt,t){
  oceanMat.uniforms.uSunDir.value.copy(sunDir);
  oceanMat.uniforms.uSunCol.value.copy(sky.sun).multiplyScalar(overcast*(0.55+dayFactor*1.15));
  oceanMat.uniforms.uHorizon.value.copy(sky.bot).multiplyScalar(0.92);
- if(window._farSea)window._farSea.material.color.copy(wc).lerp(sky.bot,0.42);
+ if(window._farSea)window._farSea.material.color.copy(wc).lerp(sky.bot,0.20);
  oceanMat.uniforms.uTime.value=t;
  oceanMat.uniforms.uNight.value=night;
  var fogC=new THREE.Color(curZone.fog).lerp(sky.bot,0.45);
@@ -5622,7 +5632,8 @@ function updateEnvironment(dt,t){
  var fogNear=(weather==="fog"?46:200)*Math.min(1,fogMul+0.15);
  scene.fog.near=lerp(scene.fog.near,fogNear,dt);
  scene.fog.far=lerp(scene.fog.far,fogFar,dt);
- oceanMat.uniforms.uFogColor.value.copy(scene.fog.color);
+ /* 海面霧色往海水本身靠，避免黃昏時整片海被霧染成棕褐色 */
+ oceanMat.uniforms.uFogColor.value.copy(scene.fog.color).lerp(wc,0.34);
  oceanMat.uniforms.uFogNear.value=scene.fog.near;
  oceanMat.uniforms.uFogFar.value=scene.fog.far;
  /* 幾何雲層三色：亮面 / 中間 / 紫灰暗面 */
