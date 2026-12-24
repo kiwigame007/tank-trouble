@@ -8060,9 +8060,9 @@ function setupInput(){
   addEventListener("wheel",function(e){
    if(e.target!==$("gl"))return;
    e.preventDefault();
-   if(droneOn){ /* 滾輪朝視角方向前後飛 */
-    var df=droneForward();
-    camera.position.addScaledVector(df,-Math.sign(e.deltaY)*4.5);
+   if(droneOn){ /* 滾輪朝視角方向前後飛（同樣受飛行範圍邊界擋住，不衝出去再被拉回） */
+    var df=droneForward(),ds=-Math.sign(e.deltaY)*4.5;
+    droneStep(df.x*ds,df.y*ds,df.z*ds);
     return;
    }
    if(mode!=="sail")return;
@@ -8229,6 +8229,30 @@ function droneForward(){
  return new THREE.Vector3(-Math.sin(droneYaw)*Math.cos(dronePitch),
   Math.sin(dronePitch),-Math.cos(droneYaw)*Math.cos(dronePitch));
 }
+/* 飛行範圍：以船為中心、水平半徑 1600m（另有世界邊界半徑 1950m、上限高度 420m）。
+   到邊界的作法是「移動前先擋住」：這一步位移超出範圍的朝外分量直接取消，
+   鏡頭就停在邊界上，位置永遠不被往回搬（沒有強制拉回）；切線方向、
+   往回飛、上升下降都照常。就算某個原因已經在範圍外，也只是不能再往外，
+   不會被拖回來。 */
+var DRONE_RANGE=1600,DRONE_WORLD_R=1950,DRONE_MAX_Y=420;
+function droneStep(dx,dy,dz){
+ var ox=camera.position.x-boat.x,oz=camera.position.z-boat.z;
+ var d=Math.hypot(ox,oz);
+ if(d>0.001){
+  var ux=ox/d,uz=oz/d,out=dx*ux+dz*uz,room=Math.max(DRONE_RANGE-d,0);
+  if(out>room){var cut=out-room;dx-=cut*ux;dz-=cut*uz}
+ }
+ var wx=camera.position.x,wz=camera.position.z,wd=Math.hypot(wx,wz);
+ if(wd>0.001){
+  var wux=wx/wd,wuz=wz/wd,wout=dx*wux+dz*wuz,wroom=Math.max(DRONE_WORLD_R-wd,0);
+  if(wout>wroom){var wcut=wout-wroom;dx-=wcut*wux;dz-=wcut*wuz}
+ }
+ camera.position.x+=dx;camera.position.z+=dz;
+ var ny=camera.position.y+dy;
+ if(ny>DRONE_MAX_Y)ny=DRONE_MAX_Y; /* 到頂停住，不往下壓 */
+ var minY=Math.max(1.6,terrainHeightAt(camera.position.x,camera.position.z)+1.8);
+ camera.position.y=Math.max(ny,minY); /* 不鑽海面/地形 */
+}
 function enterDrone(){
  if(mode!=="sail"||droneOn)return;
  droneOn=true;
@@ -8271,23 +8295,17 @@ function updateDrone(dt){
  if(wish.lengthSq()>0)wish.normalize().multiplyScalar(speed);
  if(!droneVel)droneVel=new THREE.Vector3();
  droneVel.lerp(wish,1-Math.exp(-dt*3.4)); /* 平順加速/減速，鬆手滑停 */
- camera.position.addScaledVector(droneVel,dt);
- /* 邊界：不鑽海面/地形、不飛出世界 */
- var minY=Math.max(1.6,terrainHeightAt(camera.position.x,camera.position.z)+1.8);
- if(camera.position.y<minY)camera.position.y=minY;
- if(camera.position.y>420)camera.position.y=420;
- /* 距離上限：離船太遠就停在邊界、不拉回船邊，朝外無法再前進（往回/側移照常） */
- var dxB=camera.position.x-boat.x,dzB=camera.position.z-boat.z;
- var dB=Math.hypot(dxB,dzB),DRONE_RANGE=800;
- if(dB>DRONE_RANGE){
-  var outx=dxB/dB,outz=dzB/dB;
-  camera.position.x=boat.x+outx*DRONE_RANGE;
-  camera.position.z=boat.z+outz*DRONE_RANGE;
+ /* 已貼著飛行範圍邊界時，先清掉朝外速度再移動：按住前進也只會停在
+    邊界上，不會每幀往外衝一小步又被搬回來（那種強制拉回感） */
+ var oxB=camera.position.x-boat.x,ozB=camera.position.z-boat.z;
+ var dB=Math.hypot(oxB,ozB);
+ if(dB>=DRONE_RANGE-0.5&&dB>0.001){
+  var outx=oxB/dB,outz=ozB/dB;
   var vOut=droneVel.x*outx+droneVel.z*outz;
-  if(vOut>0){droneVel.x-=vOut*outx;droneVel.z-=vOut*outz} /* 朝外速度歸零，停住不回彈 */
+  if(vOut>0){droneVel.x-=vOut*outx;droneVel.z-=vOut*outz}
  }
- var rr=Math.hypot(camera.position.x,camera.position.z);
- if(rr>1950){camera.position.x*=1950/rr;camera.position.z*=1950/rr}
+ if(camera.position.y>=DRONE_MAX_Y-0.01&&droneVel.y>0)droneVel.y=0;
+ droneStep(droneVel.x*dt,droneVel.y*dt,droneVel.z*dt); /* 邊界在移動前擋住，停住不拉回 */
  if(Math.abs(camera.fov-55)>0.05){camera.fov=lerp(camera.fov,55,dt*2.4);camera.updateProjectionMatrix()}
  camera.lookAt(camera.position.x+f.x*10,camera.position.y+f.y*10,camera.position.z+f.z*10);
  if(!camLook)camLook=new THREE.Vector3();
