@@ -7764,7 +7764,7 @@ function lookSmooth(x,y,z,dt,k){
 }
 var keys={},thrHold=0,thrSet=0; /* 定速油門設定 -1..1：推多少保持多少，鬆手不回落 */
 var helmAngle=0,helmHeld=false,helmMax=1.13,steerKey=0; /* 船舵角（弧度），右轉為正 */
-var autoDock=null,lastDock=null; /* 自動靠港狀態 / 上次停靠泊位 */
+var lastDock=null; /* 上次手動靠港位置（無自動停靠，玩家自己開船停下） */
 function setHelm(a){
  helmAngle=clamp(a,-helmMax,helmMax);
  var w=$("helmWheel");
@@ -12050,18 +12050,15 @@ function updateDynamicBoats(dt,t){
 function moveBoat(dt,t,anchored){
  var st=boatStats();
  if(!anchored){
-  /* 自動靠港：控制器接管油門/舵（手動操作即取消），碰撞物理照常不穿模 */
-  var adSteer=autoDock?updateAutoDock(dt,st):null;
   /* 定速油門：按住 ▲/▼（或 W/S）才調整設定，鬆手保持該速度不往下掉；
      停船要自己按 ▼ 調回零（空白鍵緊急煞車同時歸零） */
   var thrAdj=thrHold+((keys["w"]||keys["arrowup"])?1:0)-((keys["s"]||keys["arrowdown"])?1:0);
-  if(thrAdj&&adSteer===null)thrSet=clamp(thrSet+clamp(thrAdj,-1,1)*dt*0.5,-1,1);
+  if(thrAdj)thrSet=clamp(thrSet+clamp(thrAdj,-1,1)*dt*0.5,-1,1);
   var throttle=thrSet;
   /* 舵角連動轉向：右舵右轉、回正漸進；鍵盤轉向同樣平滑 */
   var keySteer=((keys["d"]||keys["arrowright"])?1:0)-((keys["a"]||keys["arrowleft"])?1:0);
   steerKey=lerp(steerKey,keySteer,Math.min(1,dt*5));
-  var steer=adSteer!==null?adSteer:clamp(helmAngle/helmMax+steerKey,-1,1);
-  if(adSteer!==null)setHelm(adSteer*helmMax); /* 船舵跟著自動轉向 */
+  var steer=clamp(helmAngle/helmMax+steerKey,-1,1);
   if(keys[" "]){thrSet=0;boat.speed=lerp(boat.speed,0,dt*2.6)} /* 緊急煞車 */
   var targetSpeed=throttle>=0?throttle*st.speed:throttle*st.speed*0.38; /* 倒退較慢 */
   /* 燃油真消耗：依油門與船級油耗；沒油只剩怠速，回港/商店加油 */
@@ -12438,8 +12435,9 @@ function updateFishCam(dt,t){
    在既有九海域/海洋/船隻/操作系統之上擴充，不改海水物理與航行操作：
    - 地理：可航行斷崖峽谷、高山雪峰島、外海群島環、海灣漁村、礁石群、
      深水沉船、海藻森林、極地冰山群與極光、霧牆、深水海溝暗帶。
-   - NPC 船：貨輪/帆船/漁船/巡邏艇/觀光船/快艇/遊艇/研究船，真 3D 模型、
-     航線 waypoint、避障（島嶼/玩家）、停泊 dwell、尾流泡沫、波浪起伏、
+   - NPC 船（減量）：貨輪/帆船/巡邏艇/觀光船/遊艇/研究船巡航 + 2 艘漁船
+     遠海定點下錨捕魚，真 3D 模型、航線 waypoint、避礁（加大淨空/船頭探針/
+     船身八點碰撞，含碼頭沉船膠囊）、停泊 dwell、尾流泡沫、波浪起伏、
      帆船依風向傾斜與帆面角度。與玩家船撞船物理共用 moveBoat bodies。
    - 海洋生命：海豚群躍水、海龜、躍魚、海藻、漂流木、航道浮標燈。
    - 探索：POI 發現（toast+EXP+幣、存檔）、完成度、觀察記錄、隨機事件
@@ -12744,39 +12742,122 @@ function buildNpcResearch(){
  v2Lamp(g,15.5,12.9,0,0xfff2cc,0.45);
  return g;
 }
-function buildNpcFishing(){
- var g=buildBoatMesh(0,0x2e6a8c,["lights","decor"]);
+function buildNpcFishing(color){
+ var g=buildBoatMesh(0,color||0x2e6a8c,["lights","decor"]);
  g.scale.setScalar(1.25);
  return g;
 }
+/* 定點捕魚裝備：船尾漁夫持竿（竿身彎曲/收線動畫）、側舷竿架、魚線+浮標、
+   捲網與魚箱。掛在漁船 mesh 上，updateNpcShips 依週期驅動。 */
+function buildAnchoredFishingGear(mesh,shirtC){
+ var deckY=1.32;
+ function part(parent,geo,c,x,y,z){
+  var m=new THREE.Mesh(geo,mat(c));
+  m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;
+ }
+ /* 漁夫（正常比例，面朝船尾 -X 持竿） */
+ var man=new THREE.Group();
+ man.position.set(-3.3,deckY+0.04,-0.1);man.rotation.y=Math.PI;mesh.add(man);
+ var hips=new THREE.Group();hips.position.y=0.94;man.add(hips);
+ part(hips,new THREE.CylinderGeometry(0.19,0.21,0.24,9),0x44586a,0,0.02,0).scale.z=0.78;
+ var torso=new THREE.Group();torso.position.y=0.1;hips.add(torso);
+ part(torso,new THREE.CylinderGeometry(0.2,0.17,0.56,10),shirtC,0,0.28,0).scale.z=0.76;
+ part(torso,new THREE.BoxGeometry(0.09,0.44,0.3),0xd96a3a,0.17,0.3,0); /* 救生衣 */
+ part(torso,new THREE.BoxGeometry(0.09,0.44,0.3),0xd96a3a,-0.17,0.3,0);
+ function arm(side){
+  var sh=new THREE.Group();sh.position.set(0,0.5,side*0.26);torso.add(sh);
+  part(sh,new THREE.SphereGeometry(0.105,8,8),shirtC,0,0,0);
+  part(sh,new THREE.CylinderGeometry(0.075,0.065,0.34,7),shirtC,0,-0.17,0);
+  var el=new THREE.Group();el.position.y=-0.34;sh.add(el);
+  part(el,new THREE.CylinderGeometry(0.06,0.052,0.3,7),0xe0aa7e,0,-0.15,0);
+  part(el,new THREE.SphereGeometry(0.07,8,8),0xe0aa7e,0,-0.33,0);
+  return{sh:sh,el:el};
+ }
+ var armL=arm(-1),armR=arm(1);
+ armL.sh.rotation.z=0.92;armL.el.rotation.z=0.35;
+ armR.sh.rotation.z=0.78;armR.el.rotation.z=0.55;
+ var headG=new THREE.Group();headG.position.y=0.62;torso.add(headG);
+ part(headG,new THREE.SphereGeometry(0.155,12,10),0xe0aa7e,0,0.2,0).scale.y=1.14;
+ part(headG,new THREE.CylinderGeometry(0.16,0.19,0.15,11),0xe2cf9e,0,0.38,0);
+ part(headG,new THREE.CylinderGeometry(0.3,0.32,0.035,14),0xe2cf9e,0.02,0.31,0);
+ [-1,1].forEach(function(sd){
+  var hip=new THREE.Group();hip.position.set(0,-0.06,sd*0.11);hips.add(hip);
+  part(hip,new THREE.CylinderGeometry(0.095,0.08,0.44,7),0x44586a,0,-0.22,0);
+  var knee=new THREE.Group();knee.position.y=-0.44;hip.add(knee);
+  part(knee,new THREE.CylinderGeometry(0.075,0.065,0.4,7),0x44586a,0,-0.2,0);
+  part(knee,new THREE.CylinderGeometry(0.085,0.09,0.3,7),0x33302c,0,-0.32,0);
+  part(knee,new THREE.BoxGeometry(0.24,0.09,0.13),0x33302c,0.05,-0.47,0);
+ });
+ /* 主釣竿：竿柄在漁夫手邊，竿身朝船尾上方伸出 */
+ function makeRod(bx,bz,angZ,angY,len){
+  var rod=new THREE.Group();
+  rod.position.set(bx,deckY+1.02,bz);rod.rotation.y=angY;mesh.add(rod);
+  var tilt=new THREE.Group();tilt.rotation.z=angZ;rod.add(tilt);
+  var pole=part(tilt,new THREE.CylinderGeometry(0.016,0.034,len,6),0x5e4632,0,len/2,0);
+  pole.castShadow=false;
+  part(tilt,new THREE.CylinderGeometry(0.05,0.05,0.16,8),0x39424a,0,0.32,0.07)
+   .rotation.x=Math.PI/2; /* 捲線器 */
+  for(var gi=1;gi<=3;gi++){
+   var guide=part(tilt,new THREE.TorusGeometry(0.045,0.008,5,10),0x8a949c,
+    0,len*gi/3.4,0.03);
+   guide.castShadow=false;
+  }
+  var bobber=new THREE.Group();mesh.add(bobber);
+  var bb=part(bobber,new THREE.SphereGeometry(0.13,9,7),0xe8843a,0,0,0);
+  bb.scale.y=0.82;bb.castShadow=false;
+  part(bobber,new THREE.CylinderGeometry(0.025,0.025,0.3,5),0xf6ecd8,0,0.16,0)
+   .castShadow=false;
+  var lineGeo=new THREE.BufferGeometry();
+  lineGeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(6),3));
+  var line=new THREE.Line(lineGeo,new THREE.LineBasicMaterial({
+   color:0xf2ead8,transparent:true,opacity:0.75}));
+  line.frustumCulled=false;mesh.add(line);
+  return{rod:rod,tilt:tilt,baseZ:angZ,len:len,bobber:bobber,line:line,
+   bx:bx,bz:bz,angY:angY};
+ }
+ var rod1=makeRod(-3.62,0.18,0.96,0,3.7);      /* 漁夫手持，伸向船尾 */
+ var rod2=makeRod(-3.9,-1.05,0.82,-0.55,3.2);  /* 側舷竿架，斜伸海面 */
+ v2Cyl(mesh,0.07,0.09,0.62,-3.9,deckY+0.72,-1.05,0x39424a,8); /* 竿架座 */
+ /* 甲板捲網 + 魚箱 + 浮球串 */
+ var net=v2Cyl(mesh,0.42,0.42,1.5,-2.2,deckY+0.45,0.95,0x4e7d6a,10);
+ net.rotation.x=Math.PI/2;
+ v2Box(mesh,1.15,0.55,0.85,-2.35,deckY+0.3,-0.95,0x6a8a9c);
+ v2Box(mesh,1.22,0.12,0.92,-2.35,deckY+0.63,-0.95,0x87a8ba);
+ [-0.5,0,0.5].forEach(function(off,i){
+  var fb=new THREE.Mesh(new THREE.SphereGeometry(0.17,9,7),
+   mat(i===1?0xf2ead8:0xe8843a));
+  fb.position.set(-4.35,deckY+0.62,off);fb.castShadow=true;mesh.add(fb);
+ });
+ mesh.userData.fishing={man:man,torso:torso,head:headG,armL:armL,armR:armR,
+  rods:[rod1,rod2],splashT:0};
+}
+/* NPC 船隊（減量版）：6 艘巡航 + 2 艘遠海定點捕魚漁船。
+   巡航航線一律走開闊水域（避開環礁/冰山/峽谷/漁港碼頭），
+   再由 planNpcRoute 依實際礁石淨空插入繞行點。 */
 var NPC_DEFS=[
  {kind:"cargo",name:"遠洋貨輪",build:buildNpcCargo,L:72,W:13,speed:6.2,turn:0.16,
-  route:[[-1050,-760],[-300,-820],[450,-780],[1080,-700],[1150,-380],[500,-560],[-250,-600],[-1000,-520]]},
+  route:[[-1050,-760],[-300,-820],[450,-780],[1080,-700],[1220,-260],[500,-560],[-250,-700],[-800,-840]]},
  {kind:"sail",name:"帆船",build:buildNpcSail,L:17,W:4.6,speed:4.6,turn:0.5,
   route:[[300,-180],[560,-300],[700,-120],[520,60],[240,40],[120,-90]]},
- {kind:"fishing",name:"漁船",build:buildNpcFishing,L:12.3,W:4.4,speed:4.2,turn:0.55,
-  route:[[-190,-150],[-90,-260],[90,-300],[210,-160],[60,-60],[-120,-40]],
-  dwell:{2:14}},
  {kind:"patrol",name:"巡邏艇",build:buildNpcPatrol,L:19,W:5.2,speed:8.5,turn:0.7,
-  route:[[-160,120],[120,190],[330,60],[300,-190],[40,-240],[-230,-60]]},
+  route:[[-260,170],[40,340],[380,40],[300,-300],[-10,-430],[-300,-80]]},
  {kind:"tour",name:"觀光船",build:buildNpcTour,L:26,W:7.6,speed:5.2,turn:0.4,
-  route:[[-120,60],[260,220],[560,120],[790,-10],[640,-190],[300,-60]],
+  route:[[-160,90],[240,240],[520,150],[700,90],[430,-30],[60,-110]],
   dwell:{3:18}},
- {kind:"speed",name:"快艇",build:buildNpcSpeed,L:11,W:3.4,speed:13.5,turn:0.95,
-  route:[[60,-120],[380,-260],[620,-180],[420,30],[120,90],[-80,-20]]},
  {kind:"yacht",name:"遊艇",build:buildNpcYacht,L:34,W:7.8,speed:7.4,turn:0.34,
-  route:[[420,520],[180,640],[-160,760],[60,980],[520,900],[760,640],[620,420]]},
+  route:[[420,520],[240,545],[-80,610],[-200,840],[60,1020],[540,920],[760,640],[620,420]]},
  {kind:"research",name:"研究船",build:buildNpcResearch,L:38,W:9.5,speed:5.6,turn:0.3,
-  route:[[-420,-420],[-650,-650],[-740,-660],[-880,-820],[-1010,-700],[-760,-480]],
+  route:[[-380,-470],[-620,-610],[-660,-760],[-880,-820],[-1010,-700],[-760,-480]],
   dwell:{2:20,3:16}},
- {kind:"ferry",name:"渡船",build:function(){var g=buildNpcTour();g.scale.setScalar(0.8);return g},
-  L:21,W:6.1,speed:5.4,turn:0.45,
-  route:[[545,-260],[380,-200],[120,-120],[-138,72],[60,175],[340,40],[520,-140]],
-  dwell:{0:22,3:22}},
- {kind:"work",name:"工作船",build:function(){var g=buildBoatMesh(1,0x8a5a44,["lights"]);g.scale.setScalar(1.15);return g},
-  L:17,W:5.3,speed:4.8,turn:0.5,
-  route:[[-658,-268],[-782,-60],[-722,242],[-418,502],[-562,298],[-762,38]],
-  dwell:{0:18,3:18}}];
+ /* 漁船不再近海巡航：停在遠海開闊水域下錨捕魚（離新手漁港約 600/830m） */
+ {kind:"fishing",name:"漁船",anchored:true,anchor:[-300,-520],heading:2.4,
+  build:function(){var g=buildNpcFishing(0x2e6a8c);
+   buildAnchoredFishingGear(g,0xc47a42);return g},
+  L:12.3,W:4.4,speed:0,turn:0.3,route:[[-300,-520]]},
+ {kind:"fishing",name:"漁船",anchored:true,anchor:[760,330],heading:-0.7,
+  build:function(){var g=buildNpcFishing(0xb45e4a);
+   buildAnchoredFishingGear(g,0x3a6a8c);return g},
+  L:12.3,W:4.4,speed:0,turn:0.3,route:[[760,330]]}];
 
 function npcKindDetail(def,g,deckY,eq,cabX,cabL,cabW,winY){
  /* 各船型專屬細節：密度比照玩家漁船（設備/索具/窗框/甲板小物），
@@ -13099,38 +13180,56 @@ function buildNpcDetail(def,mesh){
    以島嶼實際水線半徑（colliderRadiusAt）+ 船寬淨空檢查每段航線，
    被擋住就把中點沿徑向推出到淨空外，反覆直到整段暢通。 */
 function npcClearRadius(c,ang,def){
- if(c.isl||c.port)return colliderRadiusAt(c,ang)+def.W*0.6+16;
- return (c.r||6)+def.W*0.6+12;
+ /* 淨空加大：船身半寬 + 轉向餘裕，航線離礁石/岸線更遠，不貼礁航行 */
+ if(c.isl||c.port)return colliderRadiusAt(c,ang)+def.W*0.7+26;
+ return (c.r||6)+def.W*0.7+20;
 }
-function npcBlockingCollider(x,z,def){
+/* 障礙物查詢（含碼頭/沉船膠囊碰撞 seg）：回傳最近點與所需淨空半徑。
+   以前 seg 只當中心小圓，沉船兩端與碼頭整段都漏檢，是觸礁主因之一。 */
+function npcObstacleAt(x,z,def,extra){
+ extra=extra||0;
  for(var i=0;i<colliders.length;i++){
   var c=colliders[i];
+  if(c.moored)continue; /* 停泊船由船撞船物理處理 */
+  if(c.seg){
+   if(!(c.dock||c.rock))continue;
+   var vx=c.x2-c.x1,vz=c.z2-c.z1,vv=vx*vx+vz*vz;
+   var tt=vv>0.01?clamp(((x-c.x1)*vx+(z-c.z1)*vz)/vv,0,1):0;
+   var qx=c.x1+vx*tt,qz=c.z1+vz*tt;
+   var sd=Math.hypot(x-qx,z-qz);
+   var sClear=(c.r||3)+def.W*0.7+20+extra;
+   if(sd<sClear)return{x:qx,z:qz,clear:sClear};
+   continue;
+  }
   if(!(c.isl||c.port||c.rock||c.mountain))continue;
   var dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz);
-  if(d> (c.maxR||c.r||60)+def.W+60)continue;
-  if(d<npcClearRadius(c,Math.atan2(dz,dx),def))return c;
+  if(d>(c.maxR||c.r||60)+def.W+80+extra)continue;
+  var clear=npcClearRadius(c,Math.atan2(dz,dx),def)+extra;
+  if(d<clear)return{x:c.x,z:c.z,clear:clear};
  }
  return null;
 }
+function npcBlockingCollider(x,z,def){return npcObstacleAt(x,z,def,0)}
 function planNpcRoute(def){
  var pts=def.route.map(function(p,i){return{x:p[0],z:p[1],orig:i}});
  /* 起訖點本身若在淨空內，沿徑向推出 */
  pts.forEach(function(p){
   var c=npcBlockingCollider(p.x,p.z,def),guard=0;
-  while(c&&guard++<4){
+  while(c&&guard++<6){
    var dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz)||1;
-   var R=npcClearRadius(c,Math.atan2(dz,dx),def)+8;
+   var R=c.clear+10;
    p.x=c.x+dx/d*R;p.z=c.z+dz/d*R;
    c=npcBlockingCollider(p.x,p.z,def);
   }
  });
- for(var iter=0;iter<7;iter++){
+ for(var iter=0;iter<10;iter++){
   var inserted=false,out=[];
   for(var i=0;i<pts.length;i++){
    var a=pts[i],b=pts[(i+1)%pts.length];
    out.push(a);
    var segLen=Math.hypot(b.x-a.x,b.z-a.z);
-   var steps=Math.max(2,Math.ceil(segLen/16)),block=null,bx=0,bz=0;
+   /* 取樣加密到 10m：小礁石不再被兩取樣點之間漏掉 */
+   var steps=Math.max(2,Math.ceil(segLen/10)),block=null,bx=0,bz=0;
    for(var k=1;k<steps;k++){
     var sx=a.x+(b.x-a.x)*k/steps,sz=a.z+(b.z-a.z)*k/steps;
     block=npcBlockingCollider(sx,sz,def);
@@ -13138,7 +13237,7 @@ function planNpcRoute(def){
    }
    if(block){
     var dx=bx-block.x,dz=bz-block.z,d=Math.hypot(dx,dz)||1;
-    var R=npcClearRadius(block,Math.atan2(dz,dx),def)+26;
+    var R=block.clear+30;
     out.push({x:block.x+dx/d*R,z:block.z+dz/d*R,orig:-1});
     inserted=true;
    }
@@ -13157,38 +13256,66 @@ function planNpcRoute(def){
  def.route=pts.map(function(p){return[p.x,p.z]});
  return def.route;
 }
-/* NPC 地形碰撞箱：船頭/船身/船尾三點推擠，不穿地形（與玩家船碰撞並存） */
+/* NPC 地形碰撞箱：船身四角+船頭/船尾六點推擠（含碼頭/沉船膠囊），
+   船舷與船角也不穿礁（以前只檢中心線三點，轉彎時船角會掃進礁石）。 */
 function npcTerrainCollide(npc){
  var def=npc.def;
  var fx=Math.sin(npc.heading),fz=Math.cos(npc.heading);
- [-0.38,0,0.38].forEach(function(frac){
-  var px=npc.x+fx*frac*def.L,pz=npc.z+fz*frac*def.L;
+ var rx=fz,rz=-fx; /* 右舷方向 */
+ var hullPts=[[-0.42,-0.42],[-0.42,0.42],[0,-0.46],[0,0.46],
+  [0.42,-0.42],[0.42,0.42],[0.5,0],[-0.5,0]];
+ hullPts.forEach(function(hp){
+  var px=npc.x+fx*hp[0]*def.L+rx*hp[1]*def.W;
+  var pz=npc.z+fz*hp[0]*def.L+rz*hp[1]*def.W;
   for(var i=0;i<colliders.length;i++){
    var c=colliders[i];
-   if(!(c.isl||c.port||c.rock||c.mountain))continue;
-   var dx=px-c.x,dz=pz-c.z,d=Math.hypot(dx,dz);
-   if(d>(c.maxR||c.r||60)+def.L)continue;
-   var R=(c.isl||c.port)?colliderRadiusAt(c,Math.atan2(dz,dx))+def.W*0.52
-    :(c.r||6)+def.W*0.52;
+   if(c.moored)continue;
+   var qx,qz,R;
+   if(c.seg){
+    if(!(c.dock||c.rock))continue;
+    var vx=c.x2-c.x1,vz=c.z2-c.z1,vv=vx*vx+vz*vz;
+    var tt=vv>0.01?clamp(((px-c.x1)*vx+(pz-c.z1)*vz)/vv,0,1):0;
+    qx=c.x1+vx*tt;qz=c.z1+vz*tt;R=(c.r||3)+1.4;
+   }else{
+    if(!(c.isl||c.port||c.rock||c.mountain))continue;
+    if(Math.hypot(px-c.x,pz-c.z)>(c.maxR||c.r||60)+def.L)continue;
+    qx=c.x;qz=c.z;
+    R=((c.isl||c.port)?colliderRadiusAt(c,Math.atan2(pz-c.z,px-c.x))
+      :(c.r||6))+1.4;
+   }
+   var dx=px-qx,dz=pz-qz,d=Math.hypot(dx,dz);
    if(d<R&&d>0.01){
     var push=R-d,nx=dx/d,nz=dz/d;
     npc.x+=nx*push;npc.z+=nz*push;px+=nx*push;pz+=nz*push;
     var vn=npc.vx*nx+npc.vz*nz;
     if(vn<0){npc.vx-=vn*nx;npc.vz-=vn*nz}
     var fwd=npc.speed*(fx*nx+fz*nz);
-    if(fwd<0)npc.speed*=0.55; /* 頂到地形減速滑開，不硬穿 */
+    if(fwd<0)npc.speed*=0.5; /* 頂到地形減速滑開，不硬穿 */
    }
   }
  });
 }
 function buildNpcShips(){
  NPC_DEFS.forEach(function(def,i){
-  planNpcRoute(def); /* 航線先規劃繞開地形 */
   var mesh=def.build();
   if(def.kind!=="fishing")buildNpcDetail(def,mesh); /* 漁船本身即玩家級細節 */
   mesh.rotation.order="YZX";
-  var start=def.route[i%def.route.length];
-  var npc={def:def,mesh:mesh,x:start[0],z:start[1],heading:rand(0,6.28),
+  var start,heading;
+  if(def.anchored){
+   /* 定點捕魚：錨地先驗證淨空（額外 +55m），若壓到礁石就螺旋外移找開闊水域 */
+   var ax=def.anchor[0],az=def.anchor[1];
+   for(var ring=0;ring<14&&npcObstacleAt(ax,az,def,55);ring++){
+    var ra=ring*2.4,rr=26+ring*22;
+    ax=def.anchor[0]+Math.cos(ra)*rr;az=def.anchor[1]+Math.sin(ra)*rr;
+   }
+   def.anchor=[ax,az];def.route=[[ax,az]];
+   start=[ax,az];heading=def.heading||0;
+  }else{
+   planNpcRoute(def); /* 航線先規劃繞開地形 */
+   start=def.route[i%def.route.length];heading=rand(0,6.28);
+  }
+  var npc={def:def,mesh:mesh,x:start[0],z:start[1],heading:heading,
+   homeX:start[0],homeZ:start[1],homeHeading:heading,
    speed:0,wp:(i+1)%def.route.length,dwellT:0,vx:0,vz:0,spin:0,rock:0,rockV:0,
    wakeT:rand(0,0.4),phase:rand(0,6.28)};
   var label=(function(){
@@ -13451,7 +13578,7 @@ var HARBORS=[
   sellMul:1.18,fuelMul:1.0,facilities:["船隻維修","加油","賣魚","旅客休息","當地圖鑑"],
   quest:{n:4,coins:1250,xp:165}}
 ];
-var harborState=[],harborBtn=null,nearHarbor=null;
+var harborState=[],harborBtn=null,nearHarbor=null,nearDockState=null;
 function hbRng(seed){var s=seed>>>0||1;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 function hbWorld(h,x,z){var c=Math.cos(h.ang),s=Math.sin(h.ang);
  return{x:h.x+c*x-s*z,z:h.z+s*x+c*z}}
@@ -14007,6 +14134,17 @@ function hbPier(st,h,opts){
  var qc=hbWorld(h,startX-3,0);
  colliders.push({x:qc.x,z:qc.z,r:(W+9)/2,mapSkip:1,quay:1});
  st.dockPoint={x:b.x,z:b.z};
+ /* 手動靠港圈：碼頭前方開闊水域，玩家自己開進圈內並停下才能靠港。
+    圓環只在接近港口時顯示，顏色即條件（白=還沒進圈、黃=進圈未停、綠=可靠港）。 */
+ var dzc=hbWorld(h,endX+17,0);
+ st.dockZone={x:dzc.x,z:dzc.z,r:40};
+ var ring=new THREE.Mesh(new THREE.RingGeometry(37.5,40,56),
+  new THREE.MeshBasicMaterial({color:0xf6ecd8,transparent:true,opacity:0.5,
+   depthWrite:false,side:THREE.DoubleSide}));
+ ring.rotation.x=-Math.PI/2;
+ ring.position.set(dzc.x,0.32,dzc.z);
+ ring.renderOrder=5;ring.visible=false;
+ scene.add(ring);st.dockRing=ring;
  return st.pier;
 }
 function hbBreakwater(st,h,side){
@@ -14774,6 +14912,19 @@ function hbMergeStatic(st){
 }
 var HB_LAYOUTS={traditional:hbLayoutTraditional,modern:hbLayoutModern,
  valley:hbLayoutValley,tropical:hbLayoutTropical,cliff:hbLayoutCliff};
+/* 手動靠港條件：船身進到碼頭前方靠港圈內 + 油門歸零且船完全停下。
+   兩條件都滿足才能按靠港開設施頁面；缺哪個，按鈕與提示就講哪個。 */
+function harborDockState(st){
+ if(!st||!st.dockZone)return null;
+ var L=(typeof boatMesh!=="undefined"&&boatMesh)?boatMesh.userData.L:12;
+ var dist=Math.hypot(boat.x-st.dockZone.x,boat.z-st.dockZone.z);
+ var zoneR=st.dockZone.r+L*0.3; /* 大船靠港圈等比放寬 */
+ var inZone=dist<=zoneR;
+ var stopped=Math.abs(boat.speed)<0.55
+  &&Math.hypot(boat.vx||0,boat.vz||0)<0.85&&Math.abs(thrSet)<0.08;
+ return{st:st,h:st.h,dist:dist,zoneR:zoneR,inZone:inZone,
+  stopped:stopped,canDock:inZone&&stopped};
+}
 function buildHarbors(){
  HARBORS.forEach(function(h,hi){
   var st={h:h,rng:hbRng(12345+hi*7777),npcs:[],ropes:[],flags:[],cranes:[],
@@ -14808,13 +14959,20 @@ function buildHarbors(){
  $("hud").appendChild(harborBtn);
  harborBtn.addEventListener("click",function(){
   sfxClick();
-  if(autoDock){cancelAutoDock(true);return} /* 靠港中再按一次取消 */
-  if(!nearHarbor)return;
-  /* 已停在泊位上：直接開設施；否則自動航行停靠碼頭並停下，停妥再開設施 */
-  if(lastDock&&lastDock.id===nearHarbor.id
-   &&Math.hypot(boat.x-lastDock.x,boat.z-lastDock.z)<4.5
-   &&Math.abs(boat.speed)<0.6)openHarborPanel(nearHarbor);
-  else startAutoDock(nearHarbor);
+  if(!nearDockState)return;
+  var ds=nearDockState;
+  /* 手動靠港：不自動開船。條件未滿只提示缺什麼，不開頁面。 */
+  if(ds.canDock){
+   thrSet=0;
+   lastDock={id:ds.h.id,x:boat.x,z:boat.z};
+   toast("已靠港"+ds.h.name,2400);
+   openHarborPanel(ds.h);
+  }else if(!ds.inZone){
+   toast("還不能靠港：先把船開進碼頭前方的靠港圈（還差約 "
+    +Math.max(1,Math.round(ds.dist-ds.zoneR))+"m），停下後再按靠港",3400);
+  }else{
+   toast("還不能靠港：已在靠港圈內，請油門歸零、把船完全停下再按靠港",3400);
+  }
  });
  window._harbors=harborState;
 }
@@ -14824,7 +14982,7 @@ function updateHarbors(dt,t){
  var nightK=clamp((1-dayFactor)*1.35-0.22,0,1);
  var winChanged=Math.abs(nightK-_hbNightK)>0.02;
  if(winChanged)_hbNightK=nightK;
- var best=null,bestD=1e9;
+ var best=null,bestSt=null,bestD=1e9;
  harborState.forEach(function(st){
   var h=st.h;
   var dDock=Math.hypot(boat.x-st.dockPoint.x,boat.z-st.dockPoint.z);
@@ -14858,24 +15016,47 @@ function updateHarbors(dt,t){
    });
    st.refls.forEach(function(r){r.material.opacity=nightK*0.15});
   }
-  if(dDock<bestD){bestD=dDock;best=h}
+  if(dDock<bestD){bestD=dDock;best=h;bestSt=st}
+  /* 靠港圈：接近才顯示，顏色即靠港條件進度 */
+  if(st.dockRing){
+   var ringDs=(mode==="sail"&&dDock<205)?harborDockState(st):null;
+   st.dockRing.visible=!!ringDs;
+   if(ringDs){
+    st.dockRing.material.color.setHex(
+     ringDs.canDock?0x7ae8a8:ringDs.inZone?0xffc978:0xf6ecd8);
+    st.dockRing.material.opacity=0.42+Math.sin(t*2.4)*0.16
+     +(ringDs.canDock?0.22:0);
+   }
+  }
  });
- /* 靠港提示 */
+ /* 手動靠港提示：接近港口就出現，文字講清還缺哪個條件 */
  _hbPromptT-=dt;
  if(_hbPromptT<=0){
-  _hbPromptT=0.25;
-  if(autoDock&&mode!=="sail")cancelAutoDock(false);
-  nearHarbor=autoDock?autoDock.h:(mode==="sail"&&bestD<64)?best:null;
+  _hbPromptT=0.15;
+  var ds=(mode==="sail"&&bestSt)?harborDockState(bestSt):null;
+  nearDockState=(ds&&ds.dist<ds.zoneR+95)?ds:null;
+  nearHarbor=nearDockState?nearDockState.h:null;
   if(harborBtn){
-   if(autoDock){
-    harborBtn.textContent="⚓ 自動靠港中 · 點按取消";
+   if(nearDockState){
+    var nd=nearDockState;
     harborBtn.style.display="block";
-   }else if(nearHarbor){
-    var dockedHere=lastDock&&lastDock.id===nearHarbor.id
-     &&Math.hypot(boat.x-lastDock.x,boat.z-lastDock.z)<4.5
-     &&Math.abs(boat.speed)<0.6;
-    harborBtn.textContent="⚓ "+nearHarbor.name+(dockedHere?" · 靠港設施":" · 自動靠港");
-    harborBtn.style.display="block";
+    if(nd.canDock){
+     harborBtn.textContent="⚓ "+nd.h.name+" · 靠港";
+     harborBtn.style.background="linear-gradient(160deg,#e8b06b,#c97a4a)";
+     harborBtn.style.color="#fff8ec";harborBtn.style.fontSize="15px";
+     harborBtn.setAttribute("aria-disabled","false");
+    }else if(nd.inZone){
+     harborBtn.textContent="⚓ "+nd.h.name+" · 停下船才能靠港";
+     harborBtn.style.background="rgba(64,50,30,.88)";
+     harborBtn.style.color="#ffd98f";harborBtn.style.fontSize="14px";
+     harborBtn.setAttribute("aria-disabled","true");
+    }else{
+     harborBtn.textContent="⚓ "+nd.h.name+" · 開進靠港圈（還差 "
+      +Math.max(1,Math.round(nd.dist-nd.zoneR))+"m）";
+     harborBtn.style.background="rgba(22,36,50,.82)";
+     harborBtn.style.color="#cfe0d8";harborBtn.style.fontSize="14px";
+     harborBtn.setAttribute("aria-disabled","true");
+    }
    }else harborBtn.style.display="none";
   }
  }
@@ -14886,184 +15067,9 @@ function harborQuestFish(h){
  return P.fish.filter(function(f){return !f.keep&&f.zone===h.zone});
 }
 
-/* ---------- 自動靠港：航行至碼頭泊位、平行倒車入泊、停下油門歸零 ----------
-   路線：碼頭端外側 -> 泊位外側對齊點 -> 倒車平行滑入泊位（船頭朝海，方便離港）。
-   全程走 moveBoat 原有油門/舵/碰撞物理，不瞬移、不穿模；手動操作油門或船舵即取消。 */
+/* 手動靠港座標工具（港口 local 座標：+x 朝海、碼頭沿 +x 伸出） */
 function hbLocal(h,x,z){var dx=x-h.x,dz=z-h.z,c=Math.cos(h.ang),s=Math.sin(h.ang);
  return{x:c*dx+s*dz,z:-s*dx+c*dz}}
-function segSegDist(ax,az,bx,bz,cx,cz,dx,dz){
- function ptSeg(px,pz,x1,z1,x2,z2){var sx=x2-x1,sz=z2-z1,l2=sx*sx+sz*sz||1;
-  var t=clamp(((px-x1)*sx+(pz-z1)*sz)/l2,0,1);
-  return Math.hypot(px-(x1+sx*t),pz-(z1+sz*t))}
- return Math.min(ptSeg(ax,az,cx,cz,dx,dz),ptSeg(bx,bz,cx,cz,dx,dz),
-  ptSeg(cx,cz,ax,az,bx,bz),ptSeg(dx,dz,ax,az,bx,bz));
-}
-function startAutoDock(h){
- var st=null;
- harborState.forEach(function(s){if(s.h===h)st=s});
- if(!st||!st.pier)return;
- var L=boatMesh.userData.L,W=boatMesh.userData.W;
- var pier=st.pier;
- var loc=hbLocal(h,boat.x,boat.z);
- /* 停靠點：碼頭前方開闊水域（碼頭端外側），不貼碼頭、不擠停泊船；
-    左/中/右三個候選位置選離其他船最遠的空位，停下後自動開靠港頁面。 */
- var stopAt=pier.endX+L*0.6+16;
- var best=null;
- [-1,0,1].forEach(function(side){
-  var off=side*(W*0.55+5);
-  var bw=hbWorld(h,stopAt,off);
-  var shipClear=99;
-  st.boats.forEach(function(b){
-   var mw=hbWorld(h,b.spec.at,b.spec.side*(pier.width/2+b.W/2+1.1));
-   shipClear=Math.min(shipClear,
-    Math.hypot(mw.x-bw.x,mw.z-bw.z)-(L+b.L)/2);
-  });
-  (typeof npcShips!=="undefined"?npcShips:[]).forEach(function(npc){
-   shipClear=Math.min(shipClear,
-    Math.hypot(npc.x-bw.x,npc.z-bw.z)-(L+npc.def.L)/2);
-  });
-  if(typeof mpPeers!=="undefined")Object.keys(mpPeers).forEach(function(id){
-   var pst=mpPeers[id].state;if(!pst)return;
-   shipClear=Math.min(shipClear,Math.hypot(pst.x-bw.x,pst.z-bw.z)-L/2-8);
-  });
-  var distBoat=Math.hypot(boat.x-bw.x,boat.z-bw.z);
-  var boatSide=loc.z>=0?1:-1;
-  var score=Math.min(shipClear,24)*3-distBoat*0.06-Math.abs(side)*2
-   -(shipClear<6?80:0)-(side!==0&&side!==boatSide?25:0);
-  if(!best||score>best.score)
-   best={score:score,side:side,at:stopAt,off:off,x:bw.x,z:bw.z};
- });
- var berthHeading=Math.PI/2-h.ang; /* 船頭朝海，方便離港 */
- var tipW=hbWorld(h,pier.endX+L*0.7+17,
-  (loc.z>=0?1:-1)*(Math.abs(best.off)+8)); /* 繞行點走船所在側，不橫切碼頭 */
- var tipWp={x:tipW.x,z:tipW.z,r:Math.max(13,L*0.5)};
- var berthWp={x:best.x,z:best.z,r:Math.max(13,L*0.5)};
- var wps=[];
- var distBerth=Math.hypot(boat.x-best.x,boat.z-best.z);
- if(loc.x<pier.endX+10)wps.push(tipWp); /* 先繞到碼頭前方，不橫切碼頭 */
- if(distBerth>18)wps.push(berthWp);
- /* 船若已貼進碼頭碰撞範圍，先倒車脫困再繞行靠港 */
- var insidePier=Math.abs(loc.z)<pier.width/2+W*0.5
-  &&loc.x>pier.startX-4&&loc.x<pier.endX+4;
- if(insidePier)wps=[tipWp,berthWp];
- autoDock={h:h,st:st,phase:insidePier?"recover":(wps.length?"go":"dock"),
-  wps:wps,tipWp:tipWp,
-  align:{x:best.x,z:best.z},
-  berth:{x:best.x,z:best.z,heading:berthHeading,side:best.side,at:best.at,off:best.off},
-  t:0,stuckT:0,alignT:0,recoverT:0,recoveries:0,
-  checkT:0,checkX:boat.x,checkZ:boat.z,L:L,W:W};
- toast("自動靠港中：前往"+h.name+"碼頭前方停靠（操作油門或船舵可取消）",3400);
-}
-function cancelAutoDock(notify){
- if(!autoDock)return;
- autoDock=null;thrSet=0;setHelm(0);
- if(notify)toast("已取消自動靠港，油門歸零",2200);
-}
-function finishAutoDock(){
- var h=autoDock.h,b=autoDock.berth;
- autoDock=null;thrSet=0;boat.speed=0;boat.vx=0;boat.vz=0;
- boat.turnVel=0;boat.spin=0;setHelm(0);
- lastDock={id:h.id,x:b.x,z:b.z};
- toast("已停靠"+h.name+"碼頭，油門歸零",2800);
- openHarborPanel(h);
-}
-function updateAutoDock(dt,st){
- var ad=autoDock;
- if(!ad)return null;
- /* 手動介入即取消，把控制權還給玩家 */
- if(thrHold||helmHeld||keys["w"]||keys["s"]||keys["a"]||keys["d"]
-  ||keys["arrowup"]||keys["arrowdown"]||keys["arrowleft"]||keys["arrowright"]
-  ||keys[" "]){
-  cancelAutoDock(true);return null;
- }
- ad.t+=dt;
- if(ad.t>110){cancelAutoDock(false);
-  toast("靠港路線太久，已取消自動靠港，請手動調整",3200);return null}
- if(ad.phase==="go"&&Math.abs(boat.speed)<0.35&&ad.t>3)ad.stuckT+=dt;else ad.stuckT=0;
- if(ad.stuckT>7){cancelAutoDock(false);
-  toast("靠港路線受阻，已取消自動靠港，請手動調整",3200);return null}
- var desired,err,steer,targetSpeed;
- /* 卡住偵測：5 秒幾乎沒移動（頂著碼頭/礁石）就倒車脫困再重新繞行 */
- if(ad.phase!=="recover"&&ad.t-ad.checkT>5){
-  var moved=Math.hypot(boat.x-ad.checkX,boat.z-ad.checkZ);
-  var nearDone=ad.phase==="dock"
-    &&Math.hypot(ad.berth.x-boat.x,ad.berth.z-boat.z)<6;
-  ad.checkT=ad.t;ad.checkX=boat.x;ad.checkZ=boat.z;
-  if(moved<3.5&&!nearDone){
-   if(++ad.recoveries>3){cancelAutoDock(false);
-    toast("靠港路線受阻，已取消自動靠港，請手動調整",3200);return null}
-   ad.phase="recover";ad.recoverT=0;
-  }
- }
- if(ad.phase==="recover"){
-  ad.recoverT+=dt;
-  thrSet=-0.7; /* 倒車離開障礙物，船頭轉向朝海再重新繞行 */
-  if(ad.recoverT>4){
-   /* 先往目前所在側的海側逃逸點，再繞到碼頭前方，不重蹈橫切碼頭 */
-   var rloc=hbLocal(ad.h,boat.x,boat.z);
-   var escW=hbWorld(ad.h,ad.st.pier.endX+ad.L*0.7+17,
-    (rloc.z>=0?1:-1)*(Math.abs(ad.berth.off||10)+22));
-   ad.phase="go";
-   ad.wps=[{x:escW.x,z:escW.z,r:Math.max(13,ad.L*0.5)},
-    {x:ad.berth.x,z:ad.berth.z,r:Math.max(13,ad.L*0.5)}];
-   ad.alignT=0;
-   ad.checkT=ad.t;ad.checkX=boat.x;ad.checkZ=boat.z;
-  }
-  return clamp(angDiff(ad.berth.heading,boat.heading)*1.5,-1,1);
- }
- if(ad.phase==="go"){
-  var wp=ad.wps[0];
-  var dx=wp.x-boat.x,dz=wp.z-boat.z,dist=Math.hypot(dx,dz);
-  var passed=(dx*Math.sin(boat.heading)+dz*Math.cos(boat.heading))<0;
-  if(dist<wp.r||(passed&&dist<wp.r*1.9)){
-   ad.wps.shift();
-   if(!ad.wps.length)ad.phase="dock";
-   return updateAutoDock(dt,st);
-  }
-  desired=Math.atan2(dx,dz);
-  err=angDiff(desired,boat.heading);
-  steer=-clamp(err*1.7,-1,1);
-  targetSpeed=clamp(dist*0.32,1.8,9.5);
-  if(Math.abs(err)>0.85)targetSpeed=Math.min(targetSpeed,3.1);
-  else if(Math.abs(err)>0.45)targetSpeed=Math.min(targetSpeed,5.2);
-  thrSet=clamp(targetSpeed/st.speed,0,1);
-  return steer;
- }
- /* 拖船式入泊：油門歸零滑行減速，拖船漂移把船平順帶進泊位、船頭轉朝海；
-    碰撞物理照常擋住碼頭與停泊船，不穿模、不瞬移。 */
- var bx=ad.berth.x-boat.x,bz=ad.berth.z-boat.z;
- var bDist=Math.hypot(bx,bz);
- var vCap=Math.min(3.4,0.7+bDist*0.1);
- var dvx=bx*0.24,dvz=bz*0.24,dv=Math.hypot(dvx,dvz);
- if(dv>vCap){dvx*=vCap/dv;dvz*=vCap/dv}
- /* 避船斥力：離其他船太近就推開，入泊過程不碰撞 */
- var repel=function(ox,oz,oL){
-  var dx=boat.x-ox,dz=boat.z-oz,d=Math.hypot(dx,dz);
-  var safe=(ad.L+oL)/2+5;
-  if(d<safe&&d>0.01){
-   var k=(safe-d)/safe*2.6;
-   dvx+=dx/d*k;dvz+=dz/d*k;
-  }
- };
- (window._moored||[]).forEach(function(m){
-  var d=m.userData.dyn;if(d)repel(d.x,d.z,d.L);
- });
- (typeof npcShips!=="undefined"?npcShips:[]).forEach(function(npc){
-  repel(npc.x,npc.z,npc.def.L);
- });
- if(typeof mpPeers!=="undefined")Object.keys(mpPeers).forEach(function(id){
-  var pst=mpPeers[id].state;if(pst)repel(pst.x,pst.z,14);
- });
- boat.vx=dvx;boat.vz=dvz;
- thrSet=0;
- err=angDiff(ad.berth.heading,boat.heading);
- steer=-clamp(err*1.8,-1,1);
- boat.heading=angLerp(boat.heading,ad.berth.heading,Math.min(1,dt*0.5));
- if(bDist<1.6&&Math.abs(boat.speed)<0.45&&Math.abs(err)<0.22){
-  finishAutoDock();return null;
- }
- return steer;
-}
 function openHarborPanel(h){
  panelState={kind:"harbor",tab:h.id};
  openPanel("⚓ "+h.name,null,"",function(){});
@@ -15585,7 +15591,18 @@ function updateNpcShips(dt,t){
   var dx=target[0]-npc.x,dz=target[1]-npc.z;
   var dist=Math.hypot(dx,dz);
   var arriveR=Math.max(26,def.L*0.55);
-  if(npc.dwellT>0){
+  if(def.anchored){
+   /* 定點捕魚：下錨不動。被玩家船撞開後錨鏈彈簧慢慢拉回原位，
+      船頭隨風向在錨地小幅擺動，不巡航、不產生尾流。 */
+   npc.speed=lerp(npc.speed,0,Math.min(1,dt*1.6));
+   npc.vx+=((npc.homeX-npc.x)*0.14-npc.vx*0.4)*dt;
+   npc.vz+=((npc.homeZ-npc.z)*0.14-npc.vz*0.4)*dt;
+   var drift=Math.hypot(npc.vx,npc.vz);
+   if(drift>1.7){npc.vx*=1.7/drift;npc.vz*=1.7/drift}
+   var wantH=npc.homeHeading+Math.sin(t*0.07+npc.phase)*0.15;
+   var dhA=((wantH-npc.heading+Math.PI*3)%(Math.PI*2))-Math.PI;
+   npc.heading+=clamp(dhA,-0.05*dt,0.05*dt);
+  }else if(npc.dwellT>0){
    npc.dwellT-=dt;npc.speed=lerp(npc.speed,0,Math.min(1,dt*0.8));
   }else if(dist<arriveR){
    var dwell=def.dwell&&def.dwell[npc.wp];
@@ -15593,32 +15610,43 @@ function updateNpcShips(dt,t){
    if(dwell)npc.dwellT=dwell;
   }else{
    var desired=Math.atan2(dx,dz);
-   /* 避障：前方探測島嶼/岩石/港口與玩家船，提前轉向 */
+   /* 避障：船頭中央+兩角多距離探針（距離依船長與航速拉長），
+      含島嶼/礁石/冰山/碼頭/沉船；越近轉得越急並減速，留足轉彎半徑。 */
    var fx=Math.sin(npc.heading),fz=Math.cos(npc.heading);
-   var avoid=0;
-   /* 多距離探針 + 實際水線半徑，提前平順繞開地形 */
-   [0.55,1.0,1.6].forEach(function(pk,pi){
-    var probeD=(def.L*1.15+34)*pk;
-    var px=npc.x+fx*probeD,pz=npc.z+fz*probeD;
-    for(var ci=0;ci<colliders.length;ci++){
-     var c=colliders[ci];
-     if(!(c.isl||c.port||c.rock||c.mountain))continue;
-     var cdx=px-c.x,cdz=pz-c.z;
-     if(cdx*cdx+cdz*cdz>Math.pow((c.maxR||c.r||60)+def.W+70,2))continue;
-     var cr=npcClearRadius(c,Math.atan2(cdz,cdx),def);
-     if(cdx*cdx+cdz*cdz<cr*cr){
-      var side=(fx*(c.z-npc.z)-fz*(c.x-npc.x))>0?1:-1;
-      avoid+=side*(pi===0?0.95:pi===1?0.7:0.45);
+   var rx=fz,rz=-fx;
+   var avoid=0,slowK=1;
+   var look=def.L*1.25+34+npc.speed*7;
+   [0.45,0.8,1.25,1.8].forEach(function(pk,pi){
+    var probeD=look*pk;
+    [-0.55,0,0.55].forEach(function(sideOff){
+     var px=npc.x+fx*probeD+rx*sideOff*def.W;
+     var pz=npc.z+fz*probeD+rz*sideOff*def.W;
+     var ob=npcObstacleAt(px,pz,def,0);
+     if(ob){
+      var side=(fx*(ob.z-npc.z)-fz*(ob.x-npc.x))>0?1:-1;
+      var w=[1.05,0.85,0.55,0.32][pi]*(sideOff===0?1:0.72);
+      avoid+=side*w;
+      if(pi===0)slowK=Math.min(slowK,0.34);
+      else if(pi===1)slowK=Math.min(slowK,0.58);
      }
-    }
+    });
    });
    var pdx=boat.x-npc.x,pdz=boat.z-npc.z,pd=Math.hypot(pdx,pdz);
-   var slowK=1;
    if(pd<def.L*1.6+55){
     var ahead=pdx*fx+pdz*fz;
-    if(ahead>0){avoid+=(fx*pdz-fz*pdx)>0?0.9:-0.9;slowK=0.45}
+    if(ahead>0){avoid+=(fx*pdz-fz*pdx)>0?0.9:-0.9;slowK=Math.min(slowK,0.45)}
    }
-   desired+=clamp(avoid,-1.15,1.15);
+   /* 避開其他 NPC（含定點捕魚船），不互相擠撞 */
+   npcShips.forEach(function(other){
+    if(other===npc)return;
+    var odx=other.x-npc.x,odz=other.z-npc.z,od=Math.hypot(odx,odz);
+    var safe=(def.L+other.def.L)*0.62+34;
+    if(od<safe&&od>0.01&&(odx*fx+odz*fz)>0){
+     avoid+=((fx*odz-fz*odx)>0?1:-1)*0.8*(1-od/safe);
+     slowK=Math.min(slowK,0.55);
+    }
+   });
+   desired+=clamp(avoid,-1.35,1.35);
    var dh=((desired-npc.heading+Math.PI*3)%(Math.PI*2))-Math.PI;
    npc.heading+=clamp(dh,-def.turn*dt,def.turn*dt);
    var targetSpeed=def.speed*slowK*(Math.abs(dh)>0.9?0.45:1);
@@ -15654,10 +15682,50 @@ function updateNpcShips(dt,t){
      *(si===2?-0.5:0.62);
    });
   }
+  var rollK=def.anchored?1.7:1; /* 下錨停船隨浪搖晃更明顯 */
   npc.mesh.rotation.set(
-   Math.sin(t*0.7+npc.phase)*0.02+npc.rock+heel,
+   Math.sin(t*0.7+npc.phase)*0.02*rollK+npc.rock+heel,
    npc.heading-Math.PI/2,
-   Math.cos(t*0.55+npc.phase)*0.016+npc.rock*0.5);
+   Math.cos(t*0.55+npc.phase)*0.016*rollK+npc.rock*0.5);
+  /* 定點捕魚動畫：浮標漂浮、週期性魚訊（竿彎/浮標下沉/收線/水花） */
+  if(def.anchored&&npc.mesh.userData.fishing){
+   var fg=npc.mesh.userData.fishing;
+   var cyc=((t*0.105+npc.phase*0.37)%1+1)%1;
+   var biteK=cyc>0.7&&cyc<0.94?Math.sin((cyc-0.7)/0.24*Math.PI):0;
+   fg.torso.rotation.z=-0.05-biteK*0.16+Math.sin(t*1.1+npc.phase)*0.02;
+   fg.head.rotation.z=-0.08-biteK*0.1;
+   fg.armL.sh.rotation.z=0.92+biteK*0.2;
+   fg.armR.el.rotation.z=0.55+biteK*Math.sin(t*11+npc.phase)*0.38;
+   fg.man.position.y=1.36+Math.sin(t*1.25+npc.phase)*0.012;
+   fg.rods.forEach(function(rd,ri){
+    var bk=ri===0?biteK:Math.max(0,Math.sin(t*0.62+npc.phase+2.1)-0.72)*1.6;
+    rd.tilt.rotation.z=rd.baseZ+bk*0.17+Math.sin(t*1.6+npc.phase+ri*2.4)*0.018;
+    var dirX=-Math.sin(rd.tilt.rotation.z)*rd.len;
+    var dirY=Math.cos(rd.tilt.rotation.z)*rd.len;
+    var tipX=rd.bx+dirX*Math.cos(rd.angY);
+    var tipZ=rd.bz-dirX*Math.sin(rd.angY);
+    var tipY=2.34+dirY;
+    var outX=dirX*Math.cos(rd.angY),outZ=-dirX*Math.sin(rd.angY);
+    var outD=Math.hypot(outX,outZ)||1;
+    var bobX=tipX+outX/outD*(1.7+ri*0.45);
+    var bobZ=tipZ+outZ/outD*(1.7+ri*0.45);
+    var bobY=0.03+Math.sin(t*1.9+npc.phase+ri*2.2)*0.07-bk*0.16;
+    rd.bobber.position.set(bobX,bobY,bobZ);
+    var lp=rd.line.geometry.attributes.position;
+    lp.setXYZ(0,tipX,tipY,tipZ);lp.setXYZ(1,bobX,bobY+0.12,bobZ);
+    lp.needsUpdate=true;
+    if(ri===0&&biteK>0.55&&dBoat<280){
+     fg.splashT-=dt;
+     if(fg.splashT<=0){
+      fg.splashT=0.16;
+      var ffx=Math.sin(npc.heading),ffz=Math.cos(npc.heading);
+      spawnFoam(npc.x+1.25*(bobX*ffx-bobZ*ffz),
+       npc.z+1.25*(bobX*ffz+bobZ*ffx),
+       rand(0.5,0.95),rand(0.9,1.5),0.5);
+     }
+    }
+   });
+  }
   if(npc.mesh.userData.dish)npc.mesh.userData.dish.rotation.y=t*0.5;
   if(npc.mesh.userData.patrolLights){
    var on=Math.floor(t*2.4)%2===0;
@@ -15668,11 +15736,11 @@ function updateNpcShips(dt,t){
   /* 尾流泡沫（近距才生成，依船速/船型） */
   npc.wakeT-=dt;
   if(npc.wakeT<=0&&npc.speed>1.2&&dBoat<300){
-   npc.wakeT=def.kind==="speed"?0.09:0.22;
+   npc.wakeT=0.22;
    var bx=npc.x-Math.sin(npc.heading)*def.L*0.48;
    var bz=npc.z-Math.cos(npc.heading)*def.L*0.48;
    spawnFoam(bx+rand(-def.W*0.22,def.W*0.22),bz+rand(-def.W*0.22,def.W*0.22),
-    rand(0.8,1.6)*(def.kind==="speed"?1.5:1),rand(1.6,2.8),0.42);
+    rand(0.8,1.6),rand(1.6,2.8),0.42);
    /* V 形尾流兩側 + 船頭破浪泡沫（近距才生成） */
    if(dBoat<260&&npc.speed>3){
     var wfx=Math.sin(npc.heading),wfz=Math.cos(npc.heading);
@@ -15976,6 +16044,7 @@ function init(){
    seenLife:Object.keys(P.seenLife||{}),
    npcs:npcShips.map(function(n){return{kind:n.def.kind,name:n.def.name,
     x:Math.round(n.x),z:Math.round(n.z),speed:Math.round(n.speed*10)/10,
+    anchored:!!n.def.anchored,
     heading:Math.round(n.heading*100)/100,visible:n.mesh.visible}}),
    dolphins:marineLife.dolphins.filter(function(d){return d.visible}).length}},
   forceEvent:function(ev){worldV2.event=ev;if(ev==="crate")spawnEventCrate();
@@ -15983,7 +16052,7 @@ function init(){
   fishSVG:fishSVG,WORLD_POIS:WORLD_POIS,explorePct:explorePct,
   seaStateName:seaStateName,setCurZone:setCurZone,HARBORS:HARBORS,openHarborPanel:openHarborPanel,renderInfo:function(){return renderer?{calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}:null},harbors:function(){return harborState.map(function(st){return{id:st.h.id,name:st.h.name,shoreR:Math.round(st.shoreR),dock:st.dockPoint,npcs:st.npcs.length,boats:st.boats.length,nearVisible:st.near.visible}})},mp:function(){return{room:mpRoom,peers:Object.keys(mpPeers).length}},
   plane:function(){if(!planeFly)return null;var act=planeFly.planes.filter(function(pl){return pl.active});return{active:act.length>0,count:act.length,timer:Math.round(planeFly.timer),planes:act.map(function(pl){return{x:Math.round(pl.x),y:Math.round(pl.y),z:Math.round(pl.z),speed:Math.round(pl.speed),alt:Math.round(pl.alt)}})}},spawnPlane:spawnPlaneFly,shoreSurf:function(){return shoreSurf?{count:shoreSurf.count}:null},setHour:function(h){gameHour=h},setWeather:function(w){weather=w},
-  setThrottle:function(v){thrSet=clamp(v,-1,1)},setHelm:function(v){setHelm(v)},startAutoDock:startAutoDock,cancelAutoDock:function(){cancelAutoDock(false)},autoDock:function(){return autoDock?{phase:autoDock.phase,t:Math.round(autoDock.t*10)/10,berth:autoDock.berth,wps:autoDock.wps.length}:null},lastDock:function(){return lastDock},
+  setThrottle:function(v){thrSet=clamp(v,-1,1)},setHelm:function(v){setHelm(v)},dockState:function(){return nearDockState?{id:nearDockState.h.id,dist:Math.round(nearDockState.dist),zoneR:Math.round(nearDockState.zoneR),inZone:nearDockState.inZone,stopped:nearDockState.stopped,canDock:nearDockState.canDock,btn:harborBtn?harborBtn.textContent:null}:null},lastDock:function(){return lastDock},
   hydro:function(){return hydro},
   wake:function(){if(!wakeTrails)return null;
    var oldest=function(tr){return tr.nodes.length?Math.round(tr.nodes[tr.nodes.length-1].age*10)/10:0};
