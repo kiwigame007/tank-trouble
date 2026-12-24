@@ -392,6 +392,23 @@ body.sailing #fsBtn{right:calc(14px + 102px + 10px)}
 .aquaRow p{margin:0;font-size:12px;color:rgba(244,234,216,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (orientation:portrait){.mbtn{min-height:42px;padding:7px 10px}.fhLab{flex-basis:52px}.fhMeta{gap:9px;font-size:10.5px}}
 /* 回港淡入淡出 */
+/* WORLD V2：魚類圖鑑 2D 藝術插畫舞台（拖曳平移、雙指/滾輪縮放） */
+.artStage{position:relative;height:min(46vh,430px);min-height:280px;border-radius:18px;overflow:hidden;
+ border:1px solid rgba(244,234,216,.2);touch-action:none;cursor:grab;
+ background:radial-gradient(120% 90% at 50% 18%,rgba(120,180,205,.34),rgba(16,36,54,.55) 62%,rgba(8,20,34,.78))}
+.artStage:active{cursor:grabbing}
+.artStage.rar2{border-color:rgba(140,190,235,.55)}
+.artStage.rar3{border-color:rgba(180,160,240,.65);background:radial-gradient(120% 90% at 50% 18%,rgba(150,130,220,.34),rgba(24,26,58,.6) 62%,rgba(10,14,36,.85))}
+.artStage.rar4{border-color:rgba(240,200,120,.8);background:radial-gradient(120% 90% at 50% 16%,rgba(245,205,130,.36),rgba(52,40,30,.55) 62%,rgba(24,18,14,.85))}
+.artStage.rar5{border-color:rgba(140,240,220,.75);background:radial-gradient(120% 90% at 50% 14%,rgba(110,240,215,.30),rgba(18,34,66,.62) 60%,rgba(6,12,30,.9))}
+.artStage .artInner{position:absolute;left:50%;top:50%;width:min(92%,640px);transform-origin:center;pointer-events:none}
+.artStage .artInner svg{width:100%;height:auto;display:block;filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}
+.artCap{position:absolute;left:12px;right:12px;bottom:10px;display:flex;justify-content:space-between;gap:10px;
+ font-size:12.5px;color:rgba(253,243,223,.92);white-space:nowrap;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.artCap b{font-size:15px;letter-spacing:.06em}
+.artHint{position:absolute;top:10px;right:12px;font-size:11.5px;color:rgba(244,234,216,.75);pointer-events:none;text-shadow:0 1px 5px rgba(0,0,0,.7)}
+.exploreBar{height:12px;border-radius:7px;background:rgba(244,234,216,.14);overflow:hidden;margin:8px 0 4px}
+.exploreBar i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,#5ec8ae,#ffd98f)}
 #fade{position:fixed;inset:0;z-index:70;background:#101c28;opacity:0;pointer-events:none;transition:opacity .34s ease}
 #fade.on{opacity:1}
 </style>
@@ -552,14 +569,23 @@ var ZONES=[
   landmark:"霧林峽灣",fishNote:"霧林銀鮭、鱈魚、巨型冷水魚",
   water:0x33505e,shallow:0x5e8a94,fog:0xc4d2d8,fogMul:0.55,sea:"coastal",oc:{flow:1.8,clarity:0.35,reflect:0.58,foam:0.9,shore:30},
   weatherBias:{sunny:0.24,cloudy:0.3,overcast:0.2,rain:0.1,fog:0.14,storm:0.02},
-  bonus:{price:2.1,xp:1.9,size:1.35,rare:2.3,special:1.8,diff:1.42,label:"售價+110% · 巨型魚 · 難度最高"}}
+  bonus:{price:2.1,xp:1.9,size:1.35,rare:2.3,special:1.8,diff:1.42,label:"售價+110% · 巨型魚 · 難度最高"}},
+ {id:8,name:"極地冰海",eco:"極地",x:-880,z:-880,r:330,lv:15,boat:4,depth:[30,240],theme:"polar",
+  desc:"冰山與雪原島嶼的寒冷海域，夜裡極光在冰面上流動，冷水巨魚在冰緣下巡游。",
+  landmark:"極光冰山群",fishNote:"極光鮭、冰原銀鱈、冰龍魚等極地冷水魚",
+  water:0x1c3a52,shallow:0x7ab8c8,fog:0xc8d8e2,fogMul:0.82,sea:"coastal",oc:{flow:-0.9,clarity:0.85,reflect:0.95,foam:0.8,shore:40},
+  weatherBias:{sunny:0.3,cloudy:0.3,overcast:0.18,rain:0.06,fog:0.13,storm:0.03},
+  bonus:{price:2.35,xp:2.05,size:1.3,rare:2.5,special:2.0,diff:1.45,label:"售價+135% · 極地冷水魚 · 極光"}}
 ];
 /* 隱藏釣點：地標附近的稀有魚聚集處，釣到過才會標在海圖上 */
 var HOTSPOTS=[
  {zone:0,x:150,z:-150,name:"燈塔下暗礁"},{zone:1,x:520,z:-300,name:"翡翠潟湖口"},
  {zone:2,x:-500,z:-520,name:"海蝕洞口"},{zone:7,x:180,z:760,name:"環礁中央潟湖"},
  {zone:3,x:300,z:-1020,name:"暴風岩柱旁"},{zone:6,x:930,z:-430,name:"火山熱泉口"},
- {zone:5,x:780,z:520,name:"幽光水晶旁"},{zone:4,x:-600,z:470,name:"霧林峽灣深處"}];
+ {zone:5,x:780,z:520,name:"幽光水晶旁"},{zone:4,x:-600,z:470,name:"霧林峽灣深處"},
+ {zone:2,x:-640,z:-445,name:"斷崖峽谷深處"},{zone:1,x:640,z:300,name:"沉船殘骸旁"},
+ {zone:1,x:790,z:-60,name:"翡翠海灣漁村"},{zone:8,x:-860,z:-840,name:"極光冰緣"},
+ {zone:7,x:60,z:900,name:"海藻森林"}];
 function hotspotAt(x,z){
  for(var i=0;i<HOTSPOTS.length;i++){
   var hs=HOTSPOTS[i];
@@ -646,7 +672,10 @@ var FISH=[
 ["鸚哥魚","Parrotfish",2,[7,1],30,75,720,4,"#2ea88c","#f0a8c8","day","sunny","disc","bands",["reef","small"],[3,30],"珊瑚環礁的彩色鸚哥魚，用喙狀牙啃食珊瑚，粉綠漸層耀眼。"],
 ["熔岩海鰻","Lava Moray",4,[6],90,230,2600,10,"#3a2a2e","#e86a3a","night","fog","eel","glow",["bottom","night","large","deep"],[30,160],"赤焰火山熱泉旁的熔岩海鰻，體側有如熔岩裂紋的橘紅光紋。"],
 ["霧林銀鮭","Mist Silver Salmon",3,[4],50,100,1350,7,"#a8bcc4","#f0e8dc","dawn","fog","fusiform","spots",["predator"],[10,80],"霧林峽灣清晨霧中的銀鮭，鱗片如霧中銀光，拉力沉穩。"],
-["幽光水母魚","Glow Jellyfish",5,[5],40,95,4800,9,"#3a4a8c","#aef2e2","night","clear","disc","glow",["deep","night"],[80,260],"幽光秘境的神秘特殊種，半透明傘狀身體在夜海中緩緩發光。"]
+["幽光水母魚","Glow Jellyfish",5,[5],40,95,4800,9,"#3a4a8c","#aef2e2","night","clear","disc","glow",["deep","night"],[80,260],"幽光秘境的神秘特殊種，半透明傘狀身體在夜海中緩緩發光。"],
+["冰原銀鱈","Polar Silver Cod",2,[8],45,100,980,6,"#a8c4d4","#f2f8fa","day","fog","bulky","spots",["bottom","deep"],[40,200],"銀白鱗片如碎冰的極地鱈魚，貼著冰緣下的冷水層巡游。"],
+["極光鮭","Aurora Salmon",3,[8,4],60,125,1750,8,"#4a8a9c","#c8f0d8","night","clear","fusiform","spots",["predator","night"],[10,90],"體側泛著綠紫極光色澤的鮭魚，只在極地夜空下躍出冰面。"],
+["極地冰龍魚","Polar Ice Dragon",5,[8],110,230,5400,11,"#7ab8d8","#eafcff","night","fog","ribbon","glow",["deep","night","giant"],[60,260],"冰藍修長如龍的神秘特殊種，霧夜極光下在冰山之間無聲滑行。"]
 ].map(function(a,i){return{id:i,name:a[0],en:a[1],rar:a[2],zones:a[3],minL:a[4],maxL:a[5],priceKg:a[6],diff:a[7],c1:a[8],c2:a[9],time:a[10],weather:a[11],shape:a[12],pattern:a[13],tags:a[14],depth:a[15],desc:a[16],
  primary:a[3][0],minBoat:Math.min.apply(null,a[3].map(function(z){return zoneById(z).boat})),
  observe:a[14].indexOf("observe")>=0,
@@ -661,8 +690,9 @@ var FISH=[
  var extra={"小丑魚":[7],"蝴蝶魚":[7],"獅子魚":[7],"海馬":[7],"翡翠珊瑚鯛":[7],
   "蘇眉魚":[7],"河豚":[7],"真鯛":[7],"深海鮟鱇":[6],"古老深海魚":[6],
   "大型海鰻":[6],"石斑魚":[6],"鞍帶石斑":[2],"牛港鰺":[2],"黑鰭礁鯊":[2],
-  "月魚":[5],"皇帶魚":[5],"虎鯊":[6],"鋸鯊":[6],"劍旗魚":[6],"海鱺":[6],"土魠魚":[6],"鰆魚":[6],"鮭魚":[4],"北極紅點鮭":[4],"鱈魚":[4],
-  "鬼蝠魟":[7],"巨型魟魚":[7],"深海幽光魚":[5]};
+  "月魚":[5],"皇帶魚":[5],"虎鯊":[6],"鋸鯊":[6],"劍旗魚":[6],"海鱺":[6],"土魠魚":[6],"鰆魚":[6],
+  "鬼蝠魟":[7],"巨型魟魚":[7],"深海幽光魚":[5],
+  "鱈魚":[4,8],"北極紅點鮭":[4,8],"鮭魚":[4,8],"冰原銀龍魚":[8],"大白鯊":[8],"霧林銀鮭":[8]};
  FISH.forEach(function(f){
   (extra[f.name]||[]).forEach(function(z){
    if(f.zones.indexOf(z)<0)f.zones.push(z);
@@ -824,7 +854,8 @@ function defaultSave(){return{
  v:1,name:"小漁夫",level:1,xp:0,coins:300,
  fish:[],codex:{},rods:[0],rod:0,reels:[0],reel:0,accs:[],accEq:{},
  baits:{worm:12},aquarium:[],hotspots:[],boat:0,boats:[0],paint:0,paints:[0],boatAccs:[],sonar:0,sonars:[],fuel:60,codexRec:{},
- explored:[0],stats:{caught:0,sold:0,earned:0,rare:0,casts:0},
+ explored:[0],poiFound:[],seenLife:{},eventSeen:{},
+ stats:{caught:0,sold:0,earned:0,rare:0,casts:0},
  daily:null,achClaimed:{},
  settings:{quality:"mid",music:0.9,waves:0.55,splash:0.6,wind:0.45,engine:0.5,muted:false,sfx:0.9,timeMode:"auto",weatherMode:"auto"}
 }}
@@ -893,7 +924,10 @@ var ACHS=[
  {id:"speciesAll",name:"海洋圖鑑大師",desc:"收集全部魚種",goal:FISH.length,val:function(){return Object.keys(P.codex).length},coins:8000,xp:1500},
  {id:"boat2",name:"新船下水",desc:"購買第二艘漁船",goal:1,val:function(){return P.boats.length-1},coins:500,xp:120},
  {id:"lv20",name:"傳奇漁夫",desc:"達到等級 20",goal:20,val:function(){return P.level},coins:5000,xp:1000},
- {id:"zones5",name:"八海巡禮",desc:"探索全部八個海域",goal:8,val:function(){return P.explored.length},coins:3000,xp:800},
+ {id:"zones5",name:"九海巡禮",desc:"探索全部九個海域（含極地冰海）",goal:9,val:function(){return P.explored.length},coins:4000,xp:1000},
+ {id:"poi8",name:"世界探索者",desc:"發現 8 處探索地點（峽谷、沉船、海灣…）",goal:8,val:function(){return (P.poiFound||[]).length},coins:3500,xp:900},
+ {id:"poiAll",name:"全海圖制霸",desc:"發現全部探索地點",goal:14,val:function(){return (P.poiFound||[]).length},coins:9000,xp:2000},
+ {id:"life5",name:"海洋觀察家",desc:"觀察 5 種海洋生命（海豚、海龜、躍魚…）",goal:5,val:function(){return Object.keys(P.seenLife||{}).length},coins:2500,xp:700},
  {id:"caught100",name:"百魚斬",desc:"累計捕獲 100 條魚",goal:100,val:function(){return P.stats.caught},coins:2000,xp:500}];
 function todayStr(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
 function ensureDaily(){
@@ -1921,7 +1955,7 @@ function island(x,z,r,h,style,opts){
  var pal=ISLAND_PALETTES[style]||ISLAND_PALETTES.grass;
  var g=new THREE.Group();
  /* 地形錐體：頂點擾動 + 逐面手繪色 */
- var geo=new THREE.ConeGeometry(r,h,26,5,true);
+ var geo=new THREE.ConeGeometry(r,h,38,8,true); /* 細分段承載岩層/侵蝕/植被細節 */
  var pos=geo.attributes.position;
  for(var i=0;i<pos.count;i++){
   var vx=pos.getX(i),vy=pos.getY(i),vz=pos.getZ(i);
@@ -1938,17 +1972,67 @@ function island(x,z,r,h,style,opts){
  var colors=new Float32Array(pos.count*3);
  var cSand=new THREE.Color(pal.sand),cLow=new THREE.Color(pal.low),
      cMid=new THREE.Color(pal.mid),cHigh=new THREE.Color(pal.high),
-     cRock=new THREE.Color(pal.rock),tmpC=new THREE.Color();
+     cRock=new THREE.Color(pal.rock),tmpC=new THREE.Color(),tmpC2=new THREE.Color();
+ /* 地形材質細節（逐面）：岩層帶紋、侵蝕溝、植被斑塊、沙灘乾濕、
+    雪線/冰面、火山熔岩裂紋與灰燼，依區域風格呈現，不單色。 */
+ var cWet=new THREE.Color(pal.sand).multiplyScalar(0.72);
+ var cSnow=new THREE.Color(0xf2f7fa),cIce=new THREE.Color(0xbfe0ee);
+ var cLava=new THREE.Color(0xe85a2a),cAsh=new THREE.Color(0x8a8078);
+ var cVeg=new THREE.Color(style==="emerald"||style==="coral"?0x3f9a5c
+   :style==="mist"?0x2e5244:style==="frost"?0x7a9a8c:0x4e7d46);
  for(var f=0;f<pos.count;f+=3){
+  var cx=(pos.getX(f)+pos.getX(f+1)+pos.getX(f+2))/3;
   var cy=(pos.getY(f)+pos.getY(f+1)+pos.getY(f+2))/3;
+  var cz=(pos.getZ(f)+pos.getZ(f+1)+pos.getZ(f+2))/3;
   var fh=(cy+h/2)/h;
+  var fang=Math.atan2(cz,cx);
   var rn=srand();
-  if(fh<0.1)tmpC.copy(cSand);
-  else if((rn<0.2||Math.abs(fh*5-Math.floor(fh*5)-0.5)<0.09)&&fh<0.78)tmpC.copy(cRock);
-  else if(fh<0.42)tmpC.copy(cLow);
-  else if(fh<0.75)tmpC.copy(cMid);
-  else tmpC.copy(cHigh);
-  tmpC.multiplyScalar(srandR(0.9,1.08));
+  /* 噪聲場：植被斑塊與侵蝕走向（同島連續、非隨機跳色） */
+  var vegN=Math.sin(fang*4+x*0.017)*0.5+Math.sin(fh*11+z*0.013)*0.3
+   +Math.sin(fang*9-fh*6)*0.2;
+  var eroN=Math.sin(fang*17+x*0.01+fh*3);
+  var strata=Math.sin(fh*26+Math.sin(fang*3)*1.6); /* 岩層帶 */
+  if(fh<0.055)tmpC.copy(cWet); /* 水線濕沙 */
+  else if(fh<0.13)tmpC.copy(cSand).lerp(cWet,0.35+rn*0.3); /* 乾濕過渡沙灘 */
+  else if(style==="volcano"){
+   tmpC.copy(cRock);
+   if(fh>0.72)tmpC.lerp(cAsh,0.45); /* 火山口灰燼 */
+   else if(rn<0.16&&fh>0.2)tmpC.copy(cAsh).multiplyScalar(0.85+rn);
+   /* 熔岩裂紋：沿侵蝕溝的亮橘紅細帶 */
+   if(Math.abs(eroN)>0.93&&fh>0.18&&fh<0.82)tmpC.copy(cLava);
+   else if(Math.abs(eroN)>0.86&&fh>0.18&&fh<0.82)
+    tmpC.lerp(cLava,0.45);
+   tmpC.multiplyScalar(0.88+strata*0.09);
+  }
+  else if(style==="frost"&&fh>0.5){
+   /* 雪冰：高處積雪、低處冰面切面 */
+   tmpC.copy(cSnow).lerp(cIce,clamp((0.78-fh)*1.6,0,0.75));
+   if(rn<0.22)tmpC.lerp(cIce,0.55);
+   tmpC.multiplyScalar(0.94+strata*0.045);
+  }
+  else if(h>42&&fh>0.84){
+   tmpC.copy(cSnow).lerp(cRock,clamp((0.9-fh)*4,0,0.5)); /* 高山雪線 */
+  }
+  else if(fh>0.62&&(rn<0.42||Math.abs(strata)>0.55)){
+   /* 高處岩壁：岩層帶交替深淺 + 侵蝕溝加深 */
+   tmpC.copy(cRock).multiplyScalar(0.86+ (strata>0?0.2:0) +rn*0.08);
+   if(Math.abs(eroN)>0.9)tmpC.multiplyScalar(0.78);
+   if(vegN>0.62)tmpC.lerp(cVeg,0.35); /* 岩縫植被 */
+  }
+  else if(rn<0.13&&fh<0.8){
+   tmpC.copy(cRock).multiplyScalar(0.9+strata*0.1); /* 露岩 */
+   if(Math.abs(eroN)>0.92)tmpC.multiplyScalar(0.8);
+  }
+  else{
+   /* 植被坡面：低/中/高色帶平滑過渡 + 斑塊明暗 */
+   if(fh<0.42)tmpC.copy(cLow).lerp(cMid,clamp((fh-0.13)/0.29,0,1));
+   else if(fh<0.75)tmpC.copy(cMid).lerp(cHigh,clamp((fh-0.42)/0.33,0,1));
+   else tmpC.copy(cHigh);
+   if(vegN>0.28)tmpC.lerp(cVeg,clamp((vegN-0.28)*0.85,0,0.55));
+   else if(vegN<-0.45)tmpC.lerp(cSand,0.22); /* 乾草/裸土斑 */
+   if(Math.abs(eroN)>0.94)tmpC.multiplyScalar(0.86); /* 侵蝕溝影 */
+  }
+  tmpC.multiplyScalar(srandR(0.93,1.06));
   for(var k=0;k<3;k++){colors[(f+k)*3]=tmpC.r;colors[(f+k)*3+1]=tmpC.g;colors[(f+k)*3+2]=tmpC.b}
  }
  geo.setAttribute("color",new THREE.BufferAttribute(colors,3));
@@ -1963,7 +2047,17 @@ function island(x,z,r,h,style,opts){
   if(bd>0.01){var bs=srandR(0.94,1.1);bp.setX(bi,bx*bs);bp.setY(bi,by*bs)}
  }
  var beachR=[];for(var bj=1;bj<bp.count;bj++)beachR.push(Math.sqrt(bp.getX(bj)*bp.getX(bj)+bp.getY(bj)*bp.getY(bj)));
- var beach=new THREE.Mesh(beachGeo,mat(pal.sand));
+ var bColors=new Float32Array(bp.count*3);
+ var bDry=new THREE.Color(pal.sand),bWet=new THREE.Color(pal.sand).multiplyScalar(0.7),
+     bFoam=new THREE.Color(0xf4f2e8),btc=new THREE.Color();
+ for(var bci=0;bci<bp.count;bci++){
+  var bbd=Math.sqrt(bp.getX(bci)*bp.getX(bci)+bp.getY(bci)*bp.getY(bci))/(r*1.1);
+  if(bbd>0.97)btc.copy(bFoam).lerp(bWet,0.45);
+  else btc.copy(bDry).lerp(bWet,clamp((bbd-0.55)/0.45,0,1)*0.85);
+  bColors[bci*3]=btc.r;bColors[bci*3+1]=btc.g;bColors[bci*3+2]=btc.b;
+ }
+ beachGeo.setAttribute("color",new THREE.BufferAttribute(bColors,3));
+ var beach=new THREE.Mesh(beachGeo,mat(0xffffff,{vertexColors:true}));
  beach.rotation.x=-Math.PI/2;beach.position.y=0.1;beach.receiveShadow=true;g.add(beach);
  /* 海岸懸崖岩 */
  var nRocks=Math.round(r/5.5);
@@ -2212,6 +2306,7 @@ function buildZones(){
    window._buoys=window._buoys||[];window._buoys.push(buoy);
   }
  });
+ buildWorldV2(); /* WORLD EXPANSION V2：峽谷/外海群島/NPC/海洋生命 */
 }
 function house(x,z,ry,wallC,roofC,s,baseY){
  var g=new THREE.Group();s=s||1;
@@ -2314,10 +2409,15 @@ function buildPort(){
      cCliff=new THREE.Color(0x9a8578),cSand=new THREE.Color(0xdcc39a),tc=new THREE.Color();
  for(var f=0;f<lp.count;f+=3){
   var cy=(lp.getY(f)+lp.getY(f+1)+lp.getY(f+2))/3;
-  if(cy>2.4)tc.copy(srand()<0.5?cGrass:cGrass2);
-  else if(cy>-1.6)tc.copy(cCliff);
-  else tc.copy(cSand);
-  tc.multiplyScalar(srandR(0.9,1.07));
+  var cang=Math.atan2(lp.getZ(f),lp.getX(f));
+  if(cy>2.4){
+   tc.copy(srand()<0.5?cGrass:cGrass2);
+   if(Math.sin(cang*6+cy*2)>0.55)tc.lerp(new THREE.Color(0x4e7d46),0.5); /* 草地斑塊 */
+  }else if(cy>-1.6){
+   tc.copy(cCliff).multiplyScalar(0.84+Math.abs(Math.sin(cy*2.6+cang*2))*0.3); /* 岩層帶 */
+   if(Math.abs(Math.sin(cang*19))>0.93)tc.multiplyScalar(0.76); /* 侵蝕溝 */
+  }else tc.copy(cSand).multiplyScalar(cy<-2.2?0.7:0.92); /* 濕沙 */
+  tc.multiplyScalar(srandR(0.93,1.06));
   for(var k=0;k<3;k++){lColors[(f+k)*3]=tc.r;lColors[(f+k)*3+1]=tc.g;lColors[(f+k)*3+2]=tc.b}
  }
  landGeo.setAttribute("color",new THREE.BufferAttribute(lColors,3));
@@ -3781,17 +3881,51 @@ function buildModernBoat(tier,paintColor,accs){
   dish.castShadow=true;g.add(dish);g.userData.sonarDish=dish;
  }
  if(accs.indexOf("lights")>=0){
+  /* 燈串兩端都綁竿子：船頭端綁桅杆，船尾端綁船尾門架橫桿上加裝的立竿
+     （立竿夾座固定在門架橫桿中央、雙斜撐拉到門架兩側腿頂，不浮空） */
+  var gant=[[0,0,0],[-6.55,deckY+2.75,1.72],[-9.85,deckY+3.9,2.45],
+   [-13.55,deckY+4.9,3.15],[-18.0,deckY+5.6,4.3]][tier];
+  var poleX=gant[0]-0.3*eq,poleBaseY=gant[1],poleTopY=gant[1]+1.35*eq;
   var lg=new THREE.Group();g.userData.stringLights=[];
-  var prevPt=null;
-  for(var li2=0;li2<11;li2++){
-   var t=li2/10,lx=lerp(-L*0.42,mastTop.x,t),
-       ly=lerp(deckY+3.4*eq,mastTop.yTop-0.6,t)-Math.sin(t*Math.PI)*0.8*eq;
-   var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.14*eq,8,8),
-    new THREE.MeshBasicMaterial({color:0xffd98f}));
-   bulb.position.set(lx,ly,0);lg.add(bulb);g.userData.stringLights.push(bulb);
-   if(prevPt)tubeBetween(lg,prevPt,new THREE.Vector3(lx,ly,0),0.02,mat(0x3a3430),0.06);
-   prevPt=new THREE.Vector3(lx,ly,0);
+  CY(0.05*eq,0.08*eq,poleTopY-poleBaseY+0.4*eq,poleX,
+   (poleTopY+poleBaseY)/2+0.02*eq,0,steel,lg,8); /* 立竿（下端嵌入橫桿、上端露出竿頭） */
+  CY(0.11*eq,0.11*eq,0.24*eq,poleX,poleBaseY,0,steel,lg,10); /* 夾座 */
+  var poleCap=new THREE.Mesh(new THREE.SphereGeometry(0.09*eq,8,8),mat(steel));
+  poleCap.position.set(poleX,poleTopY+0.22*eq,0);lg.add(poleCap);
+  [-1,1].forEach(function(sd){ /* 斜撐：竿身拉到門架腿頂 */
+   tubeBetween(lg,new THREE.Vector3(poleX,poleTopY-0.12*eq,0),
+    new THREE.Vector3(poleX,poleBaseY,sd*gant[2]*0.88),0.035*eq,mat(steel));
+  });
+  /* 燈串分兩段不穿船艙：左段 船尾竿→船艙頂支柱，右段 船艙頂支柱→船頭桅杆。
+     艙頂支柱站在頂層艙室屋頂（T5 頂層偏後，錨點取頂層範圍內），
+     垂弧依段長縮放，逐船檢查不穿艙、不碰煙囪/雷達。 */
+  var anchorX=tier===4?-1.0:cabX+cabL*0.28;
+  var anchorY=cabTopY+0.58*eq;
+  CY(0.045*eq,0.065*eq,0.58*eq+0.3*eq,anchorX,cabTopY+0.14*eq,0,steel,lg,8);
+  CY(0.13*eq,0.16*eq,0.14*eq,anchorX,cabTopY+0.02*eq,0,steel,lg,10); /* 屋頂底座 */
+  var anchorCap=new THREE.Mesh(new THREE.SphereGeometry(0.085*eq,8,8),mat(steel));
+  anchorCap.position.set(anchorX,anchorY+0.16*eq,0);lg.add(anchorCap);
+  [-1,1].forEach(function(sd){ /* 艙頂支柱前後斜撐 */
+   tubeBetween(lg,new THREE.Vector3(anchorX,anchorY-0.1*eq,0),
+    new THREE.Vector3(anchorX+sd*0.72*eq,cabTopY+0.02*eq,0),0.03*eq,mat(steel));
+  });
+  function strand(x0,y0,x1,y1,n,skipFirst){
+   var sag=Math.min(0.55*eq,Math.hypot(x1-x0,y1-y0)*0.07);
+   var prevPt=null;
+   for(var li2=0;li2<n;li2++){
+    var t=li2/(n-1),lx=lerp(x0,x1,t),
+        ly=lerp(y0,y1,t)-Math.sin(t*Math.PI)*sag;
+    if(!(skipFirst&&li2===0)){
+     var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.14*eq,8,8),
+      new THREE.MeshBasicMaterial({color:0xffd98f}));
+     bulb.position.set(lx,ly,0);lg.add(bulb);g.userData.stringLights.push(bulb);
+    }
+    if(prevPt)tubeBetween(lg,prevPt,new THREE.Vector3(lx,ly,0),0.02,mat(0x3a3430),0.05);
+    prevPt=new THREE.Vector3(lx,ly,0);
+   }
   }
+  strand(poleX,poleTopY,anchorX,anchorY,7,false); /* 左段：船尾竿→艙頂 */
+  strand(anchorX,anchorY,mastTop.x,mastTop.yTop-0.6,6,true); /* 右段：艙頂→桅杆 */
   var pl=new THREE.PointLight(0xffc98a,0,30);pl.position.set(0,deckY+3.6*eq,0);lg.add(pl);
   g.userData.deckLight=pl;g.add(lg);
  }
@@ -4390,10 +4524,22 @@ function buildBoatMesh(tier,paintColor,accs){
   dish.castShadow=true;g.add(dish);g.userData.sonarDish=dish;
  }
  if(accs.indexOf("lights")>=0){
+  /* 燈串兩端都綁竿子：船頭端綁桅杆，船尾端綁船尾門架橫桿上加裝的立竿
+     （夾座固定在橫桿中央、雙斜撐拉到門架兩側腿頂，不浮空） */
+  var poleX=gantryX-0.35,poleTopY=deckY+3.3;
   var lg=new THREE.Group();g.userData.stringLights=[];
+  CY(0.045,0.07,poleTopY-gantryTopY+0.36,poleX,
+   (poleTopY+gantryTopY)/2+0.03,0,woodDark,lg,8); /* 立竿（下端嵌入橫桿、上端露出竿頭） */
+  CY(0.1,0.1,0.2,poleX,gantryTopY,0,steel,lg,10); /* 夾座 */
+  var poleCap=new THREE.Mesh(new THREE.SphereGeometry(0.08,8,8),mat(woodDark));
+  poleCap.position.set(poleX,poleTopY+0.2,0);lg.add(poleCap);
+  [-1,1].forEach(function(sd){ /* 斜撐：竿身拉到門架腿頂 */
+   tubeBetween(lg,new THREE.Vector3(poleX,poleTopY-0.1,0),
+    new THREE.Vector3(poleX,gantryTopY,sd*W*0.3),0.03,mat(steel));
+  });
   var prevPt=null;
   for(var li2=0;li2<11;li2++){
-   var t=li2/10,lx=lerp(-L*0.44,mastX,t),ly=deckY+3.3-Math.sin(t*Math.PI)*0.6;
+   var t=li2/10,lx=lerp(poleX,mastX,t),ly=poleTopY-Math.sin(t*Math.PI)*0.6;
    var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.13,8,8),
     new THREE.MeshBasicMaterial({color:0xffd98f}));
    bulb.position.set(lx,ly,0);lg.add(bulb);g.userData.stringLights.push(bulb);
@@ -4856,8 +5002,8 @@ function buildFoam(){
   m.renderOrder=7;
   scene.add(m);foamPool.push(m);
  }
- /* 煙囪輕煙 */
- for(var j=0;j<16;j++){
+ /* 煙囪煙霧（T3/T4 大船濃煙需足夠粒子池） */
+ for(var j=0;j<44;j++){
   var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture(),color:0xd8d2c8,
    transparent:true,opacity:0,depthWrite:false}));
   sp.visible=false;sp.userData={t:0,life:2.4};
@@ -5119,32 +5265,62 @@ function emitWakeFoam(dt){
  }
 }
 function updateSmoke(dt){
+ /* 煙囪冒煙：噴發頻率/濃度/顏色/大小依引擎負載（油門+船速）變化，
+    煙團繼承部分船速、隨風漂移、上升擴散消散。T3/T4 大船煙更濃更大，
+    停泊怠速也有淡煙；出港與全速時明顯濃煙。 */
  smokeTimer-=dt;
- var moving=(mode==="sail"&&Math.abs(boat.speed)>1.2);
- if(moving&&smokeTimer<=0&&boatMesh&&boatMesh.userData.chimney){
-  smokeTimer=0.34;
-  for(var i=0;i<smokePool.length;i++){
-   var sp=smokePool[i];if(sp.visible)continue;
-   var wp=new THREE.Vector3();
-   boatMesh.userData.chimney.getWorldPosition(wp);
-   wp.y+=1.1;
-   sp.position.copy(wp);sp.scale.set(0.8,0.8,1);
-   sp.visible=true;sp.userData={t:0,life:rand(1.8,2.8),
-    vx:-Math.sin(boat.heading)*boat.speed*0.24+rand(-0.2,0.2),
-    vz:-Math.cos(boat.heading)*boat.speed*0.24+rand(-0.2,0.2)};
-   break;
+ var tier=boatMesh?boatMesh.userData.tier:0;
+ var L=boatMesh?boatMesh.userData.L:12;
+ var maxSpd=(BOATS[P.boat]?BOATS[P.boat].speed:12);
+ var load=0;
+ if(mode==="depart")load=0.55;
+ else if(mode==="sail")
+  load=clamp(Math.abs(thrSet)*0.72+Math.abs(boat.speed)/maxSpd*0.48,0,1);
+ else if(mode==="fish")load=0.1;
+ else if(mode==="menu")load=tier>=2?0.13:0.05;
+ if(boatMesh&&boatMesh.userData.chimney&&load>0.03&&smokeTimer<=0){
+  smokeTimer=lerp(0.44,0.065,load);
+  var puffs=(load>0.72&&tier>=2)?2:1;
+  for(var pi=0;pi<puffs;pi++){
+   for(var i=0;i<smokePool.length;i++){
+    var sp=smokePool[i];if(sp.visible)continue;
+    var wp=new THREE.Vector3();
+    boatMesh.userData.chimney.getWorldPosition(wp);
+    var chH=(boatMesh.userData.chimney.geometry&&
+     boatMesh.userData.chimney.geometry.parameters)?
+     boatMesh.userData.chimney.geometry.parameters.height:1;
+    wp.y+=chH/2+0.3;
+    wp.x+=rand(-0.16,0.16);wp.z+=rand(-0.16,0.16);
+    var s0=(0.72+L*0.052)*(0.78+load*0.6)*rand(0.85,1.18);
+    sp.position.copy(wp);sp.scale.set(s0,s0,1);
+    sp.visible=true;
+    sp.material.color.setHex(0xd8d2c8).lerp(new THREE.Color(0x5e5a54),load*0.72);
+    sp.userData={t:0,life:rand(2.3,3.7),
+     vx:Math.sin(boat.heading)*boat.speed*0.34
+      +Math.cos(sea.flowAng)*(0.7+load*0.8)+rand(-0.25,0.25),
+     vz:Math.cos(boat.heading)*boat.speed*0.34
+      +Math.sin(sea.flowAng)*(0.7+load*0.8)+rand(-0.25,0.25),
+     vy:1.45+load*1.9,s0:s0,o0:0.09+load*0.27,ph:rand(0,6.28)};
+    break;
+   }
   }
  }
+ var tNow=elapsed;
  smokePool.forEach(function(sp){
   if(!sp.visible)return;
-  sp.userData.t+=dt;
-  var k=sp.userData.t/sp.userData.life;
-  if(k>=1){sp.visible=false;return}
-  sp.position.x+=sp.userData.vx*dt;
-  sp.position.z+=sp.userData.vz*dt;
-  sp.position.y+=dt*1.35;
-  var sc=0.8+k*2.6;sp.scale.set(sc,sc,1);
-  sp.material.opacity=0.2*(1-k)*Math.min(1,k*6);
+  var u=sp.userData;u.t+=dt;
+  var k=u.t/u.life;
+  if(k>=1){sp.visible=false;sp.material.opacity=0;return}
+  var drag=Math.exp(-dt*0.55);
+  u.vx*=drag;u.vz*=drag;
+  u.vy=lerp(u.vy,0.85,Math.min(1,dt*0.7));
+  sp.position.x+=(u.vx+Math.sin(tNow*1.7+u.ph)*0.35)*dt;
+  sp.position.z+=(u.vz+Math.cos(tNow*1.4+u.ph)*0.35)*dt;
+  sp.position.y+=u.vy*dt;
+  var sc=u.s0*(1+k*2.9);
+  sp.scale.set(sc,sc*0.92,1);
+  sp.material.opacity=u.o0*Math.min(1,k*7)*Math.pow(1-k,1.25);
+  sp.material.rotation+=dt*0.12*(u.ph>3.14?1:-1);
  });
 }
 /* 釣竿 + 浮標 + 魚線 */
@@ -5839,137 +6015,237 @@ function animateFishMesh(mesh,t,amp){
  if(swim==="hover")mesh.position.y=(mesh.userData.baseY||0)+Math.sin(t*2.2+ph)*0.07*amp;
 }
 /* 魚 SVG 圖示（圖鑑/背包，依體型與花紋） */
+/* 魚類圖鑑 2D 藝術插畫 V2：每種魚依 shape 有獨立輪廓/比例/鰭形，
+   體色漸層 + 鱗片弧紋 + 鰭條 + 花紋（依魚種 id 種子固定），
+   稀有度差異：稀有藍光暈、史詩紫光、傳說金色光芒星芒、神秘極光帶星點；
+   未捕獲為暗色剪影（真實輪廓）。 */
+var _fishArtN=0;
 function fishSVG(fish,size,unknown){
- var c1=unknown?"#2c3a48":fish.c1,c2=unknown?"#22303e":fish.c2;
+ var c1=unknown?"#2c3a48":fish.c1,c2=unknown?"#1e2a36":fish.c2;
  var sh=FISH_SHAPES[fish.shape]||FISH_SHAPES.fusiform;
+ var gid="fa"+(++_fishArtN)+"_"+fish.id;
+ var seed=(fish.id*2654435761)>>>0;
+ function sr(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
  var body,tail="",extra="",dorsal="";
- var eye='<circle cx="102" cy="27" r="3.4" fill="#14181c"/><circle cx="103.2" cy="25.8" r="1.1" fill="#fff"/>';
+ var eye='<circle cx="102" cy="27" r="3.6" fill="#10161c"/>'
+  +(fish.rar>=3&&!unknown?'<circle cx="102" cy="27" r="5" fill="none" stroke="rgba(255,217,143,.85)" stroke-width="1.3"/>':"")
+  +'<circle cx="103.3" cy="25.7" r="1.2" fill="#fff"/>';
  switch(fish.shape){
   case "eel": case "ribbon": case "oar":
    body="M8 42 Q34 20 62 33 Q90 46 114 28 Q94 54 60 48 Q28 54 8 42 Z";
-   dorsal='<path d="M18 34 Q50 16 92 28 Q54 24 24 40 Z" fill="'+(fish.shape==="oar"&&!unknown?"#d85a6a":c1)+'" opacity=".85"/>';
-   if(fish.shape==="oar")extra='<path d="M96 30 L88 52 M104 28 L98 50" stroke="'+(unknown?c1:"#d85a6a")+'" stroke-width="3" stroke-linecap="round"/>';
+   dorsal='<path d="M18 34 Q50 16 92 28 Q54 24 24 40 Z" fill="'
+    +(fish.shape==="oar"&&!unknown?"#d85a6a":c1)+'" opacity=".85"/>';
+   if(fish.shape==="oar")extra='<path d="M96 30 L88 52 M104 28 L98 50" stroke="'
+    +(unknown?c1:"#d85a6a")+'" stroke-width="3" stroke-linecap="round"/>';
    break;
   case "deep": case "disc":
    body="M28 33 Q42 5 76 7 Q108 9 117 33 Q108 57 76 59 Q42 61 28 33 Z";
    tail="M30 33 L10 15 Q18 33 10 51 Z";
-   dorsal='<path d="M44 11 L42 2 M56 8 L55 -1 M68 7 L69 -2 M80 8 L83 0" stroke="'+c1+'" stroke-width="3" stroke-linecap="round"/>';
+   dorsal='<path d="M44 11 L42 2 M56 8 L55 -1 M68 7 L69 -2 M80 8 L83 0" stroke="'+c1
+    +'" stroke-width="3" stroke-linecap="round"/>';
    break;
   case "sunfish":
    body="M34 33 Q42 4 78 5 Q112 7 117 33 Q112 59 78 61 Q42 62 34 33 Z";
    tail="M36 18 Q26 33 36 48 L30 33 Z";
-   dorsal='<path d="M58 8 L72 -2 L82 10 Z M58 58 L72 68 L82 56 Z" fill="'+c1+'"/>';
-   eye='<circle cx="104" cy="26" r="3.2" fill="#14181c"/>';break;
+   dorsal='<path d="M58 8 L72 -2 L82 10 Z M58 58 L72 68 L82 56 Z" fill="url(#'+gid+'f)"/>';
+   eye='<circle cx="104" cy="26" r="3.2" fill="#10161c"/>';break;
   case "round":
    body="M30 33 Q38 9 72 9 Q106 9 115 33 Q106 57 72 57 Q38 57 30 33 Z";
    tail="M32 33 L14 20 Q20 33 14 46 Z";
-   extra='<path d="M48 16 L45 9 M64 13 L63 5 M80 14 L82 6 M44 30 L36 27 M52 46 L47 52 M72 50 L72 57" stroke="'+c1+'" stroke-width="2.8" stroke-linecap="round"/>'
+   extra='<path d="M48 16 L45 9 M64 13 L63 5 M80 14 L82 6 M44 30 L36 27 M52 46 L47 52 M72 50 L72 57" stroke="'
+    +c1+'" stroke-width="2.8" stroke-linecap="round"/>'
     +'<circle cx="112" cy="36" r="3.4" fill="none" stroke="rgba(60,44,20,.55)" stroke-width="2.2"/>';
    break;
   case "flat":
    body="M14 40 Q46 18 86 22 Q112 26 117 38 Q106 52 70 54 Q34 54 14 40 Z";
-   tail="M16 40 L4 30 Q8 40 4 50 Z";eye='<circle cx="98" cy="30" r="3" fill="#14181c"/><circle cx="88" cy="27" r="2.6" fill="#14181c"/>';break;
+   tail="M16 40 L4 30 Q8 40 4 50 Z";
+   eye='<circle cx="98" cy="30" r="3" fill="#10161c"/><circle cx="88" cy="27" r="2.6" fill="#10161c"/>';
+   break;
   case "ray": case "manta":
    body="M60 6 Q88 14 116 33 Q88 52 60 60 Q32 52 6 33 Q32 14 60 6 Z";
-   tail="M14 40 Q6 56 2 64";
-   extra='<path d="'+tail+'" stroke="'+c1+'" stroke-width="3" fill="none" stroke-linecap="round"/>'
-    +(fish.shape==="manta"?'<path d="M104 22 Q116 26 112 34 Q116 42 104 44" stroke="'+c1+'" stroke-width="4" fill="none"/>':"");
-   tail="";eye='<circle cx="96" cy="27" r="2.8" fill="#14181c"/><circle cx="96" cy="39" r="2.8" fill="#14181c"/>';break;
+   extra='<path d="M14 40 Q6 56 2 64" stroke="'+c1+'" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    +(fish.shape==="manta"?'<path d="M104 22 Q116 26 112 34 Q116 42 104 44" stroke="'+c1
+     +'" stroke-width="4" fill="none"/>':"");
+   eye='<circle cx="96" cy="27" r="2.8" fill="#10161c"/><circle cx="96" cy="39" r="2.8" fill="#10161c"/>';
+   break;
   case "seahorse":
    body="M58 6 Q78 8 76 24 Q74 34 82 44 Q88 56 74 60 Q60 62 59 50 Q58 42 65 36 Q52 30 54 16 Q55 8 58 6 Z";
-   eye='<circle cx="68" cy="16" r="3" fill="#14181c"/>';break;
+   dorsal='<path d="M54 30 Q40 26 38 38 Q48 44 56 40 Z" fill="url(#'+gid+'f)"/>';
+   eye='<circle cx="68" cy="16" r="3" fill="#10161c"/>';break;
   case "carp":
    body="M24 33 Q38 10 76 11 Q106 13 116 33 Q106 53 76 55 Q38 56 24 33 Z";
    tail="M26 33 L4 10 Q12 33 4 56 Z";
-   dorsal='<path d="M42 13 Q62 2 88 10 Q64 12 50 20 Z" fill="'+c1+'"/>';
-   extra='<path d="M112 40 Q118 48 114 56 M106 44 Q110 52 104 58" stroke="'+c1+'" stroke-width="2.6" fill="none" stroke-linecap="round"/>';break;
+   dorsal='<path d="M42 13 Q62 2 88 10 Q64 12 50 20 Z" fill="url(#'+gid+'f)"/>';
+   extra='<path d="M112 40 Q118 48 114 56 M106 44 Q110 52 104 58" stroke="'+c1
+    +'" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+   break;
   case "tuna":
    body="M18 33 Q40 13 80 14 Q108 16 118 33 Q108 50 80 52 Q40 53 18 33 Z";
    tail="M20 33 L2 8 Q10 33 2 58 Z";
-   dorsal='<path d="M52 15 L64 4 L76 14 Z" fill="'+c1+'"/>';
-   extra='<path d="M28 24 L22 18 M34 22 L29 15 M28 42 L22 48 M34 44 L29 51" stroke="'+c1+'" stroke-width="3" stroke-linecap="round"/>'
+   dorsal='<path d="M52 15 L64 4 L76 14 Z" fill="url(#'+gid+'f)"/>';
+   extra='<path d="M28 24 L22 18 M34 22 L29 15 M28 42 L22 48 M34 44 L29 51" stroke="'+c1
+    +'" stroke-width="3" stroke-linecap="round"/>'
     +(fish.name==="黃鰭鮪"&&!unknown?'<path d="M58 48 Q48 62 34 62 Q48 52 52 44 Z" fill="#f0c84e"/>':"")
-    +(fish.name==="長鰭鮪"?'<path d="M78 42 Q58 54 38 52 Q60 44 72 36 Z" fill="'+c1+'"/>':"");break;
+    +(fish.name==="長鰭鮪"?'<path d="M78 42 Q58 54 38 52 Q60 44 72 36 Z" fill="url(#'+gid+'f)"/>':"");
+   break;
   case "sail": case "marlin": case "sword": case "bill":
    body="M16 33 Q40 15 76 16 Q100 18 108 33 Q100 48 76 50 Q40 51 16 33 Z";
    tail="M18 33 L2 10 Q10 33 2 56 Z";
    dorsal=fish.shape==="sail"
-    ?'<path d="M30 20 Q46 -4 78 6 Q92 10 88 20 Q58 12 36 24 Z" fill="'+c1+'" opacity=".92"/>'
-    :fish.shape==="sword"?'<path d="M58 16 L70 2 L82 16 Z" fill="'+c1+'"/>'
-    :'<path d="M36 18 Q52 4 76 12 Q54 14 44 22 Z" fill="'+c1+'"/>';
+    ?'<path d="M30 20 Q46 -4 78 6 Q92 10 88 20 Q58 12 36 24 Z" fill="url(#'+gid+'f)"/>'
+    :fish.shape==="sword"?'<path d="M58 16 L70 2 L82 16 Z" fill="url(#'+gid+'f)"/>'
+    :'<path d="M36 18 Q52 4 76 12 Q54 14 44 22 Z" fill="url(#'+gid+'f)"/>';
    extra=fish.shape==="sword"
     ?'<path d="M106 30 L120 32 L120 35 L106 36 Z" fill="'+c1+'"/>'
     :'<path d="M106 31 L120 33 L106 35 Z" fill="'+c1+'"/>';
-   eye='<circle cx="96" cy="28" r="3.2" fill="#14181c"/>';break;
+   eye='<circle cx="96" cy="28" r="3.2" fill="#10161c"/>';break;
   case "shark": case "hammer": case "thresher": case "saw": case "whaleshark":
    body=fish.shape==="whaleshark"
     ?"M16 33 Q36 12 78 13 Q110 15 118 33 Q110 51 78 53 Q36 54 16 33 Z"
     :"M16 33 Q42 14 82 15 Q108 17 118 33 Q108 49 82 51 Q42 52 16 33 Z";
    tail=fish.shape==="thresher"?"M18 33 L2 2 Q12 30 6 52 L14 40 Z":"M18 33 L2 8 Q12 32 6 54 Z";
-   dorsal='<path d="M52 16 L64 1 L78 15 Z" fill="'+c1+'"/>';
+   dorsal='<path d="M52 16 L64 1 L78 15 Z" fill="url(#'+gid+'f)"/>';
    extra='<path d="M88 18 Q84 33 88 48 M94 19 Q90 33 94 47 M100 20 Q97 33 100 46" stroke="rgba(20,30,40,.45)" stroke-width="2.2" fill="none"/>'
-    +(fish.shape==="hammer"?'<rect x="104" y="10" width="13" height="46" rx="6" fill="'+c1+'"/>':"")
+    +(fish.shape==="hammer"?'<rect x="104" y="10" width="13" height="46" rx="6" fill="url(#'+gid+')"/>':"")
     +(fish.shape==="saw"?'<path d="M112 31 L120 32 L120 35 L112 35 Z" fill="'+c1+'"/><path d="M114 31 L115 26 M117 31 L118 26 M114 35 L115 40 M117 35 L118 40" stroke="'+c1+'" stroke-width="2"/>':"");
-   if(fish.shape==="hammer")eye='<circle cx="110" cy="14" r="2.6" fill="#14181c"/><circle cx="110" cy="52" r="2.6" fill="#14181c"/>';
+   if(fish.shape==="hammer")
+    eye='<circle cx="110" cy="14" r="2.6" fill="#10161c"/><circle cx="110" cy="52" r="2.6" fill="#10161c"/>';
    break;
   case "mahi":
    body="M16 36 Q36 22 62 18 Q96 8 112 14 Q118 28 108 42 Q88 54 52 52 Q28 50 16 36 Z";
    tail="M18 36 L2 16 Q10 36 2 56 Z";
-   dorsal='<path d="M30 24 Q58 8 96 10 Q62 16 40 30 Z" fill="'+c1+'" opacity=".9"/>';
-   eye='<circle cx="102" cy="26" r="3.4" fill="#14181c"/>';break;
+   dorsal='<path d="M30 24 Q58 8 96 10 Q62 16 40 30 Z" fill="url(#'+gid+'f)"/>';
+   eye='<circle cx="102" cy="26" r="3.4" fill="#10161c"/>';break;
   case "grouper": case "bulky":
    body="M24 33 Q36 9 74 10 Q108 12 117 33 Q108 54 74 56 Q36 57 24 33 Z";
    tail="M26 33 L8 16 Q15 33 8 50 Z";
-   dorsal='<path d="M40 12 Q62 1 88 9 Q62 11 50 19 Z" fill="'+c1+'"/>';
-   extra='<path d="M104 40 Q112 44 116 40" stroke="rgba(40,26,20,.55)" stroke-width="3.4" fill="none" stroke-linecap="round"/>';break;
+   dorsal='<path d="M40 12 Q62 1 88 9 Q62 11 50 19 Z" fill="url(#'+gid+'f)"/>';
+   extra='<path d="M104 40 Q112 44 116 40" stroke="rgba(40,26,20,.55)" stroke-width="3.4" fill="none" stroke-linecap="round"/>';
+   break;
   case "angler":
    body="M26 33 Q40 8 76 9 Q108 11 116 33 Q108 55 76 57 Q40 58 26 33 Z";
    tail="M28 33 L10 18 Q17 33 10 48 Z";
-   extra='<path d="M88 13 Q100 1 111 7" stroke="'+c1+'" stroke-width="3" fill="none"/><circle cx="112" cy="8" r="4.4" fill="'+(unknown?"#26333f":"#aef2e2")+'"/>';break;
+   dorsal='<path d="M44 12 Q58 2 76 8 Q58 12 50 18 Z" fill="url(#'+gid+'f)"/>';
+   extra='<path d="M88 13 Q100 1 111 7" stroke="'+c1+'" stroke-width="3" fill="none"/>'
+    +'<circle cx="112" cy="8" r="4.4" fill="'+(unknown?"#26333f":"#aef2e2")+'"/>'
+    +(unknown?"":'<circle cx="112" cy="8" r="8.5" fill="rgba(140,240,220,.28)"/>')
+    +'<path d="M98 44 L102 50 L106 44 L110 50 L113 43" stroke="rgba(240,248,250,.9)" stroke-width="2" fill="none"/>';
+   break;
   case "spiky":
    body="M28 33 Q42 10 76 11 Q106 13 115 33 Q106 53 76 55 Q42 56 28 33 Z";
    tail="M30 33 L12 18 Q19 33 12 48 Z";
-   dorsal='<path d="M44 14 L40 2 M56 11 L54 -1 M68 10 L70 -2 M80 12 L86 1" stroke="'+c1+'" stroke-width="3.4" stroke-linecap="round"/>';break;
+   dorsal='<path d="M44 14 L40 2 M56 11 L54 -1 M68 10 L70 -2 M80 12 L86 1" stroke="'+c1
+    +'" stroke-width="3.4" stroke-linecap="round"/>'
+    +'<path d="M40 18 Q62 6 92 14 Q62 16 48 24 Z" fill="url(#'+gid+'f)"/>';
+   break;
   case "fusiform": case "slim": case "amber":
    body=fish.shape==="slim"
     ?"M14 33 Q40 18 78 19 Q106 20 117 33 Q106 46 78 47 Q40 48 14 33 Z"
     :"M16 33 Q42 13 78 14 Q106 16 117 33 Q106 50 78 52 Q42 53 16 33 Z";
    tail="M18 33 L3 13 Q11 33 3 53 Z";
    dorsal=fish.shape==="slim"
-    ?'<path d="M52 18 L60 11 L70 17 Z" fill="'+c1+'"/>'
-    :'<path d="M50 14 L62 4 L76 13 Z M34 19 L42 12 L50 17 Z" fill="'+c1+'"/>'
-    +(fish.name==="鯖魚"&&!unknown?'<path d="M36 22 Q44 17 52 22 Q60 27 68 21 Q76 16 84 21" stroke="rgba(16,34,52,.65)" stroke-width="3" fill="none"/>':"");
+    ?'<path d="M52 18 L60 11 L70 17 Z" fill="url(#'+gid+'f)"/>'
+    :'<path d="M50 14 L62 4 L76 13 Z M34 19 L42 12 L50 17 Z" fill="url(#'+gid+'f)"/>'
+     +(fish.name==="鯖魚"&&!unknown
+      ?'<path d="M36 22 Q44 17 52 22 Q60 27 68 21 Q76 16 84 21" stroke="rgba(16,34,52,.65)" stroke-width="3" fill="none"/>':"");
    break;
   default:
    body="M16 33 Q42 12 78 13 Q106 15 117 33 Q106 51 78 53 Q42 54 16 33 Z";
-   tail=sh.tail==="crescent"?"M18 33 L4 12 Q12 33 4 54 Z":sh.tail==="round"?"M24 33 L8 18 Q14 33 8 48 Z":"M18 33 L2 16 Q9 33 2 50 Z";
-   dorsal='<path d="M48 13 Q58 2 74 7 Q62 12 55 18 Z" fill="'+c1+'"/>';
+   tail=sh.tail==="crescent"?"M18 33 L4 12 Q12 33 4 54 Z"
+    :sh.tail==="round"?"M24 33 L8 18 Q14 33 8 48 Z":"M18 33 L2 16 Q9 33 2 50 Z";
+   dorsal='<path d="M48 13 Q58 2 74 7 Q62 12 55 18 Z" fill="url(#'+gid+'f)"/>';
  }
+ /* 花紋（裁切在魚身內，位置依魚種種子固定，每種不同） */
  var pat="";
  if(!unknown){
-  if(fish.pattern==="stripe")pat='<path d="M44 14 Q40 33 44 52 M60 12 Q56 33 60 54 M76 13 Q72 33 76 53" stroke="rgba(20,30,40,.32)" stroke-width="4" fill="none"/>';
-  else if(fish.pattern==="bands")pat='<path d="M48 10 Q44 33 48 56 M72 9 Q68 33 72 57" stroke="rgba(160,210,255,.8)" stroke-width="6" fill="none"/>';
-  else if(fish.pattern==="bars")pat='<path d="M42 12 Q38 33 42 54 M58 11 Q54 33 58 55 M74 12 Q70 33 74 54" stroke="rgba(20,30,40,.42)" stroke-width="6" fill="none"/>';
-  else if(fish.pattern==="grid")pat='<path d="M36 14 L36 52 M52 12 L52 54 M68 12 L68 54 M84 14 L84 52 M28 24 L104 24 M28 42 L104 42" stroke="rgba(244,240,220,.55)" stroke-width="2.4"/><g fill="rgba(244,240,220,.9)"><circle cx="44" cy="18" r="2.4"/><circle cx="60" cy="33" r="2.4"/><circle cx="76" cy="18" r="2.4"/><circle cx="92" cy="33" r="2.4"/></g>';
-  else if(fish.pattern==="scales")pat='<path d="M40 16 Q48 26 40 36 Q48 46 40 54 M58 13 Q66 24 58 34 Q66 44 58 53 M76 13 Q84 24 76 34 Q84 44 76 53" stroke="rgba(60,44,20,.4)" stroke-width="2.6" fill="none"/>';
-  else if(fish.pattern==="spots"||fish.pattern==="stars"||fish.pattern==="glow")
-   pat='<g fill="'+(fish.pattern==="spots"?"rgba(20,30,40,.4)":"rgba(255,242,200,.9)")+'"><circle cx="48" cy="26" r="3"/><circle cx="66" cy="38" r="2.6"/><circle cx="82" cy="24" r="2.4"/><circle cx="58" cy="46" r="2.2"/><circle cx="92" cy="40" r="2"/></g>';
+  if(fish.pattern==="stripe")
+   pat='<path d="M44 12 Q40 33 44 54 M60 10 Q56 33 60 56 M76 11 Q72 33 76 55 M92 14 Q89 33 92 52" stroke="rgba(18,28,38,.34)" stroke-width="4.5" fill="none"/>';
+  else if(fish.pattern==="bands")
+   pat='<path d="M40 8 Q36 33 40 58 M62 7 Q58 33 62 59 M84 9 Q81 33 84 57" stroke="rgba(245,250,252,.88)" stroke-width="7" fill="none"/>'
+    +'<path d="M51 8 Q47 33 51 58 M73 8 Q70 33 73 58" stroke="rgba(18,28,38,.30)" stroke-width="3" fill="none"/>';
+  else if(fish.pattern==="bars")
+   pat='<path d="M42 10 Q38 33 42 56 M58 9 Q54 33 58 57 M74 10 Q70 33 74 56 M90 13 Q87 33 90 53" stroke="rgba(18,28,38,.44)" stroke-width="6.5" fill="none"/>';
+  else if(fish.pattern==="grid"){
+   pat='<path d="M34 12 L34 54 M50 10 L50 56 M66 10 L66 56 M82 12 L82 54 M24 23 L108 23 M24 43 L108 43" stroke="rgba(244,240,220,.5)" stroke-width="2.2"/>';
+   for(var gi=0;gi<16;gi++)
+    pat+='<circle cx="'+(30+sr()*76).toFixed(1)+'" cy="'+(14+sr()*38).toFixed(1)
+     +'" r="'+(1.6+sr()*1.6).toFixed(1)+'" fill="rgba(244,240,220,.92)"/>';
+  }
+  else if(fish.pattern==="scales")
+   pat='<path d="M38 14 Q47 25 38 36 Q47 47 38 56 M56 11 Q65 23 56 34 Q65 45 56 55 M74 11 Q83 23 74 34 Q83 45 74 55 M92 14 Q100 24 92 34 Q100 44 92 52" stroke="rgba(60,44,20,.42)" stroke-width="2.6" fill="none"/>';
+  else if(fish.pattern==="spots"||fish.pattern==="stars"||fish.pattern==="glow"){
+   var pc=fish.pattern==="spots"?"rgba(18,28,38,.42)"
+    :fish.pattern==="stars"?"rgba(255,246,205,.95)":"rgba(150,245,225,.95)";
+   for(var pi=0;pi<14;pi++)
+    pat+='<circle cx="'+(28+sr()*80).toFixed(1)+'" cy="'+(13+sr()*40).toFixed(1)
+     +'" r="'+(1.4+sr()*2.4).toFixed(1)+'" fill="'+pc+'"/>';
+   if(fish.pattern!=="spots")
+    for(var pj=0;pj<5;pj++){
+     var sx=34+sr()*70,sy=14+sr()*36;
+     pat+='<path d="M'+sx+' '+(sy-4)+' L'+(sx+1.2)+' '+(sy-1.2)+' L'+(sx+4)+' '+sy
+      +' L'+(sx+1.2)+' '+(sy+1.2)+' L'+sx+' '+(sy+4)+' L'+(sx-1.2)+' '+(sy+1.2)
+      +' L'+(sx-4)+' '+sy+' L'+(sx-1.2)+' '+(sy-1.2)+' Z" fill="'+pc+'"/>';
+    }
+  }
  }
- var gid="fg"+fish.id+(unknown?"u":"");
- var scales=unknown?"":'<path d="M34 20 Q42 28 34 36 M48 16 Q56 25 48 34 M62 15 Q70 24 62 33 M76 16 Q84 25 76 34 M41 36 Q49 44 41 51 M55 35 Q63 43 55 50 M69 35 Q77 42 69 49" stroke="rgba(255,255,255,.22)" stroke-width="1.8" fill="none"/>'
-  +'<path d="M26 34 Q58 30 92 33" stroke="rgba(20,30,40,.28)" stroke-width="1.6" fill="none"/>';
- return '<svg width="'+size+'" height="'+(size*0.55)+'" viewBox="0 0 120 66">'
- +'<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1">'
- +'<stop offset="0" stop-color="'+c1+'"/><stop offset="0.55" stop-color="'+c1+'"/>'
- +'<stop offset="1" stop-color="'+c2+'"/></linearGradient></defs>'
- +(tail?'<path d="'+tail+'" fill="'+c1+'" opacity="0.92"/>':"")
- +dorsal
- +'<path d="'+body+'" fill="url(#'+gid+')"'+(unknown?' stroke="rgba(190,215,230,.35)" stroke-width="1.4"':"")+'/>'
- +scales+pat+extra
- +'<path d="M54 46 Q62 58 74 55 Q64 47 59 41 Z" fill="'+c1+'" opacity="0.85"/>'
- +'<path d="M88 15 Q82 33 88 51" stroke="rgba(20,30,40,.3)" fill="none" stroke-width="2.2"/>'
- +(unknown?"":eye)
- +'</svg>';
+ /* 鱗片弧紋 + 側線 + 腹部光澤（裁切魚身） */
+ var scales="";
+ if(!unknown){
+  var arc="";
+  for(var row=0;row<4;row++)for(var col=0;col<7;col++){
+   var ax=30+col*12+(row%2)*6,ay=15+row*11;
+   arc+='M'+ax+' '+ay+' Q'+(ax+6)+' '+(ay+5)+' '+ax+' '+(ay+10)+' ';
+  }
+  scales='<path d="'+arc+'" stroke="rgba(255,255,255,.20)" stroke-width="1.5" fill="none"/>'
+   +'<path d="'+arc+'" stroke="rgba(16,28,38,.14)" stroke-width="1.5" fill="none" transform="translate(1.4,1.4)"/>'
+   +'<ellipse cx="66" cy="47" rx="42" ry="10" fill="rgba(255,255,255,.20)"/>'
+   +'<ellipse cx="62" cy="17" rx="40" ry="7" fill="rgba(255,255,255,.16)"/>'
+   +'<path d="M24 34 Q58 29 96 33" stroke="rgba(16,28,38,.30)" stroke-width="1.6" fill="none"/>';
+ }
+ /* 稀有度光效（克制：光暈與星芒，不遮魚身） */
+ var aura="";
+ if(!unknown&&fish.rar>=2){
+  var ac=["","","rgba(130,190,240,","rgba(180,155,245,","rgba(250,205,120,","rgba(130,240,220,"][fish.rar];
+  aura='<ellipse cx="62" cy="33" rx="58" ry="30" fill="'+ac+'0.16)"/>'
+   +'<ellipse cx="62" cy="33" rx="46" ry="22" fill="'+ac+'0.14)"/>';
+  if(fish.rar>=4){
+   for(var si2=0;si2<7;si2++){
+    var px=12+sr()*100,py=4+sr()*56,pr=2.2+sr()*2.6;
+    aura+='<path d="M'+px+' '+(py-pr*1.9)+' L'+(px+pr*0.42)+' '+(py-pr*0.42)+' L'+(px+pr*1.9)+' '+py
+     +' L'+(px+pr*0.42)+' '+(py+pr*0.42)+' L'+px+' '+(py+pr*1.9)+' L'+(px-pr*0.42)+' '+(py+pr*0.42)
+     +' L'+(px-pr*1.9)+' '+py+' L'+(px-pr*0.42)+' '+(py-pr*0.42)+' Z" fill="'+ac+'0.9)"/>';
+   }
+  }
+  if(fish.rar>=5)
+   aura+='<path d="M6 14 Q40 2 74 10 Q100 16 116 8" stroke="rgba(130,240,220,.5)" stroke-width="3.4" fill="none" stroke-linecap="round"/>'
+    +'<path d="M8 22 Q44 10 78 18 Q102 24 114 17" stroke="rgba(170,150,250,.42)" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+ }
+ var tailRays=tail?'<path d="'+tail+'" fill="url(#'+gid+'f)"/>'
+  +'<path d="M22 33 L8 20 M22 33 L6 33 M22 33 L8 46" stroke="rgba(16,28,38,.28)" stroke-width="1.6" fill="none"/>':"";
+ var pect=(fish.shape==="ray"||fish.shape==="manta"||fish.shape==="seahorse")?""
+  :'<path d="M76 42 Q66 56 50 57 Q62 47 68 38 Z" fill="url(#'+gid+'f)"/>'
+   +'<path d="M70 44 Q62 52 54 54" stroke="rgba(16,28,38,.3)" stroke-width="1.5" fill="none"/>'
+   +'<path d="M44 50 Q40 60 30 61 Q38 53 38 47 Z" fill="url(#'+gid+'f)" opacity=".9"/>';
+ return '<svg width="'+size+'" height="'+(size*0.55)+'" viewBox="0 0 120 66" role="img" aria-label="'
+  +(unknown?"未捕獲的魚剪影":fish.name)+'">'
+  +'<defs>'
+  +'<linearGradient id="'+gid+'" x1="0" y1="0" x2="0.25" y2="1">'
+  +'<stop offset="0" stop-color="'+c1+'"/><stop offset="0.42" stop-color="'+c1+'"/>'
+  +'<stop offset="0.78" stop-color="'+c2+'"/><stop offset="1" stop-color="'+c2+'"/></linearGradient>'
+  +'<linearGradient id="'+gid+'f" x1="0" y1="0" x2="0" y2="1">'
+  +'<stop offset="0" stop-color="'+c1+'" stop-opacity="0.96"/>'
+  +'<stop offset="1" stop-color="'+c2+'" stop-opacity="0.72"/></linearGradient>'
+  +'<clipPath id="'+gid+'c"><path d="'+body+'"/></clipPath>'
+  +'</defs>'
+  +aura+tailRays+dorsal
+  +'<path d="'+body+'" fill="url(#'+gid+')"'
+  +(unknown?' stroke="rgba(190,215,230,.4)" stroke-width="1.4"':' stroke="rgba(14,24,34,.35)" stroke-width="1"')
+  +'/>'
+  +'<g clip-path="url(#'+gid+'c)">'+scales+pat+'</g>'
+  +pect+extra
+  +'<path d="M90 14 Q83 33 90 52" stroke="rgba(16,28,38,.32)" fill="none" stroke-width="2.2"/>'
+  +(unknown?"":eye)
+  +'</svg>';
 }
 
 /* ---------- 時間 / 天氣 / 光照 ---------- */
@@ -8036,7 +8312,12 @@ function openCodexDetail(id){
   :f.rar>=5?"指定海域與時段天氣，機率千分之一以下"
   :"在"+zoneById(f.primary).eco+"海域、"+({dawn:"清晨",day:"白天",dusk:"黃昏",night:"夜晚"}[f.time])+"、"+(WEATHERS[f.weather]||"晴天")+"時較易出現";
  var html='<div class="rowBtns"><button class="actBtn" id="codexBack">← 回圖鑑</button></div>'
-  +'<div id="codexView"></div>'
+  +'<div class="artStage rar'+f.rar+'" id="codexArt">'
+  +'<div class="artHint">拖曳平移 · 雙指/滾輪縮放</div>'
+  +'<div class="artInner" id="codexArtInner">'+fishSVG(f,640,!n)+'</div>'
+  +'<div class="artCap"><span><b>'+(n?f.name:"？？？")+'</b> '+(n?f.en:"Unknown Species")+'</span>'
+  +'<span>'+RARITY[f.rar]+' · '+(n&&rec.maxLen?("最大 "+rec.maxLen+" cm · "+rec.maxKg+" kg")
+     :(f.minL+"–"+f.maxL+" cm"))+' · '+f.zones.map(function(z){return zoneById(z).eco}).join("、")+'</span></div></div>'
   +'<div class="detailHead"><h3>'+(n?f.name:"？？？")+'</h3>'
   +'<span class="en">'+(n?f.en:"Unknown Species")+'</span>'
   +'<span class="rar r'+f.rar+'" style="position:static">'+RARITY[f.rar]+' · '+RARITY_EN[f.rar]+'</span></div>'
@@ -8068,10 +8349,41 @@ function openCodexDetail(id){
     :statCell("捕獲狀態","尚未捕獲")+statCell("提示",f.observe?"遠洋外海極稀有出現":f.rar>=5?"指定海域與條件，機率千分之一以下":"在"+zoneById(f.primary).eco+"海域試試"))
   +'</div>';
  var body=$("panelBody");body.innerHTML=html;
- var viewer=makeViewer($("codexView"),Math.min(430,Math.max(300,innerHeight*0.46)),
-  n?RARITY[f.rar]:"未捕獲剪影");
- var mesh=buildFishMesh(f,rec.maxLen||(f.minL+f.maxL)/2,{silhouette:!n});
- viewer.setObject(mesh,2,-1.15,{fill:0.9,cls:"rar"+f.rar,env:"fish"});
+ /* 2D 插畫展示：拖曳平移 + 雙指/滾輪縮放（不建 3D viewer，省電不黑屏） */
+ (function(){
+  var stage=$("codexArt"),inner=$("codexArtInner");
+  var tx=0,ty=0,sc=1,pointers={},pinchD=0;
+  function apply(){inner.style.transform="translate(-50%,-50%) translate("+tx+"px,"+ty+"px) scale("+sc+")"}
+  apply();
+  stage.addEventListener("pointerdown",function(e){
+   stage.setPointerCapture(e.pointerId);
+   pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+   if(Object.keys(pointers).length===2){
+    var ps=Object.values(pointers);
+    pinchD=Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y);
+   }
+  });
+  stage.addEventListener("pointermove",function(e){
+   var prev=pointers[e.pointerId];if(!prev)return;
+   var dx=e.clientX-prev.x,dy=e.clientY-prev.y;
+   pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+   var keys=Object.keys(pointers);
+   if(keys.length===2){
+    var ps=Object.values(pointers);
+    var d=Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y);
+    if(pinchD>0)sc=clamp(sc*d/pinchD,0.55,3.2);
+    pinchD=d;tx+=dx/2;ty+=dy/2;
+   }else{tx+=dx;ty+=dy}
+   tx=clamp(tx,-320,320);ty=clamp(ty,-200,200);apply();
+  });
+  function up(e){delete pointers[e.pointerId];pinchD=0}
+  stage.addEventListener("pointerup",up);
+  stage.addEventListener("pointercancel",up);
+  stage.addEventListener("wheel",function(e){
+   e.preventDefault();sc=clamp(sc*(e.deltaY<0?1.12:0.89),0.55,3.2);apply();
+  },{passive:false});
+  stage.addEventListener("dblclick",function(){tx=0;ty=0;sc=1;apply()});
+ })();
  $("codexBack").addEventListener("click",function(){sfxClick();openCodex()});
 }
 
@@ -8315,6 +8627,17 @@ function openTasks(){
    +'<button class="actBtn gold" data-daily="'+tid+'" '+(done&&!claimed?"":"disabled")+'>'
    +(claimed?"已領取":done?"領取":"進行中")+'</button></div>';
  });
+ html+='<h3 style="letter-spacing:.12em;margin:20px 0 8px">世界探索</h3>'
+  +'<div class="listRow"><div class="grow"><h4>探索完成度 '+explorePct()+'%</h4>'
+  +'<p>海域 '+(P.explored||[]).length+' / '+ZONES.length+' · 探索地點 '
+  +(P.poiFound||[]).length+' / '+WORLD_POIS.length+' · 海洋生命觀察 '
+  +Object.keys(P.seenLife||{}).length+' / 6 · 隱藏釣點 '+(P.hotspots||[]).length+' / '+HOTSPOTS.length+'</p>'
+  +'<div class="exploreBar"><i style="width:'+explorePct()+'%"></i></div>'
+  +'<p>'+((P.poiFound||[]).length
+    ?"已發現："+WORLD_POIS.filter(function(q){return P.poiFound.indexOf(q.id)>=0})
+      .map(function(q){return q.name}).join("、")
+    :"航行到峽谷、沉船、海灣、冰山等特殊地點即可發現探索地點（海圖 ✦ 標記）。")
+  +'</p></div></div>';
  html+='<h3 style="letter-spacing:.12em;margin:20px 0 12px">長期成就</h3>';
  ACHS.forEach(function(a){
   var cur=Math.min(a.goal,a.val()),done=cur>=a.goal,claimed=P.achClaimed[a.id];
@@ -8590,7 +8913,7 @@ function drawChart(ctx,view){
  /* 海域水色 + 邊界 */
  var tints={0:"rgba(232,201,138,.07)",1:"rgba(110,220,170,.08)",2:"rgba(240,160,110,.08)",
   3:"rgba(110,140,230,.1)",4:"rgba(170,210,220,.09)",5:"rgba(90,220,205,.09)",
-  6:"rgba(240,110,70,.09)",7:"rgba(110,230,215,.09)"};
+  6:"rgba(240,110,70,.09)",7:"rgba(110,230,215,.09)",8:"rgba(190,230,255,.12)"};
  ZONES.forEach(function(z){
   var p=proj(z.x,z.z),r=z.r*scale;
   if(!inRect(p,r))return;
@@ -8614,9 +8937,9 @@ function drawChart(ctx,view){
   if(big)chartText(ctx,gz===0?"0":(gz<0?"N"+(-gz):"S"+gz),rect.x+24,gp[1]-11,
    "600 14px sans-serif","rgba(180,210,225,.55)");
  }
- /* 世界邊界（半徑 1420） */
+ /* 世界邊界（半徑 1750，WORLD EXPANSION V2 擴大） */
  var bp0=proj(0,0);
- ctx.beginPath();ctx.arc(bp0[0],bp0[1],1420*scale,0,6.29);
+ ctx.beginPath();ctx.arc(bp0[0],bp0[1],1750*scale,0,6.29);
  ctx.strokeStyle="rgba(240,140,110,.45)";ctx.lineWidth=big?1.8:2.2;
  ctx.setLineDash([4,8]);ctx.stroke();ctx.setLineDash([]);
  /* 陸地：遠山 -> 島嶼 -> 港口，淺灘等深圈 + 沙灘 + 海岸線 + 高地輪廓 */
@@ -8705,6 +9028,20 @@ function drawChart(ctx,view){
    if(big)chartText(ctx,"遠方貨船",fsP[0],fsP[1]+30,"600 15px sans-serif","rgba(200,220,235,.9)");
   }
  }
+ /* NPC 船（實際位置/航向）+ 已發現探索地點 */
+ (window._npcShips||[]).forEach(function(npc){
+  var np=proj(npc.x,npc.z);if(!inRect(np,30))return;
+  drawChartBoat(ctx,np[0],np[1],npc.heading,big?26:21,"#cfe0d8","rgba(16,30,42,.9)",false);
+  if(big)chartText(ctx,npc.def.name,np[0],np[1]+24,"600 13.5px sans-serif","rgba(205,232,220,.92)");
+ });
+ if(big)(P.poiFound||[]).forEach(function(id){
+  var poi=WORLD_POIS.filter(function(q){return q.id===id})[0];if(!poi)return;
+  var pp2=proj(poi.x,poi.z);if(!inRect(pp2,16))return;
+  ctx.beginPath();ctx.arc(pp2[0],pp2[1],6,0,6.29);
+  ctx.fillStyle="#8ef2dc";ctx.fill();
+  ctx.strokeStyle="rgba(10,30,34,.9)";ctx.lineWidth=1.6;ctx.stroke();
+  chartText(ctx,"✦ "+poi.name,pp2[0],pp2[1]-15,"600 13px sans-serif","rgba(170,245,225,.95)");
+ });
  /* 魚群紅色標記：只顯示聲納波真的掃到並回波的魚群（不憑空生成），
     標記樣式依掃描當下的聲納等級揭露；過期標記不再顯示。
     航海雷達配件另外在小地圖範圍內即時標出魚群（淡紅小點，不辨種）。 */
@@ -8884,7 +9221,7 @@ function openMap(){
  $("panelBody").querySelectorAll("[data-goto]").forEach(function(btn){
   btn.addEventListener("click",function(){
    var z=zoneById(+btn.getAttribute("data-goto"));
-   var spawn={0:[-70,-70],1:[520,-215],2:[-560,-340],3:[240,-860],4:[-640,470],5:[760,500],6:[880,-380],7:[180,640]}[z.id];
+   var spawn={0:[-70,-70],1:[520,-215],2:[-560,-340],3:[240,-860],4:[-640,470],5:[760,500],6:[880,-380],7:[180,640],8:[-760,-760]}[z.id]||[z.x,z.z+140];
    boat.x=spawn[0];boat.z=spawn[1];boat.speed=0;boat.turnVel=0;chartTrail=[];
    boat.heading=(Math.abs(z.x-boat.x)+Math.abs(z.z-boat.z)>1)
     ?Math.atan2(z.x-boat.x,z.z-boat.z):Math.PI;
@@ -8899,7 +9236,7 @@ function drawMapCanvas(cv){
  var portrait=h>w;
  ctx.fillStyle="#0d2233";ctx.fillRect(0,0,w,h);
  /* 圖面正方形等比例（世界 2360m）；橫式右欄、直式下欄放羅盤/資訊/圖例 */
- var chartSize=(portrait?w:h)-36,scale=chartSize/2720;
+ var chartSize=(portrait?w:h)-36,scale=chartSize/3520;
  var rect={x:18,y:18,w:chartSize,h:chartSize};
  var proj=function(x,z){return[rect.x+chartSize/2+x*scale,rect.y+chartSize/2+(z+60)*scale]};
  ctx.save();
@@ -8908,7 +9245,7 @@ function drawMapCanvas(cv){
  else ctx.rect(rect.x,rect.y,rect.w,rect.h);
  ctx.clip();
  drawChart(ctx,{proj:proj,scale:scale,detail:"big",rect:rect,chrome:false,
-  bounds:{x0:-1360,x1:1360,z0:-1420,z1:1300}});
+  bounds:{x0:-1760,x1:1760,z0:-1760,z1:1760}});
  ctx.restore();
  ctx.strokeStyle="rgba(232,201,138,.55)";ctx.lineWidth=2;
  ctx.beginPath();
@@ -10174,6 +10511,7 @@ function animate(){
   b.rotation.x=Math.sin(t*1.2+i)*0.12;b.rotation.z=Math.cos(t*1.05+i)*0.12;
  });
  updateDynamicBoats(dt,t); /* 停泊船物理：被撞開/旋轉/搖晃/纜繩回位 */
+ updateWorldV2(dt,t); /* NPC 船航線/海洋生命/探索/事件 */
  /* 魚群緩慢移動（真座標，雷達與釣魚共用） */
  schools.forEach(function(s){
   var u=s.userData;
@@ -10460,7 +10798,7 @@ function moveBoat(dt,t,anchored){
  boat.z+=(Math.cos(boat.heading)*boat.speed+boat.vz)*dt;
  /* 世界邊界 */
  var dc=Math.sqrt(boat.x*boat.x+boat.z*boat.z);
- if(dc>1420){boat.x*=1420/dc;boat.z*=1420/dc;toast("這裡是海圖的邊緣了，掉頭吧")}
+ if(dc>1750){boat.x*=1750/dc;boat.z*=1750/dc;toast("這裡是海圖的邊緣了，掉頭吧")}
  /* 碰撞判定貼合船身輪廓：沿船長多圓，半徑隨站面半寬收分，
     船頭圓不再伸出船頭、船側不超出船舷（輪胎護舷可輕壓）。 */
  var hullW=boatMesh.userData.W,hullL=boatMesh.userData.L;
@@ -10573,6 +10911,18 @@ function moveBoat(dt,t,anchored){
        dvx:Math.round(dvx*100)/100,dvz:Math.round(dvz*100)/100,
        spin:Math.round(clamp(dspin,-0.9,0.9)*1000)/1000});
      }
+    }});
+  });
+  (window._npcShips||[]).forEach(function(npc){
+   bodies.push({kind:"npc",x:npc.x,z:npc.z,heading:npc.heading,
+    L:npc.def.L,W:npc.def.W,mass:boatMass(npc.def.L,npc.def.W),
+    vx:Math.sin(npc.heading)*npc.speed+npc.vx,
+    vz:Math.cos(npc.heading)*npc.speed+npc.vz,
+    apply:function(dvx,dvz,dspin,px,pz){
+     npc.vx+=dvx;npc.vz+=dvz;npc.spin=clamp(npc.spin+dspin,-0.9,0.9);
+     npc.rockV+=clamp(Math.hypot(dvx,dvz)*0.14,0,0.8)
+      *((dvx*Math.cos(npc.heading)-dvz*Math.sin(npc.heading))>=0?1:-1);
+     npc.x+=px;npc.z+=pz;
     }});
   });
   if(window._farShip){
@@ -10784,6 +11134,753 @@ function updateFishCam(dt,t){
  lookSmooth(lookX,(boatMesh?boatMesh.userData.deckY:1.3)+1.1,lookZ,dt,2.4);
 }
 
+/* ================= WORLD EXPANSION V2 =================
+   在既有九海域/海洋/船隻/操作系統之上擴充，不改海水物理與航行操作：
+   - 地理：可航行斷崖峽谷、高山雪峰島、外海群島環、海灣漁村、礁石群、
+     深水沉船、海藻森林、極地冰山群與極光、霧牆、深水海溝暗帶。
+   - NPC 船：貨輪/帆船/漁船/巡邏艇/觀光船/快艇/遊艇/研究船，真 3D 模型、
+     航線 waypoint、避障（島嶼/玩家）、停泊 dwell、尾流泡沫、波浪起伏、
+     帆船依風向傾斜與帆面角度。與玩家船撞船物理共用 moveBoat bodies。
+   - 海洋生命：海豚群躍水、海龜、躍魚、海藻、漂流木、航道浮標燈。
+   - 探索：POI 發現（toast+EXP+幣、存檔）、完成度、觀察記錄、隨機事件
+     （海豚伴游/躍魚群/鯨魚噴水/漂流寶箱/極光），海圖標記連動。
+   - LOD：遠距物件隱藏（座標照常更新），NPC/生命更新降頻分攤。 */
+var WORLD_POIS=[
+ {id:"canyon",name:"斷崖峽谷",x:-640,z:-445,r:120,desc:"高聳岩壁夾出的可航行峽谷水道，峽谷深處是隱藏漁場。"},
+ {id:"arch",name:"海蝕拱門",x:-500,z:-520,r:90,desc:"船可從海蝕拱門下通過，洞口旁藏著稀有魚。"},
+ {id:"wreck",name:"沉船殘骸",x:640,z:300,r:95,desc:"半沉的舊貨船殘骸，礁魚在船艙間聚集。"},
+ {id:"bay",name:"翡翠海灣漁村",x:790,z:-60,r:130,desc:"弧形沙洲圍出的海灣與小漁村，觀光船在此停泊。"},
+ {id:"peak",name:"雪峰高山島",x:1180,z:170,r:170,desc:"外海最高的雪峰島，山頂終年積雪。"},
+ {id:"kelp",name:"海藻森林",x:60,z:900,r:110,desc:"高大的海藻隨流搖曳，海馬與礁魚的家。"},
+ {id:"polar",name:"極光冰山群",x:-860,z:-840,r:150,desc:"冰山與雪原，夜裡極光流動，冰緣下有冷水巨魚。"},
+ {id:"volcano",name:"赤焰火山口",x:980,z:-480,r:150,desc:"冒煙的火山與熔岩紋，熱泉口藏著奇魚。"},
+ {id:"mistfjord",name:"霧林峽灣",x:-640,z:520,r:150,desc:"松林峽灣與常年海霧，巨型冷水魚出沒。"},
+ {id:"atoll",name:"環礁潟湖",x:180,z:780,r:150,desc:"珊瑚環礁圍出的粉藍潟湖。"},
+ {id:"glowisle",name:"幽光水晶島",x:820,z:560,r:140,desc:"發光水晶與夜海幽光，神秘特殊種的家。"},
+ {id:"stormstacks",name:"暴風岩柱",x:300,z:-1020,r:130,desc:"暴風外海的岩柱群，大浪與大型洄游魚。"},
+ {id:"lighthouse",name:"漁港燈塔",x:150,z:-195,r:100,desc:"新手漁港的燈塔，夜裡光束掃過海面。"},
+ {id:"research",name:"極地研究站",x:-740,z:-700,r:110,desc:"冰海邊的研究站，研究船定期往返。"}];
+var npcShips=[],marineLife={dolphins:[],turtles:[],jumpers:[],kelp:null,drift:[],aurora:null,fogBanks:[]};
+var worldV2={built:false,eventT:55,event:null,crate:null,spoutT:0,frame:0};
+function v2Box(parent,w,h,d,x,y,z,c,ry){
+ var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));
+ m.position.set(x,y,z);if(ry)m.rotation.y=ry;
+ m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+function v2Cyl(parent,rt,rb,h,x,y,z,c,seg){
+ var m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||10),mat(c));
+ m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;
+}
+function v2Hull(parent,L,W,H,cHull,cDeck){
+ /* 簡化低多邊形船體：船身箱 + 船頭楔形 + 甲板，+X 為船頭 */
+ var g=new THREE.Group();parent.add(g);
+ v2Box(g,L*0.78,H,W,-L*0.08,H/2,0,cHull);
+ var bow=new THREE.Mesh(new THREE.ConeGeometry(W*0.52,L*0.3,4),mat(cHull));
+ bow.rotation.z=-Math.PI/2;bow.rotation.y=Math.PI/4;
+ bow.scale.set(1,1,H/(W*0.52)*0.72);
+ bow.position.set(L*0.42,H/2,0);bow.castShadow=true;g.add(bow);
+ v2Box(g,L*0.86,0.22,W*0.94,-L*0.03,H+0.08,0,cDeck);
+ v2Box(g,L*0.8,H*0.32,W*1.02,-L*0.06,H*0.16,0,0x2c343c);
+ return g;
+}
+function v2Lamp(parent,x,y,z,c,s){
+ var m=new THREE.Mesh(new THREE.SphereGeometry(s||0.32,8,8),
+  new THREE.MeshBasicMaterial({color:c||0xffe2ae}));
+ m.position.set(x,y,z);parent.add(m);lamps.push(m);
+ addGlow(x,y,z,(s||0.32)*9,parent);return m;
+}
+/* ---------- NPC 船型 ---------- */
+function buildNpcCargo(){
+ var g=new THREE.Group();
+ v2Hull(g,72,13,6.5,0x44536a,0x5a6a76);
+ v2Box(g,11,15,11,-27,13.5,0,0xe8e2d2);
+ v2Box(g,11.4,2.2,11.4,-27,19.6,0,0x39424a);
+ for(var i=0;i<4;i++)v2Box(g,0.3,1.6,9.6,-21.3,16.8-i*2.6,0,0x2c4256);
+ v2Cyl(g,1.1,1.4,5,-31,22.5,0,0x8a3a30,10);
+ var cols=[0x9a6a5c,0x5c7a7e,0x7e8a6a,0xb08a4e,0x6a7a9a,0xa85a4a];
+ for(var cx=0;cx<4;cx++)for(var cy=0;cy<2;cy++)
+  v2Box(g,12.5,4.6,10.5,-12+cx*13.5,9+cy*4.8,(cx%2?0.4:-0.4),cols[(cx+cy*3)%6]);
+ v2Cyl(g,0.22,0.34,11,30,11.5,0,0x39424a,8);
+ v2Lamp(g,30,17.4,0,0xfff2cc,0.55);v2Lamp(g,-27,21.6,0,0xffd98f,0.5);
+ return g;
+}
+function buildNpcSail(){
+ var g=new THREE.Group();
+ v2Hull(g,17,4.6,2.1,0xf2ead8,0xc9a86a);
+ v2Box(g,6.5,1.5,3.4,-1.5,2.9,0,0x8a6a4e);
+ v2Cyl(g,0.14,0.22,13.5,1.6,8.6,0,0x6e5138,8);
+ v2Cyl(g,0.1,0.16,9.5,-5.6,6.6,0,0x6e5138,8);
+ function sail(x,h,w){
+  var shape=new THREE.Shape();
+  shape.moveTo(0,0);shape.lineTo(0,h);shape.lineTo(-w,0.4);shape.closePath();
+  var m=new THREE.Mesh(new THREE.ShapeGeometry(shape),
+   new THREE.MeshLambertMaterial({color:0xfaf3e2,side:THREE.DoubleSide,flatShading:true}));
+  m.position.set(x,3.1,0);m.castShadow=true;g.add(m);return m;
+ }
+ var mainSail=sail(1.45,11.6,7.6),foreSail=sail(-5.7,7.8,4.6);
+ var jibShape=new THREE.Shape();
+ jibShape.moveTo(0,0);jibShape.lineTo(0,10.5);jibShape.lineTo(6.4,0.3);jibShape.closePath();
+ var jib=new THREE.Mesh(new THREE.ShapeGeometry(jibShape),
+  new THREE.MeshLambertMaterial({color:0xf6e8cc,side:THREE.DoubleSide,flatShading:true}));
+ jib.position.set(1.75,3.2,0);g.add(jib);
+ g.userData.sails=[mainSail,foreSail,jib];
+ v2Lamp(g,1.6,15.8,0,0xffe2ae,0.3);
+ return g;
+}
+function buildNpcPatrol(){
+ var g=new THREE.Group();
+ v2Hull(g,19,5.2,2.4,0xeef2f4,0x9ab4c0);
+ v2Box(g,19.4,0.7,5.5,0,2.5,0,0x2e6a9c);
+ v2Box(g,6.8,2.9,4.2,-0.6,4.2,0,0xf4f7f8);
+ v2Box(g,6.9,1.2,4.3,-0.6,4.9,0,0x22384c);
+ v2Cyl(g,0.12,0.2,4.6,-3.6,7.8,0,0x39424a,8);
+ var bar=v2Box(g,0.7,0.42,2.6,-0.6,6.05,0,0x2c343c);
+ var lr=v2Lamp(g,-0.6,6.35,-0.85,0xff4a3a,0.34);
+ var lb=v2Lamp(g,-0.6,6.35,0.85,0x3a7aff,0.34);
+ g.userData.patrolLights=[lr,lb];
+ v2Cyl(g,0.3,0.4,1.6,5.8,3.4,0,0xd97a3a,8);
+ return g;
+}
+function buildNpcTour(){
+ var g=new THREE.Group();
+ v2Hull(g,26,7.6,3.1,0xf6f1e4,0xc9a86a);
+ v2Box(g,17,2.9,6.4,-1,4.7,0,0xfaf5ea);
+ v2Box(g,17.2,1.3,6.5,-1,5.1,0,0x2c4256);
+ v2Box(g,13,2.6,5.6,-2,7.4,0,0xf6f1e4);
+ v2Box(g,13.2,1.1,5.7,-2,7.8,0,0x2c4256);
+ v2Box(g,15,0.35,6.8,-2,9.0,0,0xb45e4a);
+ for(var i=0;i<6;i++){
+  v2Cyl(g,0.09,0.09,1.1,-8.5+i*2.7,9.7,3.15,0x8a94a4,6);
+  v2Cyl(g,0.09,0.09,1.1,-8.5+i*2.7,9.7,-3.15,0x8a94a4,6);
+ }
+ v2Cyl(g,0.14,0.22,5.5,8.6,6.2,0,0x6e5138,8);
+ v2Lamp(g,8.6,9.2,0,0xffd98f,0.4);
+ for(var li=0;li<5;li++)v2Lamp(g,-8+li*3.4,6.35,3.3,0xffe2ae,0.22);
+ return g;
+}
+function buildNpcSpeed(){
+ var g=new THREE.Group();
+ v2Hull(g,11,3.4,1.5,0xd85a3a,0xf2ead8);
+ v2Box(g,4.6,0.9,2.5,-0.8,2.0,0,0x22384c);
+ v2Box(g,2.2,1.1,2.3,-3.4,2.1,0,0x2c343c);
+ v2Box(g,1.1,1.5,0.9,-5.6,1.4,0,0x1e242c);
+ v2Lamp(g,4.4,2.5,0,0xfff2cc,0.26);
+ return g;
+}
+function buildNpcYacht(){
+ var g=new THREE.Group();
+ v2Hull(g,34,7.8,3.6,0xe8edf0,0xb8c4cc);
+ v2Box(g,19,2.7,6.6,-2,5.1,0,0xfafcfc);
+ v2Box(g,19.2,1.2,6.7,-2,5.5,0,0x1e2c3c);
+ v2Box(g,13.5,2.4,5.8,-4,7.6,0,0xf4f7f8);
+ v2Box(g,13.7,1.05,5.9,-4,8.0,0,0x1e2c3c);
+ v2Box(g,8,1.9,4.6,-6,9.7,0,0xeef2f4);
+ v2Cyl(g,0.13,0.26,5.2,-6,13.2,0,0x39424a,8);
+ v2Lamp(g,-6,16.1,0,0xffe2ae,0.4);
+ for(var i=0;i<4;i++)v2Lamp(g,-9+i*4.6,3.1,3.95,0xffd98f,0.2);
+ return g;
+}
+function buildNpcResearch(){
+ var g=new THREE.Group();
+ v2Hull(g,38,9.5,4.6,0xd84e3a,0xe8e2d2);
+ v2Box(g,13,4.6,8,-8,7.0,0,0xf4f1e8);
+ v2Box(g,13.2,1.4,8.2,-8,8.3,0,0x22384c);
+ v2Box(g,9,3.6,7,-9,11.0,0,0xfaf5ea);
+ var dish=new THREE.Mesh(new THREE.SphereGeometry(2.6,12,8,0,Math.PI*2,0,Math.PI/2.4),
+  mat(0xf2ead8));
+ dish.rotation.x=Math.PI*0.82;dish.position.set(-9,14.6,0);dish.castShadow=true;g.add(dish);
+ g.userData.dish=dish;
+ /* 船尾 A 型架 + 吊放小艇 */
+ [-1,1].forEach(function(sd){
+  var leg=v2Cyl(g,0.22,0.3,9.5,-16.5,8.6,sd*3.4,0xd97a3a,8);
+  leg.rotation.x=sd*0.32;
+ });
+ v2Box(g,0.5,0.5,7.4,-16.5,13.2,0,0xd97a3a);
+ v2Box(g,7,2.2,3.4,8,5.8,0,0x5c7a7e);
+ v2Box(g,5,1.8,3,13.5,5.6,0,0x9a6a5c);
+ v2Cyl(g,0.16,0.28,8,15.5,8.6,0,0x39424a,8);
+ v2Lamp(g,15.5,12.9,0,0xfff2cc,0.45);
+ return g;
+}
+function buildNpcFishing(){
+ var g=buildBoatMesh(0,0x2e6a8c,["lights","decor"]);
+ g.scale.setScalar(1.25);
+ return g;
+}
+var NPC_DEFS=[
+ {kind:"cargo",name:"遠洋貨輪",build:buildNpcCargo,L:72,W:13,speed:6.2,turn:0.16,
+  route:[[-1050,-760],[-300,-820],[450,-780],[1080,-700],[1150,-380],[500,-560],[-250,-600],[-1000,-520]]},
+ {kind:"sail",name:"帆船",build:buildNpcSail,L:17,W:4.6,speed:4.6,turn:0.5,
+  route:[[300,-180],[560,-300],[700,-120],[520,60],[240,40],[120,-90]]},
+ {kind:"fishing",name:"漁船",build:buildNpcFishing,L:12.3,W:4.4,speed:4.2,turn:0.55,
+  route:[[-190,-150],[-90,-260],[90,-300],[210,-160],[60,-60],[-120,-40]],
+  dwell:{2:14}},
+ {kind:"patrol",name:"巡邏艇",build:buildNpcPatrol,L:19,W:5.2,speed:8.5,turn:0.7,
+  route:[[-160,120],[120,190],[330,60],[300,-190],[40,-240],[-230,-60]]},
+ {kind:"tour",name:"觀光船",build:buildNpcTour,L:26,W:7.6,speed:5.2,turn:0.4,
+  route:[[-120,60],[260,220],[560,120],[790,-10],[640,-190],[300,-60]],
+  dwell:{3:18}},
+ {kind:"speed",name:"快艇",build:buildNpcSpeed,L:11,W:3.4,speed:13.5,turn:0.95,
+  route:[[60,-120],[380,-260],[620,-180],[420,30],[120,90],[-80,-20]]},
+ {kind:"yacht",name:"遊艇",build:buildNpcYacht,L:34,W:7.8,speed:7.4,turn:0.34,
+  route:[[420,520],[180,640],[-160,760],[60,980],[520,900],[760,640],[620,420]]},
+ {kind:"research",name:"研究船",build:buildNpcResearch,L:38,W:9.5,speed:5.6,turn:0.3,
+  route:[[-420,-420],[-650,-650],[-740,-660],[-880,-820],[-1010,-700],[-760,-480]],
+  dwell:{2:20,3:16}}];
+function buildNpcShips(){
+ NPC_DEFS.forEach(function(def,i){
+  var mesh=def.build();
+  mesh.rotation.order="YZX";
+  var start=def.route[i%def.route.length];
+  var npc={def:def,mesh:mesh,x:start[0],z:start[1],heading:rand(0,6.28),
+   speed:0,wp:(i+1)%def.route.length,dwellT:0,vx:0,vz:0,spin:0,rock:0,rockV:0,
+   wakeT:rand(0,0.4),phase:rand(0,6.28)};
+  var label=(function(){
+   var cv=document.createElement("canvas");cv.width=256;cv.height=56;
+   var ctx=cv.getContext("2d");
+   ctx.fillStyle="rgba(13,24,36,0.55)";
+   ctx.beginPath();ctx.roundRect(38,6,180,44,14);ctx.fill();
+   ctx.fillStyle="#fdf3df";ctx.font="600 26px sans-serif";ctx.textAlign="center";
+   ctx.fillText(def.name,128,38);
+   var sp=new THREE.Sprite(new THREE.SpriteMaterial({
+    map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true}));
+   return sp;
+  })();
+  label.scale.set(def.L*0.42,def.L*0.092,1);
+  label.position.y=def.L*0.34+4;
+  mesh.add(label);npc.label=label;
+  mesh.position.set(npc.x,0,npc.z);
+  scene.add(mesh);npcShips.push(npc);
+ });
+ window._npcShips=npcShips;
+}
+/* ---------- 地理擴充 ---------- */
+function rockStack(x,z,r,h,c){
+ var rGeo=new THREE.CylinderGeometry(r*0.42,r,h,11,6,true).toNonIndexed();
+ var rPos=rGeo.attributes.position;
+ var rCols=new Float32Array(rPos.count*3);
+ var rBase=new THREE.Color(c||0x7d7264),rDark=rBase.clone().multiplyScalar(0.72),
+     rLight=rBase.clone().multiplyScalar(1.16),rVeg=new THREE.Color(0x4e7d46),rtc=new THREE.Color();
+ for(var rf=0;rf<rPos.count;rf+=3){
+  var rcy=(rPos.getY(rf)+rPos.getY(rf+1)+rPos.getY(rf+2))/3;
+  var rfh=(rcy+h/2)/h;
+  var rang=Math.atan2(rPos.getZ(rf),rPos.getX(rf));
+  var strata=Math.sin(rfh*30+Math.sin(rang*3)*1.8);
+  rtc.copy(rBase).lerp(strata>0?rLight:rDark,Math.abs(strata)*0.55);
+  if(Math.abs(Math.sin(rang*15+rfh*4))>0.92)rtc.multiplyScalar(0.76); /* 侵蝕溝 */
+  if(rfh>0.82&&Math.sin(rang*5+x*0.02)>0.25)rtc.lerp(rVeg,0.5); /* 頂部植被 */
+  if(rfh<0.09)rtc.multiplyScalar(0.68); /* 水線濕岩 */
+  for(var rk2=0;rk2<3;rk2++){
+   rCols[(rf+rk2)*3]=rtc.r;rCols[(rf+rk2)*3+1]=rtc.g;rCols[(rf+rk2)*3+2]=rtc.b;
+  }
+ }
+ rGeo.setAttribute("color",new THREE.BufferAttribute(rCols,3));
+ rGeo.computeVertexNormals();
+ var m=new THREE.Mesh(rGeo,mat(0xffffff,{vertexColors:true}));
+ m.position.set(x,h/2-2.5,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);
+ var cap=new THREE.Mesh(new THREE.DodecahedronGeometry(r*0.55,0),mat(c||0x8a7d6c));
+ cap.position.set(x,h-2.2,z);cap.scale.y=0.75;cap.castShadow=true;scene.add(cap);
+ colliders.push({x:x,z:z,r:r*0.92,rock:1,mapR:r*0.95});
+ return m;
+}
+function buildCanyon(){
+ /* 斷崖峽谷：兩列高聳岩壁夾出約 55m 寬可航行水道（西北走向），
+    入口在斷崖海岸西側，出口通往極地航線；峽谷深處為隱藏漁場。 */
+ var pts=[[-430,-285],[-540,-365],[-650,-450],[-760,-540],[-865,-625]];
+ for(var i=0;i<pts.length;i++){
+  var a=pts[i],b=pts[Math.min(i+1,pts.length-1)];
+  var dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
+  var px=-dz/len,pz=dx/len;
+  [-1,1].forEach(function(sd){
+   for(var k=0;k<3;k++){
+    var u=k/2.4;
+    var cx=a[0]+dx*u+px*sd*(58+((i+k)%3)*9);
+    var cz=a[1]+dz*u+pz*sd*(58+((i*2+k)%3)*9);
+    rockStack(cx,cz,24+((i+k*2)%3)*6,44+((i*3+k)%4)*9,sd>0?0x847468:0x77685c);
+   }
+  });
+ }
+ /* 峽谷口燈標（兩側，夜間引導穿越） */
+ [[-455,-215],[-400,-355]].forEach(function(bp,i){
+  v2Cyl(scene,0.5,0.8,7,bp[0],3.5,bp[1],0xf2ead8,8);
+  v2Lamp(scene,bp[0],7.6,bp[1],i?0x7ae8a8:0xff9a7a,0.55);
+  colliders.push({x:bp[0],z:bp[1],r:1.1,beacon:1});
+ });
+}
+function buildOuterWorld(){
+ /* 外海群島環 + 高山雪峰島（不同島形/風格） */
+ addIsland(1180,170,95,72,"frost",{clearR:26,treeScale:1.3});
+ var snow=new THREE.Mesh(new THREE.ConeGeometry(34,30,18),mat(0xf4f8fa));
+ snow.position.set(1180,66,170);snow.castShadow=true;scene.add(snow);
+ addIsland(1320,-320,58,26,"deep");addIsland(1080,620,52,20,"emerald");
+ addIsland(-1250,420,64,30,"mist");addIsland(-1150,-180,48,22,"cliff");
+ addIsland(240,1250,70,24,"coral");addIsland(-420,1180,56,20,"grass");
+ addIsland(1250,980,60,28,"glow");addIsland(-80,-1320,66,30,"storm");
+ addIsland(760,-1180,54,24,"deep");addIsland(-1320,-620,50,26,"frost");
+ /* 翡翠海灣：弧形沙洲 + 漁村 + 小碼頭 */
+ for(var i=0;i<7;i++){
+  var a=-0.5+i*0.34;
+  if(i===3)continue; /* 海灣開口 */
+  addIsland(790+Math.cos(a)*150,-60+Math.sin(a)*150,26+((i*7)%3)*5,7+((i*5)%3)*2,"emerald");
+ }
+ addIsland(905,55,44,13,"emerald",{clearR:14});
+ house(895,45,0.7,0xf2e4cc,0xb45e4a,0.95,7.5);
+ house(918,68,-0.4,0xe8d8bc,0x7a5a48,0.85,7.2);
+ house(884,72,1.2,0xf6ecd8,0x6a7a72,0.8,7.0);
+ var dock=v2Box(scene,34,0.7,5,862,2.4,18,0x8a6f52);
+ colliders.push({seg:1,x1:845,z1:18,x2:879,z2:18,r:2.8,dock:1,x:862,z:18,mapR:3});
+ v2Lamp(scene,848,5.6,18,0xffd98f,0.45);
+ /* 極地：雪原島 + 冰山群 + 研究站 */
+ addIsland(-760,-720,62,24,"frost",{clearR:20});
+ addIsland(-1010,-960,70,30,"frost");
+ addIsland(-690,-1010,46,18,"frost");
+ house(-745,-705,0.5,0xe8eef2,0xc4503e,1.05,11.5);
+ house(-722,-722,-0.3,0xdfe8ee,0x5c7a8c,0.9,11.0);
+ v2Cyl(scene,0.18,0.3,11,-758,16.5,-712,0x39424a,8);
+ v2Lamp(scene,-758,22.4,-712,0xaef2e2,0.55);
+ var iceMat=mat(0xdceef6),iceMat2=mat(0xbcd9ea);
+ [[-860,-760,17,15],[-930,-880,22,19],[-790,-900,14,11],[-980,-780,15,13],
+  [-720,-830,11,9],[-900,-1010,19,16],[-640,-760,10,8],[-1050,-880,16,14]].forEach(function(ib,i){
+  var iGeo=new THREE.DodecahedronGeometry(ib[2],0).toNonIndexed();
+  var iPos=iGeo.attributes.position;
+  var iCols=new Float32Array(iPos.count*3);
+  var iSnow=new THREE.Color(0xf4fafc),iIce=new THREE.Color(0x9fcbe4),
+      iDeep=new THREE.Color(0x5e97b8),itc=new THREE.Color();
+  for(var iF=0;iF<iPos.count;iF+=3){
+   var icy=(iPos.getY(iF)+iPos.getY(iF+1)+iPos.getY(iF+2))/3/ib[2];
+   itc.copy(iSnow).lerp(iIce,clamp(0.75-icy,0,1));
+   if(icy<-0.25)itc.lerp(iDeep,0.6); /* 水下冰體深藍 */
+   itc.multiplyScalar(0.92+((iF*37)%10)/10*0.13);
+   for(var ik=0;ik<3;ik++){
+    iCols[(iF+ik)*3]=itc.r;iCols[(iF+ik)*3+1]=itc.g;iCols[(iF+ik)*3+2]=itc.b;
+   }
+  }
+  iGeo.setAttribute("color",new THREE.BufferAttribute(iCols,3));
+  iGeo.computeVertexNormals();
+  var m=new THREE.Mesh(iGeo,mat(0xffffff,{vertexColors:true}));
+  m.position.set(ib[0],ib[3]*0.32,ib[1]);m.scale.y=ib[3]/ib[2]*0.9;
+  m.rotation.set(rand(0,0.5),rand(0,3),rand(0,0.4));
+  m.castShadow=true;scene.add(m);
+  colliders.push({x:ib[0],z:ib[1],r:ib[2]*0.88,rock:1,mapR:ib[2]*0.9});
+ });
+ /* 極光帶（夜間極地可見，updateWorldV2 依夜晚/距離調透明度） */
+ var aurora=new THREE.Group();
+ [0x5ee8b8,0x7ab8f0,0xb48af0].forEach(function(c,i){
+  var geo=new THREE.PlaneGeometry(760,64+i*22,48,1);
+  var pos=geo.attributes.position;
+  for(var vi=0;vi<pos.count;vi++){
+   var vx=pos.getX(vi);
+   pos.setY(vi,pos.getY(vi)+Math.sin(vx*0.012+i*1.7)*26);
+   pos.setZ(vi,Math.cos(vx*0.008+i)*40);
+  }
+  var m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:c,transparent:true,
+   opacity:0,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));
+  m.position.y=i*30;aurora.add(m);
+ });
+ aurora.position.set(-880,215,-1080);aurora.rotation.y=0.5;
+ scene.add(aurora);marineLife.aurora=aurora;
+ /* 沉船殘骸：半沉貨船傾斜、斷桅、貨箱與礁岩 */
+ var wreck=new THREE.Group();
+ var wh=v2Hull(wreck,46,11,6,0x5a4a42,0x6e5c4e);
+ v2Box(wreck,9,10,9,-16,9,0,0x7a6a5c);
+ v2Box(wreck,10,4,8.5,2,7.4,0,0x6a7a72);
+ v2Box(wreck,8,3.6,8,13,7,1,0x8a6a52);
+ var wmast=v2Cyl(wreck,0.24,0.4,17,18,12,0,0x4e4238,8);wmast.rotation.z=0.42;
+ wreck.position.set(640,-2.6,300);wreck.rotation.set(0.14,0.7,0.21);
+ scene.add(wreck);
+ colliders.push({seg:1,x1:622,z1:284,x2:658,z2:316,r:6.5,x:640,z:300,mapR:16,rock:1});
+ [[606,268,5],[676,332,6],[648,262,4],[612,330,4.5]].forEach(function(rk){
+  rockStack(rk[0],rk[1],rk[2],rk[2]*1.7,0x6e6258);
+ });
+ /* 礁石群（淺水可見粉色礁塊 + 岩柱） */
+ [[430,430],[470,455],[395,465],[-300,520],[-345,555],[980,330],[1025,365]].forEach(function(rp,i){
+  var m=new THREE.Mesh(new THREE.DodecahedronGeometry(rand(3,5.5),0),
+   mat(i%2?0xe8a0a8:0x8a949c));
+  m.position.set(rp[0],-0.5,rp[1]);m.scale.y=0.6;m.castShadow=true;scene.add(m);
+  colliders.push({x:rp[0],z:rp[1],r:3.6,rock:1});
+ });
+ /* 深水海溝暗帶（暴風/幽光外海） */
+ [[240,-1080,300],[900,760,260]].forEach(function(tr){
+  var disc=new THREE.Mesh(new THREE.CircleGeometry(tr[2],36),
+   new THREE.MeshBasicMaterial({color:0x081826,transparent:true,opacity:0.34,depthWrite:false}));
+  disc.rotation.x=-Math.PI/2;disc.position.set(tr[0],0.16,tr[1]);scene.add(disc);
+ });
+ /* 霧牆（霧林/極地：半透明霧團，遠看成牆、近看消散感） */
+ [[-640,380],[-520,640],[-800,-700],[300,-900]].forEach(function(fp){
+  var bank=new THREE.Group();
+  for(var i=0;i<7;i++){
+   var m=new THREE.Mesh(new THREE.IcosahedronGeometry(rand(26,46),1),
+    new THREE.MeshLambertMaterial({color:0xdfe9ee,transparent:true,opacity:0.16,depthWrite:false}));
+   m.position.set(rand(-90,90),rand(8,26),rand(-36,36));
+   m.scale.y=0.42;bank.add(m);
+  }
+  bank.position.set(fp[0],0,fp[1]);scene.add(bank);
+  marineLife.fogBanks.push(bank);
+ });
+}
+function buildMarineLife(){
+ /* 海豚群：流線身體 + 背鰭 + 尾鰭，躍水弧線游動 */
+ for(var pod=0;pod<2;pod++){
+  for(var i=0;i<4;i++){
+   var g=new THREE.Group();
+   var bodyM=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),mat(0x6a8aa4));
+   bodyM.scale.set(2.3,0.72,0.66);g.add(bodyM);
+   var belly=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),mat(0xe8f0f2));
+   belly.scale.set(2.05,0.55,0.58);belly.position.y=-0.24;g.add(belly);
+   var beak=new THREE.Mesh(new THREE.ConeGeometry(0.34,1.15,8),mat(0x5c7c94));
+   beak.rotation.z=-Math.PI/2;beak.position.set(2.55,-0.08,0);g.add(beak);
+   var dorsal=new THREE.Mesh(new THREE.ConeGeometry(0.42,1.05,6),mat(0x54748e));
+   dorsal.position.set(-0.25,0.82,0);dorsal.rotation.z=0.4;dorsal.scale.z=0.3;g.add(dorsal);
+   var tailF=new THREE.Mesh(new THREE.ConeGeometry(0.85,1.25,6),mat(0x54748e));
+   tailF.rotation.z=Math.PI/2;tailF.position.set(-2.55,0.1,0);tailF.scale.z=1.5;tailF.scale.y=1;g.add(tailF);
+   [-1,1].forEach(function(sd){
+    var flip=new THREE.Mesh(new THREE.ConeGeometry(0.34,1.15,6),mat(0x5c7c94));
+    flip.position.set(0.85,-0.42,sd*0.72);flip.rotation.x=sd*1.05;flip.scale.z=0.35;g.add(flip);
+   });
+   g.userData={pod:pod,idx:i,ph:rand(0,6.28),off:(i-1.5)*7};
+   scene.add(g);marineLife.dolphins.push(g);
+  }
+ }
+ /* 海龜：龜殼 + 頭 + 四肢，緩慢巡游 */
+ [[520,-215],[180,700],[-120,320]].forEach(function(tp,i){
+  var g=new THREE.Group();
+  var shell=new THREE.Mesh(new THREE.SphereGeometry(1.7,12,9),mat(0x5c7a52));
+  shell.scale.set(1.25,0.5,1);shell.castShadow=true;g.add(shell);
+  var shellTop=new THREE.Mesh(new THREE.SphereGeometry(1.35,10,8),mat(0x6e8a5e));
+  shellTop.scale.set(1.2,0.42,0.95);shellTop.position.y=0.34;g.add(shellTop);
+  var head=new THREE.Mesh(new THREE.SphereGeometry(0.52,9,8),mat(0x7a9a6e));
+  head.position.set(2.35,0.05,0);g.add(head);
+  [[1.35,1.55],[1.35,-1.55],[-1.45,1.4],[-1.45,-1.4]].forEach(function(fp){
+   var flip=new THREE.Mesh(new THREE.ConeGeometry(0.5,1.5,6),mat(0x6e8a5e));
+   flip.position.set(fp[0],-0.12,fp[1]);flip.rotation.x=fp[1]>0?1.25:-1.25;
+   flip.scale.z=0.4;g.add(flip);
+  });
+  g.userData={cx:tp[0],cz:tp[1],r:rand(46,80),sp:rand(0.016,0.026)*(i%2?-1:1),ph:rand(0,6.28)};
+  scene.add(g);marineLife.turtles.push(g);
+ });
+ /* 躍魚：小型銀魚躍出水面（魚群附近隨機） */
+ for(var j=0;j<10;j++){
+  var jf=new THREE.Mesh(new THREE.SphereGeometry(0.62,9,7),mat(0xa8c8d8));
+  jf.scale.set(2.1,0.62,0.5);jf.visible=false;
+  jf.userData={t:rand(0,4),dur:0.85,x:0,z:0,ang:0};
+  scene.add(jf);marineLife.jumpers.push(jf);
+ }
+ /* 海藻森林：InstancedMesh 高藻叢（單 draw call） */
+ var kelpGeo=new THREE.ConeGeometry(1.5,17,6);
+ kelpGeo.translate(0,8.5,0);
+ var kelp=new THREE.InstancedMesh(kelpGeo,mat(0x2e7a5c),90);
+ var dummy=new THREE.Object3D();
+ for(var ki=0;ki<90;ki++){
+  var ka=rand(0,6.28),kd=Math.sqrt(Math.random())*95;
+  dummy.position.set(60+Math.cos(ka)*kd,-3.4,900+Math.sin(ka)*kd*0.8);
+  dummy.rotation.set(rand(-0.14,0.14),rand(0,6.28),rand(-0.14,0.14));
+  var ks=rand(0.7,1.5);dummy.scale.set(ks,ks*rand(0.8,1.25),ks);
+  dummy.updateMatrix();kelp.setMatrixAt(ki,dummy.matrix);
+ }
+ kelp.instanceMatrix.needsUpdate=true;
+ scene.add(kelp);marineLife.kelp=kelp;
+ /* 漂流木 */
+ [[-260,-320],[420,180],[760,520],[-520,240],[140,-620]].forEach(function(dp){
+  var log=v2Cyl(scene,0.55,0.75,rand(7,11),dp[0],0.1,dp[1],0x7a6248,8);
+  log.rotation.z=Math.PI/2;log.rotation.y=rand(0,3);
+  log.userData={x:dp[0],z:dp[1],ph:rand(0,6.28)};
+  marineLife.drift.push(log);
+ });
+ /* 航道浮標燈（峽谷/海灣/極地航線） */
+ [[-360,-250],[-700,-500],[700,40],[560,360],[-560,-560],[-820,-700]].forEach(function(bp,i){
+  var buoy=new THREE.Group();
+  var body=new THREE.Mesh(new THREE.CylinderGeometry(0.85,1.2,1.9,9),
+   mat(i%2?0xc4503e:0x2e8a6a));
+  body.position.y=0.5;body.castShadow=true;buoy.add(body);
+  v2Cyl(buoy,0.1,0.1,1.5,0,2.0,0,0x3a4550,6);
+  v2Lamp(buoy,0,2.95,0,i%2?0xff9a7a:0x7ae8a8,0.36);
+  buoy.position.set(bp[0],0,bp[1]);scene.add(buoy);
+  colliders.push({x:bp[0],z:bp[1],r:1.2,buoy:1});
+  window._buoys=window._buoys||[];window._buoys.push(buoy);
+ });
+}
+function buildWorldV2(){
+ if(worldV2.built)return;worldV2.built=true;
+ buildCanyon();buildOuterWorld();buildMarineLife();buildNpcShips();
+}
+/* ---------- 探索 / 觀察 / 事件 ---------- */
+function explorePct(){
+ var poi=(P.poiFound||[]).length/WORLD_POIS.length;
+ var zone=P.explored.length/ZONES.length;
+ var life=Object.keys(P.seenLife||{}).length/6;
+ return Math.round(clamp(poi*0.5+zone*0.32+life*0.18,0,1)*100);
+}
+function seeLife(id,name){
+ if(!P.seenLife)P.seenLife={};
+ if(P.seenLife[id])return;
+ P.seenLife[id]=true;save();
+ toast("觀察到海洋生命："+name+"（探索完成度 "+explorePct()+"%）+25 EXP",3200);
+ gainXP(25);
+}
+function checkPois(){
+ if(mode!=="sail"&&mode!=="fish")return;
+ if(!P.poiFound)P.poiFound=[];
+ WORLD_POIS.forEach(function(poi){
+  if(P.poiFound.indexOf(poi.id)>=0)return;
+  if(Math.hypot(boat.x-poi.x,boat.z-poi.z)<poi.r){
+   P.poiFound.push(poi.id);P.coins+=300;save();refreshPlayerChip();
+   toast("發現探索地點："+poi.name+"！+300 釣魚幣 · "+poi.desc,4600);
+   sfxLevel();gainXP(60);
+  }
+ });
+}
+function spawnEventCrate(){
+ if(worldV2.crate)return;
+ var ang=boat.heading+rand(-0.7,0.7);
+ var cx=boat.x+Math.sin(ang)*rand(70,110),cz=boat.z+Math.cos(ang)*rand(70,110);
+ var g=new THREE.Group();
+ v2Box(g,3.2,2.4,3.2,0,0.7,0,0xa8845e);
+ v2Box(g,3.4,0.4,3.4,0,2.05,0,0x8a6a4e);
+ v2Box(g,3.45,0.5,0.7,0,1.1,0,0x6e5138);
+ v2Lamp(g,0,2.9,0,0xffd98f,0.4);
+ g.position.set(cx,0,cz);scene.add(g);
+ worldV2.crate={mesh:g,x:cx,z:cz,t:90};
+ toast("前方海面漂著一個發光的補給箱，航行過去撿起來！",4200);
+}
+function rollWorldEvent(){
+ if(mode!=="sail")return;
+ var pool=["dolphin","jumpers","spout","crate"];
+ if(curZone.theme==="polar"&&(1-dayFactor)>0.45)pool.push("aurora");
+ var ev=pool[Math.floor(Math.random()*pool.length)];
+ worldV2.event=ev;
+ if(ev==="crate")spawnEventCrate();
+ else if(ev==="dolphin"){
+  toast("海豚群靠過來伴游了！",3600);seeLife("dolphin","海豚伴游");
+ }else if(ev==="jumpers"){
+  toast("前方魚群躍出水面，水花四濺！",3400);seeLife("jumpfish","躍魚群");
+ }else if(ev==="spout"){
+  toast("遠方有鯨魚噴水換氣！",3600);seeLife("whale","鯨魚噴水");
+  worldV2.spoutT=6;
+ }else if(ev==="aurora"){
+  toast("極光在冰海上空流動……",4200);seeLife("aurora","極光");
+ }
+ if(!P.eventSeen)P.eventSeen={};
+ P.eventSeen[ev]=(P.eventSeen[ev]||0)+1;save();
+}
+/* ---------- 每幀更新（LOD + 降頻） ---------- */
+function updateNpcShips(dt,t){
+ npcShips.forEach(function(npc){
+  var def=npc.def;
+  var target=def.route[npc.wp];
+  var dx=target[0]-npc.x,dz=target[1]-npc.z;
+  var dist=Math.hypot(dx,dz);
+  var arriveR=Math.max(26,def.L*0.55);
+  if(npc.dwellT>0){
+   npc.dwellT-=dt;npc.speed=lerp(npc.speed,0,Math.min(1,dt*0.8));
+  }else if(dist<arriveR){
+   var dwell=def.dwell&&def.dwell[npc.wp];
+   npc.wp=(npc.wp+1)%def.route.length;
+   if(dwell)npc.dwellT=dwell;
+  }else{
+   var desired=Math.atan2(dx,dz);
+   /* 避障：前方探測島嶼/岩石/港口與玩家船，提前轉向 */
+   var fx=Math.sin(npc.heading),fz=Math.cos(npc.heading);
+   var probeD=def.L*1.15+34;
+   var px=npc.x+fx*probeD,pz=npc.z+fz*probeD;
+   var avoid=0;
+   for(var ci=0;ci<colliders.length;ci++){
+    var c=colliders[ci];
+    if(!(c.isl||c.port||c.rock||c.mountain))continue;
+    var cr=(c.isl?c.ir*1.08:c.port?104:(c.r||6))+def.W*0.9+10;
+    var cdx=px-c.x,cdz=pz-c.z;
+    if(cdx*cdx+cdz*cdz<cr*cr){
+     var side=(fx*(c.z-npc.z)-fz*(c.x-npc.x))>0?1:-1;
+     avoid+=side*0.85;
+    }
+   }
+   var pdx=boat.x-npc.x,pdz=boat.z-npc.z,pd=Math.hypot(pdx,pdz);
+   var slowK=1;
+   if(pd<def.L*1.6+55){
+    var ahead=pdx*fx+pdz*fz;
+    if(ahead>0){avoid+=(fx*pdz-fz*pdx)>0?0.9:-0.9;slowK=0.45}
+   }
+   desired+=clamp(avoid,-1.15,1.15);
+   var dh=((desired-npc.heading+Math.PI*3)%(Math.PI*2))-Math.PI;
+   npc.heading+=clamp(dh,-def.turn*dt,def.turn*dt);
+   var targetSpeed=def.speed*slowK*(Math.abs(dh)>0.9?0.45:1);
+   if(def.kind==="sail"){
+    /* 帆船速度依風向：順風快、逆風慢（風向取海流方向） */
+    var windDot=Math.cos(npc.heading-(sea.flowAng+Math.PI/2));
+    targetSpeed*=0.55+0.55*Math.max(0,windDot);
+   }
+   npc.speed=lerp(npc.speed,targetSpeed,Math.min(1,dt*0.35));
+  }
+  npc.x+=(Math.sin(npc.heading)*npc.speed+npc.vx)*dt;
+  npc.z+=(Math.cos(npc.heading)*npc.speed+npc.vz)*dt;
+  npc.vx*=Math.exp(-dt*0.7);npc.vz*=Math.exp(-dt*0.7);
+  npc.heading+=npc.spin*dt;npc.spin*=Math.exp(-dt*0.9);
+  npc.rockV+=(-npc.rock*7-npc.rockV*1.4)*dt;npc.rock+=npc.rockV*dt;
+  var dBoat=Math.hypot(npc.x-boat.x,npc.z-boat.z);
+  npc.mesh.visible=dBoat<1250; /* LOD：遠距不繪製，航線照常 */
+  if(!npc.mesh.visible)return;
+  npc.label.visible=dBoat<330;
+  var wy=waveHeight(npc.x,npc.z,t)*0.72;
+  npc.mesh.position.set(npc.x,wy,npc.z);
+  var heel=0;
+  if(def.kind==="sail"){
+   var windK=weather==="storm"?1.5:weather==="rain"?1.15:0.8;
+   heel=clamp(Math.sin(npc.heading-(sea.flowAng+Math.PI/2)),-1,1)*0.16*windK;
+   (npc.mesh.userData.sails||[]).forEach(function(sailMesh,si){
+    sailMesh.rotation.y=clamp(Math.sin(npc.heading-(sea.flowAng+Math.PI/2)),-1,1)
+     *(si===2?-0.5:0.62);
+   });
+  }
+  npc.mesh.rotation.set(
+   Math.sin(t*0.7+npc.phase)*0.02+npc.rock+heel,
+   npc.heading-Math.PI/2,
+   Math.cos(t*0.55+npc.phase)*0.016+npc.rock*0.5);
+  if(npc.mesh.userData.dish)npc.mesh.userData.dish.rotation.y=t*0.5;
+  if(npc.mesh.userData.patrolLights){
+   var on=Math.floor(t*2.4)%2===0;
+   npc.mesh.userData.patrolLights[0].material.color.setHex(on?0xff4a3a:0x5e2a26);
+   npc.mesh.userData.patrolLights[1].material.color.setHex(on?0x24365e:0x3a7aff);
+  }
+  animateBoatParts(npc.mesh,t);
+  /* 尾流泡沫（近距才生成，依船速/船型） */
+  npc.wakeT-=dt;
+  if(npc.wakeT<=0&&npc.speed>1.2&&dBoat<300){
+   npc.wakeT=def.kind==="speed"?0.09:0.22;
+   var bx=npc.x-Math.sin(npc.heading)*def.L*0.48;
+   var bz=npc.z-Math.cos(npc.heading)*def.L*0.48;
+   spawnFoam(bx+rand(-def.W*0.22,def.W*0.22),bz+rand(-def.W*0.22,def.W*0.22),
+    rand(0.8,1.6)*(def.kind==="speed"?1.5:1),rand(1.6,2.8),0.42);
+  }
+ });
+}
+function updateMarineLife(dt,t){
+ var escort=worldV2.event==="dolphin";
+ marineLife.dolphins.forEach(function(d){
+  var u=d.userData;
+  var cx,cz,heading;
+  if(escort||u.pod===0&&Math.hypot(boat.x-200,boat.z+200)<420){
+   /* 伴游：跟隨玩家船兩側躍水 */
+   var side=u.idx%2?1:-1;
+   var fx=Math.sin(boat.heading),fz=Math.cos(boat.heading);
+   var rx=Math.cos(boat.heading),rz=-Math.sin(boat.heading);
+   cx=boat.x+fx*(u.off+Math.sin(t*0.5+u.ph)*6)+rx*side*(11+u.idx*2.2);
+   cz=boat.z+fz*(u.off+Math.sin(t*0.5+u.ph)*6)+rz*side*(11+u.idx*2.2);
+   heading=boat.heading;
+   if(mode==="sail"&&Math.abs(boat.speed)>2)seeLife("dolphin","海豚伴游");
+  }else{
+   var a=t*0.045+u.ph;
+   cx=(u.pod?620:-260)+Math.cos(a)*120+u.off;
+   cz=(u.pod?430:-420)+Math.sin(a)*90;
+   heading=Math.atan2(-Math.sin(a),Math.cos(a)*0.75);
+  }
+  var leap=Math.sin(t*1.55+u.ph*2.3);
+  d.position.set(cx,-0.55+Math.max(0,leap)*2.5,cz);
+  d.rotation.order="YZX";
+  d.rotation.set(0,heading-Math.PI/2,Math.cos(t*1.55+u.ph*2.3)*0.62);
+  d.visible=Math.hypot(cx-boat.x,cz-boat.z)<650;
+  if(d.visible&&leap>0.96&&Math.random()<dt*2.2)
+   spawnFoam(cx,cz,rand(0.7,1.2),rand(1.2,2),0.5);
+ });
+ marineLife.turtles.forEach(function(tu){
+  var u=tu.userData,a=t*u.sp+u.ph;
+  var x=u.cx+Math.cos(a)*u.r,z=u.cz+Math.sin(a)*u.r;
+  tu.position.set(x,waveHeight(x,z,t)*0.55-0.28+Math.sin(t*0.8+u.ph)*0.12,z);
+  tu.rotation.order="YZX";
+  tu.rotation.set(Math.sin(t*0.7+u.ph)*0.05,
+   Math.atan2(-Math.sin(a)*(u.sp>0?1:-1),Math.cos(a)*(u.sp>0?1:-1))-Math.PI/2,
+   Math.cos(t*0.6+u.ph)*0.05);
+  tu.visible=Math.hypot(x-boat.x,z-boat.z)<520;
+  if(tu.visible&&Math.hypot(x-boat.x,z-boat.z)<70)seeLife("turtle","海龜");
+ });
+ marineLife.jumpers.forEach(function(jf){
+  var u=jf.userData;u.t-=dt;
+  if(u.t<=0){
+   u.t=rand(1.2,5.5);u.dur=0;
+   var base=schools.length?schools[Math.floor(Math.random()*schools.length)]:null;
+   if(base&&Math.hypot(base.position.x-boat.x,base.position.z-boat.z)<380){
+    u.x=base.position.x+rand(-16,16);u.z=base.position.z+rand(-16,16);
+   }else{
+    var ang=rand(0,6.28),dd=rand(36,110);
+    u.x=boat.x+Math.cos(ang)*dd;u.z=boat.z+Math.sin(ang)*dd;
+   }
+   u.ang=rand(0,6.28);jf.visible=true;
+   if(Math.hypot(u.x-boat.x,u.z-boat.z)<90)seeLife("jumpfish","躍魚");
+  }
+  if(jf.visible){
+   u.dur+=dt;var k=u.dur/0.85;
+   if(k>=1){jf.visible=false;spawnFoam(u.x,u.z,0.8,1.4,0.45)}
+   else{
+    jf.position.set(u.x+Math.cos(u.ang)*k*7,Math.sin(k*Math.PI)*2.6-0.3,
+     u.z+Math.sin(u.ang)*k*7);
+    jf.rotation.order="YZX";
+    jf.rotation.set(0,-u.ang,Math.cos(k*Math.PI)*0.85);
+   }
+  }
+ });
+ if(marineLife.kelp){
+  marineLife.kelp.visible=Math.hypot(60-boat.x,900-boat.z)<780;
+  marineLife.kelp.rotation.z=Math.sin(t*0.4)*0.012;
+  if(marineLife.kelp.visible&&Math.hypot(60-boat.x,900-boat.z)<130)
+   seeLife("kelp","海藻森林");
+ }
+ marineLife.drift.forEach(function(log){
+  var u=log.userData;
+  log.visible=Math.hypot(u.x-boat.x,u.z-boat.z)<560;
+  if(log.visible){
+   log.position.y=waveHeight(u.x,u.z,t)*0.8+0.05;
+   log.rotation.x=Math.sin(t*0.8+u.ph)*0.09;
+  }
+ });
+ if(marineLife.aurora){
+  var nightK=clamp((1-dayFactor)*1.6-0.25,0,1);
+  var nearK=clamp(1-Math.hypot(boat.x+880,boat.z+880)/1150,0,1);
+  marineLife.aurora.visible=nightK>0.03&&nearK>0.02;
+  marineLife.aurora.children.forEach(function(m,i){
+   m.material.opacity=nightK*nearK*(0.16-i*0.035)*(0.8+Math.sin(t*0.35+i*1.6)*0.25);
+  });
+  marineLife.aurora.rotation.y=0.5+Math.sin(t*0.03)*0.08;
+  if(marineLife.aurora.visible&&curZone.theme==="polar")seeLife("aurora","極光");
+ }
+ marineLife.fogBanks.forEach(function(bank){
+  var d=Math.hypot(bank.position.x-boat.x,bank.position.z-boat.z);
+  bank.visible=d<1050;
+  if(bank.visible)bank.rotation.y=t*0.006;
+ });
+ /* 鯨魚噴水事件 */
+ if(worldV2.spoutT>0){
+  worldV2.spoutT-=dt;
+  if(Math.random()<dt*7){
+   var ang2=boat.heading+rand(-0.5,0.5);
+   spawnFoam(boat.x+Math.sin(ang2)*rand(90,150),
+    boat.z+Math.cos(ang2)*rand(90,150),rand(1.6,2.6),rand(2,3.2),0.65);
+  }
+ }
+ /* 漂流寶箱 */
+ if(worldV2.crate){
+  var cr=worldV2.crate;cr.t-=dt;
+  cr.mesh.position.y=waveHeight(cr.x,cr.z,t)*0.8;
+  cr.mesh.rotation.y=t*0.25;
+  cr.mesh.rotation.x=Math.sin(t*0.9)*0.08;
+  if(Math.hypot(boat.x-cr.x,boat.z-cr.z)<13){
+   var reward=randi(420,900);
+   P.coins+=reward;save();refreshPlayerChip();
+   toast("撿到漂流補給箱：+"+reward+" 釣魚幣！",3800);
+   sfxCoin();gainXP(35);
+   scene.remove(cr.mesh);worldV2.crate=null;
+  }else if(cr.t<=0){scene.remove(cr.mesh);worldV2.crate=null}
+ }
+}
+function updateWorldV2(dt,t){
+ if(!worldV2.built)return;
+ worldV2.frame++;
+ updateNpcShips(dt,t);
+ updateMarineLife(dt,t);
+ if(worldV2.frame%24===0)checkPois();
+ if(mode==="sail"){
+  worldV2.eventT-=dt;
+  if(worldV2.eventT<=0){worldV2.eventT=rand(80,150);rollWorldEvent()}
+ }
+}
+
 /* ---------- 初始化 ---------- */
 function init(){
  var hadSave=loadSave();
@@ -10836,6 +11933,16 @@ function init(){
      vx:Math.round(d.vx*100)/100,vz:Math.round(d.vz*100)/100,
      spin:Math.round(d.spin*1000)/1000,mass:Math.round(boatMass(d.L,d.W))}:null})}},
   curZone:function(){return curZone},weather:function(){return weather},
+  worldV2:function(){return{built:worldV2.built,event:worldV2.event,
+   explorePct:explorePct(),poiFound:(P.poiFound||[]).slice(),
+   seenLife:Object.keys(P.seenLife||{}),
+   npcs:npcShips.map(function(n){return{kind:n.def.kind,name:n.def.name,
+    x:Math.round(n.x),z:Math.round(n.z),speed:Math.round(n.speed*10)/10,
+    heading:Math.round(n.heading*100)/100,visible:n.mesh.visible}}),
+   dolphins:marineLife.dolphins.filter(function(d){return d.visible}).length}},
+  forceEvent:function(ev){worldV2.event=ev;if(ev==="crate")spawnEventCrate();
+   if(ev==="spout")worldV2.spoutT=8;return ev},
+  fishSVG:fishSVG,WORLD_POIS:WORLD_POIS,explorePct:explorePct,
   seaStateName:seaStateName,setCurZone:setCurZone,mp:function(){return{room:mpRoom,peers:Object.keys(mpPeers).length}},
   setHour:function(h){gameHour=h},setWeather:function(w){weather=w},
   setThrottle:function(v){thrSet=clamp(v,-1,1)},setHelm:function(v){setHelm(v)},
