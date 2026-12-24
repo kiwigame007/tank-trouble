@@ -35,12 +35,12 @@ button,.tab,.chip,.mbtn,.pill,#panelTitle,#panelCoins,#speedo,#fishBtn,#catchNam
 ::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:rgba(244,234,216,.25);border-radius:3px}
 /* ---------- 主選單 ---------- */
 #menu{position:fixed;inset:0;z-index:20;pointer-events:none;transition:opacity .55s ease,transform .55s ease}
-#menu::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 62% 42%,transparent 52%,rgba(16,20,34,.34) 100%),linear-gradient(180deg,rgba(20,24,44,.14),transparent 22%,transparent 78%,rgba(12,18,30,.28))}
+#menu::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 62% 42%,transparent 40%,rgba(16,20,34,.12) 72%,rgba(16,20,34,.26) 100%),linear-gradient(180deg,rgba(20,24,44,.10),transparent 26%,transparent 74%,rgba(12,18,30,.20))}
 #menu.leaving{opacity:0;transform:translateX(-26px);pointer-events:none!important}
 #menu.leaving *{pointer-events:none!important}
 /* 橫式／桌面／平板：左約30%選單，右70%即時3D漁港 */
 #menuLeft{position:absolute;left:0;top:0;bottom:0;width:30%;min-width:232px;max-width:360px;pointer-events:auto;
- background:linear-gradient(90deg,rgba(14,22,36,.78) 0%,rgba(14,22,36,.52) 72%,rgba(14,22,36,0) 100%);
+ background:linear-gradient(90deg,rgba(14,22,36,.74) 0%,rgba(14,22,36,.63) 30%,rgba(14,22,36,.43) 58%,rgba(14,22,36,.19) 82%,rgba(14,22,36,.05) 95%,rgba(14,22,36,0) 100%);
  padding:max(18px,env(safe-area-inset-top)) 36px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) 26px;
  display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none}
 #menuLeft::-webkit-scrollbar{display:none}
@@ -50,16 +50,15 @@ button,.tab,.chip,.mbtn,.pill,#panelTitle,#panelCoins,#speedo,#fishBtn,#catchNam
 .logo .sub{font-size:12px;color:rgba(244,234,216,.72);margin-top:5px;letter-spacing:.08em}
 .logo svg{display:block;margin-bottom:6px}
 #menuNav{margin-top:20px;display:flex;flex-direction:column;gap:2px}
-.mbtn{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid rgba(244,234,216,.09);border-radius:4px;
+.mbtn{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:none;border:none;border-radius:4px;
  padding:11px 12px;font-size:16.5px;letter-spacing:.12em;color:#f0e6d2;min-height:46px;transition:background .18s,transform .18s}
 .mbtn svg{flex:0 0 auto;opacity:.85}
 .mbtn{text-shadow:0 1px 8px rgba(8,14,24,.75)}.mbtn small{margin-left:auto;font-size:11px;color:rgba(244,234,216,.78);letter-spacing:.05em}
-.mbtn:hover,.mbtn:active{background:rgba(244,234,216,.13);transform:translateX(3px)}
+.mbtn:hover,.mbtn:active{background:linear-gradient(90deg,rgba(244,234,216,.15),rgba(244,234,216,.05) 62%,rgba(244,234,216,0) 96%);transform:translateX(3px)}
 .mbtn.primary{color:#ffe9bd;font-weight:700}.mbtn.primary svg{color:#e8c98a}
 #menuFoot{margin-top:auto;padding-top:18px;font-size:11.5px;line-height:1.7;color:rgba(244,234,216,.6);letter-spacing:.05em}
-#playerChip{pointer-events:auto;margin-top:16px;
- background:rgba(13,24,36,.5);border:1px solid rgba(244,234,216,.16);border-radius:14px;padding:10px 14px;
- backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#playerChip{pointer-events:auto;margin-top:16px;text-shadow:0 1px 8px rgba(8,14,24,.85);
+ background:radial-gradient(125% 165% at 36% 44%,rgba(13,24,36,.56) 0%,rgba(13,24,36,.30) 52%,rgba(13,24,36,0) 80%);border:none;border-radius:14px;padding:10px 14px}
 #playerChip .row1{display:flex;align-items:center;gap:9px}
 .avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(145deg,#e8a56b,#b96a4a);display:flex;align-items:center;justify-content:center;font-size:17px;color:#fff7ea;flex:0 0 auto;border:1.5px solid rgba(255,240,210,.6)}
 #playerChip .pname{font-size:14.5px;font-weight:600;letter-spacing:.06em}
@@ -273,28 +272,28 @@ select{background:rgba(30,48,66,.95);border:1px solid rgba(244,234,216,.3);borde
  #menuLeft{inset:0;width:auto;min-width:0;max-width:none;overflow:visible;pointer-events:none;background:none;padding:0;
   display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto 1fr auto}
  /* 上方全寬統一漸層：左右一致自然融入天空，不做半邊矩形硬邊 */
- #menuLeft::before{content:"";position:absolute;top:0;left:0;right:0;height:210px;pointer-events:none;
-  background:linear-gradient(180deg,rgba(13,24,36,.42),rgba(13,24,36,.14) 55%,rgba(13,24,36,0))}
+ #menuLeft::before{content:"";position:absolute;top:0;left:0;right:0;height:270px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(13,24,36,.40),rgba(13,24,36,.20) 42%,rgba(13,24,36,.06) 74%,rgba(13,24,36,0))}
  #menuLeft .logo{grid-area:1/1;pointer-events:auto;align-self:start;
   padding:max(14px,env(safe-area-inset-top)) 6px 8px 20px;
   background:none;position:relative;z-index:1}
  .logo h1{font-size:26px}.logo .en{font-size:9px;text-shadow:0 1px 8px rgba(8,14,24,.8)}.logo .sub{font-size:11px;margin-top:3px;text-shadow:0 1px 8px rgba(8,14,24,.85)}
  .logo svg{width:32px;height:22px;margin-bottom:2px}
  #playerChip{grid-area:1/2;align-self:start;justify-self:end;margin:max(14px,env(safe-area-inset-top)) 16px 0 0;
-  padding:7px 11px;min-width:0;width:176px;max-width:48vw;background:rgba(13,24,36,.5);border-radius:12px;position:relative;z-index:1}
+  padding:7px 11px;min-width:0;width:176px;max-width:48vw;position:relative;z-index:1}
  #playerChip .avatar{width:25px;height:25px;font-size:14px}
  #playerChip .pname{font-size:12.5px;white-space:nowrap}#playerChip .plv{font-size:9.5px;letter-spacing:.02em;white-space:nowrap}
  #playerChip .xpbar{height:4px;margin:5px 0 4px}
  #playerChip .row2{font-size:10px;gap:6px;white-space:nowrap}#playerChip .row2 span{white-space:nowrap}
- #menuNav{grid-area:4/1/5/3;pointer-events:auto;margin:0;gap:2px 10px;
+ #menuNav{grid-area:4/1/5/3;pointer-events:none;margin:0;gap:2px 10px;
   display:grid;grid-template-columns:1fr 1fr;
-  padding:10px 18px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-  background:linear-gradient(180deg,rgba(13,24,36,0),rgba(13,24,36,.38) 34%,rgba(13,24,36,.86));
-  border-top:1px solid rgba(244,234,216,.12);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+  padding:72px 18px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:linear-gradient(180deg,rgba(13,24,36,0) 0,rgba(13,24,36,.14) 40px,rgba(13,24,36,.40) 76px,rgba(13,24,36,.64) 132px,rgba(13,24,36,.84) 100%)}
+ .mbtn{pointer-events:auto}
  .mbtn{font-size:15.5px;padding:8px 10px;gap:10px;min-height:44px}
  .mbtn.primary{grid-column:1/3;font-size:17px}
  .mbtn small{display:none}
- .mbtn:active{background:rgba(244,234,216,.16);transform:none}
+ .mbtn:active{background:radial-gradient(ellipse at 50% 50%,rgba(244,234,216,.20),rgba(244,234,216,.06) 58%,rgba(244,234,216,0) 82%);transform:none}
  #menuFoot{display:none}
  #minimap{width:106px;height:106px}
  .hudBtns{top:calc(max(12px,env(safe-area-inset-top)) + 116px)}
@@ -3161,7 +3160,8 @@ function buildZones(){
    tip.position.y=2.25;buoy.add(tip);lamps.push(tip);
    addGlow(0,2.25,0,3.2,buoy);
    buoy.position.set(bx,0,bz);scene.add(buoy);
-   colliders.push({x:bx,z:bz,r:1.0,buoy:1});
+   buoy.userData.homeX=bx;buoy.userData.homeZ=bz;buoy.userData.vx=0;buoy.userData.vz=0;buoy.userData.rock=0;buoy.userData.rockV=0;
+   var bcol={x:bx,z:bz,r:1.0,buoy:1,mesh:buoy};colliders.push(bcol);buoy.userData.col=bcol;
    window._buoys=window._buoys||[];window._buoys.push(buoy);
   }
  });
@@ -7691,7 +7691,14 @@ function moorX(){return MOOR.x-(isT5()?3:0)}
 function moorHeading(){return isT5()?-Math.PI/2-0.02:MOOR.heading}
 function moorZ(){var W=boatMesh?boatMesh.userData.W:4.05;
  var z=22.3-(W/2+0.62)-1.75;return isT5()?z-2.4:z}
-function departHeading(){return isT5()?-1.68:-1.94}
+function departHeading(){return isT5()?-1.62:-1.74} /* 南側繫泊出港：先向西駛離碼頭再漸轉西北，不擦碼頭 */
+/* 主選單船位在碼頭另一側（南側）：船身貼碼頭南緣，距陸地約截圖距離——
+   船尾離岸邊石砌碼頭約10m水面、不碰陸地，大船再往西移保持同樣淨空；
+   南南東稍高角度看船不被碼頭擋，碼頭漁村在船後，背景北側岩島夕陽 */
+function menuMoorX(){var L=boatMesh?boatMesh.userData.L:(BOATS[P.boat]?BOATS[P.boat].lenM:9.8);
+ return Math.min(-48,-34-L/2)}
+function menuMoorZ(){var W=boatMesh?boatMesh.userData.W:4.05;
+ return 29.75+W/2+0.9}
 var boat={x:MOOR.x,z:19.45,heading:MOOR.heading,speed:0,turnVel:0,vx:0,vz:0,spin:0,rock:0,rockV:0};
 var departT=-1;
 var moorRopes=[];
@@ -7710,7 +7717,7 @@ var _rv1=new THREE.Vector3(),_rv2=new THREE.Vector3(),_rv3=new THREE.Vector3(),_
 function updateMooring(t){
  if(!boatMesh)return;
  var L=boatMesh.userData.L,W=boatMesh.userData.W,deckY=boatMesh.userData.deckY;
- var cleats=[[L*0.4,deckY+0.72,-W*0.4],[-L*0.42,deckY+0.72,-W*0.4]];
+ var cleats=[[L*0.4,deckY+0.72,W*0.4],[-L*0.42,deckY+0.72,W*0.4]]; /* 朝碼頭側（南側繫泊時為北舷） */
  moorRopes.forEach(function(rope,ri){
   var a=boatMesh.localToWorld(new THREE.Vector3(cleats[ri][0],cleats[ri][1],cleats[ri][2]));
   var b=rope.bollard;
@@ -8073,7 +8080,7 @@ function goMenu(){
  $("hud").classList.remove("on");$("fishUI").classList.remove("on");
  rodGroup.visible=false;bobber.visible=false;lineMesh.visible=false;
  function reset(){
-  boat.x=moorX();boat.z=moorZ();boat.heading=moorHeading();boat.speed=0;boat.turnVel=0;boat.vx=0;boat.vz=0;boat.spin=0;boat.rock=0;boat.rockV=0;thrSet=0;camResetFollow();chartTrail=[];
+  boat.x=menuMoorX();boat.z=menuMoorZ();boat.heading=moorHeading();boat.speed=0;boat.turnVel=0;boat.vx=0;boat.vz=0;boat.spin=0;boat.rock=0;boat.rockV=0;thrSet=0;camResetFollow();chartTrail=[];
   var m=$("menu");m.style.display="block";m.classList.remove("leaving");
   menuCamSnap=true;
   setMooringVisible(true);refreshPlayerChip();save();
@@ -8084,7 +8091,7 @@ function goMenu(){
  }else reset();
 }
 function startSail(){
- var atMoor=Math.abs(boat.x-moorX())<3&&Math.abs(boat.z-moorZ())<3;
+ var atMoor=Math.abs(boat.x-menuMoorX())<3&&Math.abs(boat.z-menuMoorZ())<3;
  if(mode==="menu"&&atMoor){
   /* 離港過渡：解纜、緩緩駛出漁港，鏡頭掃到船後再交給駕駛 */
   mode="depart";departT=performance.now();updateRadarBtn();
@@ -11793,12 +11800,25 @@ function animate(){
  updatePlaneFly(dt,t); /* 偶爾小飛機飛過 + 尾跡消散 */
  /* 浮標與停泊船晃動 */
  (window._buoys||[]).forEach(function(b,i){
+  var ud=b.userData;
+  if(ud.homeX!==undefined){
+   var ox=b.position.x-ud.homeX,oz=b.position.z-ud.homeZ;
+   var od=Math.hypot(ox,oz);
+   var kk=od>12?0.85:0.20; /* 漂太遠錨鏈拉緊一點，平常緩緩漂回 */
+   ud.vx+=(-ox*kk-ud.vx*0.42)*dt;ud.vz+=(-oz*kk-ud.vz*0.42)*dt;
+   var drag=Math.exp(-dt*0.38);ud.vx*=drag;ud.vz*=drag;
+   b.position.x+=ud.vx*dt;b.position.z+=ud.vz*dt;
+   if(od<0.05&&Math.hypot(ud.vx,ud.vz)<0.05){b.position.x=ud.homeX;b.position.z=ud.homeZ;ud.vx=0;ud.vz=0}
+   if(ud.col){ud.col.x=b.position.x;ud.col.z=b.position.z} /* 海圖浮球位置跟著實際漂移 */
+   ud.rockV+=(-ud.rock*7.5-ud.rockV*1.35)*dt;ud.rock+=ud.rockV*dt;
+  }
   var bdx=b.position.x-boat.x,bdz=b.position.z-boat.z;
   var blim=b.visible?760:660; /* LOD 遲滯，邊界不閃爍 */
   b.visible=(bdx*bdx+bdz*bdz)<blim*blim;
   if(!b.visible)return;
   b.position.y=waveHeight(b.position.x,b.position.z,t)+0.1;
-  b.rotation.x=Math.sin(t*1.2+i)*0.12;b.rotation.z=Math.cos(t*1.05+i)*0.12;
+  b.rotation.x=Math.sin(t*1.2+i)*0.12+(ud.rock||0)*0.7;
+  b.rotation.z=Math.cos(t*1.05+i)*0.12+(ud.rock||0)*0.45;
  });
  updateDynamicBoats(dt,t); /* 停泊船物理：被撞開/旋轉/搖晃/纜繩回位 */
  if(animate._frame%24===0){
@@ -11928,8 +11948,8 @@ function updateMenuCam(dt,t){
  menuCamT+=dt;
  var L=boatMesh.userData.L;
  /* 獨立浮動動畫：慢、小幅度，平靜港口停泊感 */
- boat.x=moorX()+Math.sin(t*0.23)*0.14;
- boat.z=moorZ()+Math.sin(t*0.31+1)*0.07;
+ boat.x=menuMoorX()+Math.sin(t*0.23)*0.14;
+ boat.z=menuMoorZ()+Math.sin(t*0.31+1)*0.07;
  boat.heading=moorHeading()+Math.sin(t*0.27)*0.009;
  boat.speed=0;boat.turnVel=0;
  var mfx=Math.sin(boat.heading),mfz=Math.cos(boat.heading);
@@ -11946,30 +11966,35 @@ function updateMenuCam(dt,t){
   boat.heading-Math.PI/2,
   Math.atan2(mhBow-mhStern,L*0.72)*0.75+Math.sin(t*0.52)*0.006);
  animateBoatParts(boatMesh,t);
+ if(moorRopes[0]){moorRopes[0].segs.forEach(function(sg){sg.visible=true});
+  moorRopes[0].bollard.set(clamp(menuMoorX()-L*0.4,-63,-24),3.62,29.35)}
+ if(moorRopes[1])moorRopes[1].bollard.set(clamp(menuMoorX()+L*0.42,-63,-24),3.62,29.35);
  updateMooring(t);
- /* 依方向獨立構圖：直式船與港口往下移、上方留給天空雲層夕陽遠景；橫式船在右側70%中央 */
+ /* 畫面感構圖（參照實機截圖）：船停碼頭南側靠陸地，南南東稍高俯角看船，
+    船頭朝左、甲板看得清、完全不被碼頭擋，碼頭漁村在船後；
+    背景北側岩島綠山/雲層夕陽，上方留標題、下方選單漸層融在海面上 */
  var aspect=innerWidth/innerHeight,portrait=aspect<1;
  var panelOpen=$("panelWrap").classList.contains("on");
  var fov=portrait?58:55;
  var tanV=Math.tan(fov*Math.PI/360),tanH=tanV*aspect;
  var dist,ndcX,ndcY,dirA,camY;
  if(portrait){
-  dist=Math.max(25,(L/2+1.6)/(tanH*0.84));
-  ndcX=0.02;ndcY=panelOpen?0.46:0.03; /* 船與漁港置中偏下、上方完整雲景，船底水線不被下方選單擋 */
-  dirA=Math.atan2(0.55,-0.83); /* 東北水面側面：整船水線完整，碼頭在船後不遮船，夕陽在船頭方向 */
-  camY=dist*0.20+1.2; /* 鏡頭降低：地平線與雲層進畫面上半部 */
+  dist=Math.max(20,(L*0.44+1.4)/(tanH*0.90));
+  ndcX=panelOpen?0.02:0.12;ndcY=panelOpen?0.46:0.0; /* 船置中偏右，海面前景留給下方選單漸層 */
+  dirA=Math.atan2(0.52,0.86); /* 南南東角度：船頭朝左、船尾朝右，碼頭在船後不擋船 */
+  camY=dist*0.44+2.0; /* 稍高俯角：甲板與船身全貌看得清，岩島夕陽在畫面上方 */
  }else{
-  dist=(13.5+L*0.62)*(aspect>1.9?0.9:1);
+  dist=(12+L*0.55)*(aspect>1.9?0.9:1);
   var panelFrac=clamp(($("menuLeft").offsetWidth||0)/innerWidth,0.14,0.34);
   ndcX=(panelFrac+(1-panelFrac)/2)*2-1;
   if(panelOpen)ndcX-=0.62; /* 面板滑入時鏡頭讓位，船仍看得見 */
-  ndcY=0.04;
-  dirA=Math.atan2(0.52,-0.85);
-  camY=dist*0.27+1.4;
+  ndcY=0.0;
+  dirA=Math.atan2(0.52,0.86); /* 同直式南南東稍高俯角，碼頭在船後 */
+  camY=dist*0.42+2.0;
  }
  if(panelOpen)dist*=portrait?1.05:0.94;
  dirA+=Math.sin(menuCamT*0.07)*0.045; /* 電影感緩慢推移 */
- var camX=moorX()+Math.sin(dirA)*dist*0.92;
+ var camX=menuMoorX()+Math.sin(dirA)*dist*0.92;
  var camZ=boat.z+Math.cos(dirA)*dist*0.92;
  camY+=Math.sin(menuCamT*0.05)*0.35;
  var dxC=camX-camera.position.x,dyC=camY-camera.position.y,dzC=camZ-camera.position.z;
@@ -11983,7 +12008,7 @@ function updateMenuCam(dt,t){
  }
  if(Math.abs(camera.fov-fov)>0.05){camera.fov=lerp(camera.fov,fov,dt*2.4);camera.updateProjectionMatrix()}
  /* 把船放到指定的畫面位置（NDC），其餘留給選單與遠景 */
- var subj=new THREE.Vector3(moorX(),2.9,boat.z);
+ var subj=new THREE.Vector3(menuMoorX(),2.2+L*0.035,boat.z);
  var fwd=subj.clone().sub(camera.position).normalize();
  var right=new THREE.Vector3().crossVectors(fwd,new THREE.Vector3(0,1,0)).normalize();
  var up2=new THREE.Vector3().crossVectors(right,fwd);
@@ -12178,7 +12203,7 @@ function moveBoat(dt,t,anchored){
   });
  }
  colliders.forEach(function(c){
-  if(c.moored)return; /* 停泊船走船撞船物理，不當靜態障礙物 */
+  if(c.moored||c.buoy)return; /* 停泊船走船撞船物理、浮球可撞開漂移，不當靜態障礙物 */
   if(c.dock&&mode==="depart")return;
   var cullR=c.maxR||c.r;
   if(c.seg)cullR=Math.hypot(c.x2-c.x1,c.z2-c.z1)/2+c.r;
@@ -12300,6 +12325,48 @@ function moveBoat(dt,t,anchored){
    }
   });
  })();
+ /* 浮球可撞開：船體多圓推擠浮球，浮球帶速度漂開再被錨鏈拉回原位；
+    船幾乎不受影響（速度只扣一絲、航向不被帶偏），不觸發撞擊減速/警告 */
+ colliders.forEach(function(c){
+  if(!c.buoy||!c.mesh)return;
+  var bu=c.mesh,ud=bu.userData;
+  var bdx=bu.position.x-boat.x,bdz=bu.position.z-boat.z;
+  var bcull=hullL*0.62+c.r+3;
+  if(bdx*bdx+bdz*bdz>bcull*bcull)return;
+  var bvx=fx*boat.speed+boat.vx,bvz=fz*boat.speed+boat.vz;
+  hullPts.forEach(function(hp){
+   var dx=bu.position.x-hp.x,dz=bu.position.z-hp.z;
+   var d=Math.sqrt(dx*dx+dz*dz),min=c.r+hp.r;
+   if(d>=min)return;
+   var nx,nz;
+   if(d>0.001){nx=dx/d;nz=dz/d}else{nx=fx;nz=fz}
+   var pen=min-d;
+   bu.position.x+=nx*pen;bu.position.z+=nz*pen; /* 浮球讓開，船不被頂住 */
+   var closing=(bvx-ud.vx)*nx+(bvz-ud.vz)*nz;
+   if(closing>0){
+    ud.vx+=nx*(closing*1.05+0.3);ud.vz+=nz*(closing*1.05+0.3);
+    var tx=-nz,tz=nx,vt=bvx*tx+bvz*tz; /* 沿船身擦過時被輕輕帶著滑 */
+    ud.vx+=tx*vt*0.10;ud.vz+=tz*vt*0.10;
+    var bsp=Math.hypot(ud.vx,ud.vz);
+    if(bsp>8){ud.vx*=8/bsp;ud.vz*=8/bsp}
+    ud.rockV=clamp(ud.rockV+closing*0.055,-0.9,0.9);
+    if(closing>0.7&&elapsed-(ud._hitAt||-9)>0.6){
+     ud._hitAt=elapsed;
+     boat.speed-=Math.sign(boat.speed)*Math.min(0.05,closing*0.007); /* 幾乎不掉速 */
+     boat.spin=clamp(boat.spin+(fx*nz-fz*nx)*0.0012,-0.85,0.85); /* 航向幾乎不偏 */
+     if(closing>2.2){
+      tone(118,0.14,"sine",0.07,72);noiseBurst(0.09,420,0.045,"lowpass");
+      if(typeof spawnFoam==="function")for(var fi2=0;fi2<3;fi2++)
+       spawnFoam(bu.position.x+rand(-1,1),bu.position.z+rand(-1,1),rand(0.5,1),rand(0.9,1.6),0.4);
+     }
+    }
+   }else{ /* 浮球漂回來碰到靜止的船：消掉朝船的速度，貼著船身滑開 */
+    var vn2=ud.vx*nx+ud.vz*nz;
+    if(vn2<0){ud.vx-=vn2*nx;ud.vz-=vn2*nz}
+   }
+  });
+  c.x=bu.position.x;c.z=bu.position.z;
+ });
  if(shipImpact>2.4&&(!moveBoat._shipHitT||elapsed-moveBoat._shipHitT>2.6)){
   moveBoat._shipHitT=elapsed;
   tone(82,0.3,"sine",0.2,50);noiseBurst(0.2,260,0.13,"lowpass");
@@ -15307,7 +15374,8 @@ function buildMarineLife(){
   v2Cyl(buoy,0.1,0.1,1.5,0,2.0,0,0x3a4550,6);
   v2Lamp(buoy,0,2.95,0,i%2?0xff9a7a:0x7ae8a8,0.36);
   buoy.position.set(bp[0],0,bp[1]);scene.add(buoy);
-  colliders.push({x:bp[0],z:bp[1],r:1.2,buoy:1});
+  buoy.userData.homeX=bp[0];buoy.userData.homeZ=bp[1];buoy.userData.vx=0;buoy.userData.vz=0;buoy.userData.rock=0;buoy.userData.rockV=0;
+  var bcol2={x:bp[0],z:bp[1],r:1.2,buoy:1,mesh:buoy};colliders.push(bcol2);buoy.userData.col=bcol2;
   window._buoys=window._buoys||[];window._buoys.push(buoy);
  });
 }
