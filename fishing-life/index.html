@@ -7691,12 +7691,13 @@ function moorX(){return MOOR.x-(isT5()?3:0)}
 function moorHeading(){return isT5()?-Math.PI/2-0.02:MOOR.heading}
 function moorZ(){var W=boatMesh?boatMesh.userData.W:4.05;
  var z=22.3-(W/2+0.62)-1.75;return isT5()?z-2.4:z}
-function departHeading(){return isT5()?-1.62:-1.74} /* 南側繫泊出港：先向西駛離碼頭再漸轉西北，不擦碼頭 */
-/* 主選單船位在碼頭另一側（南側）：船身貼碼頭南緣，距陸地約截圖距離——
-   船尾離岸邊石砌碼頭約10m水面、不碰陸地，大船再往西移保持同樣淨空；
+function departHeading(){return -1.42} /* 所有船開始後自動往左一點開：由繫泊航向漸轉西南西，船尾不再往岸邊掃、也不擦碼頭（模擬五級船碼頭淨空皆為正） */
+/* 主選單船位在碼頭另一側（南側）：所有船初始都往前（西）一點，
+   且船尾位置都跟小船（T1）一樣——共同船尾固定在 x=-46.1（比原本小船船尾再往前3m），
+   船越長船身中心就越往西移，船尾離岸距離不隨船級縮短；
    南南東稍高角度看船不被碼頭擋，碼頭漁村在船後，背景北側岩島夕陽 */
 function menuMoorX(){var L=boatMesh?boatMesh.userData.L:(BOATS[P.boat]?BOATS[P.boat].lenM:9.8);
- return Math.min(-48,-34-L/2)}
+ return -46.1-L/2}
 function menuMoorZ(){var W=boatMesh?boatMesh.userData.W:4.05;
  return 29.75+W/2+0.9}
 var boat={x:MOOR.x,z:19.45,heading:MOOR.heading,speed:0,turnVel:0,vx:0,vz:0,spin:0,rock:0,rockV:0};
@@ -16075,7 +16076,7 @@ function init(){
   buildWorld();
   buildFoam();buildFishingGear();buildFisher();
   rebuildPlayerBoat();buildMooring();
-  boat.x=moorX();boat.z=moorZ();boat.heading=moorHeading();
+  boat.x=menuMoorX();boat.z=menuMoorZ();boat.heading=moorHeading();
  }catch(e){
   if(window.console)console.error("init build failed",e&&e.stack||e);
   toast("3D 場景載入失敗，請換 Chrome 開啟或重新整理",6000);
