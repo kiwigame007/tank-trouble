@@ -14136,9 +14136,9 @@ function hbPier(st,h,opts){
  st.dockPoint={x:b.x,z:b.z};
  /* 手動靠港圈：碼頭前方開闊水域，玩家自己開進圈內並停下才能靠港。
     圓環只在接近港口時顯示，顏色即條件（白=還沒進圈、黃=進圈未停、綠=可靠港）。 */
- var dzc=hbWorld(h,endX+17,0);
- st.dockZone={x:dzc.x,z:dzc.z,r:40};
- var ring=new THREE.Mesh(new THREE.RingGeometry(37.5,40,56),
+ var dzc=hbWorld(h,endX+10,0);
+ st.dockZone={x:dzc.x,z:dzc.z,r:17};
+ var ring=new THREE.Mesh(new THREE.RingGeometry(15.4,17,56),
   new THREE.MeshBasicMaterial({color:0xf6ecd8,transparent:true,opacity:0.5,
    depthWrite:false,side:THREE.DoubleSide}));
  ring.rotation.x=-Math.PI/2;
@@ -14233,7 +14233,7 @@ function hbVillager(st,h,spec){
  var y=spec.y!==undefined?spec.y:hbGround(h,spec.x,spec.z);
  g.position.set(spec.x,y,spec.z);
  g.rotation.y=spec.ry||0;
- st.near.add(g);
+ g.userData.noMerge=1;st.near.add(g);
  var npc={g:g,hips:hips,torso:torso,head:headG,armL:arm(-1),armR:arm(1),
   legL:leg(-1),legR:leg(1),spec:spec,ph:rng()*6.28,baseY:y,
   wp:0,dir:1,pause:rng()*2,speed:spec.speed||1.25};
@@ -14469,11 +14469,11 @@ function hbLayoutTraditional(st,h){
  B.forEach(function(s){hbHouse(st,h,s)});
  hbPier(st,h,{len:27,width:6,deck:"wood",quayC:0x9a8d80,
   signBg:"#6e5138",signFg:"#fdf3df"});
- hbDryingRack(st,S-15,-8,2.8,0.4);hbDryingRack(st,S-16,9,2.8,-0.3);
- hbNetRack(st,15,-16,hbGround(h,15,-16),1.1);
- hbNetRack(st,14,15,hbGround(h,14,15),1.9);
- hbSortTable(st,S-13,5.5,2.82,0.2);
- hbBench(st,S-11,-6.5,2.8,Math.PI/2);hbBench(st,3,7,hbGround(h,3,7),2.6);
+ hbDryingRack(st,S-15,2.8,-8,0.4);hbDryingRack(st,S-16,2.8,9,-0.3);
+ hbNetRack(st,15,hbGround(h,15,-16),-16,1.1);
+ hbNetRack(st,14,hbGround(h,14,15),15,1.9);
+ hbSortTable(st,S-13,2.82,5.5,0.2);
+ hbBench(st,S-11,2.8,-6.5,Math.PI/2);hbBench(st,3,hbGround(h,3,7),7,2.6);
  hbLifeRing(st,S+16,2.55,-2.6,0);
  hbFlag(st,S-10,2.8,7.5,0xc4503e,0xf2ead8);
  hbScatterProps(st,h,[
@@ -14558,10 +14558,10 @@ function hbLayoutModern(st,h){
  hbSign(st.far,"加油站",S-17,fuelY+4.1,-6.4,0,4.4,"#8a3a30","#fdf3df");
  hbFuelPump(st,S-18.5,fuelY,-10,Math.PI/2);
  hbFuelPump(st,S-15.5,fuelY,-10,Math.PI/2);
- hbSortTable(st,S-11,6.5,2.82,-0.15);
- hbSortTable(st,14,-8,hbGround(h,14,-8),1.2);
- hbNetRack(st,-13,-15,hbGround(h,-13,-15),0.5);
- hbBench(st,10,4,hbGround(h,10,4),2.2,0x5e7d8c);
+ hbSortTable(st,S-11,2.82,6.5,-0.15);
+ hbSortTable(st,14,hbGround(h,14,-8),-8,1.2);
+ hbNetRack(st,-13,hbGround(h,-13,-15),-15,0.5);
+ hbBench(st,10,hbGround(h,10,4),4,2.2,0x5e7d8c);
  hbLifeRing(st,S+30,2.55,4.2,0);
  hbFlag(st,S-9,2.8,-8,0x2e5a7a,0xf2ead8);
  hbScatterProps(st,h,[
@@ -14629,10 +14629,10 @@ function hbLayoutValley(st,h){
    });
   }
  });
- hbNetRack(st,14,-15,hbGround(h,14,-15),1.2);
- hbDryingRack(st,S-15,7,2.8,-0.5);
- hbSortTable(st,S-13,-5.5,2.82,0.15);
- hbBench(st,S-10,6.8,2.8,Math.PI/2,0x6e5138);
+ hbNetRack(st,14,hbGround(h,14,-15),-15,1.2);
+ hbDryingRack(st,S-15,2.8,7,-0.5);
+ hbSortTable(st,S-13,2.82,-5.5,0.15);
+ hbBench(st,S-10,2.8,6.8,Math.PI/2,0x6e5138);
  hbLifeRing(st,S+12,2.55,-2.4,0);
  hbFlag(st,S-9,2.8,-7,0x4e6a4a,0xf2e4cc);
  hbScatterProps(st,h,[
@@ -14701,9 +14701,9 @@ function hbLayoutTropical(st,h){
   umb.position.set(p[0]+0.4,gy+2.95,p[1]);umb.rotation.z=0.14;umb.castShadow=true;st.near.add(umb);
   hbBench(st,p[0]+1.6,gy,p[1]+1.2,Math.PI/2,0xa8845e);
  });
- hbNetRack(st,15,15,hbGround(h,15,15),1.8);
- hbDryingRack(st,S-15,-7,2.8,0.35);
- hbSortTable(st,S-13,5.5,2.82,-0.2);
+ hbNetRack(st,15,hbGround(h,15,15),15,1.8);
+ hbDryingRack(st,S-15,2.8,-7,0.35);
+ hbSortTable(st,S-13,2.82,5.5,-0.2);
  hbLifeRing(st,S+14,2.55,2.4,0);
  hbFlag(st,S-9,2.8,7.5,0x2e9a8c,0xf2c84e);
  hbScatterProps(st,h,[
@@ -14784,9 +14784,9 @@ function hbLayoutCliff(st,h){
  lhRoof.position.set(lhX,lhY+12.85,lhZ);lhRoof.castShadow=true;st.far.add(lhRoof);
  var lhW=hbWorld(h,lhX,lhZ);addGlow(lhW.x,lhY+11.55,lhW.z,9);
  colliders.push({x:lhW.x,z:lhW.z,r:2.0,mapSkip:1,beacon:1});
- hbNetRack(st,18,-17,hbGround(h,18,-17),1.15);
- hbDryingRack(st,S-15,8,2.8,-0.4);
- hbSortTable(st,S-13,-6,2.82,0.2);
+ hbNetRack(st,18,hbGround(h,18,-17),-17,1.15);
+ hbDryingRack(st,S-15,2.8,8,-0.4);
+ hbSortTable(st,S-13,2.82,-6,0.2);
  hbBench(st,lookX+1.5,lookY+2.8,lookZ+1.8,Math.PI/2,0x8a6f52);
  hbLifeRing(st,S+15,2.55,-2.7,0);
  hbFlag(st,S-9,2.8,8,0x8a4e3e,0xf2e4cc);
@@ -14918,7 +14918,7 @@ function harborDockState(st){
  if(!st||!st.dockZone)return null;
  var L=(typeof boatMesh!=="undefined"&&boatMesh)?boatMesh.userData.L:12;
  var dist=Math.hypot(boat.x-st.dockZone.x,boat.z-st.dockZone.z);
- var zoneR=st.dockZone.r+L*0.3; /* 大船靠港圈等比放寬 */
+ var zoneR=st.dockZone.r+L*0.08; /* 大船略放寬，圓環同步縮放與判定一致 */
  var inZone=dist<=zoneR;
  var stopped=Math.abs(boat.speed)<0.55
   &&Math.hypot(boat.vx||0,boat.vz||0)<0.85&&Math.abs(thrSet)<0.08;
@@ -14967,9 +14967,6 @@ function buildHarbors(){
    lastDock={id:ds.h.id,x:boat.x,z:boat.z};
    toast("已靠港"+ds.h.name,2400);
    openHarborPanel(ds.h);
-  }else if(!ds.inZone){
-   toast("還不能靠港：先把船開進碼頭前方的靠港圈（還差約 "
-    +Math.max(1,Math.round(ds.dist-ds.zoneR))+"m），停下後再按靠港",3400);
   }else{
    toast("還不能靠港：已在靠港圈內，請油門歸零、把船完全停下再按靠港",3400);
   }
@@ -15019,9 +15016,10 @@ function updateHarbors(dt,t){
   if(dDock<bestD){bestD=dDock;best=h;bestSt=st}
   /* 靠港圈：接近才顯示，顏色即靠港條件進度 */
   if(st.dockRing){
-   var ringDs=(mode==="sail"&&dDock<205)?harborDockState(st):null;
+   var ringDs=(mode==="sail"&&dDock<150)?harborDockState(st):null;
    st.dockRing.visible=!!ringDs;
    if(ringDs){
+    var rs=ringDs.zoneR/17;st.dockRing.scale.set(rs,rs,1);
     st.dockRing.material.color.setHex(
      ringDs.canDock?0x7ae8a8:ringDs.inZone?0xffc978:0xf6ecd8);
     st.dockRing.material.opacity=0.42+Math.sin(t*2.4)*0.16
@@ -15034,7 +15032,7 @@ function updateHarbors(dt,t){
  if(_hbPromptT<=0){
   _hbPromptT=0.15;
   var ds=(mode==="sail"&&bestSt)?harborDockState(bestSt):null;
-  nearDockState=(ds&&ds.dist<ds.zoneR+95)?ds:null;
+  nearDockState=(ds&&ds.inZone)?ds:null; /* 圈外不顯示任何靠港訊息 */
   nearHarbor=nearDockState?nearDockState.h:null;
   if(harborBtn){
    if(nearDockState){
@@ -15049,12 +15047,6 @@ function updateHarbors(dt,t){
      harborBtn.textContent="⚓ "+nd.h.name+" · 停下船才能靠港";
      harborBtn.style.background="rgba(64,50,30,.88)";
      harborBtn.style.color="#ffd98f";harborBtn.style.fontSize="14px";
-     harborBtn.setAttribute("aria-disabled","true");
-    }else{
-     harborBtn.textContent="⚓ "+nd.h.name+" · 開進靠港圈（還差 "
-      +Math.max(1,Math.round(nd.dist-nd.zoneR))+"m）";
-     harborBtn.style.background="rgba(22,36,50,.82)";
-     harborBtn.style.color="#cfe0d8";harborBtn.style.fontSize="14px";
      harborBtn.setAttribute("aria-disabled","true");
     }
    }else harborBtn.style.display="none";
