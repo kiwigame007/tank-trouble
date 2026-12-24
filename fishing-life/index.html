@@ -452,6 +452,70 @@ body.sailing #fsBtn{right:calc(14px + 102px + 10px)}
 .warmBar i{display:block;height:100%;width:0%;border-radius:6px;background:linear-gradient(90deg,#5ec8ae,#ffd98f);transition:width .18s ease}
 .warmCard .warmPct{font-size:13px;color:#ffe9bd;letter-spacing:.12em;white-space:nowrap}
 .warmCard svg{opacity:.92}
+
+/* ---------- 帳號同步提醒卡（主選單） ---------- */
+#accountCard{position:fixed;z-index:25;top:64px;right:24px;width:min(372px,calc(100vw - 32px));
+ max-height:calc(100dvh - 88px);overflow-y:auto;-webkit-overflow-scrolling:touch;
+ background:rgba(13,24,36,.88);border:1px solid rgba(232,201,138,.42);border-radius:18px;
+ padding:16px 17px 15px;color:#fdf3df;box-shadow:0 18px 54px rgba(0,0,0,.48);
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#accountCard.hidden{display:none}
+#accountBlock{position:fixed;inset:0;z-index:24;background:rgba(8,16,26,.46);
+ backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#accountBlock.hidden{display:none}
+body.acctBlocking #fsBtn{display:none!important}
+#accountCard{transition:opacity .45s ease,transform .45s ease}
+#accountCard.blocking{top:50%;transform:translateY(-50%);max-height:calc(100dvh - 40px)}
+@media (orientation:landscape){
+ #accountCard.blocking{left:50%;right:auto;transform:translate(-50%,-50%)}
+}
+#accountCard.fading{opacity:0;pointer-events:none}
+.loginDot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;
+ vertical-align:1px;border:1.5px solid rgba(255,246,230,.75)}
+.loginDot.on{background:#43d17c;box-shadow:0 0 8px rgba(67,209,124,.95)}
+.loginDot.off{background:#f2c94c;box-shadow:0 0 8px rgba(242,201,76,.9)}
+#playerChip .pname{display:flex;align-items:center;gap:6px;min-width:0}
+#playerChip .pnameTxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.loginState{font-size:11px;font-weight:800;letter-spacing:.06em;white-space:nowrap;flex:0 0 auto}
+.loginState.on{color:#43d17c}.loginState.off{color:#f2c94c}
+#accountCard.compact{padding:11px 14px}
+#accountCard h3{margin:0 0 6px;font-size:17px;letter-spacing:.08em;color:#ffe9bd}
+#accountCard p{margin:0 0 10px;font-size:13px;line-height:1.65;color:rgba(244,234,216,.82)}
+#accountCard .acctRisk{font-size:12px;line-height:1.6;color:#f0c9a8;background:rgba(201,110,74,.14);
+ border:1px solid rgba(240,180,120,.25);border-radius:11px;padding:8px 10px;margin:0 0 11px}
+#accountCard .acctBtns{display:flex;flex-direction:column;gap:8px}
+#accountCard .acctBtns.row{flex-direction:row;flex-wrap:wrap}
+#accountCard .acctBtns.row .actBtn{flex:1 1 auto;padding:9px 10px}
+#accountCard .actBtn{width:100%}
+#accountCard .acctBtns.row .actBtn{width:auto}
+#accountCard label{display:block;font-size:12.5px;letter-spacing:.08em;color:rgba(244,234,216,.78);margin:10px 0 5px}
+#accountCard input[type=text],#accountCard input[type=password]{width:100%;box-sizing:border-box;
+ background:rgba(244,234,216,.09);border:1px solid rgba(244,234,216,.3);border-radius:11px;color:#fdf3df;
+ padding:11px 14px;font-size:16px;letter-spacing:.06em;outline:none;min-height:46px}
+#accountCard input:focus{border-color:#e8c98a}
+#accountCard .acctErr{color:#ffb59d;font-size:13px;line-height:1.55;margin:9px 0 0}
+#accountCard .acctStatus{color:#a9e2c6;font-size:13px;line-height:1.55;margin:9px 0 0}
+#accountCard .acctMeta{font-size:12.5px;color:rgba(244,234,216,.72);line-height:1.6}
+#accountCard .acctMeta b{color:#ffe9bd}
+#accountCard .acctCompare{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+#accountCard .acctCompare div{background:rgba(244,234,216,.07);border:1px solid rgba(244,234,216,.15);
+ border-radius:12px;padding:9px 11px;font-size:12.5px;line-height:1.65;color:rgba(244,234,216,.8)}
+#accountCard .acctCompare b{display:block;color:#fdf3df;font-size:13.5px;margin-bottom:2px}
+#accountCard .acctSpin{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;
+ border:2px solid rgba(244,234,216,.3);border-top-color:#ffe9bd;animation:acctSpin .8s linear infinite;margin-right:7px}
+@keyframes acctSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#accountCard .acctSpin{animation:none}}
+@media (orientation:portrait){
+ #accountCard{top:calc(max(14px,env(safe-area-inset-top)) + 104px);left:16px;right:16px;width:auto;
+  max-height:calc(100dvh - 150px)}
+ #accountCard.blocking{top:50%;bottom:auto;transform:translateY(-50%)}
+ #accountCard.compact{top:auto;bottom:calc(308px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
+@media (orientation:landscape) and (max-height:500px){
+ #accountCard{top:12px;right:64px;width:min(350px,52vw);max-height:calc(100dvh - 24px);padding:12px 14px}
+ #accountCard.blocking{top:50%;left:50%;right:auto;transform:translate(-50%,-50%);max-height:calc(100dvh - 24px)}
+ #accountCard h3{font-size:15px}#accountCard p{font-size:12px;margin-bottom:7px}
+}
 </style>
 </head>
 <body>
@@ -473,6 +537,8 @@ body.sailing #fsBtn{right:calc(14px + 102px + 10px)}
     <div id="menuFoot"><span id="saveNote"></span></div>
   </div>
 </div>
+<div id="accountBlock" aria-hidden="true"></div>
+<div id="accountCard" aria-live="polite"></div>
 <button id="fsBtn" title="全螢幕" aria-label="全螢幕切換"></button>
 <div id="fade"></div>
 <div id="warmWrap" role="status" aria-label="載入中"><div class="warmCard">
@@ -926,29 +992,36 @@ function defaultSave(){return{
  settings:{quality:"mid",music:0.9,waves:0.55,splash:0.6,wind:0.45,engine:0.5,muted:false,sfx:0.9,timeMode:"auto",weatherMode:"auto"}
 }}
 var P=defaultSave();
+function normalizeSave(d){
+ if(!d||d.v!==1)return null;
+ var base=defaultSave();for(var k in base)if(d[k]!==undefined)base[k]=d[k];
+ base.settings=Object.assign(defaultSave().settings,d.settings||{});
+ if(d.settings&&d.settings.waves===undefined&&d.settings.ambient!==undefined)
+  base.settings.waves=d.settings.ambient;
+ if(d.settings&&d.settings.splash===undefined&&d.settings.sfx!==undefined)
+  base.settings.splash=d.settings.sfx;
+ base.stats=Object.assign(defaultSave().stats,d.stats||{});
+ base.boat=clamp(Math.round(base.boat||0),0,BOATS.length-1);
+ base.paint=clamp(Math.round(base.paint||0),0,PAINTS.length-1);
+ if(base.fuel===undefined||base.fuel===null)base.fuel=BOATS[base.boat].fuelTank;
+ if(!base.codexRec)base.codexRec={};
+ Object.keys(base.codex||{}).forEach(function(id){
+  if(!base.codexRec[id])base.codexRec[id]={count:base.codex[id],maxLen:0,maxKg:0,firstAt:"",firstZone:""};
+ });
+ var keepP=P;P=base;repriceSavedFish();P=keepP;
+ return base;
+}
 function loadSave(){
  try{var raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;
-  var d=JSON.parse(raw);if(!d||d.v!==1)return false;
-  var base=defaultSave();for(var k in base)if(d[k]!==undefined)base[k]=d[k];
-  base.settings=Object.assign(defaultSave().settings,d.settings||{});
-  if(d.settings&&d.settings.waves===undefined&&d.settings.ambient!==undefined)
-   base.settings.waves=d.settings.ambient;
-  if(d.settings&&d.settings.splash===undefined&&d.settings.sfx!==undefined)
-   base.settings.splash=d.settings.sfx;
-  base.stats=Object.assign(defaultSave().stats,d.stats||{});
-  P=base;
-  if(P.fuel===undefined||P.fuel===null)P.fuel=BOATS[P.boat].fuelTank;
-  if(!P.codexRec)P.codexRec={};
-  Object.keys(P.codex||{}).forEach(function(id){
-   if(!P.codexRec[id])P.codexRec[id]={count:P.codex[id],maxLen:0,maxKg:0,firstAt:"",firstZone:""};
-  });
-  repriceSavedFish();return true;
+  var base=normalizeSave(JSON.parse(raw));if(!base)return false;
+  P=base;return true;
  }catch(e){return false}
 }
 var saveTimer=null;
 function save(){
  clearTimeout(saveTimer);
  saveTimer=setTimeout(function(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(P))}catch(e){}},120);
+ if(typeof acctMarkDirty==="function")acctMarkDirty();
 }
 function xpNeed(lv){return 100+(lv-1)*85}
 function gainXP(n){
@@ -8472,6 +8545,7 @@ function goMenu(){
   var m=$("menu");m.style.display="block";m.classList.remove("leaving");
   menuCamSnap=true;
   setMooringVisible(true);refreshPlayerChip();save();
+  if(typeof acctOnEnterMenu==="function")acctOnEnterMenu();
  }
  if(wasSailing){
   var f=$("fade");f.classList.add("on");
@@ -8485,6 +8559,9 @@ function goMenu(){
    同一個 WebGL context 只預熱一次，context 重建後下次開始會再預熱。 */
 var warmState=null,warmGen=-1;
 function startSail(){
+ if(typeof acctBlocking==="function"&&acctBlocking()){
+  toast("先選擇訪客遊玩、創建帳號或登入帳號",3200);return;
+ }
  if(mode==="menu"&&!warmState&&warmGen!==glGen&&renderer&&scene&&camera&&!glLost){
   warmState={step:0,steps:56,t0:performance.now(),compiled:false,
    camPos:camera.position.clone(),fov:camera.fov,camLook:camLook?camLook.clone():null};
@@ -8552,6 +8629,7 @@ function startSailNow(){
  mode="sail";thrSet=clamp(5/boatStats().speed,0,1); /* 預設船速 4.0 節定速 */
  updateRadarBtn();camResetFollow();
  document.body.classList.add("sailing");
+ if(typeof acctUpdateVisibility==="function")acctUpdateVisibility();
  var m=$("menu");m.style.display="none";m.classList.remove("leaving");
  $("hud").classList.add("on");
  toast(curZone.name+"——慢慢開，享受海風",2400);
@@ -9321,7 +9399,7 @@ function buildMenu(){
 function refreshPlayerChip(){
  var need=xpNeed(P.level),pct=clamp(P.xp/need*100,0,100);
  $("playerChip").innerHTML=
-  '<div class="row1"><div class="avatar"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff7ea" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="5" r="2.4"/><path d="M12 7.4 L12 20 M5 13 Q5 20 12 20 Q19 20 19 13 M5 13 L3.4 10.6 M5 13 L7.8 11.4 M19 13 L20.6 10.6 M19 13 L16.2 11.4 M8.5 10.5 L15.5 10.5"/></svg></div><div><div class="pname">'+esc(P.name)+'</div>'
+  '<div class="row1"><div class="avatar"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff7ea" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="5" r="2.4"/><path d="M12 7.4 L12 20 M5 13 Q5 20 12 20 Q19 20 19 13 M5 13 L3.4 10.6 M5 13 L7.8 11.4 M19 13 L20.6 10.6 M19 13 L16.2 11.4 M8.5 10.5 L15.5 10.5"/></svg></div><div><div class="pname"><span class="loginDot '+((typeof acct!=="undefined"&&acct.session&&!acct.pendingLogin)?"on":"off")+'" title="'+((typeof acct!=="undefined"&&acct.session&&!acct.pendingLogin)?"已登入帳號":"未登入帳號")+'" aria-label="'+((typeof acct!=="undefined"&&acct.session&&!acct.pendingLogin)?"已登入":"未登入")+'"></span><span class="pnameTxt">'+esc(P.name)+'</span><span class="loginState '+((typeof acct!=="undefined"&&acct.session&&!acct.pendingLogin)?"on":"off")+'">'+((typeof acct!=="undefined"&&acct.session&&!acct.pendingLogin)?"已登入":"未登入")+'</span></div>'
   +'<div class="plv">Lv.'+P.level+' · '+BOATS[P.boat].name+'</div></div></div>'
   +'<div class="xpbar"><i style="width:'+pct+'%"></i></div>'
   +'<div class="row2"><span>EXP '+fmt(P.xp)+' / '+fmt(need)+'</span>'
@@ -10418,7 +10496,22 @@ function openSettings(){
  +'<select id="setTime"><option value="auto">自動流動（一天24分鐘）</option><option value="dawn">跳到清晨</option><option value="noon">跳到中午</option><option value="dusk">跳到黃昏</option><option value="night">跳到夜晚</option></select></div>'
  +'<div class="setRow"><div>天氣</div>'
  +'<select id="setWeather"><option value="auto">自動變化</option><option value="sunny">晴天</option><option value="cloudy">多雲</option><option value="overcast">陰天</option><option value="rain">小雨</option><option value="storm">大雨</option><option value="fog">霧氣</option></select></div>'
- +'<div class="setRow"><div>存檔<small>等級、釣魚幣、魚、裝備、船都存在這台裝置的瀏覽器，重新整理不會消失</small></div>'
+ +'<div class="setRow"><div>帳號設定<small>'+(typeof acctSettingsNote==="function"?acctSettingsNote():"手機和電腦共用同一份進度")+'</small></div>'
+ +((typeof acct!=="undefined"&&acct.session&&!acct.pendingLogin)
+   ?'<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">'
+    +'<button class="actBtn" id="setAcctSync">立即同步</button>'
+    +'<button class="actBtn" id="setAcctSwitch">換帳號</button>'
+    +'<button class="actBtn" id="setAcctLogout" style="color:#f0a08a">登出帳號</button></div>'
+   :'<button class="actBtn" id="setAccount">'+(typeof acctSettingsBtn==="function"?acctSettingsBtn():"帳號")+'</button>')
+ +'</div>'
+ +((typeof acct!=="undefined"&&acct.session&&!acct.pendingLogin)
+   ?'<div class="setRow"><div>我的帳號密碼<small>帳號名：'+esc(acct.session.displayName)
+    +' · 密碼只記在本次登入期間，關閉遊戲後要重新輸入，忘記無法找回</small></div>'
+    +'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">'
+    +'<span id="setAcctPass" style="font-size:15px;letter-spacing:.12em;color:#ffe9bd">••••••••</span>'
+    +'<button class="actBtn" id="setAcctPassToggle">顯示密碼</button></div></div>'
+   :'')
+ +'<div class="setRow"><div>存檔<small>'+((typeof acct!=="undefined"&&acct.session)?"本機存檔＋公開中繼加密同步，換裝置登入同帳號即可接續":"等級、釣魚幣、魚、裝備、船都存在這台裝置的瀏覽器，重新整理不會消失")+'</small></div>'
  +'<button class="actBtn" id="setSaveNow">立即存檔</button></div>'
  +'<div class="setRow"><div>重新開始<small>刪除存檔，回到第一天的小木船</small></div>'
  +'<button class="actBtn" id="setReset" style="color:#f0a08a">刪除存檔</button></div>';
@@ -10426,6 +10519,29 @@ function openSettings(){
  $("setQuality").value=s.quality;$("setTime").value=s.timeMode;$("setWeather").value=s.weatherMode;
  $("setName").addEventListener("change",function(){
   P.name=this.value.trim()||"小漁夫";save();refreshPlayerChip();toast("名字改好了："+P.name);
+ });
+ var setAcctBtn=$("setAccount");
+ if(setAcctBtn)setAcctBtn.addEventListener("click",function(){sfxClick();closePanel();if(typeof acctOpenFromSettings==="function")acctOpenFromSettings()});
+ var setSyncBtn=$("setAcctSync");
+ if(setSyncBtn)setSyncBtn.addEventListener("click",function(){sfxClick();if(typeof acctSyncNow==="function")acctSyncNow(true);toast("同步中…",1800)});
+ var setSwitchBtn=$("setAcctSwitch");
+ if(setSwitchBtn)setSwitchBtn.addEventListener("click",function(){
+  sfxClick();closePanel();
+  if(typeof acctSwitchAccount==="function")acctSwitchAccount();
+ });
+ var passToggle=$("setAcctPassToggle"),passShown=false;
+ if(passToggle)passToggle.addEventListener("click",function(){
+  sfxClick();passShown=!passShown;
+  var el=$("setAcctPass");
+  if(el)el.textContent=passShown
+   ?((typeof acct!=="undefined"&&acct.session)?acct.session.passwordMemory:"")
+   :"••••••••";
+  this.textContent=passShown?"隱藏密碼":"顯示密碼";
+ });
+ var setLogoutBtn=$("setAcctLogout");
+ if(setLogoutBtn)setLogoutBtn.addEventListener("click",function(){
+  sfxClick();closePanel();
+  if(typeof acctLogout==="function")acctLogout(); /* 登出後主選單會再出現選擇提醒 */
  });
  $("setQuality").addEventListener("change",function(){P.settings.quality=this.value;save();applyQuality();toast("畫質已切換")});
  $("setTime").addEventListener("change",function(){
@@ -10447,10 +10563,12 @@ function openSettings(){
  });
  $("setSaveNow").addEventListener("click",function(){
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(P));toast("存檔完成")}catch(e){toast("存檔失敗（瀏覽器限制）")}
+  if(typeof acctSyncNow==="function")acctSyncNow(true);
   sfxCoin();
  });
  var resetArm=false;
  $("setReset").addEventListener("click",function(){
+  if(typeof acct!=="undefined"&&acct.session){toast("已登入帳號，請先登出再刪除本機存檔，避免把雲端進度同步覆蓋掉",4200);return}
   if(!resetArm){resetArm=true;this.textContent="確定刪除？再按一次";return}
   try{localStorage.removeItem(SAVE_KEY)}catch(e){}
   P=defaultSave();ensureDaily();rebuildPlayerBoat();refreshPlayerChip();
@@ -11654,8 +11772,9 @@ function mpRememberRoom(code,isHost){
 function mqttEncLen(n){var a=[];do{var b=n%128;n=Math.floor(n/128);if(n>0)b|=128;a.push(b)}while(n>0);return a}
 function mqttEncStr(s){var by=new TextEncoder().encode(s);return[by.length>>8,by.length&255].concat(Array.from(by))}
 function mqttPacket(type,body){return new Uint8Array([type].concat(mqttEncLen(body.length),body))}
-function makeMqtt(onMsg,onState){
- var client={up:false,closed:false,ws:null,topics:{},brokerIdx:0,pid:1,buf:new Uint8Array(0),
+function makeMqtt(onMsg,onState,opts){
+ opts=opts||{};
+ var client={up:false,closed:false,ws:null,topics:{},brokerIdx:opts.brokerIdx||0,fixedBroker:!!opts.fixedBroker,pid:1,buf:new Uint8Array(0),
   reTimer:null,pingTimer:null,hsTimer:null};
  function sendRaw(bytes){
   if(!client.ws||client.ws.readyState!==1)return false;
@@ -11666,10 +11785,11 @@ function makeMqtt(onMsg,onState){
   sendRaw(mqttPacket(0x82,[pid>>8,pid&255].concat(mqttEncStr(topic),[0])));
  }
  client.subscribe=function(topic){client.topics[topic]=true;if(client.up)subNow(topic)};
- client.publish=function(topic,str){
+ client.publish=function(topic,str,retain){
   if(!client.up)return false;
   var payload=new TextEncoder().encode(str);
-  return sendRaw(mqttPacket(0x30,mqttEncStr(topic).concat(Array.from(payload))));
+  /* retain=true：公開中繼保留最後一份，另一台裝置之後訂閱也拿得到（帳號加密存檔用） */
+  return sendRaw(mqttPacket(retain?0x31:0x30,mqttEncStr(topic).concat(Array.from(payload))));
  };
  client.close=function(){
   client.closed=true;client.up=false;
@@ -11734,7 +11854,7 @@ function makeMqtt(onMsg,onState){
    if(client.hsTimer){clearTimeout(client.hsTimer);client.hsTimer=null}
    if(client.pingTimer){clearInterval(client.pingTimer);client.pingTimer=null}
    if(!client.closed){
-    if(!wasUp)client.brokerIdx++;
+    if(!wasUp&&!client.fixedBroker)client.brokerIdx++;
     onState(false);
     scheduleReconnect();
    }
@@ -11750,6 +11870,686 @@ function mpSend(obj){
  obj.from=myId;obj.name=P.name;obj.level=P.level;
  mpClient.publish(mpTopic(),JSON.stringify(obj));
 }
+/* ---------- 帳號同步（公開中繼 retained＋密碼加密存檔） ----------
+   使用者已知風險並選擇公開中繼：帳號存檔以密碼衍生金鑰（PBKDF2+AES-GCM）
+   在本機加密後，才以 MQTT retained 訊息放到兩個公開中繼；密碼本身
+   不傳送、不儲存。公開中繼沒有帳號權限控管，知道帳號名的人可能刪除
+   或覆蓋中繼上的加密資料，密碼太簡單也可能被猜；介面上有明確提醒。
+   本機只記帳號名與上次同步版本/雜湊（不記密碼、不記金鑰），重新整理
+   後要再輸入密碼解鎖，解鎖後本次遊玩期間自動同步。 */
+var ACCT_META_KEY="fishingLifeAccountV1";
+var acct={session:null,clients:[],topic:null,view:"home",busy:false,error:"",status:"",
+ guest:false,dirty:false,syncTimer:null,syncing:false,applying:false,
+ pendingRemote:null,conflict:null,pendingLogin:null,fetch:null,formName:"",
+ lastNonce:"",lastRemoteNonce:"",echoWaiters:{},retryTimer:null,claim:null,
+ cardHidden:false,hideTimer:null,conflictDeferred:false};
+function acctMeta(){
+ try{var d=JSON.parse(localStorage.getItem(ACCT_META_KEY)||"null");
+  return d&&typeof d.name==="string"?d:null}catch(e){return null}
+}
+function acctSaveMeta(){
+ if(!acct.session)return;
+ try{localStorage.setItem(ACCT_META_KEY,JSON.stringify({
+  name:acct.session.name,displayName:acct.session.displayName,
+  rev:acct.session.rev,updatedAt:acct.session.updatedAt,hash:acct.session.hash}))}catch(e){}
+}
+function acctNormName(name){return String(name||"").trim().toLowerCase()}
+function acctValidName(name){
+ var n=String(name||"").trim();
+ return n.length>=3&&n.length<=24&&/^[A-Za-z0-9_\-一-鿿]+$/.test(n);
+}
+function acctSummary(save){
+ save=save||P;
+ var boatName=(BOATS[clamp(Math.round(save.boat||0),0,BOATS.length-1)]||BOATS[0]).name;
+ return "Lv."+(save.level||1)+" · "+fmt(save.coins||0)+" 釣魚幣 · "+boatName
+  +" · 魚箱 "+((save.fish||[]).length)+" 條 · 累計釣獲 "+(((save.stats||{}).caught)||0)+" 條";
+}
+function acctMeaningful(save){
+ save=save||P;
+ return (save.level||1)>1||(save.coins||0)!==300||((save.fish||[]).length>0)
+  ||((save.aquarium||[]).length>0)||(((save.stats||{}).caught)||0)>0
+  ||(((save.stats||{}).casts)||0)>0||(save.boat||0)>0
+  ||((save.rods||[]).length>1)||Object.keys(save.codex||{}).length>0
+  ||((save.explored||[]).length>1);
+}
+function acctTimeText(ts){
+ if(!ts)return "時間不明";
+ var d=new Date(ts);
+ return (d.getMonth()+1)+"/"+d.getDate()+" "
+  +String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+}
+function acctSettingsNote(){
+ if(acct.session)return "已登入「"+acct.session.displayName+"」，進度自動加密同步到公開中繼";
+ var m=acctMeta();
+ if(m)return "上次帳號「"+(m.displayName||m.name)+"」，登入後手機電腦共用同一份進度";
+ return "建立帳號後，手機和電腦登入同帳號共用同一份進度";
+}
+function acctSettingsBtn(){return acct.session?"帳號狀態":(acctMeta()?"登入帳號":"建立／登入")}
+function acctCryptoOk(){return !!(window.crypto&&crypto.subtle&&window.TextEncoder)}
+function acctB64(bytes){
+ var bin="",chunk=0x8000;
+ for(var i=0;i<bytes.length;i+=chunk)
+  bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk));
+ return btoa(bin);
+}
+function acctUnb64(str){
+ var bin=atob(str),bytes=new Uint8Array(bin.length);
+ for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+ return bytes;
+}
+function acctHex(buf){
+ return Array.from(new Uint8Array(buf)).map(function(b){
+  return b.toString(16).padStart(2,"0")}).join("");
+}
+async function acctSha256(text){
+ return acctHex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)));
+}
+async function acctTopicFor(normName){
+ var h=await acctSha256("fishing-life-account-v1:"+normName);
+ return "muse-fishing-life/accounts/v1/"+h.slice(0,48);
+}
+async function acctDeriveKey(password,saltBytes,iterations){
+ var base=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),
+  "PBKDF2",false,["deriveKey"]);
+ return crypto.subtle.deriveKey(
+  {name:"PBKDF2",salt:saltBytes,iterations:iterations,hash:"SHA-256"},
+  base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function acctCompress(bytes){
+ if(!window.CompressionStream)return{enc:"raw",bytes:bytes};
+ try{
+  var stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream("gzip"));
+  return{enc:"gzip",bytes:new Uint8Array(await new Response(stream).arrayBuffer())};
+ }catch(e){return{enc:"raw",bytes:bytes}}
+}
+async function acctDecompress(enc,bytes){
+ if(enc!=="gzip")return bytes;
+ var stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+ return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+/* 加密目前存檔，回傳要放上中繼的外層 JSON 字串（不含密碼、不含明文存檔） */
+async function acctEncryptSave(rev){
+ var s=acct.session;
+ var nonce="n"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+ var updatedAt=Date.now();
+ var plain=JSON.stringify({v:1,account:s.name,displayName:s.displayName,
+  rev:rev,updatedAt:updatedAt,nonce:nonce,save:P});
+ var packed=await acctCompress(new TextEncoder().encode(plain));
+ var iv=crypto.getRandomValues(new Uint8Array(12));
+ var cipher=await crypto.subtle.encrypt(
+  {name:"AES-GCM",iv:iv,additionalData:new TextEncoder().encode(acct.topic)},
+  s.key,packed.bytes);
+ var outer={v:1,kind:"fishing-life-account",rev:rev,updatedAt:updatedAt,
+  nonce:nonce,salt:s.saltB64,iter:s.iterations,enc:packed.enc,
+  iv:acctB64(iv),data:acctB64(new Uint8Array(cipher))};
+ return{str:JSON.stringify(outer),nonce:nonce,updatedAt:updatedAt,
+  hash:await acctSha256(JSON.stringify(P))};
+}
+async function acctDecryptOuter(outer,password,topic){
+ var salt=acctUnb64(outer.salt);
+ var key=await acctDeriveKey(password,salt,outer.iter||210000);
+ var plainBytes=await crypto.subtle.decrypt(
+  {name:"AES-GCM",iv:acctUnb64(outer.iv),
+   additionalData:new TextEncoder().encode(topic)},
+  key,acctUnb64(outer.data));
+ var raw=await acctDecompress(outer.enc,plainBytes);
+ var obj=JSON.parse(new TextDecoder().decode(raw));
+ if(!obj||obj.v!==1||!obj.save||obj.save.v!==1)throw new Error("bad-save");
+ return{cloud:obj,key:key,saltB64:outer.salt,iterations:outer.iter||210000};
+}
+function acctCloseClients(){
+ acct.clients.forEach(function(c){try{c.close()}catch(e){}});
+ acct.clients=[];acct.fetch=null;
+}
+function acctStartClients(topic){
+ acctCloseClients();
+ acct.topic=topic;
+ /* 兩個公開中繼都訂閱、都放 retained：一邊掛掉或被清掉，另一邊還有 */
+ acct.clients=MQTT_BROKERS.map(function(url,idx){
+  var client=makeMqtt(function(t,payload){
+   if(t===topic)acctOnPayload(payload,idx);
+  },function(up){acctOnClientState(idx,up)},{brokerIdx:idx,fixedBroker:true});
+  client.subscribe(topic);
+  return client;
+ });
+}
+function acctConnectedCount(){
+ return acct.clients.filter(function(c){return c.up}).length;
+}
+function acctOnClientState(idx,up){
+ if(up&&acct.fetch&&!acct.fetch.done&&acctConnectedCount()>=acct.clients.length)
+  acctFetchFinishSoon(1300); /* 兩邊都連上，retained 應該很快到 */
+ if(up&&acct.session&&acct.dirty&&!acct.syncing)
+  acctScheduleSync(600); /* 重連後把離線期間的進度補上傳 */
+ if(acct.session)renderAccount();
+}
+function acctFetchFinishSoon(ms){
+ if(!acct.fetch||acct.fetch.done)return;
+ clearTimeout(acct.fetch.timer);
+ acct.fetch.timer=setTimeout(function(){acctFetchDone()},ms);
+}
+function acctFetchDone(){
+ if(!acct.fetch||acct.fetch.done)return;
+ acct.fetch.done=true;clearTimeout(acct.fetch.timer);
+ var resolve=acct.fetch.resolve;acct.fetch=null;
+ resolve();
+}
+/* 訂閱後等 retained 帳號資料；回傳收集到的外層 payload 陣列 */
+function acctFetchExisting(timeoutMs){
+ return new Promise(function(resolve){
+  var collected={payloads:[],seen:{},done:false,timer:null,resolve:null};
+  acct.fetch=collected;
+  collected.resolve=function(){
+   resolve({payloads:collected.payloads,connected:acctConnectedCount()});
+  };
+  collected.timer=setTimeout(function(){acctFetchDone()},timeoutMs);
+  if(acctConnectedCount()>=acct.clients.length&&acct.clients.length)
+   acctFetchFinishSoon(1300);
+ });
+}
+function acctOnPayload(payloadStr,brokerIdx){
+ var outer;
+ try{outer=JSON.parse(payloadStr)}catch(e){return}
+ if(!outer||outer.kind!=="fishing-life-account"||!outer.nonce)return;
+ if(!(outer.rev>=1&&outer.rev<1e9)||!(outer.iter>=100000&&outer.iter<=600000)
+  ||typeof outer.data!=="string"||outer.data.length>2000000
+  ||typeof outer.salt!=="string"||typeof outer.iv!=="string")return;
+ if(acct.fetch&&!acct.fetch.done){
+  if(!acct.fetch.seen[outer.nonce]){
+   acct.fetch.seen[outer.nonce]=true;
+   acct.fetch.payloads.push(outer);
+  }
+  acctFetchFinishSoon(900); /* 再等一下另一邊中繼，看有沒有更新版本 */
+  return;
+ }
+ var waiter=acct.echoWaiters[outer.nonce];
+ if(waiter){delete acct.echoWaiters[outer.nonce];waiter(outer)}
+ if(acct.claim&&outer.nonce!==acct.lastNonce){
+  if(outer.rev===1)acct.claim.rival=outer;
+  return; /* 有人同時搶同一個帳號名，創建流程會判定；判定前不處理外來同步 */
+ }
+ if(!acct.session)return;
+ if(outer.nonce===acct.lastNonce||outer.nonce===acct.lastRemoteNonce
+  ||outer.rev<=acct.session.rev)return;
+ acct.lastRemoteNonce=outer.nonce; /* 兩個中繼各送一份，只處理一次 */
+ acctHandleRemote(outer);
+}
+async function acctHandleRemote(outer){
+ /* 另一台裝置上傳了更新版本 */
+ if(outer.salt!==acct.session.saltB64){
+  toast("帳號資料在另一台裝置被重建，請登出後重新登入同步",4600);
+  return;
+ }
+ var cloud;
+ try{
+  var plainBytes=await crypto.subtle.decrypt(
+   {name:"AES-GCM",iv:acctUnb64(outer.iv),
+    additionalData:new TextEncoder().encode(acct.topic)},
+   acct.session.key,acctUnb64(outer.data));
+  var raw=await acctDecompress(outer.enc,plainBytes);
+  cloud=JSON.parse(new TextDecoder().decode(raw));
+ }catch(e){return}
+ if(!cloud||cloud.account!==acct.session.name)return;
+ if(acct.pendingLogin){
+  acct.pendingLogin={outer:outer,cloud:cloud};acct.view="conflict";renderAccount();return;
+ }
+ var localHash=await acctSha256(JSON.stringify(P));
+ if(localHash===acct.session.hash&&!acct.dirty){
+  if(mode!=="menu"){
+   acct.pendingRemote={outer:outer,cloud:cloud};
+   toast("另一台裝置有新進度，回主選單後自動同步",4200);
+   return;
+  }
+  acctApplyCloud(outer,cloud);
+  toast("已同步另一台裝置的最新進度",3600);
+ }else{
+  acct.conflict={outer:outer,cloud:cloud};acct.conflictDeferred=false;
+  acct.cardHidden=false;acct.view="conflict";renderAccount();
+  toast("同步衝突：這台和另一台都有新進度，請在主選單選擇保留哪一份",5200);
+ }
+}
+function acctApplyCloud(outer,cloud){
+ var base=normalizeSave(cloud.save);
+ if(!base)return false;
+ acct.applying=true;
+ P=base;
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify(P))}catch(e){}
+ ensureDaily();
+ acct.applying=false;
+ if(window.__FL)window.__FL.P=P;
+ if(typeof rebuildPlayerBoat==="function"&&typeof scene!=="undefined"&&scene){
+  try{rebuildPlayerBoat()}catch(e){}
+ }
+ if(mode==="menu"&&typeof menuMoorX==="function"){
+  boat.x=menuMoorX();boat.z=menuMoorZ();boat.heading=moorHeading();
+  boat.speed=0;boat.vx=0;boat.vz=0;menuCamSnap=true;
+ }
+ if(typeof applyQuality==="function")applyQuality();
+ if(typeof applyVolumes==="function")applyVolumes();
+ refreshPlayerChip();
+ var note=$("saveNote");
+ if(note)note.textContent="歡迎回來，"+P.name+"。帳號進度已同步。";
+ acct.dirty=false;acct.pendingRemote=null;acct.conflict=null;
+ if(acct.session){
+  acct.session.rev=outer.rev;acct.session.updatedAt=outer.updatedAt;
+  acctSha256(JSON.stringify(P)).then(function(h){
+   if(acct.session){acct.session.hash=h;acctSaveMeta();renderAccount()}
+  });
+ }
+ renderAccount();
+ return true;
+}
+function acctSetSession(name,displayName,key,saltB64,iterations,rev,updatedAt,hash,password){
+ /* password 只留在本次登入的記憶體供設定裡查看，不寫入存檔、不上傳中繼 */
+ acct.session={name:name,displayName:displayName,key:key,saltB64:saltB64,
+  iterations:iterations,rev:rev||0,updatedAt:updatedAt||0,hash:hash||"",
+  passwordMemory:password||""};
+ acct.guest=false;acctSaveMeta();
+ if(!acct.retryTimer){
+  acct.retryTimer=setInterval(function(){
+   if(acct.session&&acct.dirty&&!acct.syncing)acctSyncNow(false);
+  },20000);
+ }
+}
+function acctMarkDirty(){
+ if(!acct.session||acct.applying)return;
+ acct.dirty=true;
+ if(acct.pendingLogin||acct.conflict)return; /* 衝突未選前不自動覆蓋雲端 */
+ acctScheduleSync(2200);
+}
+function acctScheduleSync(ms){
+ clearTimeout(acct.syncTimer);
+ acct.syncTimer=setTimeout(function(){acctSyncNow(false)},ms);
+}
+/* 把目前進度加密後 retained 放上兩個公開中繼；forceRev 用於衝突保留本機 */
+async function acctSyncNow(force,forceRev){
+ if(!acct.session||acct.syncing)return false;
+ if((acct.pendingLogin||acct.conflict)&&!forceRev)return false;
+ if(!acct.dirty&&!force&&!forceRev)return false;
+ acct.syncing=true;renderAccount();
+ try{
+  var rev=forceRev||(acct.session.rev+1);
+  var packed=await acctEncryptSave(rev);
+  var sent=0;
+  acct.clients.forEach(function(c){
+   if(c.publish(acct.topic,packed.str,true))sent++;
+  });
+  if(!sent){
+   acct.dirty=true;acct.status="目前連不上中繼，進度先存在這台，連上後自動補同步";
+   return false;
+  }
+  acct.session.rev=rev;acct.session.updatedAt=packed.updatedAt;
+  acct.session.hash=packed.hash;acct.lastNonce=packed.nonce;
+  acct.dirty=false;acctSaveMeta();
+  acct.status="進度已加密上傳（"+acctTimeText(packed.updatedAt)+"）";
+  /* 等中繼把 retained 訊息回送確認；沒回送也不算失敗，下次登入以版本為準 */
+  var echoed=await new Promise(function(resolve){
+   var t=setTimeout(function(){
+    delete acct.echoWaiters[packed.nonce];resolve(false)},3500);
+   acct.echoWaiters[packed.nonce]=function(){clearTimeout(t);resolve(true)};
+  });
+  if(echoed)acct.status="已同步 · "+acctTimeText(packed.updatedAt);
+  return true;
+ }catch(e){
+  acct.dirty=true;
+  acct.status="同步失敗，進度先存在這台，稍後自動再試";
+  return false;
+ }finally{
+  acct.syncing=false;renderAccount();
+  if(acct.session&&acct.dirty&&acctConnectedCount()>0)acctScheduleSync(8000);
+ }
+}
+async function acctCreate(name,password,confirm){
+ acct.error="";acct.status="";
+ if(!acctCryptoOk()){acct.error="這個瀏覽器不支援加密，無法建立帳號，請用 Chrome 開啟。";renderAccount();return}
+ if(!acctValidName(name)){acct.error="帳號名請用 3–24 個字（中文、英文、數字、底線或連字號）。";renderAccount();return}
+ if(!password||password.length<6){acct.error="密碼至少 6 個字，建議更長一點、不要用常用密碼。";renderAccount();return}
+ if(!/^[A-Za-z0-9]+$/.test(password)||!/[A-Za-z]/.test(password)||!/[0-9]/.test(password)){
+  acct.error="密碼請用英文加數字就好（至少一個英文字母和一個數字，不要符號或中文）。";renderAccount();return}
+ if(password!==confirm){acct.error="兩次輸入的密碼不一樣，請再確認一次。";renderAccount();return}
+ var displayName=String(name).trim(),norm=acctNormName(name);
+ acct.busy=true;acct.status="檢查帳號名是否已被使用…";renderAccount();
+ try{
+  var topic=await acctTopicFor(norm);
+  acct.claim={rival:null}; /* 連線前就開始記錄同時搶名的對手訊息 */
+  acctStartClients(topic);
+  var found=await acctFetchExisting(7000);
+  if(found.payloads.length){
+   acct.claim=null;acctCloseClients();
+   acct.error="這個帳號名已經有人用了。請換一個名字，或改用「登入先前帳號」。";
+   return;
+  }
+  if(!found.connected){
+   acct.claim=null;acctCloseClients();
+   acct.error="連不上公開中繼，帳號還沒建立。請檢查網路後再試，或先訪客遊玩。";
+   return;
+  }
+  var salt=crypto.getRandomValues(new Uint8Array(16));
+  var iterations=210000;
+  var key=await acctDeriveKey(password,salt,iterations);
+  acctSetSession(norm,displayName,key,acctB64(salt),iterations,0,0,
+   await acctSha256(JSON.stringify(P)),password);
+  acct.dirty=true;
+  var ok=await acctSyncNow(true,1);
+  if(ok){
+   acct.status="確認帳號名沒有被同時搶用…";renderAccount();
+   await new Promise(function(r){setTimeout(r,1500)});
+   var rival=acct.claim&&acct.claim.rival;
+   acct.claim=null;
+   if(rival&&rival.nonce<acct.lastNonce){
+    /* 同時搶名判定輸了：撤下登入狀態，不覆蓋對方的帳號 */
+    acct.session=null;acct.dirty=false;acctCloseClients();
+    try{localStorage.removeItem(ACCT_META_KEY)}catch(e){}
+    acct.error="這個帳號名剛被別人搶先用了，請換一個名字再創建。";
+    acct.view="create";return;
+   }
+   if(rival)await acctSyncNow(true,2); /* 判定贏了，把自己的存檔放回中繼 */
+  }else acct.claim=null;
+  acct.view="home";
+  if(ok){
+   acct.status="帳號建立完成，已登入。目前進度已加密同步，電腦用同帳號密碼登入即可接續。";
+   toast("帳號建立完成，已登入並同步目前進度",4200);sfxCoin();
+  }else{
+   acct.status="帳號已建立並登入，但第一次同步還沒送出；保持連線會自動補上傳。";
+   toast("帳號已建立，同步待補送",4200);
+  }
+ }catch(e){
+  acct.error="建立帳號失敗，請檢查網路後再試。";
+  if(!acct.session)acctCloseClients();
+ }finally{acct.busy=false;renderAccount()}
+}
+async function acctLogin(name,password){
+ acct.error="";acct.status="";
+ if(!acctCryptoOk()){acct.error="這個瀏覽器不支援加密，無法登入，請用 Chrome 開啟。";renderAccount();return}
+ if(!acctValidName(name)){acct.error="請輸入正確的帳號名。";renderAccount();return}
+ if(!password){acct.error="請輸入密碼。";renderAccount();return}
+ var displayName=String(name).trim(),norm=acctNormName(name);
+ acct.busy=true;acct.status="連上公開中繼，抓取加密存檔…";renderAccount();
+ try{
+  var topic=await acctTopicFor(norm);
+  acctStartClients(topic);
+  var found=await acctFetchExisting(8000);
+  if(!found.payloads.length){
+   acctCloseClients();
+   acct.error=found.connected
+    ?"找不到這個帳號的存檔。可能帳號名打錯、還沒建立，或中繼資料已被清除。"
+    :"連不上公開中繼，請檢查網路後再試。";
+   return;
+  }
+  var payloads=found.payloads.slice().sort(function(a,b){return b.rev-a.rev});
+  var decrypted=null,outer=null;
+  for(var i=0;i<payloads.length;i++){
+   try{
+    decrypted=await acctDecryptOuter(payloads[i],password,topic);
+    if(decrypted.cloud.account===norm){outer=payloads[i];break}
+    decrypted=null;
+   }catch(e){decrypted=null}
+  }
+  if(!decrypted||!outer){
+   acctCloseClients();
+   acct.error="密碼不正確，或中繼上的存檔已損壞。密碼遺失無法找回，請再確認一次。";
+   return;
+  }
+  var cloud=decrypted.cloud;
+  var localHash=await acctSha256(JSON.stringify(P));
+  var cloudHash=await acctSha256(JSON.stringify(normalizeSave(cloud.save)||cloud.save));
+  var meta=acctMeta(),metaMatches=meta&&meta.name===norm;
+  acctSetSession(norm,cloud.displayName||displayName,decrypted.key,
+   decrypted.saltB64,decrypted.iterations,outer.rev,outer.updatedAt,localHash,password);
+  acct.view="home";
+  if(localHash===cloudHash){
+   acct.session.hash=localHash;acct.dirty=false;acctSaveMeta();
+   acct.status="登入成功，進度已是最新（"+acctTimeText(outer.updatedAt)+"）。";
+   toast("登入成功，進度已同步",3600);sfxCoin();
+  }else if(!acctMeaningful(P)){
+   acctApplyCloud(outer,cloud);
+   acct.status="登入成功，已載入帳號進度（"+acctTimeText(outer.updatedAt)+"）。";
+   toast("登入成功，已載入帳號進度",3600);sfxCoin();
+  }else if(metaMatches&&meta.hash===localHash&&outer.rev>=meta.rev){
+   acctApplyCloud(outer,cloud);
+   acct.status="登入成功，已同步另一台裝置的最新進度。";
+   toast("登入成功，已同步最新進度",3600);sfxCoin();
+  }else if(metaMatches&&outer.rev<=meta.rev){
+   /* 這台上次離開前有進度還沒上傳，雲端沒有更新：保留這台並補同步 */
+   acct.dirty=true;
+   await acctSyncNow(true,Math.max(outer.rev,meta.rev)+1);
+   acct.status="登入成功，這台的進度比雲端新，已補同步上去。";
+   toast("登入成功，已把這台進度同步上去",3600);sfxCoin();
+  }else{
+   acct.pendingLogin={outer:outer,cloud:cloud};
+   acct.view="conflict";
+   acct.status="";
+   toast("這台和帳號裡都有進度，請選擇保留哪一份",4600);
+  }
+ }catch(e){
+  acct.error="登入失敗，請檢查網路後再試。";
+  if(!acct.session)acctCloseClients();
+ }finally{acct.busy=false;renderAccount()}
+}
+async function acctResolveConflict(useCloud){
+ var pending=acct.pendingLogin||acct.conflict;
+ if(!pending)return;
+ acct.busy=true;renderAccount();
+ try{
+  if(useCloud){
+   clearTimeout(acct.syncTimer);acct.dirty=false;
+   acctApplyCloud(pending.outer,pending.cloud);
+   acct.status="已改用帳號裡的進度，之後自動同步。";
+   toast("已載入帳號進度",3400);
+  }else{
+   acct.dirty=true;
+   await acctSyncNow(true,pending.outer.rev+1);
+   acct.status="已保留這台裝置的進度，並同步覆蓋帳號存檔。";
+   toast("已保留這台進度並同步",3400);
+  }
+  acct.pendingLogin=null;acct.conflict=null;acct.conflictDeferred=false;
+  acct.view="home";acct.cardHidden=false;
+ }finally{acct.busy=false;renderAccount()}
+}
+async function acctLogout(){
+ if(acct.syncing){toast("正在同步，等一下再登出",2600);return}
+ if(acct.session&&acct.dirty){
+  acct.busy=true;acct.status="登出前先把進度同步上去…";renderAccount();
+  await acctSyncNow(false);
+  acct.busy=false;
+ }
+ var name=acct.session?acct.session.displayName:"";
+ acct.session=null;acct.dirty=false;acct.conflict=null;acct.pendingLogin=null;
+ acct.guest=false;acct.cardHidden=false;acct.conflictDeferred=false;
+ acct.pendingRemote=null;acctCloseClients();
+ acct.view="home";acct.error="";
+ acct.status=name?"已登出「"+name+"」。這台的進度還在，重新登入會再同步。":"";
+ acct.formName=name||acct.formName;
+ renderAccount();
+}
+async function acctSwitchAccount(){
+ if(acct.syncing){toast("正在同步，等一下再換帳號",2600);return}
+ if(acct.session&&acct.dirty){
+  acct.busy=true;acct.status="換帳號前先把進度同步上去…";renderAccount();
+  await acctSyncNow(false);acct.busy=false;
+ }
+ acct.session=null;acct.dirty=false;acct.conflict=null;acct.pendingLogin=null;
+ acct.pendingRemote=null;acct.guest=false;acct.conflictDeferred=false;
+ acctCloseClients();
+ acct.view="login";acct.formName="";acct.error="";acct.cardHidden=false;
+ acct.status="已登出上一帳號，請登入要換的帳號；也可以返回選訪客遊玩或創建新帳號。";
+ renderAccount();
+}
+function acctGuest(){
+ acct.guest=true;acct.view="home";acct.error="";acct.status="";
+ acct.cardHidden=false;renderAccount();
+}
+function acctOpenFromSettings(){
+ if(mode!=="menu")goMenu();
+ acct.cardHidden=false;clearTimeout(acct.hideTimer);
+ if(acct.conflict){acct.conflictDeferred=false;acct.view="conflict"}
+ else if(acct.session)acct.view="home";
+ else if(acct.guest){acct.guest=false;acct.view="home"}
+ renderAccount();
+ if(acct.session&&!acct.dirty&&!acct.syncing)acctScheduleAutoHide(6000);
+ var card=$("accountCard");
+ if(card)card.scrollTop=0;
+}
+function acctOnEnterMenu(){
+ acctUpdateVisibility();
+ if(acct.pendingRemote&&acct.session&&!acct.dirty){
+  var pending=acct.pendingRemote;acct.pendingRemote=null;
+  acctApplyCloud(pending.outer,pending.cloud);
+  toast("已同步另一台裝置的最新進度",3600);
+ }
+ renderAccount();
+}
+function acctChosen(){
+ if(acct.guest)return true;
+ if(!acct.session||acct.pendingLogin)return false;
+ if(acct.conflict&&!acct.conflictDeferred)return false;
+ return true;
+}
+function acctBlocking(){
+ return (typeof mode==="undefined"||mode==="menu")&&!acctChosen();
+}
+function acctScheduleAutoHide(ms){
+ clearTimeout(acct.hideTimer);
+ acct.hideTimer=setTimeout(function(){
+  acct.cardHidden=true;renderAccount();
+ },ms||3000);
+}
+function acctUpdateVisibility(){
+ var card=$("accountCard");if(!card)return;
+ var inMenu=(typeof mode==="undefined"||mode==="menu");
+ var blocking=acctBlocking();
+ var block=$("accountBlock");
+ if(block)block.classList.toggle("hidden",!blocking);
+ document.body.classList.toggle("acctBlocking",blocking);
+ var menu=$("menu");
+ if(menu){
+  if(blocking){menu.setAttribute("inert","");menu.setAttribute("aria-hidden","true")}
+  else{menu.removeAttribute("inert");menu.removeAttribute("aria-hidden")}
+ }
+ card.classList.toggle("blocking",blocking);
+ card.classList.toggle("hidden",!inMenu||(acct.cardHidden&&!blocking));
+}
+function initAccountUI(){
+ var meta=acctMeta();
+ if(meta)acct.formName=meta.displayName||meta.name;
+ acct.view="home";
+ renderAccount();
+}
+function renderAccount(){
+ var card=$("accountCard");if(!card)return;
+ if(acctBlocking()||acct.busy||acct.view==="conflict")acct.cardHidden=false;
+ acctUpdateVisibility();
+ if(typeof refreshPlayerChip==="function")refreshPlayerChip();
+ var meta=acctMeta();
+ var compact=!!acct.session||acct.guest;
+ card.className=compact?"compact":"";
+ if(typeof mode!=="undefined"&&mode!=="menu")card.classList.add("hidden");
+ var html="";
+ if(acct.busy){
+  html='<h3>帳號同步</h3><p><span class="acctSpin"></span>'
+   +esc(acct.status||"處理中…")+'</p>';
+ }else if(acct.view==="conflict"&&(acct.pendingLogin||acct.conflict)){
+  var pending=acct.pendingLogin||acct.conflict;
+  html='<h3>同步衝突：保留哪一份？</h3>'
+   +'<p>這台裝置和帳號裡的進度不一樣。選一份保留，另一份會被覆蓋，無法合併。</p>'
+   +'<div class="acctCompare"><div><b>這台裝置</b>'+esc(acctSummary(P))+'</div>'
+   +'<div><b>帳號存檔</b>'+esc(acctSummary(pending.cloud.save))
+   +'<br>同步於 '+esc(acctTimeText(pending.outer.updatedAt))+'</div></div>'
+   +'<div class="acctBtns">'
+   +'<button class="actBtn gold" id="acctUseCloud">用帳號存檔（覆蓋這台）</button>'
+   +'<button class="actBtn" id="acctKeepLocal">保留這台進度（覆蓋帳號）</button>'
+   +(acct.pendingLogin?'<button class="actBtn" id="acctConflictCancel">取消登入</button>'
+     :'<button class="actBtn" id="acctConflictLater">稍後再選</button>')
+   +'</div>';
+ }else if(acct.session){
+  var syncText=acct.syncing?"同步中…"
+   :acct.dirty?"有進度待同步":(acct.status||"進度自動同步中");
+  html='<div class="acctMeta">已登入 <b>'+esc(acct.session.displayName)+'</b> · '
+   +esc(syncText)+'</div>'
+   +'<div class="acctBtns row" style="margin-top:9px">'
+   +'<button class="actBtn" id="acctSyncNow">立即同步</button>'
+   +'<button class="actBtn" id="acctSwitch">換帳號</button>'
+   +'<button class="actBtn" id="acctLogout">登出</button></div>';
+ }else if(acct.guest){
+  html='<div class="acctMeta"><b>訪客遊玩中</b> · 進度只存在這台裝置</div>'
+   +'<div class="acctBtns row" style="margin-top:9px">'
+   +'<button class="actBtn gold" id="acctGoCreate">以目前進度創建帳號</button>'
+   +'<button class="actBtn" id="acctGoLogin">登入先前帳號</button></div>';
+ }else if(acct.view==="create"){
+  html='<h3>以目前進度創建帳號</h3>'
+   +'<p>帳號名自己取就好，不必跟遊戲裡的名字一樣，但不能跟別人重複。'
+   +'目前進度（'+esc(acctSummary(P))+'）會加密上傳，創建完成直接登入。'
+   +'之後在電腦或另一支手機用同帳號密碼登入，就能接續同一份進度。</p>'
+   +'<form id="acctForm" autocomplete="on">'
+   +'<label for="acctName">帳號名</label>'
+   +'<input type="text" id="acctName" autocomplete="username" maxlength="24" value="'+esc(acct.formName)+'" placeholder="自取帳號名，不能跟別人重複">'
+   +'<label for="acctPass">密碼</label>'
+   +'<input type="password" id="acctPass" autocomplete="new-password" maxlength="64" placeholder="英文加數字，至少 6 個字">'
+   +'<label for="acctPass2">重複確認密碼</label>'
+   +'<input type="password" id="acctPass2" autocomplete="new-password" maxlength="64" placeholder="再輸入一次密碼">'
+   +'<div class="acctBtns" style="margin-top:13px">'
+   +'<button class="actBtn gold" type="submit">創建帳號並登入</button>'
+   +'<button class="actBtn" type="button" id="acctBack">返回</button></div></form>';
+ }else if(acct.view==="login"){
+  html='<h3>登入先前帳號</h3>'
+   +'<p>輸入帳號名和密碼，抓回加密存檔並在這台解密載入。'
+   +(acctMeaningful(P)?"如果這台也有進度，登入後會先讓你選保留哪一份。":"")+'</p>'
+   +'<form id="acctForm" autocomplete="on">'
+   +'<label for="acctName">帳號名</label>'
+   +'<input type="text" id="acctName" autocomplete="username" maxlength="24" value="'+esc(acct.formName)+'" placeholder="你的帳號名">'
+   +'<label for="acctPass">密碼</label>'
+   +'<input type="password" id="acctPass" autocomplete="current-password" maxlength="64" placeholder="你的密碼">'
+   +'<div class="acctBtns" style="margin-top:13px">'
+   +'<button class="actBtn gold" type="submit">登入並同步</button>'
+   +'<button class="actBtn" type="button" id="acctBack">返回</button></div></form>';
+ }else{
+  html='<h3>手機和電腦，要共用同一份進度嗎？</h3>'
+   +'<p>目前這台的進度：'+esc(acctSummary(P))+'。'
+   +(meta?"上次帳號「"+esc(meta.displayName||meta.name)+"」，登入後會接續帳號進度。":"")+'</p>'
+   +'<div class="acctBtns">'
+   +'<button class="actBtn gold" id="acctGuest">訪客遊玩，繼續</button>'
+   +'<button class="actBtn" id="acctGoCreate">以目前進度創建帳號</button>'
+   +'<button class="actBtn" id="acctGoLogin">登入先前帳號</button>'
+   +'</div>'
+   +'<p class="acctRisk" style="margin-top:11px">帳號存檔會用你的密碼加密後放在公開中繼，'
+   +'密碼不會傳送或儲存。但公開中繼沒有權限控管，資料可能被別人刪除或覆蓋，'
+   +'密碼遺失也無法找回。請用專屬密碼，不要用常用密碼。</p>';
+ }
+ if(acct.error)html+='<p class="acctErr">'+esc(acct.error)+'</p>';
+ else if(acct.status&&!acct.busy&&acct.view!=="conflict"&&!acct.session)
+  html+='<p class="acctStatus">'+esc(acct.status)+'</p>';
+ card.innerHTML=html;
+ function on(id,fn){var el=$(id);if(el)el.addEventListener("click",function(){sfxClick();fn()})}
+ on("acctGuest",acctGuest);
+ on("acctGoCreate",function(){acct.guest=false;acct.view="create";acct.error="";renderAccount();
+  var el=$("acctName");if(el)el.focus()});
+ on("acctGoLogin",function(){acct.guest=false;acct.view="login";acct.error="";renderAccount();
+  var el=$("acctName");if(el&&!el.value)el.focus();else{var p=$("acctPass");if(p)p.focus()}});
+ on("acctBack",function(){acct.view="home";acct.error="";renderAccount()});
+ on("acctSyncNow",function(){acctSyncNow(true)});
+ on("acctLogout",function(){acctLogout()});
+ on("acctSwitch",function(){acctSwitchAccount()});
+ on("acctUseCloud",function(){acctResolveConflict(true)});
+ on("acctKeepLocal",function(){acctResolveConflict(false)});
+ on("acctConflictCancel",function(){
+  acct.pendingLogin=null;acct.session=null;acctCloseClients();
+  acct.view="login";acct.error="已取消登入，這台進度沒有被覆蓋。";renderAccount()});
+ on("acctConflictLater",function(){acct.conflictDeferred=true;acct.view="home";
+  acct.cardHidden=false;renderAccount()});
+ var form=$("acctForm");
+ if(form)form.addEventListener("submit",function(e){
+  e.preventDefault();
+  var name=$("acctName").value;
+  acct.formName=name.trim();
+  if(acct.view==="create")acctCreate(name,$("acctPass").value,$("acctPass2").value);
+  else acctLogin(name,$("acctPass").value);
+ });
+ /* 已同步／訪客的精簡卡顯示一下就消失，不擋船；之後從設定進帳號 */
+ if(acctChosen()&&!acct.busy&&acct.view!=="conflict"&&!acct.cardHidden
+  &&(acct.guest||(acct.session&&!acct.dirty&&!acct.syncing)))
+  acctScheduleAutoHide(3000);
+}
+
 function mpRosterList(){
  var list=[{id:myId,name:P.name,level:P.level,host:mpIsHost,me:true}];
  Object.keys(mpPeers).forEach(function(id){
@@ -16584,6 +17384,7 @@ function init(){
  if(!P.sonars)P.sonars=P.sonar?[P.sonar]:[];
  ensureDaily();
  buildMenu();refreshPlayerChip();
+ if(typeof initAccountUI==="function")initAccountUI();
  try{
   buildWorld();
   buildFoam();buildFishingGear();buildFisher();
@@ -16650,7 +17451,7 @@ function init(){
   forceEvent:function(ev){worldV2.event=ev;if(ev==="crate")spawnEventCrate();
    if(ev==="spout")worldV2.spoutT=8;return ev},
   fishSVG:fishSVG,WORLD_POIS:WORLD_POIS,explorePct:explorePct,
-  seaStateName:seaStateName,setCurZone:setCurZone,HARBORS:HARBORS,openHarborPanel:openHarborPanel,renderInfo:function(){return renderer?{calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}:null},harbors:function(){return harborState.map(function(st){return{id:st.h.id,name:st.h.name,shoreR:Math.round(st.shoreR),dock:st.dockPoint,npcs:st.npcs.length,boats:st.boats.length,nearVisible:st.near.visible}})},mp:function(){return{room:mpRoom,peers:Object.keys(mpPeers).length,lastRoom:mpLastRoom()}},mpOnSonarMarks:mpOnSonarMarks,mpShareSonarMarks:mpShareSonarMarks,openMulti:openMulti,
+  seaStateName:seaStateName,setCurZone:setCurZone,HARBORS:HARBORS,openHarborPanel:openHarborPanel,renderInfo:function(){return renderer?{calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}:null},harbors:function(){return harborState.map(function(st){return{id:st.h.id,name:st.h.name,shoreR:Math.round(st.shoreR),dock:st.dockPoint,npcs:st.npcs.length,boats:st.boats.length,nearVisible:st.near.visible}})},mp:function(){return{room:mpRoom,peers:Object.keys(mpPeers).length,lastRoom:mpLastRoom()}},account:function(){return{loggedIn:!!acct.session,name:acct.session?acct.session.displayName:null,rev:acct.session?acct.session.rev:0,dirty:acct.dirty,guest:acct.guest,view:acct.view,conflict:!!(acct.conflict||acct.pendingLogin)}},mpOnSonarMarks:mpOnSonarMarks,mpShareSonarMarks:mpShareSonarMarks,openMulti:openMulti,
   plane:function(){if(!planeFly)return null;var act=planeFly.planes.filter(function(pl){return pl.active});return{active:act.length>0,count:act.length,timer:Math.round(planeFly.timer),planes:act.map(function(pl){return{x:Math.round(pl.x),y:Math.round(pl.y),z:Math.round(pl.z),speed:Math.round(pl.speed),alt:Math.round(pl.alt)}})}},spawnPlane:spawnPlaneFly,shoreSurf:function(){return shoreSurf?{count:shoreSurf.count}:null},setHour:function(h){gameHour=h},setWeather:function(w){weather=w},
   setThrottle:function(v){thrSet=clamp(v,-1,1)},setHelm:function(v){setHelm(v)},dockState:function(){return nearDockState?{id:nearDockState.h.id,dist:Math.round(nearDockState.dist),zoneR:Math.round(nearDockState.zoneR),inZone:nearDockState.inZone,stopped:nearDockState.stopped,canDock:nearDockState.canDock,btn:harborBtn?harborBtn.textContent:null}:null},lastDock:function(){return lastDock},
   hydro:function(){return hydro},
