@@ -102,11 +102,13 @@ button,.tab,.chip,.mbtn,.pill,#panelTitle,#panelCoins,#speedo,#fishBtn,#catchNam
 #throttle{position:absolute;right:22px;bottom:calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:flex;flex-direction:column;align-items:center;gap:9px;pointer-events:auto}
 .tbtn{width:50px;height:50px;opacity:.88;border-radius:50%;background:rgba(13,24,36,.6);border:1.5px solid rgba(244,234,216,.3);font-size:22px;touch-action:none}
 .tbtn:active,.tbtn.held{background:rgba(232,201,138,.45)}
-#speedo{font-size:12.5px;background:rgba(13,24,36,.6);border-radius:999px;padding:4px 11px;border:1px solid rgba(244,234,216,.18)}
+#speedo{white-space:nowrap;font-size:12.5px;background:rgba(13,24,36,.6);border-radius:999px;padding:4px 11px;border:1px solid rgba(244,234,216,.18)}
 #thrGauge{position:relative;width:9px;height:58px;border-radius:5px;background:rgba(13,24,36,.62);
  border:1px solid rgba(244,234,216,.28);overflow:hidden}
 #thrGauge::after{content:"";position:absolute;left:0;right:0;top:50%;height:1.5px;background:rgba(244,234,216,.55)}
 #thrFill{position:absolute;left:0;right:0;bottom:50%;height:0;background:linear-gradient(180deg,#ffd98f,#e8843a)}
+#thrGauge.zero{border-color:rgba(122,232,168,.85);box-shadow:0 0 0 2px rgba(122,232,168,.28)}
+#thrGauge.zero::after{height:2.5px;background:#7ae8a8}
 #fishBtn{position:absolute;z-index:6;right:124px;bottom:calc(34px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));pointer-events:auto;
  background:linear-gradient(160deg,rgba(240,165,107,.92),rgba(201,110,74,.92));border:1px solid rgba(255,236,200,.55);color:#fff8ec;
  font-size:16px;font-weight:700;letter-spacing:.14em;border-radius:999px;padding:12px 22px;min-height:48px;opacity:.94;box-shadow:0 6px 22px rgba(0,0,0,.35)}
@@ -7763,6 +7765,16 @@ function lookSmooth(x,y,z,dt,k){
  camera.lookAt(camLook);
 }
 var keys={},thrHold=0,thrSet=0; /* 定速油門設定 -1..1：推多少保持多少，鬆手不回落 */
+var thrZeroLatch=0,thrLatchDir=0; /* 空檔吸附：往零調進入吸附區就精確歸零，長按續推先停在空檔 0.5 秒才進倒退/前進，鬆手即解除 */
+function thrAdjust(delta,isTap){
+ if(!delta)return;
+ var dir=delta>0?1:-1,prev=thrSet,next=clamp(prev+delta,-1,1);
+ if(prev!==0&&dir===(prev>0?-1:1)&&(next===0||(next>0)!==(prev>0)||Math.abs(next)<=0.13)){
+  thrSet=0;thrZeroLatch=0.5;thrLatchDir=dir;return; /* 吸附到精確 0，不會跳過空檔 */
+ }
+ if(!isTap&&prev===0&&thrZeroLatch>0&&dir===thrLatchDir)return; /* 長按穿空檔前的停頓；新點按是明確操作，直接通過 */
+ thrSet=next;
+}
 var helmAngle=0,helmHeld=false,helmMax=1.13,steerKey=0; /* 船舵角（弧度），右轉為正 */
 var lastDock=null; /* 上次手動靠港位置（無自動停靠，玩家自己開船停下） */
 function setHelm(a){
@@ -7960,6 +7972,7 @@ function setupInput(){
    if(thrPtrs[id]>0)up=true;else down=true;
   });
   thrHold=up?1:down?-1:0;
+  if(!up&&!down)thrZeroLatch=0; /* 鬆手解除空檔吸附，下次點按可直接進倒退 */
   $("thrUp").classList.toggle("held",up);
   $("thrDown").classList.toggle("held",down);
  }
@@ -7967,7 +7980,7 @@ function setupInput(){
   var el=$(pair[0]);
   el.addEventListener("pointerdown",function(e){
    e.preventDefault();
-   thrSet=clamp(thrSet+pair[1]*0.12,-1,1); /* 點按一步，長按續調 */
+   thrAdjust(pair[1]*0.12,true); /* 點按一步（往零點會吸附精確歸零），長按續調 */
    thrPtrs[e.pointerId]=pair[1];
    try{el.setPointerCapture(e.pointerId)}catch(err){}
    thrSync();
@@ -12053,7 +12066,9 @@ function moveBoat(dt,t,anchored){
   /* 定速油門：按住 ▲/▼（或 W/S）才調整設定，鬆手保持該速度不往下掉；
      停船要自己按 ▼ 調回零（空白鍵緊急煞車同時歸零） */
   var thrAdj=thrHold+((keys["w"]||keys["arrowup"])?1:0)-((keys["s"]||keys["arrowdown"])?1:0);
-  if(thrAdj)thrSet=clamp(thrSet+clamp(thrAdj,-1,1)*dt*0.5,-1,1);
+  if(thrZeroLatch>0)thrZeroLatch=Math.max(0,thrZeroLatch-dt);
+  if(thrAdj)thrAdjust(clamp(thrAdj,-1,1)*dt*0.5); /* 長按調油門，經過空檔吸附停頓 */
+  else thrZeroLatch=0;
   var throttle=thrSet;
   /* 舵角連動轉向：右舵右轉、回正漸進；鍵盤轉向同樣平滑 */
   var keySteer=((keys["d"]||keys["arrowright"])?1:0)-((keys["a"]||keys["arrowleft"])?1:0);
@@ -12075,6 +12090,7 @@ function moveBoat(dt,t,anchored){
   }
   var rate=st.accel*(Math.abs(targetSpeed)>Math.abs(boat.speed)?1:1.5);
   boat.speed+=clamp(targetSpeed-boat.speed,-rate*dt,rate*dt);
+  if(thrSet===0&&Math.abs(boat.speed)<0.09)boat.speed=0; /* 油門歸零就真的停死，不留殘速 */
   /* 慢速舵效弱、高速提升；轉向角速度有慣性，不瞬間轉向 */
   var spdFrac=clamp(Math.abs(boat.speed)/9,0,1);
   var turnAuthority=(0.15+0.85*Math.pow(spdFrac,1.2))*st.turn;
@@ -12397,8 +12413,10 @@ function updateSailing(dt,t){
    $("envPill").textContent+=" 📍"+info.dirName+Math.round(info.dist)+"m·約"+eta+"秒";
    if(info.dist<34){toast("到魚群附近了，停船釣魚吧！");navTarget=null}
   }
-  $("speedo").textContent=(boat.speed*0.8).toFixed(1)+" 節"
-   +(thrSet>0.02?" 定速":thrSet<-0.02?" 倒退定速":"");
+  $("speedo").textContent=(Math.abs(boat.speed)<0.05?"0.0":(boat.speed*0.8).toFixed(1))+" 節"
+   +(thrSet>0.02?" 定速":thrSet<-0.02?" 倒退定速"
+     :Math.abs(boat.speed)<0.05?" 已停船":" 油門0減速中");
+  var tg=$("thrGauge");if(tg)tg.classList.toggle("zero",thrSet===0);
   var tf=$("thrFill");
   if(tf){
    var th=Math.abs(thrSet)*50;
@@ -14920,8 +14938,8 @@ function harborDockState(st){
  var dist=Math.hypot(boat.x-st.dockZone.x,boat.z-st.dockZone.z);
  var zoneR=st.dockZone.r+L*0.08; /* 大船略放寬，圓環同步縮放與判定一致 */
  var inZone=dist<=zoneR;
- var stopped=Math.abs(boat.speed)<0.55
-  &&Math.hypot(boat.vx||0,boat.vz||0)<0.85&&Math.abs(thrSet)<0.08;
+ var stopped=thrSet===0&&Math.abs(boat.speed)<0.8
+  &&Math.hypot(boat.vx||0,boat.vz||0)<1.0; /* 油門吸附歸零＋船速降到近停（約0.6節內）即可靠港 */
  return{st:st,h:st.h,dist:dist,zoneR:zoneR,inZone:inZone,
   stopped:stopped,canDock:inZone&&stopped};
 }
