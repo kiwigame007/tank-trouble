@@ -10559,6 +10559,10 @@ function drawChartSchool(ctx,x,y,opts,size){
  opts=opts||{};
  var r=(opts.r||0.34)*size,alpha=(opts.dim?0.42:1)*(opts.alpha==null?1:opts.alpha);
  ctx.save();ctx.translate(x,y);ctx.globalAlpha=alpha;
+ if(opts.shared){ /* 隊友同步標記：外圈淺藍，和自己掃的紅標記區分 */
+  ctx.beginPath();ctx.arc(0,0,r+size*0.34,0,6.29);
+  ctx.strokeStyle="rgba(140,215,255,.95)";ctx.lineWidth=2.4;ctx.stroke();
+ }
  if(opts.pulse){
   var pk=(Date.now()%1600)/1600;
   ctx.beginPath();ctx.arc(0,0,r+pk*size*0.85,0,6.29);
@@ -10691,6 +10695,13 @@ function drawChart(ctx,view){
    schoolList.push({x:s.position.x,z:s.position.z,style:{r:0.3,color:"#ff6a5e",dim:true}});
   });
  }
+ /* 同房隊友同步的聲納標記：小地圖與大海圖都看得到，過期同步淡去 */
+ sharedSonarMarks.forEach(function(mark){
+  if(mark.expiresAt<=Date.now())return;
+  var st=sonarMarkerStyle(mark,mark.tier,false);
+  st.alpha=sharedMarkFadeK(mark);st.shared=true;
+  schoolList.push({x:mark.school.position.x,z:mark.school.position.z,style:st});
+ });
  schoolList.forEach(function(s){
   var p=proj(s.x,s.z);if(!inRect(p,24))return;
   drawChartSchool(ctx,p[0],p[1],s.style,big?20:18);
@@ -10912,6 +10923,34 @@ function sonarFadeK(){
  return clamp((SONAR_KEEP_MS-(Date.now()-lastScan.time))/SONAR_FADE_MS,0,1);
 }
 var sonarOn=false,sonarSel=null,sonarDetailTimer=0;
+/* 同房隊友的聲納標記：別人掃到的魚群同步到我的視野/小地圖/海圖，
+   點了可導航過去、在標記旁釣魚一樣有標記加成，幫忙找魚。
+   每個標記跟自己的標記一樣保留約 10 秒後淡去。 */
+var sharedSonarMarks=[]; /* {key,from,fromName,school,type,fish,count,depth,zone,tier,expiresAt} */
+var sonarScanSeq=0,mpSonarToastAt={};
+function sharedMarkFadeK(mark){
+ return clamp((mark.expiresAt-Date.now())/SONAR_FADE_MS,0,1);
+}
+function liveSharedMarks(){
+ var now=Date.now();
+ return sharedSonarMarks.filter(function(m){return m.expiresAt>now});
+}
+function nearestSharedMark(){
+ var best=null,bd=1e18,now=Date.now();
+ sharedSonarMarks.forEach(function(m){
+  if(m.expiresAt<=now)return;
+  var d=Math.hypot(m.school.position.x-boat.x,m.school.position.z-boat.z);
+  if(d<bd){bd=d;best=m}
+ });
+ return best;
+}
+function navToSharedMark(mark){
+ navTarget={school:mark.school};
+ var rev=sonarReveal(mark,mark.tier),info=schoolInfo(mark.school);
+ toast(mark.fromName+" 分享的"+rev.title
+  +(rev.dirKnown?" · "+info.compass+" "+Math.round(info.dist)+"m":" · 附近")
+  +"，已設定導航",3600);
+}
 function sonarIconSVG(sz){
  return '<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="#7fd4ff" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="1.6" fill="#7fd4ff" stroke="none"/><path d="M8.6 8.6a4.8 4.8 0 0 0 0 6.8M15.4 8.6a4.8 4.8 0 0 1 0 6.8M6.2 6.2a8.2 8.2 0 0 0 0 11.6M17.8 6.2a8.2 8.2 0 0 1 0 11.6"/></svg>';
 }
@@ -10957,20 +10996,27 @@ function sonarMarkerStyle(sig,tier,dim){
  if(tier>=4)return{r:0.6,color:"#d90429",ring:true,diamond:true,pulse:true,dim:dim};
  return{r:0.58,color:"#e81f3a",quest:true,dim:dim};
 }
-/* 標記加成查詢：浮標附近有未過期、已回波的標記魚群才有效，越近越強 */
+/* 標記加成查詢：浮標附近有未過期、已回波的標記魚群才有效，越近越強。
+   自己掃的與同房隊友同步過來的標記都算，隊友的標記真的能幫忙釣。 */
 function markedSchoolAt(x,z){
- if(!lastScan||Date.now()-lastScan.time>SONAR_KEEP_MS)return null;
- var best=null,bd=1e18;
- lastScan.signals.forEach(function(sig){
-  if(!sig.revealed)return;
-  var d=Math.hypot(sig.school.position.x-x,sig.school.position.z-z);
-  var boatD=Math.hypot(sig.school.position.x-boat.x,sig.school.position.z-boat.z);
-  if(boatD>lastScan.range*1.25)return; /* 魚群已離開探測範圍，標記失效 */
-  if(d<bd){bd=d;best=sig}
+ var best=null,bd=1e18,bestFade=1,now=Date.now();
+ if(lastScan&&now-lastScan.time<=SONAR_KEEP_MS){
+  lastScan.signals.forEach(function(sig){
+   if(!sig.revealed)return;
+   var d=Math.hypot(sig.school.position.x-x,sig.school.position.z-z);
+   var boatD=Math.hypot(sig.school.position.x-boat.x,sig.school.position.z-boat.z);
+   if(boatD>lastScan.range*1.25)return; /* 魚群已離開探測範圍，標記失效 */
+   if(d<bd){bd=d;best=sig;bestFade=sonarFadeK()}
+  });
+ }
+ sharedSonarMarks.forEach(function(mark){
+  if(mark.expiresAt<=now)return;
+  var d=Math.hypot(mark.school.position.x-x,mark.school.position.z-z);
+  if(d<bd){bd=d;best=mark;bestFade=sharedMarkFadeK(mark)}
  });
  if(!best||bd>78)return null;
  /* 標記淡去期間加成同步衰減，10 秒到完全結束 */
- return{sig:best,dist:bd,falloff:Math.exp(-Math.pow(bd/40,2))*sonarFadeK()};
+ return{sig:best,dist:bd,falloff:Math.exp(-Math.pow(bd/40,2))*bestFade};
 }
 function buildRadarUI(){
  /* 無獨立介面：只注入按鈕/小提示樣式，綁定小地圖下方聲納鈕 */
@@ -10988,7 +11034,9 @@ function buildRadarUI(){
  var pill=$("sonarPill");
  if(pill)pill.addEventListener("click",function(){
   var near=nearestRevealedSignal();
-  if(near){sfxClick();navToSignal(near)}
+  if(near){sfxClick();navToSignal(near);return}
+  var shared=nearestSharedMark();
+  if(shared){sfxClick();navToSharedMark(shared)}
  });
  updateRadarBtn();
 }
@@ -11012,7 +11060,19 @@ function updateSonarPill(){
   return;
  }
  var near=nearestRevealedSignal();
- if(!near){pill.style.display="none";return}
+ if(!near){
+  /* 自己沒標記時，顯示同房隊友同步過來的標記，點按導航過去 */
+  var shared=nearestSharedMark();
+  if(!shared){pill.style.display="none";return}
+  var srev=sonarReveal(shared,shared.tier),sinfo=schoolInfo(shared.school);
+  pill.style.display="block";
+  var sRemainS=Math.max(0,Math.ceil((shared.expiresAt-Date.now())/1000));
+  pill.innerHTML='<span class="sdot"></span>隊友標記 '+liveSharedMarks().length
+   +' · <b>'+esc(srev.title)+'</b> '
+   +(srev.dirKnown?sinfo.compass.replace("方","")+" "+Math.round(sinfo.dist)+"m":"附近")
+   +' · 剩 '+sRemainS+' 秒';
+  return;
+ }
  var rev=sonarReveal(near,lastScan.tier),info=schoolInfo(near.school);
  pill.style.display="block";
  var remainS=Math.max(0,Math.ceil((SONAR_KEEP_MS-(Date.now()-lastScan.time))/1000));
@@ -11023,7 +11083,7 @@ function updateSonarPill(){
 function updateRadarBtn(){
  var b=$("radarBtn");if(!b)return;
  b.style.display=(P.sonar&&mode==="sail")?"flex":"none";
- sonarOn=!!scanState||!!nearestRevealedSignal();
+ sonarOn=!!scanState||!!nearestRevealedSignal()||!!nearestSharedMark();
  b.classList.toggle("on",sonarOn);
  b.classList.toggle("scanning",!!scanState);
 }
@@ -11046,8 +11106,12 @@ function startScan(){
  var signals=schools.map(function(s){return schoolInfo(s)})
   .filter(function(info){return info.dist<=range})
   .sort(function(a,b){return a.dist-b.dist});
- signals.forEach(function(sig){sig.revealed=false;sig.tier=tier});
+ sonarScanSeq++;
+ signals.forEach(function(sig,i){
+  sig.revealed=false;sig.tier=tier;sig.shareKey=sonarScanSeq+":"+i;
+ });
  clearSonarEchoes();
+ if(mpRoom)mpSend({t:"sonarClear"}); /* 新掃描取代上一輪同步給隊友的標記 */
  lastScan={signals:signals,time:Date.now(),range:range,tier:tier,ox:boat.x,oz:boat.z};
  sonarSel=null;
  scanState={t:0,dur:[2.6,3.4,4.4,5.6][tier-1],range:range,tier:tier,
@@ -11062,18 +11126,20 @@ function cancelScan(){
  scanState=null;
  if(sonarWave)sonarWave.group.visible=false;
  if(lastScan&&!lastScan.signals.some(function(s){return s.revealed}))lastScan=null;
+ else if(mpRoom&&lastScan)mpShareSonarMarks(lastScan.signals.filter(function(s){return s.revealed}));
  updateRadarBtn();
 }
 function finishScan(){
  var found=lastScan?lastScan.signals.filter(function(s){return s.revealed}).length:0;
  if(lastScan)lastScan.time=Date.now(); /* 保留時間從掃描完成起算 */
  scanState=null;
+ if(mpRoom&&found)mpShareSonarMarks(lastScan.signals.filter(function(s){return s.revealed}));
  var near=nearestRevealedSignal();
  if(found&&near){
   var rev=sonarReveal(near,lastScan.tier),info=schoolInfo(near.school);
   toast("探測完成 · "+found+" 個魚群已紅色標記，最近 "+rev.title
    +(rev.dirKnown?" "+info.compass+" "+Math.round(info.dist)+"m":"")
-   +"，標記 10 秒後淡去",3400);
+   +"，標記 10 秒後淡去"+(mpRoom?"，已同步給同房朋友":""),3400);
  }else toast("探測完成 · 範圍內沒有魚群，換個海域再試",3000);
  tone(1568,0.3,"sine",0.11);tone(2093,0.45,"sine",0.09,null,0.16);
  updateSonarPill();updateRadarBtn();
@@ -11081,6 +11147,7 @@ function finishScan(){
 function revealSignal(sig){
  sig.revealed=true;sig.revealedAt=Date.now();
  spawnSonarEcho(sig);
+ if(mpRoom)mpShareSonarMarks([sig]); /* 掃到就即時同步給同房隊友 */
  tone(sig.type==="unknown"||sig.type==="rare"?1975:1318,0.22,"sine",0.07);
  updateSonarPill();
 }
@@ -11096,18 +11163,27 @@ function navToSignal(sig){
 }
 /* 小地圖點紅色標記 -> 簡潔提示 + 設定導航（不開介面） */
 function sonarMinimapTap(e){
- if(!lastScan||Date.now()-lastScan.time>SONAR_KEEP_MS)return false;
+ var ownLive=lastScan&&Date.now()-lastScan.time<=SONAR_KEEP_MS;
+ if(!ownLive&&!liveSharedMarks().length)return false;
  var cv=$("minimap"),r=cv.getBoundingClientRect();
  var x=(e.clientX-r.left)/r.width*288,y=(e.clientY-r.top)/r.height*288;
  var range=hasBoatAcc("radar")?520:340,scale=288/(range*2);
- var best=null,bd=36;
- lastScan.signals.forEach(function(sig){
+ var best=null,bd=36,bestShared=null,bsd=36,now=Date.now();
+ if(ownLive)lastScan.signals.forEach(function(sig){
   if(!sig.revealed)return;
   var px=144+(sig.school.position.x-boat.x)*scale;
   var py=144+(sig.school.position.z-boat.z)*scale;
   var d=Math.hypot(px-x,py-y);
   if(d<bd){bd=d;best=sig}
  });
+ sharedSonarMarks.forEach(function(mark){
+  if(mark.expiresAt<=now)return;
+  var px=144+(mark.school.position.x-boat.x)*scale;
+  var py=144+(mark.school.position.z-boat.z)*scale;
+  var d=Math.hypot(px-x,py-y);
+  if(d<bsd){bsd=d;bestShared=mark}
+ });
+ if(bestShared&&bsd<=bd){sfxClick();navToSharedMark(bestShared);return true}
  if(!best)return false;
  sfxClick();navToSignal(best);
  return true;
@@ -11197,19 +11273,32 @@ function ensureSonarWave(){
  group.add(disc);group.add(ring);group.add(pts);group.add(light);
  group.visible=false;scene.add(group);
  sonarWave={group:group,ring:ring,ringMat:ringMat,disc:disc,discMat:discMat,
-  pts:pts,ptData:ptData,light:light,echoes:[],markers:[],fade:0,spawnAcc:0,frame:0};
+  pts:pts,ptData:ptData,light:light,echoes:[],markers:[],sharedMarkers:[],
+  fade:0,spawnAcc:0,frame:0};
+}
+function disposeSonarMarker(m){
+ scene.remove(m.group);
+ m.group.traverse(function(o){
+  if(o.geometry)o.geometry.dispose();
+  if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}
+ });
 }
 function clearSonarEchoes(){
  if(!sonarWave)return;
- sonarWave.markers.forEach(function(m){
-  scene.remove(m.group);
-  m.group.traverse(function(o){
-   if(o.geometry)o.geometry.dispose();
-   if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}
-  });
- });
+ sonarWave.markers.forEach(disposeSonarMarker);
  sonarWave.markers=[];
  sonarWave.echoes.forEach(function(e){e.mesh.visible=false});
+}
+/* 清掉隊友同步標記（fromId 給了只清那位隊友的；不給全清） */
+function clearSharedSonarMarks(fromId){
+ sharedSonarMarks=sharedSonarMarks.filter(function(m){return fromId&&m.from!==fromId});
+ if(sonarWave&&sonarWave.sharedMarkers){
+  sonarWave.sharedMarkers=sonarWave.sharedMarkers.filter(function(m){
+   if(!fromId||m.sig.from===fromId){disposeSonarMarker(m);return false}
+   return true;
+  });
+ }
+ updateSonarPill();
 }
 /* 視野標記樣式：大小/外框依規模與稀有，但揭露程度仍受聲納等級限制
    （T1 全部一致、T2 只分規模、T3 稀有外框、T4 特殊菱形）。 */
@@ -11270,10 +11359,11 @@ function sonarPinTexture(st){
 }
 /* 距離/方向小標籤：內容依聲納等級揭露（T1 只寫未知魚群，不洩距離） */
 function drawSonarLabel(m){
- var sig=m.sig,tier=lastScan?lastScan.tier:1;
+ var sig=m.sig,tier=m.tier||(lastScan?lastScan.tier:1);
  var rev=sonarReveal(sig,tier),info=schoolInfo(sig.school);
  var title=rev.title;
  var sub=rev.dirKnown?info.compass+" · "+Math.round(info.dist)+"m":"附近海域";
+ if(m.shared)sub=String(sig.fromName||"隊友").slice(0,6)+"分享 · "+sub;
  var key=title+"|"+sub;
  if(m.labelKey===key)return;
  m.labelKey=key;
@@ -11290,11 +11380,15 @@ function drawSonarLabel(m){
  c.font="800 "+fs+"px 'Noto Sans TC',sans-serif";
  while(c.measureText(title).width>408&&fs>30){fs-=3;c.font="800 "+fs+"px 'Noto Sans TC',sans-serif"}
  c.fillStyle="#ffffff";c.fillText(title,88,50);
- c.font="700 36px 'Noto Sans TC',sans-serif";c.fillStyle="#ffd9d2";
+ var sfs=36;
+ c.font="700 "+sfs+"px 'Noto Sans TC',sans-serif";
+ while(c.measureText(sub).width>408&&sfs>24){sfs-=3;c.font="700 "+sfs+"px 'Noto Sans TC',sans-serif"}
+ c.fillStyle="#ffd9d2";
  c.fillText(sub,88,98);
  m.labelTex.needsUpdate=true;
 }
-function spawnSonarEcho(sig){
+function spawnSonarEcho(sig,opts){
+ opts=opts||{};
  ensureSonarWave();if(!sonarWave)return;
  var x=sig.school.position.x,z=sig.school.position.z;
  /* 回波脈衝環 */
@@ -11313,7 +11407,7 @@ function spawnSonarEcho(sig){
  /* 持續紅色標記（跟著魚群移動，標記有效期內）：
     海面區域圈 + 脈衝環標出可釣範圍，紅色光柱 + 浮標圖示 + 標籤
     讓遠處也一眼看得到；圖示/標籤不被海浪與島嶼遮住。 */
- var st=sonarViewStyle(sig,lastScan?lastScan.tier:1);
+ var st=sonarViewStyle(sig,opts.tier||(lastScan?lastScan.tier:1));
  var group=new THREE.Group();
  var disc=new THREE.Mesh(new THREE.CircleGeometry(1,56),
   new THREE.MeshBasicMaterial({color:st.color,transparent:true,opacity:0.14,
@@ -11356,14 +11450,29 @@ function spawnSonarEcho(sig){
  var mk={group:group,disc:disc,ring:ring,ring2:ring2,pulse:pulse,pillar:pillar,
   icon:icon,label:label,labelCv:labelCv,labelCtx:labelCv.getContext("2d"),
   labelTex:labelTex,labelKey:"",labelTimer:0,sig:sig,style:st,
+  tier:opts.tier||(lastScan?lastScan.tier:1),shared:!!opts.shared,
   phase:Math.abs(Math.sin(x*0.37+z*0.61))};
  drawSonarLabel(mk);
- sonarWave.markers.push(mk);
+ if(opts.shared)sonarWave.sharedMarkers.push(mk);
+ else sonarWave.markers.push(mk);
+ return mk;
 }
 function updateSonar(dt,t){
  /* 標記過期清除 */
  if(lastScan&&!scanState&&Date.now()-lastScan.time>SONAR_KEEP_MS){
   lastScan=null;sonarSel=null;clearSonarEchoes();
+  updateSonarPill();updateRadarBtn();
+ }
+ /* 隊友同步標記過期清除（視野與小地圖同步消失） */
+ if(sharedSonarMarks.length&&sharedSonarMarks.some(function(m){return m.expiresAt<=Date.now()})){
+  var nowMs=Date.now();
+  sharedSonarMarks=sharedSonarMarks.filter(function(m){return m.expiresAt>nowMs});
+  if(sonarWave&&sonarWave.sharedMarkers){
+   sonarWave.sharedMarkers=sonarWave.sharedMarkers.filter(function(m){
+    if(m.sig.expiresAt<=nowMs){disposeSonarMarker(m);return false}
+    return true;
+   });
+  }
   updateSonarPill();updateRadarBtn();
  }
  if(scanState){
@@ -11383,7 +11492,8 @@ function updateSonar(dt,t){
    if(sonarWave)sonarWave.fade=1; /* 波環到最大範圍後自然消散 */
   }
  }
- if(sonarWave&&(sonarWave.group.visible||sonarWave.echoes.length||sonarWave.markers.length)){
+ if(sonarWave&&(sonarWave.group.visible||sonarWave.echoes.length||sonarWave.markers.length
+  ||(sonarWave.sharedMarkers&&sonarWave.sharedMarkers.length))){
   var w=sonarWave;w.frame++;
   var active=!!scanState;
   var radius=active?scanState.radius:(lastScan?lastScan.range:0);
@@ -11462,19 +11572,20 @@ function updateSonar(dt,t){
      遠處維持差不多的螢幕大小；靠近船時自動淡出縮小，不遮船與海面，
      只留海面區域圈表示「在這圈裡下竿」。 */
   var ageFade=sonarFadeK(); /* 10 秒到淡去消失，與小地圖同步 */
+  var allMarkers=w.markers.concat(w.sharedMarkers||[]);
   /* 標籤 LOD：只顯示最近 6 個魚群的距離標籤，遠處保留圖示/光柱/區域圈不擠畫面 */
   var labelCut=1e18;
-  if(w.markers.length>6){
-   var dists=w.markers.map(function(m){
+  if(allMarkers.length>6){
+   var dists=allMarkers.map(function(m){
     return Math.hypot(m.sig.school.position.x-boat.x,m.sig.school.position.z-boat.z);
    }).sort(function(a,b){return a-b});
    labelCut=dists[5];
   }
-  w.markers.forEach(function(m){
+  allMarkers.forEach(function(m){
    var sx=m.sig.school.position.x,sz=m.sig.school.position.z;
    var bd=Math.hypot(sx-boat.x,sz-boat.z);
-   var stale=lastScan&&bd>lastScan.range*1.2;
-   var dimK=(stale?0.35:1)*ageFade;
+   var stale=!m.shared&&lastScan&&bd>lastScan.range*1.2;
+   var dimK=m.shared?sharedMarkFadeK(m.sig):(stale?0.35:1)*ageFade;
    var nearK=clamp((bd-8)/24,0,1); /* 0=貼著船，1=正常距離 */
    var sel=(sonarSel===m.sig);
    m.group.position.set(sx,waveHeight(sx,sz,t)+0.4,sz);
@@ -11525,6 +11636,21 @@ var MQTT_BROKERS=["wss://mqtt1.webduino.io/mqtt","wss://mqttgo.io:8084/mqtt"];
 var myId="p"+Math.random().toString(36).slice(2,9);
 var mpRoom=null,mpIsHost=false,mpPeers={},mpClient=null,mpStateTimer=0,mpJoinTimer=null;
 var mpConsent=false,mpPending=null; /* 連線前告知並取得同意，才連公開中繼 */
+/* 上次房間：記住房號與身分（房主/加入者），瀏覽器不小心退出後可一鍵重進。
+   存這支手機的瀏覽器，換瀏覽器或換手機要重新輸入房號。 */
+var MP_LAST_KEY="fishingLifeLastRoomV1";
+function mpLastRoom(){
+ try{
+  var d=JSON.parse(localStorage.getItem(MP_LAST_KEY)||"null");
+  if(!d||typeof d.code!=="string")return null;
+  var code=d.code.trim().toUpperCase();
+  if(!/^[A-Z0-9]{4,6}$/.test(code))return null;
+  return {code:code,isHost:!!d.isHost};
+ }catch(e){return null}
+}
+function mpRememberRoom(code,isHost){
+ try{localStorage.setItem(MP_LAST_KEY,JSON.stringify({code:code,isHost:!!isHost,ts:Date.now()}))}catch(e){}
+}
 function mqttEncLen(n){var a=[];do{var b=n%128;n=Math.floor(n/128);if(n>0)b|=128;a.push(b)}while(n>0);return a}
 function mqttEncStr(s){var by=new TextEncoder().encode(s);return[by.length>>8,by.length&255].concat(Array.from(by))}
 function mqttPacket(type,body){return new Uint8Array([type].concat(mqttEncLen(body.length),body))}
@@ -11642,7 +11768,7 @@ function renderMulti(){
  var body=$("panelBody");
  if(!mpRoom&&mpPending){
   body.innerHTML='<p style="font-size:14.5px;line-height:1.8;color:rgba(244,234,216,.88)">'
-   +'連線說明：多人連線會透過公開中繼服務，傳送你的玩家名稱、等級、房號、船隻外觀與位置、釣獲訊息給同房玩家。'
+   +'連線說明：多人連線會透過公開中繼服務，傳送你的玩家名稱、等級、房號、船隻外觀與位置、釣獲訊息、聲納標記位置給同房玩家。'
    +'不想公開的名字請先到設定改成暱稱。不同意就不會連線，單人遊玩不受影響。</p>'
    +'<div class="rowBtns"><button class="actBtn gold" id="mpAgree">同意並連線</button>'
    +'<button class="actBtn" id="mpCancel">先不要</button></div>';
@@ -11651,13 +11777,22 @@ function renderMulti(){
   });
   $("mpCancel").addEventListener("click",function(){mpPending=null;sfxClick();renderMulti()});
  }else if(!mpRoom){
+  var lastRoom=mpLastRoom();
   body.innerHTML='<p style="font-size:14.5px;line-height:1.8;color:rgba(244,234,216,.85)">'
-   +'和朋友在同一片海域開船、釣魚、比誰釣到大魚。建立房間後把房號告訴朋友，最多 4 人一起出海。</p>'
-   +'<div class="rowBtns"><button class="actBtn gold" id="mpCreate">建立房間</button></div>'
+   +'和朋友在同一片海域開船、釣魚、比誰釣到大魚。建立房間後把房號告訴朋友，最多 4 人一起出海。自己的聲納標記會自動同步給同房朋友，他們的標記也會顯示在你的海圖上。</p>'
+   +(lastRoom
+     ?'<div class="rowBtns"><button class="actBtn gold" id="mpLast" style="flex:1 1 100%">進入上次的房間 · '+lastRoom.code+(lastRoom.isHost?"（你是房主）":"")+'</button></div>'
+     :"")
+   +'<div class="rowBtns"><button class="actBtn'+(lastRoom?"":" gold")+'" id="mpCreate">建立房間</button></div>'
    +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">'
    +'<input type="text" id="mpCode" maxlength="6" placeholder="輸入房號" style="width:170px;text-transform:uppercase">'
    +'<button class="actBtn" id="mpJoin">加入房間</button></div>'
    +'<p id="mpStatus" style="font-size:13px;color:rgba(244,234,216,.65);margin-top:14px"></p>';
+  if(lastRoom)$("mpLast").addEventListener("click",function(){
+   sfxClick();
+   if(!mpConsent){mpPending={code:lastRoom.code,isHost:lastRoom.isHost};renderMulti();return}
+   mpStart(lastRoom.code,lastRoom.isHost);
+  });
   $("mpCreate").addEventListener("click",function(){
    var code="";var chars="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
    for(var i=0;i<5;i++)code+=chars[Math.floor(Math.random()*chars.length)];
@@ -11692,6 +11827,10 @@ function renderMulti(){
 }
 function mpStart(code,isHost){
  mpRoom=code;mpIsHost=isHost;mpPeers={};
+ /* 房主一建立就記住（不小心退出可重進當房主）；加入者等真的進房成功才記，
+    打錯房號不會蓋掉上次的房間。重進上次房間則直接刷新記錄。 */
+ var lastRoom=mpLastRoom();
+ if(isHost||(lastRoom&&lastRoom.code===code))mpRememberRoom(code,isHost);
  var statusEl=$("mpStatus");
  if(statusEl)statusEl.textContent="連線到台灣中繼中…";
  mpClient=makeMqtt(mpOnMsg,function(up){
@@ -11721,7 +11860,7 @@ function mpLeave(){
  Object.keys(mpPeers).forEach(function(id){
   if(mpPeers[id].mesh)removeAndDispose(scene,mpPeers[id].mesh);
  });
- mpPeers={};updateCrewPill();
+ mpPeers={};clearSharedSonarMarks();updateCrewPill();
 }
 function mpEnsurePeer(id,msg){
  if(!mpPeers[id]){
@@ -11756,18 +11895,21 @@ function mpOnMsg(topic,payload){
  }else if(msg.t==="hostHello"){
   var hp=mpEnsurePeer(msg.from,msg);hp.host=true;
   clearTimeout(mpJoinTimer);
+  if(!mpIsHost&&mpRoom)mpRememberRoom(mpRoom,false); /* 真的進房成功，記為上次房間 */
   mpSend({t:"hello",boat:P.boat,paint:P.paint,accs:P.boatAccs,sonar:P.sonar||0});
   renderMulti();updateCrewPill();
  }else if(msg.t==="accept"){
   if(msg.to!==myId)return;
   var ap=mpEnsurePeer(msg.from,msg);ap.host=true;
   clearTimeout(mpJoinTimer);
+  if(mpRoom)mpRememberRoom(mpRoom,false); /* 真的進房成功，記為上次房間 */
   toast("加入房間成功！和朋友一起出海吧");sfxCoin();
   renderMulti();updateCrewPill();
  }else if(msg.t==="reject"){
   if(msg.to!==myId)return;
   toast(msg.reason||"無法加入房間");mpLeave();renderMulti();
  }else if(msg.t==="roster"){
+  if(!mpIsHost&&mpRoom)mpRememberRoom(mpRoom,false);
   (msg.peers||[]).forEach(function(r){
    if(r.id===myId)return;
    var p=mpPeers[r.id]||(mpPeers[r.id]={name:r.name,level:r.level,host:r.host,state:null,mesh:null,lastSeen:Date.now()});
@@ -11781,6 +11923,10 @@ function mpOnMsg(topic,payload){
   sp.lastSeen=Date.now();
  }else if(msg.t==="catch"){
   toast("🎣 "+msg.name+" 釣到了 "+msg.fish+"（"+msg.len+" cm · "+fmt(msg.price)+" 幣）",3600);
+ }else if(msg.t==="sonarMarks"){
+  mpOnSonarMarks(msg);
+ }else if(msg.t==="sonarClear"){
+  clearSharedSonarMarks(msg.from);
  }else if(msg.t==="signal"){
   toast("📡 "+msg.name+" 分享了魚群位置："+msg.label,4200);
   var best=null,bd=1e18;
@@ -11807,6 +11953,7 @@ function mpOnMsg(topic,payload){
   if(lp){
    if(lp.mesh)removeAndDispose(scene,lp.mesh);
    delete mpPeers[msg.from];
+   clearSharedSonarMarks(msg.from);
    toast(lp.name+" 離開了房間");
    renderMulti();updateCrewPill();
   }
@@ -11820,6 +11967,65 @@ function mpShareSignal(sig){
  mpSend({t:"signal",x:Math.round(sig.school.position.x),z:Math.round(sig.school.position.z),
   label:sonarReveal(sig,sig.tier||P.sonar||1).title+"（"+zoneById(sig.zone).name+"）"});
  toast("已把魚群位置分享給房間朋友");
+}
+/* 自己的聲納標記自動同步給同房隊友：掃到即送、掃完整批再送一次補漏。
+   keepMs 是標記還剩多久，隊友那邊同時間淡去。 */
+function mpShareSonarMarks(sigs){
+ if(!mpRoom||!sigs||!sigs.length)return;
+ var keepMs;
+ if(scanState)keepMs=Math.round((scanState.dur-scanState.t)*1000)+SONAR_KEEP_MS;
+ else if(lastScan)keepMs=Math.max(0,SONAR_KEEP_MS-(Date.now()-lastScan.time));
+ else keepMs=SONAR_KEEP_MS;
+ mpSend({t:"sonarMarks",keepMs:keepMs,marks:sigs.slice(0,40).map(function(sig){
+  return{k:sig.shareKey||"",x:Math.round(sig.school.position.x*10)/10,
+   z:Math.round(sig.school.position.z*10)/10,type:sig.type,tier:sig.tier||P.sonar||1,
+   fish:sig.fish?sig.fish.id:-1,count:sig.count,depth:sig.depth,zone:sig.zone};
+ })});
+}
+/* 收到隊友的聲納標記：顯示在視野/小地圖/海圖，可點按導航、釣魚有加成 */
+function mpOnSonarMarks(msg){
+ if(!Array.isArray(msg.marks))return;
+ var keepMs=clamp(finNum(msg.keepMs,SONAR_KEEP_MS),0,20000);
+ if(keepMs<=0)return;
+ var expiresAt=Date.now()+keepMs,added=0;
+ msg.marks.slice(0,40).forEach(function(raw){
+  if(!raw||!isFinite(raw.x)||!isFinite(raw.z))return;
+  var type=["normal","medium","large","rare","unknown"].indexOf(raw.type)>=0?raw.type:"normal";
+  var tier=clamp(Math.round(finNum(raw.tier,1)),1,4);
+  var fishId=Math.round(finNum(raw.fish,-1));
+  var fish=(fishId>=0&&FISH[fishId])?FISH[fishId]:null;
+  var x=clamp(raw.x,-1700,1700),z=clamp(raw.z,-1700,1700);
+  var key=msg.from+"|"+String(raw.k||(Math.round(x)+","+Math.round(z)));
+  var mark=null;
+  for(var i=0;i<sharedSonarMarks.length;i++)
+   if(sharedSonarMarks[i].key===key){mark=sharedSonarMarks[i];break}
+  if(mark){ /* 整批補送：只更新位置與剩餘時間，不重複生成 */
+   mark.school.position.x=x;mark.school.position.z=z;
+   mark.expiresAt=expiresAt;mark.fromName=msg.name||mark.fromName;
+   return;
+  }
+  mark={key:key,from:msg.from,fromName:msg.name||"隊友",type:type,tier:tier,
+   fish:fish,count:clamp(Math.round(finNum(raw.count,10)),1,99),
+   depth:clamp(Math.round(finNum(raw.depth,20)),1,999),
+   zone:clamp(Math.round(finNum(raw.zone,0)),0,ZONES.length-1),
+   expiresAt:expiresAt,
+   school:{position:{x:x,z:z},userData:{type:type,
+    count:clamp(Math.round(finNum(raw.count,10)),1,99),
+    depth:clamp(Math.round(finNum(raw.depth,20)),1,999),
+    zone:clamp(Math.round(finNum(raw.zone,0)),0,ZONES.length-1),
+    fishId:fish?fish.id:-1}}};
+  sharedSonarMarks.push(mark);
+  spawnSonarEcho(mark,{shared:true,tier:tier});
+  added++;
+ });
+ if(added){
+  var now=Date.now();
+  if(now-(mpSonarToastAt[msg.from]||0)>8000){
+   mpSonarToastAt[msg.from]=now;
+   toast("📡 "+(msg.name||"隊友")+" 的聲納標記已同步到你的海圖，點紅色標記可導航過去",3600);
+  }
+  updateSonarPill();updateRadarBtn();
+ }
 }
 function updateCrewPill(){
  var pill=$("crewPill");
@@ -11842,7 +12048,7 @@ function updateMultiplayer(dt){
   var p=mpPeers[id];
   if(now-p.lastSeen>26000){
    if(p.mesh)removeAndDispose(scene,p.mesh);
-   delete mpPeers[id];updateCrewPill();renderMulti();
+   delete mpPeers[id];clearSharedSonarMarks(id);updateCrewPill();renderMulti();
    toast(p.name+" 斷線了");
    return;
   }
@@ -16412,6 +16618,10 @@ function init(){
     radius:scanState?Math.round(scanState.radius):0,
     waveVisible:!!(sonarWave&&sonarWave.group.visible),
     markers:sonarWave?sonarWave.markers.length:0,
+    sharedMarkers:sonarWave&&sonarWave.sharedMarkers?sonarWave.sharedMarkers.length:0,
+    shared:liveSharedMarks().map(function(m){return{from:m.fromName,type:m.type,tier:m.tier,
+     x:Math.round(m.school.position.x),z:Math.round(m.school.position.z),
+     remainMs:Math.max(0,m.expiresAt-Date.now())}}),
     lastScan:lastScan?{tier:lastScan.tier,range:lastScan.range,
      total:lastScan.signals.length,
      revealed:lastScan.signals.filter(function(x){return x.revealed}).length,
@@ -16440,7 +16650,7 @@ function init(){
   forceEvent:function(ev){worldV2.event=ev;if(ev==="crate")spawnEventCrate();
    if(ev==="spout")worldV2.spoutT=8;return ev},
   fishSVG:fishSVG,WORLD_POIS:WORLD_POIS,explorePct:explorePct,
-  seaStateName:seaStateName,setCurZone:setCurZone,HARBORS:HARBORS,openHarborPanel:openHarborPanel,renderInfo:function(){return renderer?{calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}:null},harbors:function(){return harborState.map(function(st){return{id:st.h.id,name:st.h.name,shoreR:Math.round(st.shoreR),dock:st.dockPoint,npcs:st.npcs.length,boats:st.boats.length,nearVisible:st.near.visible}})},mp:function(){return{room:mpRoom,peers:Object.keys(mpPeers).length}},
+  seaStateName:seaStateName,setCurZone:setCurZone,HARBORS:HARBORS,openHarborPanel:openHarborPanel,renderInfo:function(){return renderer?{calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}:null},harbors:function(){return harborState.map(function(st){return{id:st.h.id,name:st.h.name,shoreR:Math.round(st.shoreR),dock:st.dockPoint,npcs:st.npcs.length,boats:st.boats.length,nearVisible:st.near.visible}})},mp:function(){return{room:mpRoom,peers:Object.keys(mpPeers).length,lastRoom:mpLastRoom()}},mpOnSonarMarks:mpOnSonarMarks,mpShareSonarMarks:mpShareSonarMarks,openMulti:openMulti,
   plane:function(){if(!planeFly)return null;var act=planeFly.planes.filter(function(pl){return pl.active});return{active:act.length>0,count:act.length,timer:Math.round(planeFly.timer),planes:act.map(function(pl){return{x:Math.round(pl.x),y:Math.round(pl.y),z:Math.round(pl.z),speed:Math.round(pl.speed),alt:Math.round(pl.alt)}})}},spawnPlane:spawnPlaneFly,shoreSurf:function(){return shoreSurf?{count:shoreSurf.count}:null},setHour:function(h){gameHour=h},setWeather:function(w){weather=w},
   setThrottle:function(v){thrSet=clamp(v,-1,1)},setHelm:function(v){setHelm(v)},dockState:function(){return nearDockState?{id:nearDockState.h.id,dist:Math.round(nearDockState.dist),zoneR:Math.round(nearDockState.zoneR),inZone:nearDockState.inZone,stopped:nearDockState.stopped,canDock:nearDockState.canDock,btn:harborBtn?harborBtn.textContent:null}:null},lastDock:function(){return lastDock},
   hydro:function(){return hydro},
