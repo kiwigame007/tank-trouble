@@ -1671,7 +1671,7 @@ function buildWorld(){
    uShore:{value:Array.from({length:12},function(){return new THREE.Vector4(0,0,-10000,0)})}},
   vertexShader:[
    "uniform float uTime;uniform float uAmp;uniform float uLen;uniform float uSpeed;",
-   "uniform float uChop;uniform float uWarp;uniform float uFlowAng;",
+   "uniform float uChop;uniform float uWarp;uniform float uFlowAng;uniform vec4 uShore[12];",
    "varying vec3 vWorld;varying vec3 vNormal;varying float vCrest;",
    "void gerstner(vec2 D,float len,float frac,float ph,vec2 p,float t,float amp,",
    " inout vec3 disp,inout vec3 tang,inout vec3 binm){",
@@ -1690,6 +1690,9 @@ function buildWorld(){
    " float camDist=length(cameraPosition.xz-wp.xz);",
    " float att=mix(1.0,0.08,smoothstep(420.0,1150.0,camDist));",
    " float amp=uAmp*att;",
+   /* 近岸淺化衰減：波浪到岸邊攤平，波峰不再穿透沙灘/岩石（外海物理不變） */
+   " float shoreDv=1e5;for(int i=0;i<12;i++){float sdv=length(wp.xz-uShore[i].xy)-uShore[i].z;if(sdv<shoreDv)shoreDv=sdv;}",
+   " amp*=mix(0.08,1.0,smoothstep(-4.0,30.0,shoreDv));",
    " vec2 p=wp.xz;",
    " p.x+=(sin(wp.z*0.019+uTime*0.10)*5.2+sin(wp.z*0.047-uTime*0.06)*2.1)*uWarp;",
    " p.y+=(cos(wp.x*0.016-uTime*0.085)*5.2+cos(wp.x*0.041+uTime*0.05)*2.1)*uWarp;",
@@ -1748,15 +1751,29 @@ function buildWorld(){
    /* 水色：深藍灰到青綠連續漸變，大尺度變化只作柔和明暗，不切色塊 */
    " float patchV=fbm(mat2(0.8,-0.6,0.6,0.8)*adv*0.0075);",
    " float patchQ=smoothstep(0.16,0.84,patchV);",
-   " float depthMix=clamp(0.42+vCrest*0.54+(patchQ-0.5)*0.22+shoreK*(0.30+uClarity*0.38),0.0,1.0);",
-   " vec3 base=mix(uDeep,uShallow,depthMix);",
-   " base=mix(base,uShallow*1.16+vec3(0.01,0.07,0.06),shoreK*uClarity*0.42);",
-   " base=mix(base,uSand,smoothstep(15.0,1.0,shoreD)*(0.14+uClarity*0.22));",
+   /* 水深漸層（依離岸距離推估水深）：極淺青綠見沙 -> 淺透明青綠 -> 中藍綠 -> 深藍黑，
+      全程 smoothstep 平滑過渡無色塊；海灣內(圓近似 shoreD<0)以折算距離加深 */
+   " float sdPos=shoreD<0.0?min(-shoreD*0.35,26.0):shoreD;",
+   " float depthT=1.0-exp(-sdPos/max(uShoreW*0.62,6.0));",
+   " vec2 refr=p+grad*7.0;",
+   " float caust=pow(vnoise(refr*0.85+vec2(uTime*0.35,-uTime*0.22)),3.0)*1.6",
+   "  +pow(vnoise(refr*1.9-vec2(uTime*0.5,uTime*0.3)),4.0);",
+   " float nightDim=1.0-uNight*0.52;",
+   " vec3 sandBed=uSand*(0.80+0.32*vnoise(refr*0.33))*nightDim;",
+   " sandBed+=vec3(0.55,0.62,0.55)*caust*0.15*(0.35+0.65*uClarity)*nightDim;",
+   " vec3 veryShallow=mix(sandBed,vec3(0.34,0.76,0.68)*nightDim,0.36+0.18*uClarity);",
+   " vec3 shallowCol=mix(uShallow*1.12+vec3(0.0,0.05,0.04),sandBed,0.20*uClarity);",
+   " vec3 midCol=mix(uShallow,uDeep,0.45);",
+   " vec3 deepCol=uDeep*0.78+vec3(0.0,0.012,0.032);",
+   " vec3 base=mix(veryShallow,shallowCol,smoothstep(1.5,10.0,sdPos));",
+   " base=mix(base,midCol,smoothstep(8.0,uShoreW*0.85,sdPos));",
+   " base=mix(base,deepCol,smoothstep(uShoreW*0.7,uShoreW*2.1,sdPos));",
+   " base*=0.94+0.10*patchQ;",
    /* 波峰透光：朝太陽的波峰柔和發亮 */
    " vec3 sunDir=normalize(uSunDir);",
    " float crestGlow=smoothstep(0.15,0.9,vCrest)*pow(max(dot(V,-sunDir)*0.5+0.5,0.0),2.0);",
    " base+=uCrestCol*crestGlow*0.62;",
-   " base*=0.78+0.46*smoothstep(-1.0,1.0,vCrest);",
+   " base*=0.86+0.28*smoothstep(-1.0,1.0,vCrest);",
    /* 天空反射：暖色只留在朝夕陽的一側，其餘方向維持藍灰海色，
       避免整片海面被地平線棕色覆蓋成色塊 */
    " vec3 R=reflect(-V,N);R.y=abs(R.y);",
@@ -1769,7 +1786,7 @@ function buildWorld(){
    " skyRef=mix(skyRef,vec3(skyLum)*vec3(0.74,0.89,1.06),0.30+0.34*uNight);",
    " float cloudRef=smoothstep(0.42,0.92,vnoise(R.xz/(0.28+R.y)*1.35+vec2(uTime*0.008,0.0)));",
    " skyRef+=vec3(0.92,0.94,0.96)*cloudRef*0.07*(1.0-uNight);",
-   " float reflAmt=clamp((0.055+fres*0.88)*uReflect,0.0,0.62);",
+   " float reflAmt=clamp((0.055+fres*0.88)*uReflect,0.0,0.62)*mix(0.28,1.0,depthT);",
    " vec3 col=mix(base,skyRef,reflAmt);",
    /* 太陽反射：收窄成連續碎光光帶，不用寬幅光暈鋪滿海面 */
    " vec3 H=normalize(V+sunDir);",
@@ -1794,13 +1811,22 @@ function buildWorld(){
    " float foam=smoothstep(0.24,0.82,vCrest+(foamN-0.5)*0.52)*uFoam;",
    " foam*=0.34+0.66*smoothstep(0.34,0.76,foamN2);",
    " foam*=exp(-dist/700.0);",
-   " float band=pow(0.5+0.5*sin(shoreD*0.85-uTime*1.8+foamN*5.0),3.0);",
-   " float shoreFoam=(band*0.62*smoothstep(27.0,2.0,shoreD)",
-   "  +smoothstep(5.5,0.4,shoreD)*0.88)*shoreType*(0.58+uFoam);",
-   " shoreFoam*=0.5+0.5*smoothstep(0.3,0.72,foamN2);",
+   /* 岸邊泡沫：兩道不同速度的推進前緣 + 噪聲破碎 + 沿岸斑塊，
+      不同步、不等寬、不連續——不是固定白色環 */
+   " float foamD=shoreD<0.0?-shoreD*0.35:shoreD;",
+   " float patchFoam=smoothstep(0.34,0.74,fbm(p*0.085-flow*uTime*0.008+vec2(3.7,8.1)));",
+   " float lace=smoothstep(0.50,0.86,fbm(adv*0.95+vec2(0.0,uTime*0.12)));",
+   " float front1=fract(uTime*0.11+foamN*0.45+patchFoam*0.30);",
+   " float front2=fract(uTime*0.073+0.47+foamN2*0.40);",
+   " float band1=exp(-pow((foamD-(1.0-front1)*16.0)/2.6,2.0))*sin(front1*3.14159);",
+   " float band2=exp(-pow((foamD-(1.0-front2)*22.0)/3.6,2.0))*sin(front2*3.14159);",
+   " float shoreFoam=((band1*0.55+band2*0.38)*smoothstep(24.0,3.0,foamD)",
+   "  +smoothstep(4.5,0.6,foamD)*0.50)*lace*patchFoam;",
+   " shoreFoam*=shoreType*(0.45+uFoam);",
    " foam=max(foam,shoreFoam*exp(-dist/520.0));",
-   " vec3 foamCol=mix(vec3(0.90,0.94,0.94),uHorizon,0.13)*(1.0-uNight*0.48);",
-   " col=mix(col,foamCol,clamp(foam,0.0,0.72));",
+   " vec3 foamCol=mix(vec3(0.88,0.92,0.92),uHorizon,0.10);",
+   " foamCol=mix(foamCol,vec3(0.30,0.38,0.44),uNight*0.78);",
+   " col=mix(col,foamCol,clamp(foam,0.0,0.62));",
    " col*=1.0-uNight*0.13;",
    /* 遠海融合地平線 + 霧：暖色同樣只朝夕陽方向，遠近連續過渡 */
    " vec3 farRef=mix(uSky,uHorizon,sunSide)*0.84;",
@@ -1817,7 +1843,7 @@ function buildWorld(){
     露出整片平面色塊，看起來像破圖／陸地 */
  farSea.rotation.x=-Math.PI/2;farSea.position.y=-2.65;farSea.frustumCulled=false;
  scene.add(farSea);window._farSea=farSea;
- buildClouds();buildZones();buildPort();buildBirds();buildRain();buildSchools();
+ buildClouds();buildZones();buildPort();buildShoreSurf();buildBirds();buildPlane();buildRain();buildSchools();
  applyQuality();
 }
 /* 幾何雲層：扁平多面體雲塊，三種明暗，InstancedMesh */
@@ -2336,8 +2362,11 @@ function islandColor(P,dx,dz,y,slope,out){
  if(y<2.3){ /* 陸水交界沙地過渡：緩坡寬沙灘、陡崖窄沙帶，水線處一律是沙 */
   var sandTop=1.15+1.15*(1-tSmooth(0.35,1.1,slope));
   if(y<sandTop){
-   out.copy(cSand).multiplyScalar(0.8+clamp(y/Math.max(sandTop,0.1),0,1)*0.3);
-   if(y<0.42)out.lerp(new THREE.Color(0xf4f2e8),0.3); /* 浪洗白邊 */
+   out.copy(cSand).multiplyScalar(0.86+clamp(y/Math.max(sandTop,0.1),0,1)*0.26);
+   /* 濕沙帶：水線附近固定深色飽和、往上漸乾變亮（烘焙頂點色，沙灘本身完全不動） */
+   var wetK=1-tSmooth(0.3,1.3,y);
+   out.multiplyScalar(1-wetK*0.34);
+   out.lerp(new THREE.Color(0x6a7a72),wetK*0.16);
    if(slope>0.8)out.lerp(cRock,tSmooth(0.8,1.6,slope)*0.35*clamp((y-0.5)/1.2,0,1));
    return out;
   }
@@ -2582,8 +2611,8 @@ function island(x,z,r,h,style,opts){
   var ry2=Math.min(terrainHeight(TP,rx,rz),0.4)-size*rr(0.28,0.5);
   pushRock(Math.floor(rng()*4),{x:rx,y:ry2,z:rz,ry:rr(0,6.28),
    sx:size*rr(0.85,1.45),sy:size*rr(0.55,1.0),sz:size*rr(0.85,1.35),tint:rr(0.8,1.02)});
-  sandPadList.push({x:rx,y:0.02,z:rz,ry:rr(0,6.28),
-   sx:size*2.1,sy:1,sz:size*1.9,tint:rr(0.88,1.05)});
+  sandPadList.push({x:rx,y:-0.18,z:rz,ry:rr(0,6.28),
+   sx:size*1.8,sy:0.6,sz:size*1.65,tint:rr(0.7,0.86)});
   if(size>1.6&&ry2+size*0.4>0.4)
    g.userData.rocks.push({x:x+rx,z:z+rz,r:size*0.92});
  }
@@ -2597,8 +2626,8 @@ function island(x,z,r,h,style,opts){
   pushRock(Math.floor(rng()*4),{x:tx,y:Math.min(terrainHeight(TP,tx,tz),0.6)-tsize*0.18,
    z:tz,ry:rr(0,6.28),sx:tsize*rr(0.8,1.4),sy:tsize*rr(0.55,1.0),sz:tsize*rr(0.8,1.3),
    tint:rr(0.82,1.08)});
-  sandPadList.push({x:tx,y:0.02,z:tz,ry:rr(0,6.28),
-   sx:tsize*2.0,sy:1,sz:tsize*1.8,tint:rr(0.88,1.05)});
+  sandPadList.push({x:tx,y:-0.18,z:tz,ry:rr(0,6.28),
+   sx:tsize*1.75,sy:0.6,sz:tsize*1.6,tint:rr(0.7,0.86)});
  }
  var boulders=Math.round(r*0.22*TP.st.rock*dens*(r>120?2.4:1))+2;
  for(var bo=0;bo<boulders;bo++){
@@ -2648,7 +2677,8 @@ function island(x,z,r,h,style,opts){
   if(im)vegGroup.add(im);
  });
  if(sandPadList.length){
-  var sandHex=(ISLAND_PALETTES[style]||ISLAND_PALETTES.grass).sand;
+  var sandHex=new THREE.Color((ISLAND_PALETTES[style]||ISLAND_PALETTES.grass).sand)
+   .multiplyScalar(0.8).getHex(); /* 濕沙色，不浮出水面成圓盤 */
   var padGeo=mergeParts([
    {geo:new THREE.CylinderGeometry(0.72,1.18,0.85,11),x:0,y:-0.18,z:0,color:sandHex},
    {geo:new THREE.CylinderGeometry(0.45,0.78,0.5,9),x:0.22,y:0.16,z:-0.14,color:sandHex}]);
@@ -2816,14 +2846,23 @@ function buildGlowCrystals(){
  scene.add(motes);zoneFx.motes=motes;
 }
 
-/* ---------- 全地圖岸邊動態浪花 ----------
-   依每座島真實水線(shore[])鋪設實例化浪花帶：沙灘寬而柔、懸崖窄而
-   濺高、岩石/礁石環繞拍打、洞穴口加強；相位與海浪流向同步推進，
-   近船 650m 內逐幀更新、遠處靜止(LOD)。濕潤帶以深色半透明片模擬
-   淺水濕沙反射。單一 InstancedMesh 一次 draw call。 */
+/* ---------- 海岸線浪花系統 V2（GPU 多層不同步） ----------
+   陸地/沙灘幾何、座標、材質完全固定；只有海水水膜與泡沫在動。
+   每個岸線點四層：0 透明水膜(沖上沙灘再退回) 1 主泡沫蕾絲(破碎不連續)
+   2 外圈碎浪(相位領先) 3 岩石/懸崖/礁石飛濺(直立 billboard)。
+   每實例獨立週期/相位/種子 + 迎浪面強背浪面弱，永不同步、永不連成環。
+   泡沫色隨晝夜變暗，夜晚不是發光白邊。單一 draw call，CPU 只更新 uniform。 */
 var shoreSurf=null;
 function buildShoreSurf(){
  var data=[];
+ function pushPt(x,z,nx,nz,type){
+  var seed=Math.random();
+  data.push({x:x,z:z,nx:nx,nz:nz,type:type,layer:0,seed:seed});
+  data.push({x:x,z:z,nx:nx,nz:nz,type:type,layer:1,seed:seed});
+  if(seed<0.62)data.push({x:x,z:z,nx:nx,nz:nz,type:type,layer:2,seed:seed});
+  if(type>=1&&type<=3&&seed<0.42)
+   data.push({x:x,z:z,nx:nx,nz:nz,type:type,layer:3,seed:seed});
+ }
  colliders.forEach(function(c){
   if((c.isl||c.port)&&c.shore){
    var n=c.shore.length;
@@ -2835,101 +2874,173 @@ function buildShoreSurf(){
     var x0=c.x+Math.cos(a0)*r0,z0=c.z+Math.sin(a0)*r0;
     var x1=c.x+Math.cos(a1)*r1,z1=c.z+Math.sin(a1)*r1;
     var segLen=Math.hypot(x1-x0,z1-z0);
-    var steps=Math.max(1,Math.round(segLen/4.0));
+    var steps=Math.max(1,Math.round(segLen/5.2));
+    /* 海灣內岸線半徑明顯縮小 -> 海灣型：浪小、膜薄、週期長 */
+    var bay=(c.beachR&&r0<c.beachR*0.74);
+    var type=bay?4:(cliffy?2:(beachy?0:1));
     for(var s2=0;s2<steps;s2++){
      var f=(s2+0.5)/steps;
      var px=x0+(x1-x0)*f,pz=z0+(z1-z0)*f;
      var dx=px-c.x,dz=pz-c.z,dl=Math.hypot(dx,dz)||1;
-     data.push({x:px,z:pz,nx:dx/dl,nz:dz/dl,
-      type:cliffy?2:beachy?0:1,
-      ph:(px*0.055+pz*0.04),seed:Math.random()});
-    /* 第二層外圈碎浪：與內層相位錯開，岸線浪花有前後兩道 */
-    data.push({x:px+dx/dl*3.4,z:pz+dz/dl*3.4,nx:dx/dl,nz:dz/dl,
-      type:cliffy?2:beachy?0:1,outer:1,
-      ph:(px*0.055+pz*0.04)+1.9,seed:Math.random()});
+     pushPt(px,pz,dx/dl,dz/dl,type);
     }
    }
   }else if(c.rock&&c.r>1.8){
    var m2=Math.max(7,Math.round(c.r*1.7));
    for(var j=0;j<m2;j++){
     var ra=j/m2*Math.PI*2;
-    data.push({x:c.x+Math.cos(ra)*(c.r+0.7),z:c.z+Math.sin(ra)*(c.r+0.7),
-     nx:Math.cos(ra),nz:Math.sin(ra),type:3,
-     ph:(c.x*0.055+c.z*0.04),seed:Math.random()});
+    pushPt(c.x+Math.cos(ra)*(c.r+0.7),c.z+Math.sin(ra)*(c.r+0.7),
+     Math.cos(ra),Math.sin(ra),3);
    }
   }
  });
  /* 海蝕洞口浪花加強 */
  for(var ci=0;ci<10;ci++){
   var ca=ci/10*Math.PI*2;
-  data.push({x:-539+Math.cos(ca)*9,z:-559+Math.sin(ca)*9,
-   nx:Math.cos(ca),nz:Math.sin(ca),type:3,ph:ci*0.6,seed:Math.random()});
+  pushPt(-539+Math.cos(ca)*9,-559+Math.sin(ca)*9,Math.cos(ca),Math.sin(ca),3);
  }
- var geo=new THREE.PlaneGeometry(1,1);
- geo.rotateX(-Math.PI/2);
- var mat=new THREE.MeshBasicMaterial({map:glowTexture(),transparent:true,
-  opacity:0.96,depthWrite:false,color:0xffffff});
- var mesh=new THREE.InstancedMesh(geo,mat,data.length);
- mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
- mesh.frustumCulled=false;mesh.renderOrder=6;
- var col=new THREE.Color();
- for(var i2=0;i2<data.length;i2++){
+ var count=data.length;
+ var base=new THREE.PlaneGeometry(1,1);
+ var geo=new THREE.InstancedBufferGeometry();
+ geo.index=base.index;
+ geo.setAttribute("position",base.attributes.position);
+ geo.setAttribute("uv",base.attributes.uv);
+ var aPos=new Float32Array(count*3),aNorm=new Float32Array(count*2),
+     aInfo=new Float32Array(count*4);
+ for(var i2=0;i2<count;i2++){
   var d=data[i2];
-  col.setHex(d.type===0?0xf4fbff:d.type===2?0xe8f4fa:0xeef8fc);
-  mesh.setColorAt(i2,col);
+  aPos[i2*3]=d.x;aPos[i2*3+1]=0;aPos[i2*3+2]=d.z;
+  aNorm[i2*2]=d.nx;aNorm[i2*2+1]=d.nz;
+  aInfo[i2*4]=d.type;aInfo[i2*4+1]=d.layer;
+  aInfo[i2*4+2]=d.seed;aInfo[i2*4+3]=0.75+Math.random()*0.55;
  }
- if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+ geo.setAttribute("aPos",new THREE.InstancedBufferAttribute(aPos,3));
+ geo.setAttribute("aNorm",new THREE.InstancedBufferAttribute(aNorm,2));
+ geo.setAttribute("aInfo",new THREE.InstancedBufferAttribute(aInfo,4));
+ geo.instanceCount=count;
+ var mat=new THREE.ShaderMaterial({
+  transparent:true,depthWrite:false,side:THREE.DoubleSide,
+  uniforms:{uTime:{value:0},uAmpSea:{value:0.4},
+   uFlow:{value:new THREE.Vector2(0.94,0.34)},
+   uFoamCol:{value:new THREE.Color(0.9,0.93,0.93)},
+   uFilmCol:{value:new THREE.Color(0.16,0.42,0.42)},
+   uFogColor:{value:new THREE.Color(0xe0a37c)},
+   uFogNear:{value:260},uFogFar:{value:1650}},
+  vertexShader:[
+   "attribute vec3 aPos;attribute vec2 aNorm;attribute vec4 aInfo;",
+   "uniform float uTime;uniform float uAmpSea;uniform vec2 uFlow;",
+   "varying vec2 vUv;varying vec4 vInfo;varying float vAlpha;varying float vDist;",
+   "void main(){",
+   " vUv=uv;vInfo=aInfo;",
+   " float type=aInfo.x;float layer=aInfo.y;float seed=aInfo.z;float scl=aInfo.w;",
+   /* 依地形週期：沙灘緩、海灣最緩、礁石懸崖急；相位含種子與沿流向位置，不同步 */
+   " float period=type<0.5?7.5:type<1.5?5.2:type<2.5?4.6:type<3.5?4.2:9.5;",
+   " float delay=layer<0.5?0.18:layer<1.5?0.10:0.0;",
+   " float phase=fract(uTime/period+seed*7.31+dot(aPos.xz,uFlow)*0.006-delay);",
+   " float surge=phase<0.38?smoothstep(0.0,0.38,phase):1.0-smoothstep(0.38,1.0,phase);",
+   " surge=pow(surge,0.8);",
+   " float exposure=0.55+0.6*clamp(dot(aNorm,-uFlow)*0.5+0.5,0.0,1.0);",
+   " float ampK=(0.65+0.5*uAmpSea)*exposure;",
+   " float along,inw,off,y;",
+   " if(type<0.5||type>3.5){along=11.5;inw=layer<0.5?13.0:layer<1.5?5.5:7.5;}",      /* 沙灘/海灣 */
+   " else if(type<1.5){along=8.5;inw=layer<0.5?7.0:layer<1.5?4.2:5.5;}",              /* 岩石 */
+   " else if(type<2.5){along=7.5;inw=layer<0.5?4.5:layer<1.5?3.2:5.0;}",              /* 懸崖 */
+   " else{along=6.5;inw=layer<0.5?5.5:layer<1.5?3.8:5.0;}",                          /* 礁石/洞口 */
+   " if(type>3.5){along*=0.85;inw*=0.7;}",                                             /* 海灣更小 */
+   " if(layer<0.5){off=mix(3.6,-3.4,surge)*ampK;y=0.30;}",
+   " else if(layer<1.5){off=mix(4.4,-1.7,surge)*ampK;y=0.36;}",
+   " else if(layer<2.5){off=mix(10.5,4.2,surge)*ampK;y=0.27;}",
+   " else{off=0.7;y=0.3;}",
+   " along*=scl;inw*=scl*(0.8+0.35*surge);",
+   " vec3 world;",
+   " float pulse=exp(-pow((phase-0.36)/0.17,2.0));",
+   " if(layer>2.5){", /* 飛濺：直立面，撞擊瞬間衝高後消散 */
+   "  vec3 center=aPos+vec3(aNorm.x,0.0,aNorm.y)*off;",
+   "  vec3 camRight=normalize(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]));",
+   "  float hgt=(1.1+2.4*seed)*(0.5+uAmpSea)*exposure*pulse;",
+   "  world=center+camRight*position.x*(2.6+2.2*seed)*scl",
+   "   +vec3(0.0,(position.y+0.5)*hgt+0.25,0.0);",
+   "  vAlpha=pulse;",
+   " }else{",
+   "  vec2 tang=vec2(-aNorm.y,aNorm.x);",
+   "  vec2 center=aPos.xz+aNorm*off;",
+   "  vec2 xz=center+tang*position.x*along+aNorm*position.y*inw;",
+   "  world=vec3(xz.x,y+sin(uTime*1.3+seed*40.0)*0.025,xz.y);",
+   "  vAlpha=layer<0.5?(0.25+0.75*surge):sin(3.14159*clamp(phase*1.12,0.0,1.0));",
+   " }",
+   " vAlpha*=exposure;",
+   " vDist=length(cameraPosition-world);",
+   " vAlpha*=exp(-vDist/640.0);",
+   " gl_Position=projectionMatrix*viewMatrix*vec4(world,1.0);}"].join("\n"),
+  fragmentShader:[
+   "uniform float uTime;uniform vec3 uFoamCol;uniform vec3 uFilmCol;",
+   "uniform vec3 uFogColor;uniform float uFogNear;uniform float uFogFar;",
+   "varying vec2 vUv;varying vec4 vInfo;varying float vAlpha;varying float vDist;",
+   "float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}",
+   "float vnoise(vec2 p){vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.0-2.0*f);",
+   " return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}",
+   "float fbm(vec2 p){return vnoise(p)*0.62+vnoise(p*2.17+7.3)*0.38;}",
+   "void main(){",
+   " float layer=vInfo.y;float seed=vInfo.z;",
+   " float edge=smoothstep(0.0,0.24,vUv.x)*smoothstep(1.0,0.76,vUv.x)",
+   "  *smoothstep(0.0,0.20,vUv.y)*smoothstep(1.0,0.80,vUv.y);",
+   " vec3 col;float alpha;",
+   " if(layer<0.5){", /* 透明水膜：薄、透、帶天空反射微光，內緣一線碎泡 */
+   "  float n=fbm(vUv*vec2(3.0,6.0)+seed*17.0-vec2(0.0,uTime*0.05));",
+   "  alpha=vAlpha*0.34*edge*(0.5+0.5*n);",
+   "  col=uFilmCol*(0.85+0.4*n);",
+   "  float rim=smoothstep(0.20,0.03,vUv.y)*smoothstep(0.45,0.8,fbm(vUv*vec2(9.0,3.0)+seed*29.0));",
+   "  col=mix(col,uFoamCol,rim*0.8);alpha=max(alpha,rim*vAlpha*0.55*edge);",
+   " }else if(layer<1.5){", /* 主泡沫：噪聲蕾絲，破碎、濃淡不一 */
+   "  float n=fbm(vUv*vec2(7.0,3.2)+seed*23.0+vec2(uTime*0.03,-uTime*0.06));",
+   "  alpha=vAlpha*smoothstep(0.40,0.72,n)*edge*0.85;",
+   "  col=uFoamCol*(0.82+0.34*n);",
+   " }else if(layer<2.5){", /* 外圈碎浪：更碎、更淡 */
+   "  float n=fbm(vUv*vec2(9.0,4.0)+seed*31.0+vec2(-uTime*0.04,0.0));",
+   "  alpha=vAlpha*smoothstep(0.50,0.80,n)*edge*0.58;",
+   "  col=uFoamCol*(0.85+0.3*n);",
+   " }else{", /* 飛濺水霧 */
+   "  float n=fbm(vUv*vec2(5.0,7.0)+seed*41.0-vec2(0.0,uTime*0.4));",
+   "  alpha=vAlpha*smoothstep(0.42,0.85,n)*(1.0-vUv.y)",
+   "   *smoothstep(0.0,0.3,vUv.x)*smoothstep(1.0,0.7,vUv.x)*0.75;",
+   "  col=uFoamCol*(0.88+0.25*n);",
+   " }",
+   " if(alpha<0.004)discard;",
+   " col=mix(col,uFogColor,smoothstep(uFogNear,uFogFar,vDist));",
+   " gl_FragColor=vec4(col,alpha);}"].join("\n")});
+ var mesh=new THREE.Mesh(geo,mat);
+ mesh.frustumCulled=false;mesh.renderOrder=6;
  scene.add(mesh);
- shoreSurf={mesh:mesh,data:data,idx:0};
+ shoreSurf={mesh:mesh,data:data,mat:mat,count:count};
  updateShoreSurf(0,true);
 }
-var _surfM4=null,_surfQ=null,_surfE=null,_surfV=null,_surfS=null;
 function updateShoreSurf(t,force){
  if(!shoreSurf)return;
- if(!_surfM4){_surfM4=new THREE.Matrix4();_surfQ=new THREE.Quaternion();
-  _surfE=new THREE.Euler();_surfV=new THREE.Vector3();_surfS=new THREE.Vector3()}
- var data=shoreSurf.data,mesh=shoreSurf.mesh;
- var flowX=Math.cos(sea.flowAng),flowZ=Math.sin(sea.flowAng);
- var amp=0.55+sea.amp*0.5;
- var total=data.length;
- var start=force?0:shoreSurf.idx;
- var count=force?total:Math.min(total,1500);
- for(var k=0;k<count;k++){
-  var i=(start+k)%total,d=data[i];
-  var dx=d.x-boat.x,dz=d.z-boat.z;
-  var dist2=dx*dx+dz*dz;
-  if(!force&&dist2>680*680)continue;
-  /* 浪相位：沿海流方向推進 + 局部種子，拍岸週期約 3.4 秒 */
-  var wave=Math.sin(t*1.85-(d.x*flowX+d.z*flowZ)*0.045+d.ph*2.1+d.seed*1.7);
-  var surge=0.5+0.5*wave;
-  var inw,along,off,y;
-  if(d.type===0){        /* 沙灘：寬浪帶前後沖刷 */
-   inw=(4.6+6.2*surge)*amp;along=9.5;off=2.0-surge*3.4;y=0.2;
-  }else if(d.type===2){  /* 懸崖：窄帶貼壁、浪湧時抬高濺起 */
-   inw=(2.2+2.6*surge)*amp;along=8.2;off=0.9-surge*1.1;y=0.26+surge*1.25*amp;
-  }else if(d.type===3){  /* 礁石/洞口：環繞拍打 */
-   inw=(3.0+3.6*surge)*amp;along=7.0;off=0.5-surge*1.5;y=0.24+surge*0.6*amp;
-  }else{                 /* 岩石海岸 */
-   inw=(3.4+4.2*surge)*amp;along=8.8;off=1.3-surge*2.2;y=0.22+surge*0.45*amp;
-  }
-  if(d.outer){inw*=0.72;along*=0.85;y*=0.7}
-  _surfV.set(d.x+d.nx*off,y,d.z+d.nz*off);
-  _surfE.set(0,Math.atan2(d.nx,d.nz),0);
-  _surfQ.setFromEuler(_surfE);
-  _surfS.set(along,1,inw);
-  _surfM4.compose(_surfV,_surfQ,_surfS);
-  mesh.setMatrixAt(i,_surfM4);
+ var u=shoreSurf.mat.uniforms;
+ u.uTime.value=t;
+ u.uAmpSea.value=sea.amp;
+ u.uFlow.value.set(Math.cos(sea.flowAng),Math.sin(sea.flowAng));
+ /* 泡沫/水膜隨晝夜：夜晚藍灰暗色，絕不發光；黃昏帶一點夕陽暖色 */
+ var df=(typeof dayFactor!=="undefined")?dayFactor:0.55;
+ u.uFoamCol.value.setRGB(
+  0.30+0.62*df,0.38+0.57*df,0.44+0.50*df);
+ u.uFilmCol.value.setRGB(
+  0.05+0.13*df,0.13+0.30*df,0.16+0.28*df);
+ if(typeof oceanMat!=="undefined"&&oceanMat)
+  u.uFoamCol.value.lerp(oceanMat.uniforms.uHorizon.value,0.10*df);
+ if(scene&&scene.fog){
+  u.uFogColor.value.copy(scene.fog.color);
+  u.uFogNear.value=scene.fog.near;u.uFogFar.value=scene.fog.far;
  }
- shoreSurf.idx=(start+count)%total;
- mesh.instanceMatrix.needsUpdate=true;
 }
 function sandSkirt(x,z,r,hex){
  /* 岩柱/拱腳/礁石基座沙裙：陸水交界先沙後石，浪花拍在沙邊上 */
- var m=new THREE.Mesh(new THREE.CylinderGeometry(r*0.8,r*1.32,1.15,18),mat(hex||0xc8ae8c));
- m.position.set(x,0.02,z);m.receiveShadow=true;scene.add(m);
+ var wetHex=new THREE.Color(hex||0xc8ae8c).multiplyScalar(0.82).getHex();
+ var m=new THREE.Mesh(new THREE.CylinderGeometry(r*0.8,r*1.32,1.15,18),mat(wetHex));
+ m.position.set(x,-0.34,z);m.receiveShadow=true;scene.add(m);
  var m2=new THREE.Mesh(new THREE.CylinderGeometry(r*0.52,r*0.86,0.8,14),
-  mat(new THREE.Color(hex||0xc8ae8c).multiplyScalar(1.08).getHex()));
- m2.position.set(x+r*0.14,0.42,z-r*0.1);m2.receiveShadow=true;scene.add(m2);
+  mat(new THREE.Color(hex||0xc8ae8c).multiplyScalar(0.9).getHex()));
+ m2.position.set(x+r*0.14,-0.18,z-r*0.1);m2.receiveShadow=true;scene.add(m2);
  return m;
 }
 function buildZones(){
@@ -3018,7 +3129,6 @@ function buildZones(){
   }
  });
  buildWorldV2(); /* WORLD EXPANSION V2：峽谷/外海群島/NPC/海洋生命 */
- buildShoreSurf(); /* 全地圖岸邊動態浪花 */
 }
 function house(x,z,ry,wallC,roofC,s,baseY){
  var g=new THREE.Group();s=s||1;
@@ -3140,8 +3250,11 @@ function buildPort(){
      Math.pow((portHeight(dx,dz+e)-portHeight(dx,dz-e))/(2*e),2));
     var patch=tFbm(dx*0.035+21,dz*0.035+6,63);
     if(y<0.4)tmpC.copy(cSand).lerp(new THREE.Color(0x3d5a5e),clamp((0.4-y)/5,0,0.8));
-    else if(y<1.15+1.1*(1-tSmooth(0.35,1.0,slope)))
-     tmpC.copy(cSand).multiplyScalar(0.8+clamp(y/2.0,0,1)*0.3);
+    else if(y<1.15+1.1*(1-tSmooth(0.35,1.0,slope))){
+     tmpC.copy(cSand).multiplyScalar(0.86+clamp(y/2.0,0,1)*0.26);
+     var pWet=1-tSmooth(0.3,1.3,y);
+     tmpC.multiplyScalar(1-pWet*0.34);tmpC.lerp(new THREE.Color(0x6a7a72),pWet*0.16);
+    }
     else{
      tmpC.copy(cGrass).lerp(cGrass2,patch);
      if(patch<0.36)tmpC.lerp(cDirt,0.4); /* 村落土路/裸地斑 */
@@ -3411,6 +3524,218 @@ function buildBirds(){
   g.userData={cx:rand(-300,300),cz:rand(-400,100),r:rand(60,190),h:rand(34,70),
    sp:rand(0.05,0.11)*(Math.random()<0.5?1:-1),ph:rand(0,6.28)};
   birds.push(g);scene.add(g);
+ }
+}
+/* ---------- 偶爾飛過的小飛機 + 消散尾跡 ----------
+   高翼單引擎小飛機（螺旋槳/機翼尾翼/座艙玻璃/塗裝/起落架/航行燈），
+   每隔一段時間從遠方天空緩緩飛過，翼尖尾跡生成後擴散消散，治癒不打擾。 */
+var planeFly=null;
+function buildPlane(){
+ var g=new THREE.Group();
+ var cream=0xf4efe4,accent=0xc8552e,accent2=0x1f6f78,dark=0x2c343c,metal=0x9aa4ac;
+ var parts=[
+  /* 機身：引擎罩/座艙膨起/後機身收細/尾錐 */
+  {geo:new THREE.CylinderGeometry(0.72,0.94,1.7,18),x:0,y:0,z:3.55,rx:Math.PI/2,color:cream},
+  {geo:new THREE.CylinderGeometry(0.95,0.95,0.34,18),x:0,y:0,z:2.78,rx:Math.PI/2,color:accent},
+  {geo:new THREE.SphereGeometry(1,20,14),x:0,y:0.12,z:1.55,sx:0.96,sy:1.02,sz:1.95,color:cream},
+  {geo:new THREE.CylinderGeometry(0.34,0.86,4.7,16),x:0,y:0.22,z:-1.75,rx:Math.PI/2,color:cream},
+  {geo:new THREE.ConeGeometry(0.34,1.1,14),x:0,y:0.34,z:-4.55,rx:-Math.PI/2,color:cream},
+  /* 引擎進氣口/排氣管 */
+  {geo:new THREE.BoxGeometry(0.42,0.3,0.24),x:-0.44,y:-0.34,z:4.32,color:dark},
+  {geo:new THREE.BoxGeometry(0.42,0.3,0.24),x:0.44,y:-0.34,z:4.32,color:dark},
+  {geo:new THREE.CylinderGeometry(0.09,0.11,0.85,8),x:0.62,y:-0.72,z:3.1,rx:Math.PI/2.4,color:metal},
+  /* 主翼（微上反角）+ 翼尖 + 襟翼/副翼分界 + 塗裝帶 */
+  {geo:new THREE.BoxGeometry(6.9,0.17,1.95),x:-3.42,y:1.34,z:1.5,rz:0.05,color:cream},
+  {geo:new THREE.BoxGeometry(6.9,0.17,1.95),x:3.42,y:1.34,z:1.5,rz:-0.05,color:cream},
+  {geo:new THREE.SphereGeometry(1,14,10),x:-6.85,y:1.51,z:1.5,sx:0.42,sy:0.1,sz:0.98,color:accent},
+  {geo:new THREE.SphereGeometry(1,14,10),x:6.85,y:1.51,z:1.5,sx:0.42,sy:0.1,sz:0.98,color:accent},
+  {geo:new THREE.BoxGeometry(2.5,0.19,0.34),x:-4.9,y:1.47,z:0.62,rz:0.05,color:accent2},
+  {geo:new THREE.BoxGeometry(2.5,0.19,0.34),x:4.9,y:1.47,z:0.62,rz:-0.05,color:accent2},
+  {geo:new THREE.BoxGeometry(2.2,0.19,0.34),x:-1.85,y:1.32,z:0.62,rz:0.05,color:0xd9d2c2},
+  {geo:new THREE.BoxGeometry(2.2,0.19,0.34),x:1.85,y:1.32,z:0.62,rz:-0.05,color:0xd9d2c2},
+  /* 翼支柱 */
+  {geo:new THREE.CylinderGeometry(0.055,0.055,3.5,7),x:-2.05,y:0.42,z:1.72,rz:1.02,color:metal},
+  {geo:new THREE.CylinderGeometry(0.055,0.055,3.5,7),x:2.05,y:0.42,z:1.72,rz:-1.02,color:metal},
+  {geo:new THREE.CylinderGeometry(0.045,0.045,3.4,7),x:-2.0,y:0.42,z:1.08,rz:1.04,color:metal},
+  {geo:new THREE.CylinderGeometry(0.045,0.045,3.4,7),x:2.0,y:0.42,z:1.08,rz:-1.04,color:metal},
+  /* 尾翼：垂直安定面/方向舵塗裝/水平安定面/升降舵 */
+  {geo:new THREE.BoxGeometry(0.16,1.85,1.55),x:0,y:1.22,z:-4.35,rx:-0.16,color:cream},
+  {geo:new THREE.BoxGeometry(0.19,1.5,0.62),x:0,y:1.3,z:-4.98,rx:-0.1,color:accent},
+  {geo:new THREE.SphereGeometry(1,12,8),x:0,y:2.12,z:-4.55,sx:0.1,sy:0.3,sz:0.72,color:accent},
+  {geo:new THREE.BoxGeometry(4.7,0.14,1.2),x:0,y:0.52,z:-4.55,color:cream},
+  {geo:new THREE.BoxGeometry(4.7,0.16,0.3),x:0,y:0.52,z:-5.18,color:accent2},
+  {geo:new THREE.SphereGeometry(1,10,8),x:-2.36,y:0.52,z:-4.55,sx:0.24,sy:0.09,sz:0.6,color:accent},
+  {geo:new THREE.SphereGeometry(1,10,8),x:2.36,y:0.52,z:-4.55,sx:0.24,sy:0.09,sz:0.6,color:accent},
+  /* 機身塗裝腰線（雙色細帶沿機身收尾） */
+  {geo:new THREE.BoxGeometry(0.06,0.3,5.6),x:-0.88,y:-0.18,z:0.35,rx:0.045,color:accent},
+  {geo:new THREE.BoxGeometry(0.06,0.3,5.6),x:0.88,y:-0.18,z:0.35,rx:0.045,color:accent},
+  {geo:new THREE.BoxGeometry(0.06,0.13,5.6),x:-0.9,y:-0.42,z:0.35,rx:0.045,color:accent2},
+  {geo:new THREE.BoxGeometry(0.06,0.13,5.6),x:0.9,y:-0.42,z:0.35,rx:0.045,color:accent2},
+  /* 起落架：主輪+輪罩/前輪/支柱 */
+  {geo:new THREE.CylinderGeometry(0.07,0.07,1.25,8),x:-1.02,y:-1.15,z:1.35,rz:0.34,color:metal},
+  {geo:new THREE.CylinderGeometry(0.07,0.07,1.25,8),x:1.02,y:-1.15,z:1.35,rz:-0.34,color:metal},
+  {geo:new THREE.CylinderGeometry(0.44,0.44,0.3,16),x:-1.28,y:-1.82,z:1.35,rz:Math.PI/2,color:dark},
+  {geo:new THREE.CylinderGeometry(0.44,0.44,0.3,16),x:1.28,y:-1.82,z:1.35,rz:Math.PI/2,color:dark},
+  {geo:new THREE.CylinderGeometry(0.2,0.2,0.34,12),x:-1.28,y:-1.82,z:1.35,rz:Math.PI/2,color:metal},
+  {geo:new THREE.CylinderGeometry(0.2,0.2,0.34,12),x:1.28,y:-1.82,z:1.35,rz:Math.PI/2,color:metal},
+  {geo:new THREE.SphereGeometry(1,14,10),x:-1.28,y:-1.66,z:1.35,sx:0.24,sy:0.34,sz:0.72,color:accent},
+  {geo:new THREE.SphereGeometry(1,14,10),x:1.28,y:-1.66,z:1.35,sx:0.24,sy:0.34,sz:0.72,color:accent},
+  {geo:new THREE.CylinderGeometry(0.06,0.06,1.15,8),x:0,y:-1.25,z:3.35,rx:0.18,color:metal},
+  {geo:new THREE.CylinderGeometry(0.34,0.34,0.24,14),x:0,y:-1.9,z:3.48,rz:Math.PI/2,color:dark},
+  {geo:new THREE.SphereGeometry(1,12,9),x:0,y:-1.76,z:3.48,sx:0.2,sy:0.27,sz:0.58,color:accent},
+  /* 天線/空速管/座艙窗柱 */
+  {geo:new THREE.CylinderGeometry(0.025,0.045,0.72,6),x:0,y:1.62,z:0.15,rx:-0.22,color:dark},
+  {geo:new THREE.CylinderGeometry(0.03,0.03,0.85,6),x:-3.1,y:1.12,z:2.15,rx:Math.PI/2,color:metal},
+  {geo:new THREE.BoxGeometry(0.09,0.85,0.09),x:-0.72,y:0.82,z:2.62,rx:-0.42,color:dark},
+  {geo:new THREE.BoxGeometry(0.09,0.85,0.09),x:0.72,y:0.82,z:2.62,rx:-0.42,color:dark},
+  {geo:new THREE.BoxGeometry(0.08,0.8,0.08),x:-0.84,y:0.8,z:1.15,color:dark},
+  {geo:new THREE.BoxGeometry(0.08,0.8,0.08),x:0.84,y:0.8,z:1.15,color:dark}
+ ];
+ var body=new THREE.Mesh(mergeParts(parts),
+  new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.38,metalness:0.08}));
+ body.castShadow=false;g.add(body);
+ /* 座艙玻璃：斜視反射天空、透見深色內裝 */
+ var canopy=new THREE.Mesh(new THREE.SphereGeometry(1,22,15),
+  new THREE.MeshStandardMaterial({color:0x2c4a5e,roughness:0.08,metalness:0.35,
+   transparent:true,opacity:0.82}));
+ canopy.scale.set(0.8,0.74,1.62);canopy.position.set(0,0.8,1.78);g.add(canopy);
+ var seats=new THREE.Mesh(mergeParts([
+  {geo:new THREE.BoxGeometry(0.52,0.85,0.3),x:-0.4,y:0.45,z:1.35,color:0x6a4a38},
+  {geo:new THREE.BoxGeometry(0.52,0.85,0.3),x:0.4,y:0.45,z:1.35,color:0x6a4a38},
+  {geo:new THREE.BoxGeometry(1.25,0.55,0.28),x:0,y:0.42,z:2.72,rx:-0.3,color:0x232b33}]),
+  new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.85}));
+ g.add(seats);
+ /* 螺旋槳：槳葉+槳轂整流罩+半透明旋轉模糊盤 */
+ var prop=new THREE.Group();prop.position.set(0,0,4.48);
+ var bladeMat=new THREE.MeshStandardMaterial({color:0x2c343c,roughness:0.45,metalness:0.2});
+ [-1,1].forEach(function(sd){
+  var blade=new THREE.Mesh(new THREE.BoxGeometry(0.24,1.62,0.07),bladeMat);
+  blade.position.y=sd*0.88;blade.rotation.y=0.5;
+  var tip=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.3,0.08),
+   new THREE.MeshStandardMaterial({color:0xf2c14e,roughness:0.5}));
+  tip.position.y=sd*1.58;prop.add(blade);prop.add(tip);
+ });
+ var spinner=new THREE.Mesh(new THREE.ConeGeometry(0.34,0.85,16),
+  new THREE.MeshStandardMaterial({color:accent,roughness:0.3,metalness:0.15}));
+ spinner.rotation.x=Math.PI/2;spinner.position.z=0.28;prop.add(spinner);
+ var disc=new THREE.Mesh(new THREE.CircleGeometry(1.78,36),
+  new THREE.MeshBasicMaterial({color:0xdfe8ec,transparent:true,opacity:0.13,
+   side:THREE.DoubleSide,depthWrite:false}));
+ disc.position.z=-0.06;prop.add(disc);
+ var rim=new THREE.Mesh(new THREE.TorusGeometry(1.78,0.035,6,40),
+  new THREE.MeshBasicMaterial({color:0xf4efe4,transparent:true,opacity:0.28,depthWrite:false}));
+ rim.position.z=-0.06;prop.add(rim);
+ g.add(prop);
+ /* 航行燈：左紅右綠/尾白頻閃/機背紅色防撞燈 */
+ function navLight(x,y,z,color,r){
+  var m=new THREE.Mesh(new THREE.SphereGeometry(r||0.13,10,8),
+   new THREE.MeshBasicMaterial({color:color}));
+  m.position.set(x,y,z);g.add(m);return m;
+ }
+ var navL=navLight(7.05,1.55,1.5,0xff3b30),navR=navLight(-7.05,1.55,1.5,0x2ee66b); /* 機頭+Z：左舷+X紅、右舷-X綠 */
+ var strobe=navLight(0,0.55,-5.35,0xffffff,0.15);
+ var beacon=navLight(0,2.28,-4.55,0xff2a1e,0.14);
+ g.visible=false;scene.add(g);
+ /* 尾跡：柔邊粒子池，生成後擴散、漂移、消散（飛機離開後尾跡仍慢慢散去） */
+ var TN=1100;
+ var tPos=new Float32Array(TN*3),tSize=new Float32Array(TN),tAlpha=new Float32Array(TN);
+ var tData=[];
+ for(var i=0;i<TN;i++){tData.push({life:0,max:1,vx:0,vy:0,vz:0,grow:1});tPos[i*3+1]=-999}
+ var tGeo=new THREE.BufferGeometry();
+ tGeo.setAttribute("position",new THREE.BufferAttribute(tPos,3));
+ tGeo.setAttribute("aSize",new THREE.BufferAttribute(tSize,1));
+ tGeo.setAttribute("aAlpha",new THREE.BufferAttribute(tAlpha,1));
+ var tMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
+  uniforms:{uColor:{value:new THREE.Color(0.96,0.95,0.93)}},
+  vertexShader:["attribute float aSize;attribute float aAlpha;varying float vA;",
+   "void main(){vA=aAlpha;vec4 mv=modelViewMatrix*vec4(position,1.0);",
+   "gl_PointSize=aSize*340.0/max(-mv.z,1.0);",
+   "gl_Position=projectionMatrix*mv;}"].join("\n"),
+  fragmentShader:["uniform vec3 uColor;varying float vA;",
+   "void main(){vec2 q=gl_PointCoord-0.5;float d=length(q)*2.0;",
+   "float a=vA*exp(-d*d*3.2);if(a<0.004)discard;",
+   "gl_FragColor=vec4(uColor,a);}"].join("\n")});
+ var trail=new THREE.Points(tGeo,tMat);
+ trail.frustumCulled=false;trail.renderOrder=3;scene.add(trail);
+ planeFly={group:g,prop:prop,navL:navL,navR:navR,strobe:strobe,beacon:beacon,
+  active:false,timer:rand(16,34),x:0,y:120,z:0,dx:1,dz:0,speed:38,alt:120,
+  traveled:0,emitAcc:0,trail:trail,tData:tData,tIdx:0,ph:rand(0,6.28)};
+}
+function spawnPlaneFly(){
+ if(!planeFly)return;
+ var ang=rand(0,Math.PI*2);
+ var dx=Math.cos(ang),dz=Math.sin(ang);
+ var off=rand(-280,280);
+ planeFly.dx=dx;planeFly.dz=dz;
+ planeFly.x=boat.x-dx*760-dz*off;
+ planeFly.z=boat.z-dz*760+dx*off;
+ planeFly.alt=rand(95,155);planeFly.y=planeFly.alt;
+ planeFly.speed=rand(34,44);planeFly.traveled=0;
+ planeFly.active=true;planeFly.group.visible=true;
+}
+function updatePlaneFly(dt,t){
+ if(!planeFly)return;
+ var P2=planeFly;
+ /* 尾跡粒子：擴散長大、隨風微漂、透明度先升後散 */
+ var pos=P2.trail.geometry.attributes.position,
+     siz=P2.trail.geometry.attributes.aSize,
+     alp=P2.trail.geometry.attributes.aAlpha,dirty=false;
+ for(var i=0;i<P2.tData.length;i++){
+  var d=P2.tData[i];
+  if(d.life<=0)continue;
+  d.life-=dt;dirty=true;
+  if(d.life<=0){alp.setX(i,0);pos.setY(i,-999);continue}
+  var k=1-d.life/d.max;
+  pos.setXYZ(i,pos.getX(i)+d.vx*dt,pos.getY(i)+d.vy*dt,pos.getZ(i)+d.vz*dt);
+  siz.setX(i,2.2+d.grow*k*13);
+  alp.setX(i,0.34*Math.sin(Math.PI*Math.min(k*1.15,1)));
+ }
+ if(dirty){pos.needsUpdate=true;siz.needsUpdate=true;alp.needsUpdate=true}
+ var df=(typeof dayFactor!=="undefined")?dayFactor:0.55;
+ P2.trail.material.uniforms.uColor.value.setRGB(
+  0.34+0.62*df,0.38+0.57*df,0.46+0.47*df);
+ if(!P2.active){
+  P2.timer-=dt;
+  if(P2.timer<=0)spawnPlaneFly();
+  return;
+ }
+ P2.traveled+=P2.speed*dt;
+ P2.x+=P2.dx*P2.speed*dt;P2.z+=P2.dz*P2.speed*dt;
+ P2.y=P2.alt+Math.sin(t*0.24+P2.ph)*3.2;
+ var g=P2.group;
+ g.position.set(P2.x,P2.y,P2.z);
+ g.lookAt(P2.x+P2.dx*10,P2.y+Math.cos(t*0.24+P2.ph)*1.4,P2.z+P2.dz*10);
+ g.rotateZ(Math.sin(t*0.31+P2.ph)*0.07); /* 緩慢左右輕晃的巡航姿態 */
+ P2.prop.rotation.z-=dt*46;
+ var blink=(t%1.15)<0.07;
+ P2.strobe.visible=blink;
+ P2.beacon.visible=(t%1.7)<0.32;
+ var nightK=1-df;
+ P2.navL.material.color.setHex(nightK>0.45?0xff5040:0xb83a30);
+ P2.navR.material.color.setHex(nightK>0.45?0x3dff7a:0x2a9a4e);
+ /* 翼尖雙尾跡 + 機身中央淡尾流 */
+ P2.emitAcc+=dt*95;
+ var tmp=new THREE.Vector3();
+ while(P2.emitAcc>=1){
+  P2.emitAcc-=1;
+  [-6.7,6.7,0].forEach(function(lx,li){
+   if(li===2&&Math.random()<0.55)return;
+   tmp.set(lx,li===2?0.2:1.45,li===2?-4.6:0.7);
+   g.localToWorld(tmp);
+   var idx=P2.tIdx++%P2.tData.length,dd=P2.tData[idx];
+   dd.max=dd.life=rand(6.5,10.5);
+   dd.vx=-P2.dx*1.6+rand(-0.5,0.5)+Math.cos(sea.flowAng)*0.7;
+   dd.vy=rand(-0.32,-0.08);
+   dd.vz=-P2.dz*1.6+rand(-0.5,0.5)+Math.sin(sea.flowAng)*0.7;
+   dd.grow=rand(0.8,1.25);
+   pos.setXYZ(idx,tmp.x+rand(-0.4,0.4),tmp.y+rand(-0.3,0.3),tmp.z+rand(-0.4,0.4));
+   siz.setX(idx,2.2);alp.setX(idx,0);
+  });
+ }
+ pos.needsUpdate=true;siz.needsUpdate=true;alp.needsUpdate=true;
+ if(P2.traveled>1650||Math.hypot(P2.x-boat.x,P2.z-boat.z)>1050){
+  P2.active=false;g.visible=false;
+  P2.timer=rand(100,210); /* 偶爾出現，不常駐天空 */
  }
 }
 /* ---------- 雨效 V2：斜雨絲 + 落水漣漪 + 甲板水花 ----------
@@ -11357,6 +11682,7 @@ function animate(){
   });
   b.visible=dayFactor>0.18;
  });
+ updatePlaneFly(dt,t); /* 偶爾小飛機飛過 + 尾跡消散 */
  if(window._farShip){
   window._farShip.position.x=-900+((t*4.2)%2100);
   window._farShip.position.y=waveHeight(window._farShip.position.x,-980,t)*0.55;
@@ -13634,7 +13960,7 @@ function init(){
    if(ev==="spout")worldV2.spoutT=8;return ev},
   fishSVG:fishSVG,WORLD_POIS:WORLD_POIS,explorePct:explorePct,
   seaStateName:seaStateName,setCurZone:setCurZone,mp:function(){return{room:mpRoom,peers:Object.keys(mpPeers).length}},
-  setHour:function(h){gameHour=h},setWeather:function(w){weather=w},
+  plane:function(){return planeFly?{active:planeFly.active,timer:Math.round(planeFly.timer),x:Math.round(planeFly.x),y:Math.round(planeFly.y),z:Math.round(planeFly.z)}:null},spawnPlane:spawnPlaneFly,shoreSurf:function(){return shoreSurf?{count:shoreSurf.count}:null},setHour:function(h){gameHour=h},setWeather:function(w){weather=w},
   setThrottle:function(v){thrSet=clamp(v,-1,1)},setHelm:function(v){setHelm(v)},
   hydro:function(){return hydro},
   wake:function(){if(!wakeTrails)return null;
