@@ -1341,7 +1341,7 @@ function guardRenderState(){
  var fov=clamp(finNum(camera.fov,55),35,75);
  if(fov!==camera.fov){camera.fov=fov;camera.updateProjectionMatrix()}
  if(!(camera.near>0&&camera.near<5)||!(camera.far>camera.near+100)){
-  camera.near=0.1;camera.far=5200;camera.updateProjectionMatrix();
+  camera.near=0.6;camera.far=4300;camera.updateProjectionMatrix();
  }
  if(typeof boat!=="undefined"&&boat){
   boat.x=finNum(boat.x,-50);boat.z=finNum(boat.z,19.45);
@@ -1625,7 +1625,7 @@ function addGlow(x,y,z,scale,parent){
 function buildWorld(){
  scene=new THREE.Scene();
  scene.fog=new THREE.Fog(0xe0a37c,260,1650);
- camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,0.1,5200);
+ camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,0.6,4300); /* near 拉大提升遠景深度精度，治山樹 z-fighting 閃爍 */
  renderer=new THREE.WebGLRenderer({canvas:$("gl"),antialias:true,powerPreference:"high-performance"});
  renderer.setSize(innerWidth,innerHeight);
  attachGLCanvas($("gl"));
@@ -1668,7 +1668,7 @@ function buildWorld(){
    "c+=vec3(0.9,0.94,1.0)*star*uNight*(0.55+0.45*sin(uTime*2.0+hash(sp+7.0)*40.0));",
    "gl_FragColor=vec4(c,1.0);}"].join("\n")});
  var skyDome=new THREE.Mesh(new THREE.SphereGeometry(3600,28,18),skyMat);
- skyDome.frustumCulled=false;scene.add(skyDome);
+ skyDome.frustumCulled=false;scene.add(skyDome);window._skyDome=skyDome;
  /* 海洋 V3：GPU Gerstner 多方向波 + domain warping + 解析法線 + 細節波紋，
     無規則網格切面；遠距衰減位移與細節，融合成地平線。 */
  var waveGLSL=WAVES.map(function(w){
@@ -2283,11 +2283,13 @@ var _vegMat=null,_terrainMat=null;
 function terrainMaterial(){
  /* 地形/岩柱專用：雙面繪製，陡峭摺面與剪影邊緣不再因背面剔除透出裂縫光線 */
  if(!_terrainMat)_terrainMat=new THREE.MeshPhongMaterial({vertexColors:true,
-  flatShading:true,shininess:0,specular:0x000000,side:THREE.DoubleSide});
+  flatShading:true,shininess:0,specular:0x000000,side:THREE.DoubleSide,
+  polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
  return _terrainMat;
 }
 function vegMaterial(){
- if(!_vegMat)_vegMat=new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0,specular:0x000000});
+ if(!_vegMat)_vegMat=new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0,specular:0x000000,
+  polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
  return _vegMat;
 }
 function fernGeo(){
@@ -2488,6 +2490,21 @@ function island(x,z,r,h,style,opts){
   var w0=wi*(sectors+1)*3,w1=(wi*(sectors+1)+sectors)*3;
   verts[w1]=verts[w0];verts[w1+1]=verts[w0+1];verts[w1+2]=verts[w0+2];
   cols[w1]=cols[w0];cols[w1+1]=cols[w0+1];cols[w1+2]=cols[w0+2];
+ }
+ /* 實心封閉：最外圈往下延伸裙邊到海底下並封底，山體任何角度都不透光裂縫 */
+ var outerBase=(ringF.length-1)*(sectors+1);
+ var skirtBase=verts.length/3;
+ for(var skj=0;skj<=sectors;skj++){
+  var ov=(outerBase+skj)*3;
+  verts.push(verts[ov],-16,verts[ov+2]);
+  cols.push(0.16,0.19,0.2);
+ }
+ var bottomC=verts.length/3;
+ verts.push(0,-16,0);cols.push(0.13,0.16,0.17);
+ for(var skj2=0;skj2<sectors;skj2++){
+  var oa=outerBase+skj2,ob=oa+1,sa=skirtBase+skj2,sb=sa+1;
+  idx.push(oa,sa,ob,ob,sa,sb);
+  idx.push(sa,bottomC,sb);
  }
  var geo=new THREE.BufferGeometry();
  geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));
@@ -2769,7 +2786,8 @@ function buildCliffLandmarks(){
   var key=v.x.toFixed(2)+","+v.y.toFixed(2)+","+v.z.toFixed(2);
   if(seen[key]===undefined)
    seen[key]=1+(tFbm(v.x*0.09+4,v.y*0.09+v.z*0.07,41)-0.5)*0.34;
-  pa.setXYZ(i,v.x*seen[key],v.y*seen[key],v.z*(1+(tHash(i*0.37)-0.5)*0.3));
+  pa.setXYZ(i,v.x*seen[key],v.y*seen[key],
+   v.z*(1+(tHash(v.x*12.9+v.y*78.2+v.z*37.7)-0.5)*0.3)); /* 位置雜湊焊接，拱面不裂 */
  }
  for(var f=0;f<pa.count;f+=3){
   var cy=(pa.getY(f)+pa.getY(f+1)+pa.getY(f+2))/3;
@@ -3127,24 +3145,6 @@ function buildZones(){
  addIsland(-1250,820,210,138,"mist",{treeScale:1.9,rugged:1.7});
  addIsland(260,-1420,220,156,"frost",{treeScale:1.8,rugged:1.7});
  addIsland(-680,-1280,198,134,"cliff",{treeScale:1.9,rugged:1.7});
- /* 遠方貨船剪影（緩慢橫越地平線） */
- var farShip=new THREE.Group();
- var fsHull=new THREE.Mesh(new THREE.BoxGeometry(64,7,11),mat(0x44536a));
- fsHull.position.y=2.5;farShip.add(fsHull);
- var fsBow=new THREE.Mesh(new THREE.ConeGeometry(5.5,16,4),mat(0x44536a));
- fsBow.rotation.z=-Math.PI/2;fsBow.scale.y=1;fsBow.position.set(39,2.5,0);farShip.add(fsBow);
- var fsCab=new THREE.Mesh(new THREE.BoxGeometry(10,13,10),mat(0x8a94a4));
- fsCab.position.set(-24,11,0);farShip.add(fsCab);
- [-8,6,20].forEach(function(cx,i){
-  var cont=new THREE.Mesh(new THREE.BoxGeometry(12,5.5,9.5),
-   mat([0x9a6a5c,0x5c7a7e,0x7e8a6a][i]));
-  cont.position.set(cx,8.6,0);farShip.add(cont);
- });
- var fsLamp=new THREE.Mesh(new THREE.SphereGeometry(0.9,8,8),
-  new THREE.MeshBasicMaterial({color:0xffe2ae}));
- fsLamp.position.set(-24,18.6,0);farShip.add(fsLamp);lamps.push(fsLamp);
- farShip.position.set(-700,0,-980);scene.add(farShip);
- window._farShip=farShip;
  /* 航道浮標 */
  ZONES.forEach(function(z){
   for(var i=0;i<3;i++){
@@ -7517,19 +7517,8 @@ function updateZoneFx(dt,t,night){
   cry.material.emissiveIntensity=0.75+Math.sin(t*1.6+i*1.3)*0.35+night*0.5;
  });
  if(zoneFx.lava)zoneFx.lava.material.color.setHSL(0.045,0.88,0.5+Math.sin(t*2.2)*0.07);
- /* 島嶼植被/岩石 LOD：700m 外隱藏實例化植被，地形本體保留遠景輪廓 */
- updateZoneFx._lodT=(updateZoneFx._lodT||0)-dt;
- if(updateZoneFx._lodT<=0&&typeof terrainIslands!=="undefined"){
-  updateZoneFx._lodT=0.6;
-  for(var li=0;li<terrainIslands.length;li++){
-   var TP2=terrainIslands[li];
-   if(TP2.vegGroup){
-    var ldx=TP2.x-boat.x,ldz=TP2.z-boat.z;
-    var lodR=TP2.r+(TP2.r>150?1250:720);
-    TP2.vegGroup.visible=(ldx*ldx+ldz*ldz)<lodR*lodR;
-   }
-  }
- }
+ /* 島嶼植被 LOD 只由主迴圈遲滯版管理（720+r 顯示/850+r 隱藏），
+    這裡不再重複切換，避免兩套門檻互相打架造成遠樹閃爍。 */
  if(typeof shoreSurf!=="undefined"&&shoreSurf)updateShoreSurf(t,false);
  if(typeof waterfalls!=="undefined"&&waterfalls.length){
   if(_fallMat&&_fallMat.map)_fallMat.map.offset.y-=dt*0.85;
@@ -7775,6 +7764,7 @@ function lookSmooth(x,y,z,dt,k){
 }
 var keys={},thrHold=0,thrSet=0; /* 定速油門設定 -1..1：推多少保持多少，鬆手不回落 */
 var helmAngle=0,helmHeld=false,helmMax=1.13,steerKey=0; /* 船舵角（弧度），右轉為正 */
+var autoDock=null,lastDock=null; /* 自動靠港狀態 / 上次停靠泊位 */
 function setHelm(a){
  helmAngle=clamp(a,-helmMax,helmMax);
  var w=$("helmWheel");
@@ -10197,11 +10187,13 @@ function drawChart(ctx,view){
   if(!inRect(p,r))return;
   ctx.beginPath();ctx.arc(p[0],p[1],r,0,6.29);
   ctx.fillStyle=tints[z.id]||"rgba(200,220,235,.06)";ctx.fill();
-  ctx.strokeStyle=zoneUnlocked(z)?"rgba(232,201,138,.5)":"rgba(150,165,175,.42)";
-  ctx.lineWidth=big?1.8:2;ctx.setLineDash([9,7]);ctx.stroke();ctx.setLineDash([]);
+  if(big){ /* 小地圖不畫海域邊界虛線，只留水色與區域名稱 */
+   ctx.strokeStyle=zoneUnlocked(z)?"rgba(232,201,138,.5)":"rgba(150,165,175,.42)";
+   ctx.lineWidth=1.8;ctx.setLineDash([9,7]);ctx.stroke();ctx.setLineDash([]);
+  }
  });
- /* 經緯格網（每 200m） */
- ctx.strokeStyle="rgba(160,200,220,.09)";ctx.lineWidth=1;
+ /* 經緯格網（每 200m，大海圖才畫） */
+ if(big){ctx.strokeStyle="rgba(160,200,220,.09)";ctx.lineWidth=1;
  var gx,gz,gp;
  for(gx=Math.ceil(view.bounds.x0/200)*200;gx<=view.bounds.x1;gx+=200){
   gp=proj(gx,view.bounds.z0);
@@ -10215,11 +10207,12 @@ function drawChart(ctx,view){
   if(big)chartText(ctx,gz===0?"0":(gz<0?"N"+(-gz):"S"+gz),rect.x+24,gp[1]-11,
    "600 14px sans-serif","rgba(180,210,225,.55)");
  }
- /* 世界邊界（半徑 1750，WORLD EXPANSION V2 擴大） */
+ }
+ /* 世界邊界（半徑 1750，大海圖才畫） */
  var bp0=proj(0,0);
- ctx.beginPath();ctx.arc(bp0[0],bp0[1],1750*scale,0,6.29);
- ctx.strokeStyle="rgba(240,140,110,.45)";ctx.lineWidth=big?1.8:2.2;
- ctx.setLineDash([4,8]);ctx.stroke();ctx.setLineDash([]);
+ if(big){ctx.beginPath();ctx.arc(bp0[0],bp0[1],1750*scale,0,6.29);
+ ctx.strokeStyle="rgba(240,140,110,.45)";ctx.lineWidth=1.8;
+ ctx.setLineDash([4,8]);ctx.stroke();ctx.setLineDash([]);}
  /* 陸地：遠山 -> 島嶼 -> 港口，淺灘等深圈 + 沙灘 + 海岸線 + 高地輪廓 */
  var lands=colliders.filter(function(c){return c.isl||c.port||c.mountain});
  lands.sort(function(a,b){return (b.mountain?1:0)-(a.mountain?1:0)});
@@ -10227,6 +10220,12 @@ function drawChart(ctx,view){
   var p=proj(c.x,c.z),rPx=(c.maxR||c.mapR||c.r)*scale*1.4;
   if(!inRect(p,rPx))return;
   var pal=CHART_LAND[c.mountain?"mountain":c.port?"port":c.style]||CHART_LAND.grass;
+  if(!big){ /* 小地圖陸地簡化：沙灘+陸地+海岸線 */
+   chartLandPath(ctx,proj,c,1.022);ctx.fillStyle=pal.sand;ctx.fill();
+   chartLandPath(ctx,proj,c,1);ctx.fillStyle=pal.land;ctx.fill();
+   ctx.strokeStyle="rgba(245,230,195,.8)";ctx.lineWidth=1.5;ctx.stroke();
+   return;
+  }
   chartLandPath(ctx,proj,c,1.34);
   ctx.strokeStyle="rgba(140,210,200,.22)";ctx.lineWidth=1.2;
   ctx.setLineDash([3,6]);ctx.stroke();ctx.setLineDash([]);
@@ -10248,7 +10247,7 @@ function drawChart(ctx,view){
   ctx.fillStyle=fill;ctx.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);
   if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.2;ctx.strokeRect(a[0],a[1],b[0]-a[0],b[1]-a[1])}
  }
- if(inRect(proj(-12,26),120*scale+60)){
+ if(big&&inRect(proj(-12,26),120*scale+60)){
   wRect(-24,17.5,0,34.5,"#9a8d80","rgba(245,230,195,.7)"); /* 石砌碼頭平台 */
   wRect(-64.4,22.3,-22,29.7,"#8a6f52","rgba(245,230,195,.75)"); /* 木碼頭 */
   ctx.strokeStyle="rgba(60,42,26,.55)";ctx.lineWidth=1;
@@ -10265,8 +10264,8 @@ function drawChart(ctx,view){
    ctx.restore();
   });
  }
- /* 岩石 / 航道浮標 / 港口燈標 / 停泊船隻 */
- colliders.forEach(function(c){
+ /* 岩石 / 航道浮標 / 港口燈標 / 停泊船隻（大海圖才畫，小地圖簡化） */
+ if(big)colliders.forEach(function(c){
   if(!c.rock&&!c.buoy&&!c.beacon&&!c.moored)return;
   var p=proj(c.x,c.z);if(!inRect(p,26))return;
   if(c.rock){
@@ -10294,20 +10293,12 @@ function drawChart(ctx,view){
  });
  /* 燈塔（岩石島上 150,-195） */
  var lhP=proj(150,-195);
- if(inRect(lhP,30)){
+ if(big&&inRect(lhP,30)){
   drawChartLight(ctx,lhP[0],lhP[1],big?15:15,"#ffd98f");
   if(big)chartText(ctx,"燈塔",lhP[0]+20,lhP[1]-4,"700 17px sans-serif","#ffe9bd","left");
  }
- /* 遠方貨船（實際位置，船頭朝東） */
- if(window._farShip){
-  var fsP=proj(window._farShip.position.x,-980);
-  if(inRect(fsP,40)){
-   drawChartBoat(ctx,fsP[0],fsP[1],Math.PI/2,big?34:26,"#7e93a8","rgba(16,30,42,.9)",false);
-   if(big)chartText(ctx,"遠方貨船",fsP[0],fsP[1]+30,"600 15px sans-serif","rgba(200,220,235,.9)");
-  }
- }
- /* NPC 船（實際位置/航向）+ 已發現探索地點 */
- (window._npcShips||[]).forEach(function(npc){
+ /* NPC 船（大海圖才畫）+ 已發現探索地點 */
+ if(big)(window._npcShips||[]).forEach(function(npc){
   var np=proj(npc.x,npc.z);if(!inRect(np,30))return;
   drawChartBoat(ctx,np[0],np[1],npc.heading,big?26:21,"#cfe0d8","rgba(16,30,42,.9)",false);
   if(big)chartText(ctx,npc.def.name,np[0],np[1]+24,"600 13.5px sans-serif","rgba(205,232,220,.92)");
@@ -10342,8 +10333,8 @@ function drawChart(ctx,view){
   var p=proj(s.x,s.z);if(!inRect(p,24))return;
   drawChartSchool(ctx,p[0],p[1],s.style,big?20:18);
  });
- /* 航跡線（實際走過的路線） */
- if(chartTrail.length>1){
+ /* 航跡線（大海圖才畫） */
+ if(big&&chartTrail.length>1){
   ctx.lineCap="round";ctx.lineJoin="round";
   for(var ti=1;ti<chartTrail.length;ti++){
    var t0=proj(chartTrail[ti-1][0],chartTrail[ti-1][1]);
@@ -10397,11 +10388,11 @@ function drawChart(ctx,view){
   var peer=mpPeers[id];if(!peer.state)return;
   var p=proj(peer.state.x,peer.state.z);if(!inRect(p,26))return;
   drawChartBoat(ctx,p[0],p[1],peer.state.heading,big?27:23,"#a8d8f0","rgba(16,30,42,.92)",false);
-  chartText(ctx,peer.name,p[0],p[1]-(big?24:26),
-   "600 "+(big?15:21)+"px sans-serif","#cfeaff");
+  if(big)chartText(ctx,peer.name,p[0],p[1]-24,
+   "600 15px sans-serif","#cfeaff");
  });
- /* 本船航速向量 */
- if(Math.abs(boat.speed)>0.6){
+ /* 本船航速向量（大海圖才畫） */
+ if(big&&Math.abs(boat.speed)>0.6){
   var vl=clamp(Math.abs(boat.speed)*scale*3.4,18,60)*(boat.speed<0?-1:1);
   var vx=Math.sin(boat.heading)*vl,vy=Math.cos(boat.heading)*vl;
   ctx.beginPath();ctx.moveTo(pp[0],pp[1]);ctx.lineTo(pp[0]+vx,pp[1]+vy);
@@ -10447,8 +10438,8 @@ function drawChart(ctx,view){
   if(big)chartText(ctx,"漁港",portP[0]+30,portP[1],"700 "+fsS+"px sans-serif","#ffd98f","left");
  }
  drawHarborsChart(ctx,proj,inRect,big,scale); /* 五港名稱/設施/碼頭 */
- /* 小地圖圖框資訊：指北針、比例尺、航向讀數、顯示範圍 */
- if(view.chrome){
+ /* 圖框資訊只在大海圖：小地圖只留區域文字、漁港圖標與本船 */
+ if(big&&view.chrome){
   drawCompass(ctx,rect.x+40,rect.y+47,26,false);
   drawScaleBar(ctx,rect.x+16,rect.y+rect.h-20,scale,84,20);
   var bDeg=Math.round(chartBearing(boat.heading));
@@ -11748,12 +11739,18 @@ function animate(){
  perfTimer+=dt;
  if(perfTimer>2.5&&renderer){
   perfTimer=0;
-  if(perfFps<42&&perfScale>0.62){
-   perfScale=Math.max(0.62,perfScale-0.14);
+  /* 解析度調整加遲滯計數：連續2次低幀才降、連續4次高幀才升，
+     避免幀率在門檻附近時解析度反覆跳動、遠山遠樹跟著閃爍 */
+  animate._perfLow=perfFps<42?(animate._perfLow||0)+1:0;
+  animate._perfHigh=perfFps>57?(animate._perfHigh||0)+1:0;
+  if(animate._perfLow>=2&&perfScale>0.62){
+   animate._perfLow=0;
+   perfScale=Math.max(0.62,perfScale-0.09);
    perfParticleK=Math.max(0.5,perfScale);
    renderer.setPixelRatio(perfCap*perfScale);
-  }else if(perfFps>57&&perfScale<1){
-   perfScale=Math.min(1,perfScale+0.07);
+  }else if(animate._perfHigh>=4&&perfScale<1){
+   animate._perfHigh=0;
+   perfScale=Math.min(1,perfScale+0.04);
    perfParticleK=Math.max(0.5,perfScale);
    renderer.setPixelRatio(perfCap*perfScale);
   }
@@ -11762,6 +11759,9 @@ function animate(){
  var sunDir=updateEnvironment(dt,t);
  /* 海洋：網格跟隨船隻（近密遠疏 LOD），波浪在 shader 以世界座標計算，不滑動 */
  ocean.position.x=boat.x;ocean.position.z=boat.z;
+ /* 天空/遠海跟隨船隻，far 平面才能縮短換深度精度且不切到地平線 */
+ if(window._farSea){window._farSea.position.x=boat.x;window._farSea.position.z=boat.z}
+ if(window._skyDome)window._skyDome.position.set(camera.position.x,0,camera.position.z);
  animate._frame=(animate._frame||0)+1;
  /* 幾何雲層緩慢漂移（每 3 幀更新一次矩陣） */
  animate._cloudDt=(animate._cloudDt||0)+dt;
@@ -11778,14 +11778,11 @@ function animate(){
   b.visible=dayFactor>0.18;
  });
  updatePlaneFly(dt,t); /* 偶爾小飛機飛過 + 尾跡消散 */
- if(window._farShip){
-  window._farShip.position.x=-900+((t*4.2)%2100);
-  window._farShip.position.y=waveHeight(window._farShip.position.x,-980,t)*0.55;
- }
  /* 浮標與停泊船晃動 */
  (window._buoys||[]).forEach(function(b,i){
   var bdx=b.position.x-boat.x,bdz=b.position.z-boat.z;
-  b.visible=(bdx*bdx+bdz*bdz)<490000; /* 距離裁切：700m 外不繪製 */
+  var blim=b.visible?760:660; /* LOD 遲滯，邊界不閃爍 */
+  b.visible=(bdx*bdx+bdz*bdz)<blim*blim;
   if(!b.visible)return;
   b.position.y=waveHeight(b.position.x,b.position.z,t)+0.1;
   b.rotation.x=Math.sin(t*1.2+i)*0.12;b.rotation.z=Math.cos(t*1.05+i)*0.12;
@@ -11795,8 +11792,19 @@ function animate(){
   for(var ili=0;ili<terrainIslands.length;ili++){
    var TPi=terrainIslands[ili];
    if(TPi.vegGroup){
-    var idx=TPi.x-boat.x,idz=TPi.z-boat.z,ilim=760+TPi.r;
+    var idx=TPi.x-boat.x,idz=TPi.z-boat.z;
+    /* LOD 遲滯帶：720+r 內顯示、850+r 外隱藏，邊界不反覆切換閃爍 */
+    var ilim=(TPi.vegGroup.visible?850:720)+TPi.r;
     TPi.vegGroup.visible=(idx*idx+idz*idz)<ilim*ilim;
+    /* 遠距植被不投陰影（陰影相機只有船邊160m），避免邊緣陰影閃爍與浪費 */
+    var vegShadow=(idx*idx+idz*idz)<Math.pow(300+TPi.r,2);
+    if(TPi._vegShadow!==vegShadow){
+     TPi._vegShadow=vegShadow;
+     TPi.vegGroup.children.forEach(function(ch){
+      if(ch.userData._cast===undefined)ch.userData._cast=ch.castShadow;
+      ch.castShadow=vegShadow&&ch.userData._cast;
+     });
+    }
    }
   }
  }
@@ -11873,8 +11881,12 @@ function animate(){
  updateMultiplayer(dt);
  /* 太陽跟隨 */
  var focus=boat;
- sunLight.position.set(focus.x+sunDir.x*260,sunDir.y*260+40,focus.z+sunDir.z*260);
- sunLight.target.position.set(focus.x,0,focus.z);
+ /* 陰影焦點對齊 shadow map texel 網格，船移動時陰影不游泳閃爍 */
+ var shTexel=160/1024;
+ var shX=Math.round(focus.x/shTexel)*shTexel;
+ var shZ=Math.round(focus.z/shTexel)*shTexel;
+ sunLight.position.set(shX+sunDir.x*260,sunDir.y*260+40,shZ+sunDir.z*260);
+ sunLight.target.position.set(shX,0,shZ);
  /* 引擎/海浪/水花/風聲由 updateAudio 依 hydro 同步驅動 */
  glErrStreak=0;
  }catch(err){
@@ -12038,15 +12050,18 @@ function updateDynamicBoats(dt,t){
 function moveBoat(dt,t,anchored){
  var st=boatStats();
  if(!anchored){
+  /* 自動靠港：控制器接管油門/舵（手動操作即取消），碰撞物理照常不穿模 */
+  var adSteer=autoDock?updateAutoDock(dt,st):null;
   /* 定速油門：按住 ▲/▼（或 W/S）才調整設定，鬆手保持該速度不往下掉；
      停船要自己按 ▼ 調回零（空白鍵緊急煞車同時歸零） */
   var thrAdj=thrHold+((keys["w"]||keys["arrowup"])?1:0)-((keys["s"]||keys["arrowdown"])?1:0);
-  if(thrAdj)thrSet=clamp(thrSet+clamp(thrAdj,-1,1)*dt*0.5,-1,1);
+  if(thrAdj&&adSteer===null)thrSet=clamp(thrSet+clamp(thrAdj,-1,1)*dt*0.5,-1,1);
   var throttle=thrSet;
   /* 舵角連動轉向：右舵右轉、回正漸進；鍵盤轉向同樣平滑 */
   var keySteer=((keys["d"]||keys["arrowright"])?1:0)-((keys["a"]||keys["arrowleft"])?1:0);
   steerKey=lerp(steerKey,keySteer,Math.min(1,dt*5));
-  var steer=clamp(helmAngle/helmMax+steerKey,-1,1);
+  var steer=adSteer!==null?adSteer:clamp(helmAngle/helmMax+steerKey,-1,1);
+  if(adSteer!==null)setHelm(adSteer*helmMax); /* 船舵跟著自動轉向 */
   if(keys[" "]){thrSet=0;boat.speed=lerp(boat.speed,0,dt*2.6)} /* 緊急煞車 */
   var targetSpeed=throttle>=0?throttle*st.speed:throttle*st.speed*0.38; /* 倒退較慢 */
   /* 燃油真消耗：依油門與船級油耗；沒油只剩怠速，回港/商店加油 */
@@ -12215,11 +12230,6 @@ function moveBoat(dt,t,anchored){
      npc.x+=px;npc.z+=pz;
     }});
   });
-  if(window._farShip){
-   bodies.push({kind:"far",x:window._farShip.position.x+4,z:-980,
-    heading:Math.PI/2,L:86,W:11,mass:60000,vx:4.2,vz:0,
-    apply:function(){}}); /* 貨船質量巨大，幾乎不受影響 */
-  }
   bodies.forEach(function(o){
    var dx=o.x-boat.x,dz=o.z-boat.z;
    var cull=(hullL+o.L)*0.62+4;
@@ -13084,8 +13094,96 @@ function buildNpcDetail(def,mesh){
  npcKindDetail(def,g,deckY,eqScale,cabX,cabL,cabW,winY);
  return g;
 }
+
+/* ---------- NPC 航線規劃：航段穿過地形就插入繞行點，不穿模 ----------
+   以島嶼實際水線半徑（colliderRadiusAt）+ 船寬淨空檢查每段航線，
+   被擋住就把中點沿徑向推出到淨空外，反覆直到整段暢通。 */
+function npcClearRadius(c,ang,def){
+ if(c.isl||c.port)return colliderRadiusAt(c,ang)+def.W*0.6+16;
+ return (c.r||6)+def.W*0.6+12;
+}
+function npcBlockingCollider(x,z,def){
+ for(var i=0;i<colliders.length;i++){
+  var c=colliders[i];
+  if(!(c.isl||c.port||c.rock||c.mountain))continue;
+  var dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz);
+  if(d> (c.maxR||c.r||60)+def.W+60)continue;
+  if(d<npcClearRadius(c,Math.atan2(dz,dx),def))return c;
+ }
+ return null;
+}
+function planNpcRoute(def){
+ var pts=def.route.map(function(p,i){return{x:p[0],z:p[1],orig:i}});
+ /* 起訖點本身若在淨空內，沿徑向推出 */
+ pts.forEach(function(p){
+  var c=npcBlockingCollider(p.x,p.z,def),guard=0;
+  while(c&&guard++<4){
+   var dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz)||1;
+   var R=npcClearRadius(c,Math.atan2(dz,dx),def)+8;
+   p.x=c.x+dx/d*R;p.z=c.z+dz/d*R;
+   c=npcBlockingCollider(p.x,p.z,def);
+  }
+ });
+ for(var iter=0;iter<7;iter++){
+  var inserted=false,out=[];
+  for(var i=0;i<pts.length;i++){
+   var a=pts[i],b=pts[(i+1)%pts.length];
+   out.push(a);
+   var segLen=Math.hypot(b.x-a.x,b.z-a.z);
+   var steps=Math.max(2,Math.ceil(segLen/16)),block=null,bx=0,bz=0;
+   for(var k=1;k<steps;k++){
+    var sx=a.x+(b.x-a.x)*k/steps,sz=a.z+(b.z-a.z)*k/steps;
+    block=npcBlockingCollider(sx,sz,def);
+    if(block){bx=sx;bz=sz;break}
+   }
+   if(block){
+    var dx=bx-block.x,dz=bz-block.z,d=Math.hypot(dx,dz)||1;
+    var R=npcClearRadius(block,Math.atan2(dz,dx),def)+26;
+    out.push({x:block.x+dx/d*R,z:block.z+dz/d*R,orig:-1});
+    inserted=true;
+   }
+  }
+  pts=out;
+  if(!inserted)break;
+ }
+ /* 停留點索引依新航線重映射 */
+ if(def.dwell){
+  var nd={};
+  pts.forEach(function(p,i){
+   if(p.orig>=0&&def.dwell[p.orig]!==undefined)nd[i]=def.dwell[p.orig];
+  });
+  def.dwell=nd;
+ }
+ def.route=pts.map(function(p){return[p.x,p.z]});
+ return def.route;
+}
+/* NPC 地形碰撞箱：船頭/船身/船尾三點推擠，不穿地形（與玩家船碰撞並存） */
+function npcTerrainCollide(npc){
+ var def=npc.def;
+ var fx=Math.sin(npc.heading),fz=Math.cos(npc.heading);
+ [-0.38,0,0.38].forEach(function(frac){
+  var px=npc.x+fx*frac*def.L,pz=npc.z+fz*frac*def.L;
+  for(var i=0;i<colliders.length;i++){
+   var c=colliders[i];
+   if(!(c.isl||c.port||c.rock||c.mountain))continue;
+   var dx=px-c.x,dz=pz-c.z,d=Math.hypot(dx,dz);
+   if(d>(c.maxR||c.r||60)+def.L)continue;
+   var R=(c.isl||c.port)?colliderRadiusAt(c,Math.atan2(dz,dx))+def.W*0.52
+    :(c.r||6)+def.W*0.52;
+   if(d<R&&d>0.01){
+    var push=R-d,nx=dx/d,nz=dz/d;
+    npc.x+=nx*push;npc.z+=nz*push;px+=nx*push;pz+=nz*push;
+    var vn=npc.vx*nx+npc.vz*nz;
+    if(vn<0){npc.vx-=vn*nx;npc.vz-=vn*nz}
+    var fwd=npc.speed*(fx*nx+fz*nz);
+    if(fwd<0)npc.speed*=0.55; /* 頂到地形減速滑開，不硬穿 */
+   }
+  }
+ });
+}
 function buildNpcShips(){
  NPC_DEFS.forEach(function(def,i){
+  planNpcRoute(def); /* 航線先規劃繞開地形 */
   var mesh=def.build();
   if(def.kind!=="fishing")buildNpcDetail(def,mesh); /* 漁船本身即玩家級細節 */
   mesh.rotation.order="YZX";
@@ -13116,7 +13214,8 @@ function buildNpcShips(){
 function rockStack(x,z,r,h,c){
  /* 海蝕岩柱/峽谷岩壁：不規則輪廓 + 岩層帶 + 侵蝕溝 + 頂部植被 + 腳下碎石 */
  var seed=Math.abs(Math.sin(x*0.37+z*0.73)*997)%89;
- var geo=new THREE.CylinderGeometry(r*0.46,r*1.02,h,14,7,true).toNonIndexed();
+ /* 實心封閉網格：上下封口，不再是開口管，內部不透光 */
+ var geo=new THREE.CylinderGeometry(r*0.46,r*1.02,h,14,7,false).toNonIndexed();
  var pa=geo.attributes.position;
  var cols=new Float32Array(pa.count*3);
  var base=new THREE.Color(c||0x7d7264),dark=base.clone().multiplyScalar(0.66),
@@ -13130,9 +13229,11 @@ function rockStack(x,z,r,h,c){
    var ang0=Math.atan2(v.z,v.x),fh0=(v.y+h/2)/h;
    var n=tFbm(Math.cos(ang0)*2.2+seed,fh0*3.4+Math.sin(ang0)*1.6,seed);
    var ledge=Math.sin(fh0*22+Math.sin(ang0*3+seed)*1.8)>0.72?1.09:1;
-   seen[key]=(0.82+n*0.42)*ledge*(1+Math.sin(ang0*5+seed+fh0*4)*0.07);
+   /* 位移以位置為鍵快取：非索引幾何的重複頂點位移完全一致，摺痕不撕裂透光 */
+   seen[key]={rad:(0.82+n*0.42)*ledge*(1+Math.sin(ang0*5+seed+fh0*4)*0.07),
+    yj:(tHash(v.x*12.9+v.y*78.2+v.z*37.7+seed)-0.5)*0.7};
   }
-  pa.setXYZ(i,v.x*seen[key],v.y+(tHash(i*0.13+seed)-0.5)*0.7,v.z*seen[key]);
+  pa.setXYZ(i,v.x*seen[key].rad,v.y+seen[key].yj,v.z*seen[key].rad);
  }
  for(var f=0;f<pa.count;f+=3){
   var cy=(pa.getY(f)+pa.getY(f+1)+pa.getY(f+2))/3;
@@ -13161,7 +13262,7 @@ function rockStack(x,z,r,h,c){
  }
  cap.geometry=cap.geometry.clone();
  cap.geometry.setAttribute("color",new THREE.BufferAttribute(capCols,3));
- cap.position.set(x,h-2.4,z);cap.scale.set(r*0.52,r*0.3,r*0.52);
+ cap.position.set(x,h-3.1,z);cap.scale.set(r*0.62,r*0.36,r*0.62); /* 頂蓋加大下沉，封住岩柱頂緣 */
  cap.castShadow=true;scene.add(cap);
  /* 腳下碎石堆（talus） */
  var talus=[];
@@ -13383,12 +13484,8 @@ function signTexture(text,bg,fg){
  _signCache[key]=tex;return tex;
 }
 function hbSign(parent,text,x,y,z,ry,w,bg,fg){
+ /* 漁村不放招牌：保留介面相容，回傳空群組不繪製任何牌面 */
  var g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry||0;parent.add(g);
- hbBox(g,w,w*0.34,0.14,0,0,0,0x5e4632);
- var face=new THREE.Mesh(new THREE.PlaneGeometry(w*0.96,w*0.31),
-  new THREE.MeshBasicMaterial({map:signTexture(text,bg||"#6e5138",fg||"#fdf3df")}));
- face.userData.signTex=face.material.map;
- face.position.z=0.09;g.add(face);
  return g;
 }
 var _netTex=null;
@@ -13899,18 +13996,10 @@ function hbPier(st,h,opts){
    st.near.add(new THREE.Mesh(new THREE.TubeGeometry(curve,9,0.045,5),mat(0xc4b294)));
   }
  });
- /* 碼頭燈 + 港名牌坊 + 指示牌 */
+ /* 碼頭燈（不設港名牌坊/指示牌） */
  hbLampPost(st,h,startX+3,deckY,W/2-0.7,opts.lampC);
  hbLampPost(st,h,(startX+endX)/2,deckY,-W/2+0.7,opts.lampC);
  hbLampPost(st,h,endX-2.5,deckY,W/2-0.7,opts.lampC);
- [-1,1].forEach(function(sd){
-  hbCyl(st.far,0.16,0.22,5.6,startX+1.5,deckY+2.8,sd*(W/2+0.4),opts.signPostC||0x6e5138,8);
- });
- var arch=hbSign(st.far,h.name,startX+1.5,deckY+5.3,0,Math.PI/2,Math.min(W+3.4,11),
-  opts.signBg,opts.signFg);
- arch.rotation.y=Math.PI/2;
- hbSign(st.near,"停泊區",endX-4,deckY+2.2,-W/2+0.4,Math.PI/2,2.6,"#33566e","#fdf3df");
- hbCyl(st.near,0.07,0.09,2.2,endX-4,deckY+1.1,-W/2+0.4,0x6e5138,6);
  /* 碰撞：棧橋膠囊 + 岸根平台盒（不擋航道，泊位在兩側） */
  var a=hbWorld(h,startX,0),b=hbWorld(h,endX,0);
  colliders.push({seg:1,x1:a.x,z1:a.z,x2:b.x,z2:b.z,r:W/2+0.35,dock:1,
@@ -14146,6 +14235,7 @@ function hbUpdateNpc(st,h,npc,dt,t){
 var HB_BOAT_SIZE={wood:[9.8,3.5],fiber:[9.8,3.5],work:[14.7,4.6],
  yacht:[34,7.8],sail:[17,4.6],ferry:[26,7.6],tour:[26,7.6]};
 function hbMooredBoat(st,h,spec){
+ if(st.boats.length>=3)return null; /* 每座漁港停泊船最多3艘，避免碼頭太擠 */
  var mesh;
  if(spec.type==="wood")mesh=buildBoatMesh(0,spec.color,[]);
  else if(spec.type==="fiber")mesh=buildBoatMesh(0,spec.color,["lights"]);
@@ -14717,7 +14807,14 @@ function buildHarbors(){
   +"box-shadow:0 8px 26px rgba(0,0,0,.45);white-space:nowrap;cursor:pointer";
  $("hud").appendChild(harborBtn);
  harborBtn.addEventListener("click",function(){
-  if(nearHarbor){sfxClick();openHarborPanel(nearHarbor)}
+  sfxClick();
+  if(autoDock){cancelAutoDock(true);return} /* 靠港中再按一次取消 */
+  if(!nearHarbor)return;
+  /* 已停在泊位上：直接開設施；否則自動航行停靠碼頭並停下，停妥再開設施 */
+  if(lastDock&&lastDock.id===nearHarbor.id
+   &&Math.hypot(boat.x-lastDock.x,boat.z-lastDock.z)<4.5
+   &&Math.abs(boat.speed)<0.6)openHarborPanel(nearHarbor);
+  else startAutoDock(nearHarbor);
  });
  window._harbors=harborState;
 }
@@ -14732,9 +14829,10 @@ function updateHarbors(dt,t){
   var h=st.h;
   var dDock=Math.hypot(boat.x-st.dockPoint.x,boat.z-st.dockPoint.z);
   var dCenter=Math.hypot(boat.x-h.x,boat.z-h.z);
-  st.far.visible=dCenter<880;
-  st.near.visible=dCenter<560;
-  st.ropes.forEach(function(r){r.segs.forEach(function(s){s.visible=dCenter<560})});
+  /* LOD 遲滯帶：進出門檻不同，邊界附近不再反覆切換閃爍 */
+  st.far.visible=dCenter<(st.far.visible?940:860);
+  st.near.visible=dCenter<(st.near.visible?620:540);
+  st.ropes.forEach(function(r){r.segs.forEach(function(s){s.visible=st.near.visible})});
   if(dCenter<450&&st.near.visible){
    st.npcs.forEach(function(npc){hbUpdateNpc(st,h,npc,dt,t)});
    hbUpdateRopes(st,t);
@@ -14766,10 +14864,17 @@ function updateHarbors(dt,t){
  _hbPromptT-=dt;
  if(_hbPromptT<=0){
   _hbPromptT=0.25;
-  nearHarbor=(mode==="sail"&&bestD<64)?best:null;
+  if(autoDock&&mode!=="sail")cancelAutoDock(false);
+  nearHarbor=autoDock?autoDock.h:(mode==="sail"&&bestD<64)?best:null;
   if(harborBtn){
-   if(nearHarbor){
-    harborBtn.textContent="⚓ "+nearHarbor.name+" · 靠港設施";
+   if(autoDock){
+    harborBtn.textContent="⚓ 自動靠港中 · 點按取消";
+    harborBtn.style.display="block";
+   }else if(nearHarbor){
+    var dockedHere=lastDock&&lastDock.id===nearHarbor.id
+     &&Math.hypot(boat.x-lastDock.x,boat.z-lastDock.z)<4.5
+     &&Math.abs(boat.speed)<0.6;
+    harborBtn.textContent="⚓ "+nearHarbor.name+(dockedHere?" · 靠港設施":" · 自動靠港");
     harborBtn.style.display="block";
    }else harborBtn.style.display="none";
   }
@@ -14779,6 +14884,185 @@ function updateHarbors(dt,t){
 /* ---------- 各港設施面板：商店/賣魚/加油/維修/休息/任務/圖鑑 ---------- */
 function harborQuestFish(h){
  return P.fish.filter(function(f){return !f.keep&&f.zone===h.zone});
+}
+
+/* ---------- 自動靠港：航行至碼頭泊位、平行倒車入泊、停下油門歸零 ----------
+   路線：碼頭端外側 -> 泊位外側對齊點 -> 倒車平行滑入泊位（船頭朝海，方便離港）。
+   全程走 moveBoat 原有油門/舵/碰撞物理，不瞬移、不穿模；手動操作油門或船舵即取消。 */
+function hbLocal(h,x,z){var dx=x-h.x,dz=z-h.z,c=Math.cos(h.ang),s=Math.sin(h.ang);
+ return{x:c*dx+s*dz,z:-s*dx+c*dz}}
+function segSegDist(ax,az,bx,bz,cx,cz,dx,dz){
+ function ptSeg(px,pz,x1,z1,x2,z2){var sx=x2-x1,sz=z2-z1,l2=sx*sx+sz*sz||1;
+  var t=clamp(((px-x1)*sx+(pz-z1)*sz)/l2,0,1);
+  return Math.hypot(px-(x1+sx*t),pz-(z1+sz*t))}
+ return Math.min(ptSeg(ax,az,cx,cz,dx,dz),ptSeg(bx,bz,cx,cz,dx,dz),
+  ptSeg(cx,cz,ax,az,bx,bz),ptSeg(dx,dz,ax,az,bx,bz));
+}
+function startAutoDock(h){
+ var st=null;
+ harborState.forEach(function(s){if(s.h===h)st=s});
+ if(!st||!st.pier)return;
+ var L=boatMesh.userData.L,W=boatMesh.userData.W;
+ var pier=st.pier;
+ var loc=hbLocal(h,boat.x,boat.z);
+ /* 停靠點：碼頭前方開闊水域（碼頭端外側），不貼碼頭、不擠停泊船；
+    左/中/右三個候選位置選離其他船最遠的空位，停下後自動開靠港頁面。 */
+ var stopAt=pier.endX+L*0.6+16;
+ var best=null;
+ [-1,0,1].forEach(function(side){
+  var off=side*(W*0.55+5);
+  var bw=hbWorld(h,stopAt,off);
+  var shipClear=99;
+  st.boats.forEach(function(b){
+   var mw=hbWorld(h,b.spec.at,b.spec.side*(pier.width/2+b.W/2+1.1));
+   shipClear=Math.min(shipClear,
+    Math.hypot(mw.x-bw.x,mw.z-bw.z)-(L+b.L)/2);
+  });
+  (typeof npcShips!=="undefined"?npcShips:[]).forEach(function(npc){
+   shipClear=Math.min(shipClear,
+    Math.hypot(npc.x-bw.x,npc.z-bw.z)-(L+npc.def.L)/2);
+  });
+  if(typeof mpPeers!=="undefined")Object.keys(mpPeers).forEach(function(id){
+   var pst=mpPeers[id].state;if(!pst)return;
+   shipClear=Math.min(shipClear,Math.hypot(pst.x-bw.x,pst.z-bw.z)-L/2-8);
+  });
+  var distBoat=Math.hypot(boat.x-bw.x,boat.z-bw.z);
+  var boatSide=loc.z>=0?1:-1;
+  var score=Math.min(shipClear,24)*3-distBoat*0.06-Math.abs(side)*2
+   -(shipClear<6?80:0)-(side!==0&&side!==boatSide?25:0);
+  if(!best||score>best.score)
+   best={score:score,side:side,at:stopAt,off:off,x:bw.x,z:bw.z};
+ });
+ var berthHeading=Math.PI/2-h.ang; /* 船頭朝海，方便離港 */
+ var tipW=hbWorld(h,pier.endX+L*0.7+17,
+  (loc.z>=0?1:-1)*(Math.abs(best.off)+8)); /* 繞行點走船所在側，不橫切碼頭 */
+ var tipWp={x:tipW.x,z:tipW.z,r:Math.max(13,L*0.5)};
+ var berthWp={x:best.x,z:best.z,r:Math.max(13,L*0.5)};
+ var wps=[];
+ var distBerth=Math.hypot(boat.x-best.x,boat.z-best.z);
+ if(loc.x<pier.endX+10)wps.push(tipWp); /* 先繞到碼頭前方，不橫切碼頭 */
+ if(distBerth>18)wps.push(berthWp);
+ /* 船若已貼進碼頭碰撞範圍，先倒車脫困再繞行靠港 */
+ var insidePier=Math.abs(loc.z)<pier.width/2+W*0.5
+  &&loc.x>pier.startX-4&&loc.x<pier.endX+4;
+ if(insidePier)wps=[tipWp,berthWp];
+ autoDock={h:h,st:st,phase:insidePier?"recover":(wps.length?"go":"dock"),
+  wps:wps,tipWp:tipWp,
+  align:{x:best.x,z:best.z},
+  berth:{x:best.x,z:best.z,heading:berthHeading,side:best.side,at:best.at,off:best.off},
+  t:0,stuckT:0,alignT:0,recoverT:0,recoveries:0,
+  checkT:0,checkX:boat.x,checkZ:boat.z,L:L,W:W};
+ toast("自動靠港中：前往"+h.name+"碼頭前方停靠（操作油門或船舵可取消）",3400);
+}
+function cancelAutoDock(notify){
+ if(!autoDock)return;
+ autoDock=null;thrSet=0;setHelm(0);
+ if(notify)toast("已取消自動靠港，油門歸零",2200);
+}
+function finishAutoDock(){
+ var h=autoDock.h,b=autoDock.berth;
+ autoDock=null;thrSet=0;boat.speed=0;boat.vx=0;boat.vz=0;
+ boat.turnVel=0;boat.spin=0;setHelm(0);
+ lastDock={id:h.id,x:b.x,z:b.z};
+ toast("已停靠"+h.name+"碼頭，油門歸零",2800);
+ openHarborPanel(h);
+}
+function updateAutoDock(dt,st){
+ var ad=autoDock;
+ if(!ad)return null;
+ /* 手動介入即取消，把控制權還給玩家 */
+ if(thrHold||helmHeld||keys["w"]||keys["s"]||keys["a"]||keys["d"]
+  ||keys["arrowup"]||keys["arrowdown"]||keys["arrowleft"]||keys["arrowright"]
+  ||keys[" "]){
+  cancelAutoDock(true);return null;
+ }
+ ad.t+=dt;
+ if(ad.t>110){cancelAutoDock(false);
+  toast("靠港路線太久，已取消自動靠港，請手動調整",3200);return null}
+ if(ad.phase==="go"&&Math.abs(boat.speed)<0.35&&ad.t>3)ad.stuckT+=dt;else ad.stuckT=0;
+ if(ad.stuckT>7){cancelAutoDock(false);
+  toast("靠港路線受阻，已取消自動靠港，請手動調整",3200);return null}
+ var desired,err,steer,targetSpeed;
+ /* 卡住偵測：5 秒幾乎沒移動（頂著碼頭/礁石）就倒車脫困再重新繞行 */
+ if(ad.phase!=="recover"&&ad.t-ad.checkT>5){
+  var moved=Math.hypot(boat.x-ad.checkX,boat.z-ad.checkZ);
+  var nearDone=ad.phase==="dock"
+    &&Math.hypot(ad.berth.x-boat.x,ad.berth.z-boat.z)<6;
+  ad.checkT=ad.t;ad.checkX=boat.x;ad.checkZ=boat.z;
+  if(moved<3.5&&!nearDone){
+   if(++ad.recoveries>3){cancelAutoDock(false);
+    toast("靠港路線受阻，已取消自動靠港，請手動調整",3200);return null}
+   ad.phase="recover";ad.recoverT=0;
+  }
+ }
+ if(ad.phase==="recover"){
+  ad.recoverT+=dt;
+  thrSet=-0.7; /* 倒車離開障礙物，船頭轉向朝海再重新繞行 */
+  if(ad.recoverT>4){
+   /* 先往目前所在側的海側逃逸點，再繞到碼頭前方，不重蹈橫切碼頭 */
+   var rloc=hbLocal(ad.h,boat.x,boat.z);
+   var escW=hbWorld(ad.h,ad.st.pier.endX+ad.L*0.7+17,
+    (rloc.z>=0?1:-1)*(Math.abs(ad.berth.off||10)+22));
+   ad.phase="go";
+   ad.wps=[{x:escW.x,z:escW.z,r:Math.max(13,ad.L*0.5)},
+    {x:ad.berth.x,z:ad.berth.z,r:Math.max(13,ad.L*0.5)}];
+   ad.alignT=0;
+   ad.checkT=ad.t;ad.checkX=boat.x;ad.checkZ=boat.z;
+  }
+  return clamp(angDiff(ad.berth.heading,boat.heading)*1.5,-1,1);
+ }
+ if(ad.phase==="go"){
+  var wp=ad.wps[0];
+  var dx=wp.x-boat.x,dz=wp.z-boat.z,dist=Math.hypot(dx,dz);
+  var passed=(dx*Math.sin(boat.heading)+dz*Math.cos(boat.heading))<0;
+  if(dist<wp.r||(passed&&dist<wp.r*1.9)){
+   ad.wps.shift();
+   if(!ad.wps.length)ad.phase="dock";
+   return updateAutoDock(dt,st);
+  }
+  desired=Math.atan2(dx,dz);
+  err=angDiff(desired,boat.heading);
+  steer=-clamp(err*1.7,-1,1);
+  targetSpeed=clamp(dist*0.32,1.8,9.5);
+  if(Math.abs(err)>0.85)targetSpeed=Math.min(targetSpeed,3.1);
+  else if(Math.abs(err)>0.45)targetSpeed=Math.min(targetSpeed,5.2);
+  thrSet=clamp(targetSpeed/st.speed,0,1);
+  return steer;
+ }
+ /* 拖船式入泊：油門歸零滑行減速，拖船漂移把船平順帶進泊位、船頭轉朝海；
+    碰撞物理照常擋住碼頭與停泊船，不穿模、不瞬移。 */
+ var bx=ad.berth.x-boat.x,bz=ad.berth.z-boat.z;
+ var bDist=Math.hypot(bx,bz);
+ var vCap=Math.min(3.4,0.7+bDist*0.1);
+ var dvx=bx*0.24,dvz=bz*0.24,dv=Math.hypot(dvx,dvz);
+ if(dv>vCap){dvx*=vCap/dv;dvz*=vCap/dv}
+ /* 避船斥力：離其他船太近就推開，入泊過程不碰撞 */
+ var repel=function(ox,oz,oL){
+  var dx=boat.x-ox,dz=boat.z-oz,d=Math.hypot(dx,dz);
+  var safe=(ad.L+oL)/2+5;
+  if(d<safe&&d>0.01){
+   var k=(safe-d)/safe*2.6;
+   dvx+=dx/d*k;dvz+=dz/d*k;
+  }
+ };
+ (window._moored||[]).forEach(function(m){
+  var d=m.userData.dyn;if(d)repel(d.x,d.z,d.L);
+ });
+ (typeof npcShips!=="undefined"?npcShips:[]).forEach(function(npc){
+  repel(npc.x,npc.z,npc.def.L);
+ });
+ if(typeof mpPeers!=="undefined")Object.keys(mpPeers).forEach(function(id){
+  var pst=mpPeers[id].state;if(pst)repel(pst.x,pst.z,14);
+ });
+ boat.vx=dvx;boat.vz=dvz;
+ thrSet=0;
+ err=angDiff(ad.berth.heading,boat.heading);
+ steer=-clamp(err*1.8,-1,1);
+ boat.heading=angLerp(boat.heading,ad.berth.heading,Math.min(1,dt*0.5));
+ if(bDist<1.6&&Math.abs(boat.speed)<0.45&&Math.abs(err)<0.22){
+  finishAutoDock();return null;
+ }
+ return steer;
 }
 function openHarborPanel(h){
  panelState={kind:"harbor",tab:h.id};
@@ -14884,7 +15168,7 @@ function drawHarborsChart(ctx,proj,inRect,big,scale){
   var p=proj(h.x,h.z);
   if(!inRect(p,big?90:60))return;
   var st=harborState.filter(function(s){return s.h===h})[0];
-  if(st){ /* 碼頭線（實際位置） */
+  if(big&&st){ /* 碼頭線（大海圖才畫） */
    var a=proj(h.x+Math.cos(h.ang)*(st.shoreR-9),h.z+Math.sin(h.ang)*(st.shoreR-9));
    var b=proj(st.dockPoint.x,st.dockPoint.z);
    ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);
@@ -14893,12 +15177,10 @@ function drawHarborsChart(ctx,proj,inRect,big,scale){
   }
   var dp=st?proj(st.dockPoint.x,st.dockPoint.z):p;
   chartText(ctx,"⚓︎",dp[0],dp[1],(big?23:25)+"px sans-serif","#ffd98f");
-  if(big){
+  if(big){ /* 小地圖只留漁港圖標，不寫港名/設施 */
    chartText(ctx,h.name,p[0],p[1]-14,"700 17px sans-serif","#ffe9bd");
    chartText(ctx,h.facilities.slice(0,3).join("·"),p[0],p[1]+24,
     "600 12.5px sans-serif","rgba(190,230,220,.92)");
-  }else if(Math.hypot(h.x-boat.x,h.z-boat.z)<620){
-   chartText(ctx,h.name,dp[0],dp[1]-24,"700 20px sans-serif","#ffe9bd");
   }
  });
 }
@@ -15088,7 +15370,7 @@ function buildSeaCave(x,z,ang){
  for(var i=0;i<pa.count;i++){
   v.fromBufferAttribute(pa,i);
   var n=1+(tFbm(v.x*0.22+7,v.y*0.22,19)-0.5)*0.36;
-  pa.setXYZ(i,v.x*n,v.y*n,v.z*(1+(tHash(i*0.61)-0.5)*0.4));
+  pa.setXYZ(i,v.x*n,v.y*n,v.z*(1+(tHash(v.x*12.9+v.y*78.2+v.z*37.7)-0.5)*0.4));
   var strata=Math.sin(v.y*0.9+Math.sin(v.x*0.4)*1.5);
   tc.copy(base).lerp(strata>0?light:dark,Math.abs(strata)*0.5);
   if(v.y<2)tc.multiplyScalar(0.7);
@@ -15143,6 +15425,9 @@ function buildAbandonedLighthouse(x,z){
  towerGeo.computeVertexNormals();
  var tower=new THREE.Mesh(towerGeo,vegMaterial());
  tower.position.y=9.2;tower.castShadow=true;g.add(tower);
+ var towerCap=new THREE.Mesh(new THREE.CircleGeometry(2.15,13),
+  new THREE.MeshBasicMaterial({color:0x141a20,side:THREE.DoubleSide}));
+ towerCap.rotation.x=-Math.PI/2;towerCap.position.y=16.45;g.add(towerCap);
  var rim=new THREE.Mesh(new THREE.TorusGeometry(2.05,0.32,7,14),mat(0x5e5248));
  rim.rotation.x=Math.PI/2;rim.position.y=16.7;rim.rotation.z=0.1;g.add(rim);
  [[2.6,5.2,0.6],[-2.7,9.4,-0.4],[0.5,12.6,2.35]].forEach(function(w){
@@ -15310,19 +15595,23 @@ function updateNpcShips(dt,t){
    var desired=Math.atan2(dx,dz);
    /* 避障：前方探測島嶼/岩石/港口與玩家船，提前轉向 */
    var fx=Math.sin(npc.heading),fz=Math.cos(npc.heading);
-   var probeD=def.L*1.15+34;
-   var px=npc.x+fx*probeD,pz=npc.z+fz*probeD;
    var avoid=0;
-   for(var ci=0;ci<colliders.length;ci++){
-    var c=colliders[ci];
-    if(!(c.isl||c.port||c.rock||c.mountain))continue;
-    var cr=(c.isl?(c.maxR||c.ir*1.15):c.port?104:(c.r||6))+def.W*0.9+10;
-    var cdx=px-c.x,cdz=pz-c.z;
-    if(cdx*cdx+cdz*cdz<cr*cr){
-     var side=(fx*(c.z-npc.z)-fz*(c.x-npc.x))>0?1:-1;
-     avoid+=side*0.85;
+   /* 多距離探針 + 實際水線半徑，提前平順繞開地形 */
+   [0.55,1.0,1.6].forEach(function(pk,pi){
+    var probeD=(def.L*1.15+34)*pk;
+    var px=npc.x+fx*probeD,pz=npc.z+fz*probeD;
+    for(var ci=0;ci<colliders.length;ci++){
+     var c=colliders[ci];
+     if(!(c.isl||c.port||c.rock||c.mountain))continue;
+     var cdx=px-c.x,cdz=pz-c.z;
+     if(cdx*cdx+cdz*cdz>Math.pow((c.maxR||c.r||60)+def.W+70,2))continue;
+     var cr=npcClearRadius(c,Math.atan2(cdz,cdx),def);
+     if(cdx*cdx+cdz*cdz<cr*cr){
+      var side=(fx*(c.z-npc.z)-fz*(c.x-npc.x))>0?1:-1;
+      avoid+=side*(pi===0?0.95:pi===1?0.7:0.45);
+     }
     }
-   }
+   });
    var pdx=boat.x-npc.x,pdz=boat.z-npc.z,pd=Math.hypot(pdx,pdz);
    var slowK=1;
    if(pd<def.L*1.6+55){
@@ -15342,15 +15631,18 @@ function updateNpcShips(dt,t){
   }
   npc.x+=(Math.sin(npc.heading)*npc.speed+npc.vx)*dt;
   npc.z+=(Math.cos(npc.heading)*npc.speed+npc.vz)*dt;
+  npcTerrainCollide(npc); /* 碰撞箱保留：不穿地形 */
   npc.vx*=Math.exp(-dt*0.7);npc.vz*=Math.exp(-dt*0.7);
   npc.heading+=npc.spin*dt;npc.spin*=Math.exp(-dt*0.9);
   npc.rockV+=(-npc.rock*7-npc.rockV*1.4)*dt;npc.rock+=npc.rockV*dt;
   var dBoat=Math.hypot(npc.x-boat.x,npc.z-boat.z);
-  npc.mesh.visible=dBoat<1250; /* LOD：遠距不繪製，航線照常 */
+  /* LOD 遲滯帶，邊界不反覆切換閃爍 */
+  npc.mesh.visible=dBoat<(npc.mesh.visible?1330:1180);
   if(!npc.mesh.visible)return;
-  npc.label.visible=dBoat<330;
+  npc.label.visible=dBoat<(npc.label.visible?370:310);
   if(npc.mesh.userData.detail)
-   npc.mesh.userData.detail.visible=dBoat<420; /* 細節層近距才繪製 */
+   npc.mesh.userData.detail.visible=dBoat<
+    (npc.mesh.userData.detail.visible?470:390);
   var wy=waveHeight(npc.x,npc.z,t)*0.72;
   npc.mesh.position.set(npc.x,wy,npc.z);
   var heel=0;
@@ -15691,7 +15983,7 @@ function init(){
   fishSVG:fishSVG,WORLD_POIS:WORLD_POIS,explorePct:explorePct,
   seaStateName:seaStateName,setCurZone:setCurZone,HARBORS:HARBORS,openHarborPanel:openHarborPanel,renderInfo:function(){return renderer?{calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}:null},harbors:function(){return harborState.map(function(st){return{id:st.h.id,name:st.h.name,shoreR:Math.round(st.shoreR),dock:st.dockPoint,npcs:st.npcs.length,boats:st.boats.length,nearVisible:st.near.visible}})},mp:function(){return{room:mpRoom,peers:Object.keys(mpPeers).length}},
   plane:function(){if(!planeFly)return null;var act=planeFly.planes.filter(function(pl){return pl.active});return{active:act.length>0,count:act.length,timer:Math.round(planeFly.timer),planes:act.map(function(pl){return{x:Math.round(pl.x),y:Math.round(pl.y),z:Math.round(pl.z),speed:Math.round(pl.speed),alt:Math.round(pl.alt)}})}},spawnPlane:spawnPlaneFly,shoreSurf:function(){return shoreSurf?{count:shoreSurf.count}:null},setHour:function(h){gameHour=h},setWeather:function(w){weather=w},
-  setThrottle:function(v){thrSet=clamp(v,-1,1)},setHelm:function(v){setHelm(v)},
+  setThrottle:function(v){thrSet=clamp(v,-1,1)},setHelm:function(v){setHelm(v)},startAutoDock:startAutoDock,cancelAutoDock:function(){cancelAutoDock(false)},autoDock:function(){return autoDock?{phase:autoDock.phase,t:Math.round(autoDock.t*10)/10,berth:autoDock.berth,wps:autoDock.wps.length}:null},lastDock:function(){return lastDock},
   hydro:function(){return hydro},
   wake:function(){if(!wakeTrails)return null;
    var oldest=function(tr){return tr.nodes.length?Math.round(tr.nodes[tr.nodes.length-1].age*10)/10:0};
