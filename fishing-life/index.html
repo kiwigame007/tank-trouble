@@ -46,7 +46,7 @@ button,.tab,.chip,.mbtn,.pill,#panelTitle,#panelCoins,#speedo,#fishBtn,#catchNam
 #menuLeft::-webkit-scrollbar{display:none}
 .logo{margin:6px 0 2px}
 .logo .en{font-size:11px;letter-spacing:.3em;color:#e8c98a;font-weight:600}
-.logo h1{margin:2px 0 0;font-size:34px;font-weight:700;letter-spacing:.14em;color:#fdf6e7;text-shadow:0 2px 14px rgba(0,0,0,.45)}
+.logo h1{margin:2px 0 0;font-size:34px;font-weight:900;letter-spacing:.14em;color:#fdf6e7;text-shadow:0 2px 14px rgba(0,0,0,.45)}
 .logo .sub{font-size:12px;color:rgba(244,234,216,.72);margin-top:5px;letter-spacing:.08em}
 .logo svg{display:block;margin-bottom:6px}
 #menuNav{margin-top:20px;display:flex;flex-direction:column;gap:2px}
@@ -77,6 +77,22 @@ button,.tab,.chip,.mbtn,.pill,#panelTitle,#panelCoins,#speedo,#fishBtn,#catchNam
 .hudBtns{position:absolute;right:14px;top:calc(max(12px,env(safe-area-inset-top)) + 128px);display:flex;flex-direction:column;gap:8px;pointer-events:auto}
 .hbtn{width:42px;height:42px;opacity:.88;border-radius:50%;background:rgba(13,24,36,.62);border:1px solid rgba(244,234,216,.22);font-size:19px;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
 .hbtn:active{background:rgba(232,201,138,.35)}
+/* 無人機觀賞：遊戲暫停、自由飛行，畫面只剩移動鍵與退出鍵（方便截圖） */
+#droneUI{position:fixed;inset:0;z-index:18;pointer-events:none;display:none}
+#droneUI.on{display:block}
+body.drone #fsBtn{display:none!important}
+.droneBtn{pointer-events:auto;width:54px;height:54px;border-radius:50%;background:rgba(13,24,36,.5);
+ border:1px solid rgba(244,234,216,.3);color:#fdf3df;font-size:20px;display:flex;align-items:center;
+ justify-content:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);touch-action:none;opacity:.92}
+.droneBtn.held{background:rgba(232,201,138,.5)}
+#droneExit{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:auto;height:44px;
+ border-radius:999px;padding:0 18px;font-size:15px;letter-spacing:.14em}
+#dronePad{position:absolute;left:16px;bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+ display:grid;grid-template-columns:54px 54px 54px;grid-template-rows:54px 54px 54px;gap:6px}
+#dronePad .df{grid-area:1/2}#dronePad .dl{grid-area:2/1}#dronePad .dr{grid-area:2/3}#dronePad .db{grid-area:3/2}
+#droneVert{position:absolute;right:16px;bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+ display:flex;flex-direction:column;gap:8px}
+#droneVert .droneBtn{font-size:13.5px;letter-spacing:.08em}
  /* 傳統木質船舵：完整舵輪露出大半 + 中央軸心 + 底座，左下拇指區 */
 #helm{position:absolute;left:14px;bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
  width:172px;height:132px;border-radius:86px 86px 16px 16px;overflow:hidden;
@@ -449,6 +465,7 @@ body.sailing #fsBtn{right:calc(14px + 102px + 10px)}
   <div class="hudBtns">
     <button class="hbtn sonarBtn" id="radarBtn" title="聲納探魚" aria-label="聲納探魚" style="display:none"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M8.6 8.6a4.8 4.8 0 0 0 0 6.8M15.4 8.6a4.8 4.8 0 0 1 0 6.8M6.2 6.2a8.2 8.2 0 0 0 0 11.6M17.8 6.2a8.2 8.2 0 0 1 0 11.6"/></svg></button>
     <button class="hbtn" id="camBtn" title="切換視角">◎</button>
+    <button class="hbtn" id="droneBtn" title="無人機視角（暫停觀賞）" aria-label="無人機視角"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="5" cy="5" r="2.6"/><circle cx="19" cy="5" r="2.6"/><circle cx="5" cy="19" r="2.6"/><circle cx="19" cy="19" r="2.6"/><path d="M6.8 6.8 L10 10 M17.2 6.8 L14 10 M6.8 17.2 L10 14 M17.2 17.2 L14 14"/><rect x="9.6" y="9.6" width="4.8" height="4.8" rx="1.4"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg></button>
     <button class="hbtn" id="bagBtn" title="背包">▦</button>
     <button class="hbtn" id="homeBtn" title="回主選單">⌂</button>
   </div>
@@ -469,7 +486,22 @@ body.sailing #fsBtn{right:calc(14px + 102px + 10px)}
     <button class="tbtn" id="thrDown" title="減速（自己往下調）">▼</button>
   </div>
   <button id="fishBtn">🎣 釣魚</button>
-  <div id="hintBar">左下船舵轉向 · ▲▼調速度定速保持 · 拖曳自由看四周（放開自動回船後）· F 釣魚</div>
+  <div id="hintBar">左下船舵轉向 · ▲▼調速度定速保持 · 拖曳自由看四周（放開自動回船後）· F 釣魚 · 右側無人機觀賞</div>
+</div>
+
+<!-- 無人機觀賞（暫停）：只剩移動鍵與退出鍵，拖曳畫面轉視角 -->
+<div id="droneUI">
+  <button class="droneBtn" id="droneExit" aria-label="退出無人機視角">✕ 退出</button>
+  <div id="dronePad">
+    <button class="droneBtn df" data-move="f" aria-label="朝視角方向前進">▲</button>
+    <button class="droneBtn dl" data-move="l" aria-label="左移">◀</button>
+    <button class="droneBtn dr" data-move="r" aria-label="右移">▶</button>
+    <button class="droneBtn db" data-move="b" aria-label="後退">▼</button>
+  </div>
+  <div id="droneVert">
+    <button class="droneBtn" data-move="u" aria-label="上升">上升</button>
+    <button class="droneBtn" data-move="d" aria-label="下降">下降</button>
+  </div>
 </div>
 
 <!-- 釣魚 UI -->
@@ -3168,35 +3200,122 @@ function buildZones(){
  buildWorldV2(); /* WORLD EXPANSION V2：峽谷/外海群島/NPC/海洋生命 */
 }
 function house(x,z,ry,wallC,roofC,s,baseY){
+ /* 本島（與雪峰/研究站）建築比照其他島小鎮 hbHouse 細節規格：
+    石基座、風化帶、角柱、屋脊/屋簷飾板/排水溝落水管、山牆通風窗、
+    窗框十字格/窗台/百葉窗/花箱、門框門把台階門廊柱、門邊燈，
+    並依位置決定天線/冷氣/柴堆等變化，每棟不完全相同。 */
  var g=new THREE.Group();s=s||1;
- var base=new THREE.Mesh(new THREE.BoxGeometry(7*s,4.4*s,6*s),mat(wallC));
- base.position.y=2.2*s;base.castShadow=true;base.receiveShadow=true;g.add(base);
- /* 石基座 */
- var found=new THREE.Mesh(new THREE.BoxGeometry(7.5*s,0.9*s,6.5*s),mat(0x8a7f76));
- found.position.y=0.4*s;g.add(found);
- /* 山牆屋頂（三角柱） */
+ var hash=Math.abs(Math.sin(x*12.9898+z*78.233)*43758.5453)%1;
+ var hash2=Math.abs(Math.sin(x*39.346+z*11.135)*24634.6345)%1;
+ var trimC=0xf6ecd8;
+ var shutterC=[0x6a8a72,0x7a9ab0,0xb45e4a,0x8a6f52][Math.floor(hash*4)%4];
+ function box(w,h,d,bx,by,bz,c,rz,rx){
+  var m=new THREE.Mesh(new THREE.BoxGeometry(w*s,h*s,d*s),mat(c));
+  m.position.set(bx*s,by*s,bz*s);
+  if(rz)m.rotation.z=rz;if(rx)m.rotation.x=rx;
+  m.castShadow=true;m.receiveShadow=true;g.add(m);return m;
+ }
+ function cyl(rt,rb,h,bx,by,bz,c,seg){
+  var m=new THREE.Mesh(new THREE.CylinderGeometry(rt*s,rb*s,h*s,seg||8),mat(c));
+  m.position.set(bx*s,by*s,bz*s);m.castShadow=true;g.add(m);return m;
+ }
+ /* 牆身 + 石基座 + 底部風化帶 + 屋簷下飾線 + 角柱 */
+ box(7,4.4,6,0,2.2,0,wallC);
+ box(7.5,0.9,6.5,0,0.4,0,0x8a7f76);
+ box(7.06,0.85,6.06,0,0.95,0,new THREE.Color(wallC).multiplyScalar(0.8).getHex());
+ box(7.16,0.22,6.16,0,4.28,0,trimC);
+ [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(cn){
+  box(0.26,4.4,0.26,cn[0]*3.48,2.2,cn[1]*2.98,trimC);
+ });
+ /* 山牆屋頂（三角柱）+ 屋瓦橫條 + 屋脊樑 */
  var roofShape=new THREE.Shape();
  roofShape.moveTo(-4.1*s,0);roofShape.lineTo(4.1*s,0);roofShape.lineTo(0,2.9*s);roofShape.closePath();
  var roofGeo=new THREE.ExtrudeGeometry(roofShape,{depth:6.9*s,bevelEnabled:false});
  roofGeo.translate(0,0,-3.45*s);
  var roof=new THREE.Mesh(roofGeo,mat(roofC));
- roof.position.y=4.35*s;roof.castShadow=true;g.add(roof);
- var chim=new THREE.Mesh(new THREE.BoxGeometry(0.85*s,2.1*s,0.85*s),mat(0x9a7a68));
- chim.position.set(2.1*s,6.3*s,1.4*s);chim.castShadow=true;g.add(chim);
+ roof.position.y=4.35*s;roof.castShadow=true;roof.receiveShadow=true;g.add(roof);
+ var pitch=Math.atan2(2.9,4.1);
+ var battenC=new THREE.Color(roofC).multiplyScalar(0.82).getHex();
+ [-1,1].forEach(function(sd){
+  [0.3,0.55,0.8].forEach(function(f){
+   box(0.2,0.08,6.94,sd*4.1*(1-f),4.35+2.9*f+0.04,0,battenC,-sd*pitch);
+  });
+  /* 屋簷飾板 + 排水溝 + 落水管 */
+  box(0.15,0.32,7.0,sd*4.08,4.42,0,trimC);
+  var gut=cyl(0.1,0.1,6.7,sd*4.2,4.24,0,0x7d8a92,6);gut.rotation.x=Math.PI/2;
+  cyl(0.075,0.075,4.1,sd*3.72,2.1,2.62,0x7d8a92,6);
+ });
+ var ridge=cyl(0.14,0.14,7.0,0,7.28,0,new THREE.Color(roofC).multiplyScalar(0.78).getHex(),7);
+ ridge.rotation.x=Math.PI/2;
+ /* 煙囪 + 帽蓋 */
+ box(0.85,2.1,0.85,2.1,6.3,1.4,0x9a7a68);
+ box(1.05,0.24,1.05,2.1,7.42,1.4,0x7d6252);
+ if(hash<0.45){ /* 天線 */
+  cyl(0.035,0.05,2.6,-2.2,8.1,-0.6,0x4a545e,5);
+  box(1.3,0.05,0.05,-2.2,9.05,-0.6,0x4a545e);
+  box(0.9,0.05,0.05,-2.2,8.68,-0.6,0x4a545e);
+ }
+ /* 窗：窗框、十字格、窗台、百葉窗、花箱（前窗） */
  var winMat=new THREE.MeshBasicMaterial({color:0x3a4c5c});
  windowMats.push(winMat);
- [[-1.9,2.7,3.02,0],[1.9,2.7,3.02,0],[0,2.7,-3.02,Math.PI],
-  [3.52,2.7,0,Math.PI/2],[-3.52,2.7,0,-Math.PI/2]].forEach(function(w){
-  var frame=new THREE.Mesh(new THREE.PlaneGeometry(1.4*s,1.6*s),mat(0xf6ecd8));
-  frame.position.set(w[0]*s,w[1]*s,w[2]*s);frame.rotation.y=w[3];g.add(frame);
-  var win=new THREE.Mesh(new THREE.PlaneGeometry(1.12*s,1.32*s),winMat);
-  win.position.set(w[0]*s,w[1]*s,w[2]*s);win.rotation.y=w[3];
-  win.translateZ(0.03);g.add(win);
- });
- var door=new THREE.Mesh(new THREE.BoxGeometry(1.35*s,2.7*s,0.18*s),mat(0x5e4232));
- door.position.set(0,1.75*s,3.05*s);g.add(door);
- var porch=new THREE.Mesh(new THREE.BoxGeometry(3.4*s,0.22*s,1.7*s),mat(roofC));
- porch.position.set(0,3.35*s,3.8*s);porch.rotation.x=0.16;porch.castShadow=true;g.add(porch);
+ function win(wx,wy,wz,wry,ww,wh,flower){
+  var wg=new THREE.Group();
+  wg.position.set(wx*s,wy*s,wz*s);wg.rotation.y=wry;g.add(wg);
+  function wbox(w,h,d,bx,by,bz,c,ry2){
+   var m=new THREE.Mesh(new THREE.BoxGeometry(w*s,h*s,d*s),mat(c));
+   m.position.set(bx*s,by*s,bz*s);if(ry2)m.rotation.y=ry2;wg.add(m);return m;
+  }
+  wbox(ww+0.24,wh+0.24,0.1,0,0,0,trimC);
+  var glass=new THREE.Mesh(new THREE.PlaneGeometry(ww*s,wh*s),winMat);
+  glass.position.z=0.07*s;wg.add(glass);
+  wbox(0.07,wh,0.05,0,0,0.1,trimC);
+  wbox(ww,0.07,0.05,0,0,0.1,trimC);
+  wbox(ww+0.36,0.13,0.26,0,-wh/2-0.13,0.07,trimC); /* 窗台 */
+  if(hash2<0.72)[-1,1].forEach(function(sd){ /* 百葉窗 */
+   wbox(ww*0.42,wh,0.06,sd*(ww/2+ww*0.24),0,0.04,shutterC,sd*0.18);
+   for(var i=0;i<3;i++)
+    wbox(ww*0.36,0.06,0.03,sd*(ww/2+ww*0.24),-wh*0.28+i*wh*0.28,0.09,shutterC);
+  });
+  if(flower){ /* 窗台花箱 */
+   wbox(ww*0.92,0.24,0.32,0,-wh/2-0.32,0.2,0x8a5a40);
+   for(var fi=0;fi<4;fi++){
+    var fl=new THREE.Mesh(new THREE.SphereGeometry(0.14*s,7,6),
+     mat([0xd96a7a,0xe8a54e,0x7ab86a,0xf2e4cc][fi%4]));
+    fl.scale.y=0.8;fl.position.set((-ww*0.33+fi*ww*0.22)*s,(-wh/2-0.14)*s,0.22*s);wg.add(fl);
+   }
+  }
+ }
+ win(-1.9,2.7,3.02,0,1.12,1.32,hash<0.6);
+ win(1.9,2.7,3.02,0,1.12,1.32,hash>=0.6);
+ win(0,2.7,-3.02,Math.PI,1.12,1.32,false);
+ win(3.52,2.7,0,Math.PI/2,1.12,1.32,false);
+ win(-3.52,2.7,0,-Math.PI/2,1.12,1.32,false);
+ win(0,5.35,3.47,0,0.55,0.7,false); /* 山牆通風窗 */
+ win(0,5.35,-3.47,Math.PI,0.55,0.7,false);
+ /* 門：門框、門板、門把、台階、門廊遮雨棚 + 柱、門邊燈 */
+ box(1.62,2.9,0.16,0,1.82,3.03,trimC);
+ box(1.35,2.7,0.14,0,1.75,3.1,0x5e4232);
+ box(1.05,1.0,0.05,0,2.35,3.19,0x6e5138);
+ box(1.05,1.0,0.05,0,1.1,3.19,0x6e5138);
+ var knob=new THREE.Mesh(new THREE.SphereGeometry(0.075*s,8,7),mat(0xc9a86a));
+ knob.position.set(0.48*s,1.72*s,3.24*s);g.add(knob);
+ box(2.1,0.26,1.0,0,0.34,3.55,0x8a7f76);
+ var porch=box(3.4,0.16,1.8,0,3.42,3.85,roofC);porch.rotation.x=0.16;
+ [-1.45,1.45].forEach(function(px){cyl(0.09,0.11,3.0,px,1.85,4.55,trimC,7)});
+ var lampBulb=new THREE.Mesh(new THREE.SphereGeometry(0.16*s,9,8),
+  new THREE.MeshBasicMaterial({color:0xffe2ae}));
+ lampBulb.position.set(1.15*s,2.95*s,3.3*s);g.add(lampBulb);lamps.push(lampBulb);
+ box(0.34,0.1,0.34,1.15,3.18,3.3,0x2e3438);
+ addGlow(1.15*s,2.95*s,3.35*s,2.4*s,g);
+ if(hash2>=0.45){ /* 側牆冷氣室外機 */
+  box(0.45,0.75,1.0,3.72,2.45,-1.3,0xc8ced2);
+  box(0.06,0.55,0.8,3.96,2.45,-1.3,0x9aa4ac);
+ }else{ /* 屋側柴堆 */
+  for(var wi=0;wi<6;wi++){
+   var log=cyl(0.17,0.17,1.7,3.95,0.32+Math.floor(wi/3)*0.34,-1.5+(wi%3)*0.38,0x8a6a4e,7);
+   log.rotation.x=Math.PI/2;
+  }
+ }
  g.position.set(x,baseY||4.05,z);g.rotation.y=ry;scene.add(g);return g;
 }
 function buildLighthouse(x,baseY,z){
@@ -7543,7 +7662,7 @@ function updateZoneFx(dt,t,night){
  }
 }
 function updateEnvironment(dt,t){
- if(P.settings.timeMode==="auto")gameHour=(gameHour+dt/260)%24;
+ if(P.settings.timeMode==="auto")gameHour=(gameHour+dt/60)%24; /* 一天24分鐘：1遊戲小時=60秒、1遊戲分鐘=1秒 */
  else gameHour={dawn:6.4,noon:12.6,dusk:17.35,night:21.4}[P.settings.timeMode]||gameHour;
  if(P.settings.weatherMode!=="auto")weather=P.settings.weatherMode;
  else{
@@ -7749,6 +7868,7 @@ var camMode=0,camYaw=0,camPitch=0.32,camDist=26,menuCamT=0,menuCamSnap=true;
 var CAM_PRESETS=[{dist:27,pitch:0.37},{dist:15,pitch:0.3},{dist:52,pitch:0.62}];
 var camState="follow",camFreeYaw=0,camHoldT=0,camDragging=false;
 var fishCamYaw=0,fishCamLift=0; /* 釣魚模式小幅鏡頭拖曳 */
+var droneOn=false,droneYaw=0,dronePitch=0,droneVel=null,droneMove={},droneLodT=0,lastSunDir=null; /* 無人機觀賞（暫停自由鏡頭） */
 function camHomePitch(){return CAM_PRESETS[camMode].pitch}
 /* 視角距離依船體尺度：距離幾乎等比船長（大船再多拉遠一點），
    每艘船佔畫面比例接近一致，大船不佔滿畫面、細節不被放大暴露。
@@ -7858,6 +7978,11 @@ function setupInput(){
  document.addEventListener("gesturestart",function(e){e.preventDefault()});
  addEventListener("keydown",function(e){
   keys[e.key.toLowerCase()]=true;
+  if(droneOn){ /* 無人機：WASD/方向鍵移動、Q下降 E上升、Esc退出，其餘遊戲按鍵停用 */
+   if(e.key===" "||e.key.indexOf("Arrow")===0)e.preventDefault();
+   if(e.key==="Escape")exitDrone();
+   return;
+  }
   if(e.key===" "){e.preventDefault();spaceDown()}
   if(mode==="sail"){
    if(e.key.toLowerCase()==="f")startFishing();
@@ -7880,7 +8005,7 @@ function setupInput(){
   addEventListener("pointerdown",function(e){
    var cv=$("gl");if(e.target!==cv)return;
    camPtrs[e.pointerId]={x:e.clientX,y:e.clientY};
-   if(mode==="sail")camGrab();
+   if(mode==="sail"&&!droneOn)camGrab();
   try{cv.setPointerCapture(e.pointerId)}catch(err){}
   var ids=Object.keys(camPtrs);
   if(ids.length===2){
@@ -7905,7 +8030,11 @@ function setupInput(){
     camPinch=d;
     return;
    }
-   if(mode==="fish"){
+   if(droneOn){
+    /* 無人機：拖曳轉視角（右滑往右看、上滑往上看），前進鍵朝視角方向飛 */
+    droneYaw-=dx*0.0048;
+    dronePitch=clamp(dronePitch-dy*0.0042,-1.45,1.45);
+   }else if(mode==="fish"){
     /* 釣魚時輕微旋轉/升降鏡頭（不干擾拋竿方向） */
     fishCamYaw=clamp(fishCamYaw+dx*0.004,-1.0,1.0);
     fishCamLift=clamp(fishCamLift+dy*0.03,-3.5,5);
@@ -7931,6 +8060,11 @@ function setupInput(){
   addEventListener("wheel",function(e){
    if(e.target!==$("gl"))return;
    e.preventDefault();
+   if(droneOn){ /* 滾輪朝視角方向前後飛 */
+    var df=droneForward();
+    camera.position.addScaledVector(df,-Math.sign(e.deltaY)*4.5);
+    return;
+   }
    if(mode!=="sail")return;
    if(camState==="follow")camFreeYaw=boat.heading+Math.PI;
    camState="free";camHoldT=2.6;
@@ -8003,6 +8137,19 @@ function setupInput(){
  $("camBtn").addEventListener("click",function(){sfxClick();cycleCam()});
  $("bagBtn").addEventListener("click",function(){sfxClick();openBackpack()});
  $("homeBtn").addEventListener("click",function(){sfxClick();goMenu()});
+ $("droneBtn").addEventListener("click",function(){sfxClick();enterDrone()});
+ $("droneExit").addEventListener("click",function(){sfxClick();exitDrone()});
+ /* 無人機移動鍵：每顆獨立 pointer capture，可同時按前進+上升，多點觸控互不干擾 */
+ document.querySelectorAll("#droneUI [data-move]").forEach(function(el){
+  var k=el.getAttribute("data-move");
+  el.addEventListener("pointerdown",function(e){
+   e.preventDefault();droneMove[k]=true;el.classList.add("held");
+   try{el.setPointerCapture(e.pointerId)}catch(err){}
+  });
+  ["pointerup","pointercancel"].forEach(function(ev){
+   el.addEventListener(ev,function(){droneMove[k]=false;el.classList.remove("held")});
+  });
+ });
  $("minimap").addEventListener("click",function(e){
    if(sonarMinimapTap(e))return; /* 點到紅色魚群標記：開聲納詳情 */
    sfxClick();openMap();
@@ -8074,7 +8221,124 @@ function cycleCam(){
  camResetFollow();
  toast(["第三人稱追蹤視角","船隻近距離視角","高空遠景視角"][camMode]+"（拖曳可自由環繞）",1800);
 }
+/* ---------- 無人機視角（暫停觀賞/截圖） ----------
+   按下右側無人機鍵：遊戲世界完全暫停（animate 不前進 elapsed、不更新
+   船/NPC/海浪/時間），鏡頭變自由飛行；拖曳轉視角，前進朝視角方向飛
+   （含俯仰），畫面只剩移動鍵與退出鍵。退出後鏡頭平順飛回船後、遊戲恢復。 */
+function droneForward(){
+ return new THREE.Vector3(-Math.sin(droneYaw)*Math.cos(dronePitch),
+  Math.sin(dronePitch),-Math.cos(droneYaw)*Math.cos(dronePitch));
+}
+function enterDrone(){
+ if(mode!=="sail"||droneOn)return;
+ droneOn=true;
+ var dir=new THREE.Vector3();camera.getWorldDirection(dir);
+ droneYaw=Math.atan2(-dir.x,-dir.z);
+ dronePitch=Math.asin(clamp(dir.y,-1,1));
+ droneVel=new THREE.Vector3();droneMove={};droneLodT=0;
+ keys={};thrHold=0;camDragging=false;
+ closePanel();
+ $("toast").classList.remove("on");
+ $("hud").classList.remove("on");
+ $("droneUI").classList.add("on");
+ document.body.classList.add("drone");
+ /* 引擎/水花聲淡出（暫停中），音樂與海浪保留觀賞氛圍；退出後 updateAudio 自動恢復 */
+ try{if(AC&&AU){var t0=AC.currentTime;
+  [AU.engGain,AU.mechGain,AU.splashGain,AU.bowGain,AU.propGain].forEach(function(g){
+   if(g)g.gain.setTargetAtTime(0,t0,0.25)});}}catch(e){}
+}
+function exitDrone(){
+ if(!droneOn)return;
+ droneOn=false;droneMove={};keys={};
+ document.querySelectorAll("#droneUI .held").forEach(function(el){el.classList.remove("held")});
+ $("droneUI").classList.remove("on");
+ document.body.classList.remove("drone");
+ if(mode==="sail")$("hud").classList.add("on");
+ camResetFollow(); /* 鏡頭平順飛回船正後方，船速/油門保持暫停前狀態繼續航行 */
+}
+function updateDrone(dt){
+ var f=droneForward();
+ var r=new THREE.Vector3(-f.z,0,f.x);
+ if(r.lengthSq()<0.0001)r.set(1,0,0);else r.normalize();
+ var wish=new THREE.Vector3();
+ if(droneMove.f||keys.w||keys.arrowup)wish.add(f); /* 前進=視角朝向（含俯仰） */
+ if(droneMove.b||keys.s||keys.arrowdown)wish.sub(f);
+ if(droneMove.r||keys.d||keys.arrowright)wish.add(r);
+ if(droneMove.l||keys.a||keys.arrowleft)wish.sub(r);
+ if(droneMove.u||keys.e||keys[" "])wish.y+=1;
+ if(droneMove.d||keys.q)wish.y-=1;
+ var speed=clamp(26+camera.position.y*0.38,26,95); /* 飛越高、移動越快，低空慢速好構圖 */
+ if(wish.lengthSq()>0)wish.normalize().multiplyScalar(speed);
+ if(!droneVel)droneVel=new THREE.Vector3();
+ droneVel.lerp(wish,1-Math.exp(-dt*3.4)); /* 平順加速/減速，鬆手滑停 */
+ camera.position.addScaledVector(droneVel,dt);
+ /* 邊界：不鑽海面/地形、不飛出世界 */
+ var minY=Math.max(1.6,terrainHeightAt(camera.position.x,camera.position.z)+1.8);
+ if(camera.position.y<minY)camera.position.y=minY;
+ if(camera.position.y>420)camera.position.y=420;
+ /* 距離上限：離船太遠就停在邊界、不拉回船邊，朝外無法再前進（往回/側移照常） */
+ var dxB=camera.position.x-boat.x,dzB=camera.position.z-boat.z;
+ var dB=Math.hypot(dxB,dzB),DRONE_RANGE=800;
+ if(dB>DRONE_RANGE){
+  var outx=dxB/dB,outz=dzB/dB;
+  camera.position.x=boat.x+outx*DRONE_RANGE;
+  camera.position.z=boat.z+outz*DRONE_RANGE;
+  var vOut=droneVel.x*outx+droneVel.z*outz;
+  if(vOut>0){droneVel.x-=vOut*outx;droneVel.z-=vOut*outz} /* 朝外速度歸零，停住不回彈 */
+ }
+ var rr=Math.hypot(camera.position.x,camera.position.z);
+ if(rr>1950){camera.position.x*=1950/rr;camera.position.z*=1950/rr}
+ if(Math.abs(camera.fov-55)>0.05){camera.fov=lerp(camera.fov,55,dt*2.4);camera.updateProjectionMatrix()}
+ camera.lookAt(camera.position.x+f.x*10,camera.position.y+f.y*10,camera.position.z+f.z*10);
+ if(!camLook)camLook=new THREE.Vector3();
+ camLook.copy(camera.position).addScaledVector(f,40); /* 退出時視線由此平順轉回船 */
+ /* 海洋/遠海/天空跟隨鏡頭（波浪為世界座標 shader，移動不滑動） */
+ ocean.position.x=camera.position.x;ocean.position.z=camera.position.z;
+ if(window._farSea){window._farSea.position.x=camera.position.x;window._farSea.position.z=camera.position.z}
+ if(window._skyDome)window._skyDome.position.set(camera.position.x,0,camera.position.z);
+ /* 陰影焦點跟到鏡頭下方，飛遠處截圖也有影子 */
+ if(lastSunDir&&sunLight){
+  var shTexel=160/1024;
+  var shX=Math.round(camera.position.x/shTexel)*shTexel;
+  var shZ=Math.round(camera.position.z/shTexel)*shTexel;
+  sunLight.position.set(shX+lastSunDir.x*260,lastSunDir.y*260+40,shZ+lastSunDir.z*260);
+  sunLight.target.position.set(shX,0,shZ);
+ }
+ /* LOD 與岸線泡沫改以鏡頭為準（暫停中船不動，飛到哪看到哪的細節） */
+ droneLodT-=dt;
+ if(droneLodT<=0){
+  droneLodT=0.4;
+  var cx=camera.position.x,cz=camera.position.z;
+  for(var ili=0;ili<terrainIslands.length;ili++){
+   var TPi=terrainIslands[ili];
+   if(TPi.vegGroup){
+    var idx=TPi.x-cx,idz=TPi.z-cz;
+    var ilim=(TPi.vegGroup.visible?850:720)+TPi.r;
+    TPi.vegGroup.visible=(idx*idx+idz*idz)<ilim*ilim;
+   }
+  }
+  (window._buoys||[]).forEach(function(b){
+   var bdx=b.position.x-cx,bdz=b.position.z-cz,blim=b.visible?760:660;
+   b.visible=(bdx*bdx+bdz*bdz)<blim*blim;
+  });
+  if(typeof colliders!=="undefined"&&oceanMat&&oceanMat.uniforms.uShore){
+   var shores=colliders.filter(function(c){return c.isl||c.port||c.rock||c.mountain})
+    .map(function(c){
+     var sr=c.isl?(c.beachR||c.ir*1.15):c.port?104:(c.r||6);
+     return{x:c.x,z:c.z,r:sr,
+      f:c.rock?1.45:c.port?0.7:c.mountain?0.85:1.0,
+      d:Math.hypot(cx-c.x,cz-c.z)-sr};
+    }).sort(function(a,b){return a.d-b.d}).slice(0,12);
+   var arr=oceanMat.uniforms.uShore.value;
+   for(var si=0;si<12;si++){
+    if(shores[si])arr[si].set(shores[si].x,shores[si].z,shores[si].r,shores[si].f);
+    else arr[si].set(0,0,-10000,0);
+   }
+  }
+ }
+}
 function goMenu(){
+ if(droneOn)exitDrone();
  var wasSailing=(mode!=="menu");
  clearFightFish();mode="menu";F=null;departT=-1;updateRadarBtn();
  document.body.classList.remove("sailing");
@@ -11752,6 +12016,16 @@ function animate(){
  var now=performance.now();
  var dt=Math.min(0.1,(now-lastT)/1000);lastT=now;
  if(!isFinite(dt)||dt<0)dt=0.016;
+ if(droneOn){
+  /* 無人機觀賞：世界完全暫停（時間/船/NPC/海浪都不前進），只飛自由鏡頭並渲染 */
+  try{updateDrone(Math.min(dt,0.05))}catch(errD){if(now-glErrAt>4000){glErrAt=now;console.error(errD)}}
+  guardRenderState();
+  if(!glLost){
+   try{renderer.render(scene,camera)}
+   catch(errD2){try{if(renderer.getContext().isContextLost())onGLLost()}catch(e){}}
+  }
+  return;
+ }
  elapsed=finNum(elapsed,0)+dt;
  var t=elapsed;
  /* 效能監測：幀率不足先降渲染解析度與粒子量（不降玩法/模型），
@@ -11777,7 +12051,7 @@ function animate(){
   }
  }
  try{
- var sunDir=updateEnvironment(dt,t);
+ var sunDir=updateEnvironment(dt,t);lastSunDir=sunDir;
  /* 海洋：網格跟隨船隻（近密遠疏 LOD），波浪在 shader 以世界座標計算，不滑動 */
  ocean.position.x=boat.x;ocean.position.z=boat.z;
  /* 天空/遠海跟隨船隻，far 平面才能縮短換深度精度且不切到地平線 */
@@ -16091,7 +16365,12 @@ function init(){
   chooseFish:function(){return chooseFish()},fishPrice:fishPrice,
   openCodex:openCodex,openCodexDetail:openCodexDetail,openShowroom:openShowroom,
   buildFishMesh:buildFishMesh,buildBoatMesh:buildBoatMesh,boatMesh:function(){return boatMesh},
-  startSail:startSail,startFishing:startFishing,openShop:openShop,camReset:camResetFollow,snapCam:function(x,y,z,tx,ty,tz){camResetFollow();camera.position.set(x,y,z);camLook=new THREE.Vector3(tx,ty,tz);camera.lookAt(camLook)},
+  startSail:startSail,startFishing:startFishing,enterDrone:enterDrone,exitDrone:exitDrone,
+  drone:function(){return{on:droneOn,yaw:droneYaw,pitch:dronePitch,
+   cam:camera?[Math.round(camera.position.x*10)/10,Math.round(camera.position.y*10)/10,Math.round(camera.position.z*10)/10]:null,
+   elapsed:Math.round(elapsed*100)/100,boatSpeed:Math.round(boat.speed*100)/100,
+   distFromBoat:camera?Math.round(Math.hypot(camera.position.x-boat.x,camera.position.z-boat.z)):null,
+   hudOn:$("hud").classList.contains("on"),droneUIOn:$("droneUI").classList.contains("on")}},openShop:openShop,camReset:camResetFollow,snapCam:function(x,y,z,tx,ty,tz){camResetFollow();camera.position.set(x,y,z);camLook=new THREE.Vector3(tx,ty,tz);camera.lookAt(camLook)},
    glLost:function(){return glLost},guardRenderState:guardRenderState,
    renderer:function(){return renderer},camera:function(){return camera},
    makeViewer:makeViewer,disposeViewers:disposeViewers,
