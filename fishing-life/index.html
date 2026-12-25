@@ -18659,6 +18659,8 @@ function bossInfo(){
    staminaPct:Math.round(F.stamina/F.staminaMax*100),progress:Math.round(F.progress),
    tension:Math.round(F.tension),tensionZone:bossTensionZone(F.tension),
    frenzy:!!F.frenzy,frenzyKind:F.frenzyKind,tranqK:Math.round(bossTranqK()*100)/100,
+   burstCap:F.burstEpisode?Math.round((F.burstCap||65)*10)/10:null,
+   burstCeil:F.burstEpisode?Math.round((F.burstStartTension||0)+(F.burstCap||65)):null,
    tranqUsed:F.tranqUsed,fightT:Math.round(F.bossFightT)}:null};
 }
 function bossSaveNow(){
@@ -19373,6 +19375,7 @@ function hookBoss(){
  F.tranqK=1;F.tranqHold=0;F.tranqTarget=1;
  F.frenzy=false;F.frenzyKind=null;F.frenzyT=0;F.frenzyDur=1;F.frenzyPow=1;
  F.frenzyNext=rand(13,18);F.frenzyWarn=false;F.holdT=0;F.enrage=1;
+ F.burstEpisode=false;F.burstStartTension=0;F.burstCap=65;
  F.shake=0.3;F.alarmT=0;F.foamT=0;F.rollDir=Math.random()<0.5?-1:1;
  F.camShot="wide";F.camShotT=0;
  F.slackT=0;F.slackStrikes=0;F.bossNear=false;F.bossDirT=2;
@@ -19408,6 +19411,23 @@ var BOSS_FRENZY_KINDS={
  roll:{name:"翻身甩頭！",sub:"小心甩鉤，進度一直掉！"}};
 function bossTensionZone(t){return t>=90?3:t>=75?2:t>=55?1:0}
 function bossTranqK(){return F&&F.tranqK!==undefined?F.tranqK:1}
+/* 單次爆發張力上限（階段三/四）：一次爆發（一般猛拉或瘋狂，含瞬間
+   衝擊、持續暴增與轉向衝擊）最多把張力拉高 65 個百分點——爆發開始
+   時張力在三分之一線（約 33%）以內，最高只到約 98%，不會被一次
+   爆發直接衝破 100% 斷線。爆發開始時麻醉已生效，上限再壓低一點
+   （全效約 61）。爆發中途才打麻醉不改上限，靠原本的壓低爆發力量、
+   縮短瘋狂救命。階段一/二不設上限，維持原本節奏。 */
+function bossBurstBegin(){
+ if(F.burstEpisode)return; /* 已在同一次爆發中（一般猛拉接瘋狂也算一次） */
+ F.burstEpisode=true;
+ F.burstStartTension=F.tension;
+ F.burstCap=65*(0.88+0.12*bossTranqK());
+}
+function bossBurstClamp(){
+ if(!F.burstEpisode||F.bossStage<3)return;
+ var ceil=(F.burstStartTension||0)+(F.burstCap||65);
+ if(F.tension>ceil)F.tension=ceil;
+}
 function bossDangerLimit(){
  return clamp(0.98-F.bossStage*0.11,0.5,0.86)*Math.sqrt(accVal("hook"))
   *(bossTranqK()<0.8?1.12:1);
@@ -19425,6 +19445,7 @@ function bossFrenzyInterval(){
 }
 function bossFrenzyStart(){
  var kinds=["dive","sprint","turn","roll"];
+ bossBurstBegin(); /* 在瞬間衝擊加張力之前記下爆發起點 */
  F.frenzy=true;
  F.frenzyKind=kinds[Math.floor(Math.random()*kinds.length)];
  F.rollDir=Math.random()<0.5?-1:1;
@@ -19483,6 +19504,7 @@ function bossStruggleAI(dt){
   F.stateTxt=F.stamina/F.staminaMax<0.12?"力竭浮出":"浮出換氣";
   if(Math.random()<0.3){F.camShot="close";F.camShotT=3} /* 近景看巨大頭顱 */
  }else{
+  bossBurstBegin(); /* 在收線瞬間衝擊加張力之前記下爆發起點 */
   F.struggle=rand(0.85,1);
   var burst={1:[1.6,2.4],2:[2.0,3.0],3:[2.4,3.6],4:[2.6,4.0]}[stage];
   F.struggleT=rand(burst[0],burst[1])*(0.62+0.38*tk);
@@ -19535,6 +19557,7 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
   if(F.frenzyT<=0)bossFrenzyEnd();
  }
  var bursting=F.struggle>0.5||F.frenzy;
+ if(!bursting)F.burstEpisode=false; /* 爆發結束，下一次爆發重新計算上限 */
  var gearK=clamp((F.bossGear||0)/16,0,1);
  var sweet=F.tension>=30&&F.tension<=72;
  var stamFrac=clamp(F.stamina/F.staminaMax,0,1);
@@ -19548,8 +19571,10 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
  }else F.holdT=Math.max(0,(F.holdT||0)-dt*2);
  if(F.reeling){
   var rise;
-  if(F.frenzy)rise=(50+stage*8)*effPow*(0.55+0.45*tk);
-  else if(bursting)rise=(27+stage*4)*(0.5+0.5*tk);
+  /* 階段三/四爆發持續暴增小幅調低，配合單次上限 65：65 是最壞
+     情況，不是每一次爆發都貼滿。階段一/二維持原速。 */
+  if(F.frenzy)rise=(stage>=3?46+stage*7:50+stage*8)*effPow*(0.55+0.45*tk);
+  else if(bursting)rise=(stage>=3?24+stage*3.5:27+stage*4)*(0.5+0.5*tk);
   else rise=14.5*(0.55+0.45*tk);
   rise*=gearMitigate*clamp(1.16-reel.power*0.14,0.7,1.16);
   if(F.reelHeat>85)rise*=1.25; /* 捲線器過熱拖曳失效 */
@@ -19572,8 +19597,8 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
      收線慢、不是安全；同時不拉進度一直掉（瘋狂掉最快），玩家要在
      斷線與進度流失間取捨——短促收線能搶回進度但張力狂飆，進場前
      先降張力、瘋狂中打麻醉是主要對策。沒麻醉時暴增更兇。 */
-  if(F.frenzy)F.tension+=dt*(2.4+stage*0.7)*effPow*(0.45+0.55*tk)
-   /(0.75+0.25*stabK);
+  if(F.frenzy)F.tension+=dt*(stage>=3?1.9+stage*0.6:2.4+stage*0.7)
+   *effPow*(0.45+0.55*tk)/(0.75+0.25*stabK);
   else{
    F.tension-=dt*(bursting?12.5:36)*stabK;
    if(bursting)F.tension+=dt*stage*2.4*tk;
@@ -19620,6 +19645,7 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
  if(F.tension<16&&!bursting&&stamFrac<1)
   F.stamina=Math.min(F.staminaMax,F.stamina+dt*7);
  F.stamina=clamp(F.stamina,0,F.staminaMax);
+ bossBurstClamp(); /* 階段三/四單次爆發最多拉高 65（麻醉中更低） */
  /* 張力警報音：越接近極限越急促 */
  var tz=bossTensionZone(F.tension);
  F.alarmT=(F.alarmT||0)-dt;
@@ -19676,8 +19702,10 @@ function useBossTranq(){
  if((P.boss.tranq||0)<=0){toast("沒有麻醉槍了！沒麻醉幾乎不可能征服牠，去商店「BOSS挑戰」購買（2,000 幣）",3600);return}
  if(F.tranqCd>0){toast("麻醉槍冷卻中，還要 "+Math.ceil(F.tranqCd)+" 秒");return}
  P.boss.tranq--;F.tranqUsed++;
- /* 明顯壓低爆發但不變普通魚；重複使用效果遞減；有時效、結束逐漸恢復 */
- F.tranqTarget=[0.5,0.54,0.58][Math.min(F.tranqUsed-1,2)];
+ /* 明顯壓低爆發但不變普通魚；重複使用效果遞減；有時效、結束逐漸恢復。
+    壓制再加強一點點（0.50/0.54/0.58 → 0.46/0.50/0.54），爆發力量
+    與單次爆發上限都壓得更低，但仍不是保證成功。 */
+ F.tranqTarget=[0.46,0.50,0.54][Math.min(F.tranqUsed-1,2)];
  F.tranqHold=18;F.tranqCd=26;
  if(F.frenzy){F.frenzyT*=0.55;F.struggleT=F.frenzyT} /* 瘋狂中命中能救命 */
  F.struggle=Math.min(F.struggle,0.6);
