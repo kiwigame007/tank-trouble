@@ -453,6 +453,43 @@ body.sailing #fsBtn{right:calc(14px + 102px + 10px)}
 .warmCard .warmPct{font-size:13px;color:#ffe9bd;letter-spacing:.12em;white-space:nowrap}
 .warmCard svg{opacity:.92}
 
+
+/* ===== 世界級 BOSS：抹香鯨 ===== */
+.tab.bossTab{border-color:rgba(255,92,80,.75);color:#ffb3ab;font-weight:700;letter-spacing:.04em}
+.tab.bossTab.sel{background:linear-gradient(160deg,rgba(196,44,36,.85),rgba(122,22,22,.85));border-color:#ff7a6e;color:#fff0ec}
+@media (orientation:portrait){#panelTabs .tab.bossTab{flex:1.55 1 0;font-size:12px;padding:8px 1px}}
+.card.bossCard{border-color:rgba(255,92,80,.55);background:linear-gradient(180deg,rgba(120,30,28,.28),rgba(244,234,216,.05))}
+.card.bossCard h4{color:#ffc9c2}
+.card.bossCard .ic{height:auto;min-height:74px}
+.card.bossCard .ic svg{width:100%;height:auto;max-height:118px}
+.buyBtn.bossBtn{background:linear-gradient(160deg,#c73a30,#7e1d1d);border-color:rgba(255,180,170,.65)}
+.rar.bossRar{background:linear-gradient(120deg,#a8231f,#5e1214);color:#ffe3de;border:1px solid rgba(255,140,128,.8)}
+.chip.bossChip{border-color:rgba(255,92,80,.8);color:#ffc9c2;background:rgba(150,34,30,.35)}
+.chip.bossChip.sel{background:rgba(196,44,36,.75);border-color:#ff8a7e;color:#fff3f0}
+#bossWarn{position:fixed;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 58px);transform:translateX(-50%) translateY(-14px);
+ z-index:61;background:linear-gradient(180deg,rgba(96,16,16,.94),rgba(54,10,12,.94));border:1.5px solid rgba(255,110,96,.9);
+ color:#ffe9e5;border-radius:16px;padding:12px 22px 11px;text-align:center;opacity:0;pointer-events:none;transition:.3s;
+ max-width:94vw;box-shadow:0 14px 44px rgba(120,10,10,.55)}
+#bossWarn.on{opacity:1;transform:translateX(-50%);animation:bossWarnPulse 1s ease-in-out infinite alternate}
+#bossWarn .bwTitle{font-size:18px;font-weight:800;letter-spacing:.1em;white-space:nowrap}
+#bossWarn .bwSub{font-size:12.5px;color:rgba(255,217,210,.88);margin-top:3px;white-space:nowrap}
+@keyframes bossWarnPulse{from{box-shadow:0 14px 44px rgba(120,10,10,.45)}to{box-shadow:0 14px 54px rgba(220,40,30,.75)}}
+@media (prefers-reduced-motion:reduce){#bossWarn.on{animation:none}}
+#bossBar{display:none;align-items:center;gap:8px;margin-top:8px}
+#bossBar.on{display:flex}
+#bossStageTxt{flex:1;text-align:left;font-size:12.5px;font-weight:700;letter-spacing:.06em;color:#ffb3ab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bossTranqBtn{background:rgba(150,34,30,.5);border:1px solid rgba(255,120,106,.8);color:#ffe9e5;border-radius:999px;
+ padding:8px 15px;font-size:13px;font-weight:700;letter-spacing:.06em;min-height:40px;white-space:nowrap;touch-action:none}
+#bossTranqBtn:disabled{opacity:.42}
+#bossTranqBtn:active{background:rgba(196,44,36,.8)}
+#catchCard.boss{width:min(520px,96vw);background:linear-gradient(180deg,rgba(58,20,24,.97),rgba(13,24,40,.97));
+ border-color:rgba(255,110,96,.9);box-shadow:0 24px 100px rgba(180,30,24,.55)}
+.catchArt.bossArt{border-color:rgba(255,120,106,.7);
+ background:radial-gradient(120% 95% at 50% 14%,rgba(255,120,90,.30),rgba(40,22,34,.62) 58%,rgba(8,14,28,.9))}
+.codexCard.bossCard{border-color:rgba(255,92,80,.65)}
+.artStage.bossStage{border-color:rgba(255,120,106,.7);
+ background:radial-gradient(120% 90% at 50% 16%,rgba(255,120,90,.28),rgba(36,24,40,.6) 58%,rgba(8,14,28,.9))}
+
 /* ---------- 帳號同步提醒卡（主選單） ---------- */
 #accountCard{position:fixed;z-index:25;top:64px;right:24px;width:min(372px,calc(100vw - 32px));
  max-height:calc(100dvh - 88px);overflow-y:auto;-webkit-overflow-scrolling:touch;
@@ -613,8 +650,9 @@ body.acctBlocking #fsBtn{display:none!important}
     <div class="fhRow"><span class="fhLab">魚線張力</span><div class="bar"><i id="tensionFill" style="width:0%"></i><div class="sweetZone"></div><div class="dangerZone"></div></div><b id="tensionTxt">0%</b></div>
     <div id="tensionHint">按住捲線 · 放開控張力</div>
     <div class="fhMeta"><span id="fhDist">距離 — m</span><span id="fhState">喘息</span><span id="fhReel">拖曳穩定</span><span id="fhGear"></span></div>
-    <div class="fhRow slim" id="progressRow"><span class="fhLab small">拉近進度</span><div class="bar slim"><i id="progressFill" style="width:0%"></i></div><b id="progressTxt">0%</b></div>
+    <div class="fhRow slim" id="progressRow"><span class="fhLab small" id="progressLab">拉近進度</span><div class="bar slim"><i id="progressFill" style="width:0%"></i></div><b id="progressTxt">0%</b></div>
   </div>
+  <div id="bossBar"><span id="bossStageTxt"></span><button id="bossTranqBtn" type="button">麻醉槍 ×0</button></div>
   <div class="fishBtns">
     <button class="aimBtn" id="aimL">◀</button>
     <button class="bigBtn" id="castBtn">按住拋竿</button>
@@ -634,6 +672,7 @@ body.acctBlocking #fsBtn{display:none!important}
 <div id="catchWrap"><div id="catchCard"></div></div>
 <div id="levelUp"><div class="inner"><div class="big">升級了</div><div class="small" id="levelUpTxt"></div></div></div>
 <div id="toast"></div>
+<div id="bossWarn"><div class="bwTitle"></div><div class="bwSub"></div></div>
 <script>
 "use strict";
 /* ================= 船上人間 Life On The Deck v2 美術重製 =================
@@ -899,7 +938,7 @@ function fishBaitPref(fish,bait){
  return Math.min(m,3);
 }
 function baitTargetText(bait){
- var names={small:"小型魚",school:"群游魚",reef:"礁岩魚",tai:"鯛類",predator:"掠食魚",fast:"高速魚",deep:"深海魚",bottom:"底棲魚",night:"夜行魚"};
+ var names={small:"小型魚",school:"群游魚",reef:"礁岩魚",tai:"鯛類",predator:"掠食魚",fast:"高速魚",deep:"深海魚",bottom:"底棲魚",night:"夜行魚",boss:"抹香鯨（世界級 Boss）"};
  return Object.keys(bait.pref||{}).filter(function(k){return bait.pref[k]>1.15})
   .map(function(k){return names[k]||k}).join("、")||"各種魚";
 }
@@ -936,7 +975,8 @@ var BAITS=[
  {id:"glow",name:"夜光誘餌",price:70,attract:1.5,rare:2.1,value:2.3,lv:7,pref:{deep:2.4,night:2.1},desc:"夜晚深海專用，吸引深海與夜行魚。"},
  {id:"gold",name:"金色特製餌",price:160,attract:2,rare:3,value:3.2,lv:9,pref:{tai:1.7,reef:1.6,predator:1.5},desc:"普通魚也賣好價錢，稀有魚更願意靠近。"},
  {id:"live",name:"大型活餌",price:120,attract:1.45,rare:2.4,value:2.6,lv:8,pref:{predator:2.6,fast:1.8,large:2.8,giant:2.4,shark:2.2,billfish:2.2,tuna:2.2},desc:"整尾活魚，專吸引大型洄游魚與掠食魚，小魚幾乎不碰。"},
- {id:"special",name:"特殊魚餌",price:420,attract:1.7,rare:3.6,value:3.8,lv:12,pref:{deep:2,night:1.8,reef:1.5,predator:1.6},desc:"為神秘特殊種調配的秘餌，只提高機會、絕不保證。"}];
+ {id:"special",name:"特殊魚餌",price:420,attract:1.7,rare:3.6,value:3.8,lv:12,pref:{deep:2,night:1.8,reef:1.5,predator:1.6},desc:"為神秘特殊種調配的秘餌，只提高機會、絕不保證。"},
+ {id:"giantSquid",name:"巨型魷魚餌",price:5000,attract:1,rare:1,value:1,lv:1,boss:true,pref:{boss:1},desc:"抹香鯨專用餌。在海圖紅色斜線「抹香鯨出沒」範圍內下餌才有效，最多持有 1 個，使用後消耗。"}];
 function baitIcon(id,size){
  size=size||15;
  var paths={
@@ -948,7 +988,8 @@ function baitIcon(id,size){
   glow:'<circle cx="12" cy="12" r="5" fill="#7ae8d8"/><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(122,232,216,.5)" stroke-width="2"/>',
   gold:'<circle cx="12" cy="12" r="7" fill="#e8b04e"/><circle cx="12" cy="12" r="3.4" fill="#f6d98a"/>',
   live:'<path d="M2 12 Q8 4 16 6 L22 3 L21 12 L22 21 L16 18 Q8 20 2 12 Z" fill="#6ab4e8"/><path d="M7 8 Q10 12 7 16" stroke="#2e5a7a" stroke-width="2" fill="none"/><circle cx="17" cy="10" r="1.7" fill="#14181c"/>',
-  special:'<path d="M12 3 L14.5 9.5 L21 10 L16 14.5 L17.5 21 L12 17.5 L6.5 21 L8 14.5 L3 10 L9.5 9.5 Z" fill="#b8a8e8"/>'};
+  special:'<path d="M12 3 L14.5 9.5 L21 10 L16 14.5 L17.5 21 L12 17.5 L6.5 21 L8 14.5 L3 10 L9.5 9.5 Z" fill="#b8a8e8"/>',
+  giantSquid:'<path d="M12 2 Q17 6 16.5 12 L12 9.5 L7.5 12 Q7 6 12 2 Z" fill="#c4504e"/><path d="M8.5 12 Q7 17 4.5 20 M11 11.5 Q10.5 17 9 21 M13.5 11.5 Q14.5 17 16 21 M15.5 12 Q17.5 16 20 19" stroke="#e88a7a" stroke-width="1.9" fill="none" stroke-linecap="round"/><circle cx="10" cy="10.5" r="1.3" fill="#2a1414"/><circle cx="14" cy="10.5" r="1.3" fill="#2a1414"/>'};
  return '<span class="baitIc"><svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24">'+(paths[id]||paths.worm)+'</svg></span>';
 }
 /* ---------- V6 裝備決定能釣多大 ---------- */
@@ -1045,6 +1086,7 @@ function defaultSave(){return{
  v:1,name:"小漁夫",level:1,xp:0,coins:300,
  fish:[],codex:{},rods:[0],rod:0,reels:[0],reel:0,accs:[],accEq:{},
  baits:{worm:12},aquarium:[],hotspots:[],boat:0,boats:[0],paint:0,paints:[0],boatAccs:[],sonar:0,sonars:[],fuel:60,codexRec:{},
+ boss:{tranq:0,count:0,firstAt:"",lastAt:"",maxLen:0,maxKg:0},
  explored:[0],poiFound:[],seenLife:{},eventSeen:{},harborRest:{},
  stats:{caught:0,sold:0,earned:0,rare:0,casts:0},
  daily:null,achClaimed:{},savedAt:0,
@@ -1064,6 +1106,15 @@ function normalizeSave(d){
  base.paint=clamp(Math.round(base.paint||0),0,PAINTS.length-1);
  if(base.fuel===undefined||base.fuel===null)base.fuel=BOATS[base.boat].fuelTank;
  if(!base.codexRec)base.codexRec={};
+ /* Boss 庫存/紀錄正規化：巨型魷魚餌最多 1、麻醉槍與紀錄夾制，舊存檔自動補齊 */
+ if(!base.baits||typeof base.baits!=="object")base.baits={worm:12};
+ base.baits.giantSquid=clamp(Math.round(base.baits.giantSquid||0),0,1);
+ base.boss=Object.assign({tranq:0,count:0,firstAt:"",lastAt:"",maxLen:0,maxKg:0},
+  (base.boss&&typeof base.boss==="object")?base.boss:{});
+ base.boss.tranq=clamp(Math.round(base.boss.tranq||0),0,9999);
+ base.boss.count=clamp(Math.round(base.boss.count||0),0,99999);
+ base.boss.maxLen=clamp(+base.boss.maxLen||0,0,3000);
+ base.boss.maxKg=clamp(+base.boss.maxKg||0,0,200000);
  Object.keys(base.codex||{}).forEach(function(id){
   if(!base.codexRec[id])base.codexRec[id]={count:base.codex[id],maxLen:0,maxKg:0,firstAt:"",firstZone:""};
  });
@@ -1333,7 +1384,7 @@ function updateAudio(dt){
  AU.engOsc2.frequency.setTargetAtTime(ef*2.01,t3,tc);
  AU.engLp.frequency.setTargetAtTime(200+hydro.rpm*330,t3,tc);
  /* 音樂場景 ducking：釣魚降低、選單平順、航行完整 */
- var duck=mode==="fish"?0.65:mode==="menu"?0.95:1;
+ var duck=(typeof bossMusicOn!=="undefined"&&bossMusicOn)?0.1:mode==="fish"?0.65:mode==="menu"?0.95:1;
  if(Math.abs(duck-AU.musicDuck)>0.01){
   AU.musicDuck=lerp(AU.musicDuck,duck,0.2);applyVolumes();
  }
@@ -8954,6 +9005,7 @@ function setupInput(){
    if(e.key.toLowerCase()==="f"||e.key==="Escape")exitFishing();
    if(e.key.toLowerCase()==="a")aimOffset=clamp(aimOffset-0.14,-1.1,1.1);
    if(e.key.toLowerCase()==="d")aimOffset=clamp(aimOffset+0.14,-1.1,1.1);
+   if(e.key.toLowerCase()==="t")useBossTranq();
   }
   if(e.key==="Escape")closePanel();
  });
@@ -9489,7 +9541,8 @@ function startFishing(){
  $("fade").classList.remove("on");guardRenderState();
  F={phase:"enter",enterT:0,quickWait:false,charge:0,charging:false,bobX:0,bobZ:0,castT:0,from:null,to:null,
     biteTimer:0,biteWindow:0,fish:null,baitId:selBait,tension:0,progress:0,struggle:0,struggleT:0,
-    danger:0,reeling:false,waitT:0};
+    danger:0,reeling:false,waitT:0,boss:false,bossCast:false,bossStage:0,bossFightT:0,
+    tranqT:0,tranqCd:0,tranqUsed:0,slackT:0,slackStrikes:0,bossNear:false,bossMouth:null};
  if(!P.baits[selBait]){var ks=Object.keys(P.baits).filter(function(k){return P.baits[k]>0});if(ks.length)selBait=ks[0]}
  $("hud").classList.remove("on");$("fishUI").classList.add("on");
  rodGroup.visible=true;applyRodAppearance();
@@ -9500,6 +9553,7 @@ function startFishing(){
 function exitFishing(){
  if(mode!=="fish")return;
  if(F&&(F.phase==="reel"||F.phase==="bite")){toast("魚還在線上，先把牠處理完再收竿");return}
+ if(F&&F.bossCast){bossCancelApproach();toast("巨型魷魚餌留在海裡，抹香鯨緩緩游開了",3200)}
  clearFightFish();mode="sail";F=null;camResetFollow();camLook=null;
  $("fade").classList.remove("on");guardRenderState();
  $("fishUI").classList.remove("on");$("hud").classList.add("on");
@@ -9527,7 +9581,7 @@ function renderBaitRow(){
   /* 收合狀態只佔一小列：目前魚餌 + 展開鈕，不擋船與浮標 */
   var cur=baitById(selBait);
   var curBtn=document.createElement("button");
-  curBtn.className="chip sel";
+  curBtn.className="chip sel"+(cur.boss?" bossChip":"");
   curBtn.innerHTML=baitIcon(cur.id,13)+cur.name+" ×"+(P.baits[cur.id]||0);
   curBtn.title=cur.desc+" 吸引："+baitTargetText(cur);
   curBtn.disabled=!canPick;
@@ -9542,7 +9596,7 @@ function renderBaitRow(){
  BAITS.forEach(function(b){
   var n=P.baits[b.id]||0;
   var btn=document.createElement("button");
-  btn.className="chip"+(selBait===b.id?" sel":"");
+  btn.className="chip"+(selBait===b.id?" sel":"")+(b.boss?" bossChip":"");
   btn.innerHTML=baitIcon(b.id,13)+b.name+" ×"+n;btn.disabled=n<=0||!canPick;
   btn.title=b.desc+" 吸引："+baitTargetText(b);
   btn.addEventListener("click",function(){selBait=b.id;baitOpen=false;sfxClick();updateBaitModel();renderBaitRow()});
@@ -9565,6 +9619,7 @@ function fishUIUpdate(){
  $("baitRow").style.display=(F.phase==="aim"||F.phase==="enter")?"":"none";
  $("fishMsg").style.display=F.phase==="reel"?"none":"";
  $("fishExit").style.display=(F.phase==="reel"||F.phase==="bite")?"none":"";
+ var bb=$("bossBar");if(bb)bb.className=(F.boss&&F.phase==="reel")?"on":"";
  if(bobber&&bobber.userData.bait)
   bobber.userData.bait.visible=F.phase!=="reel"&&F.phase!=="caught";
  $("aimL").style.visibility=$("aimR").style.visibility=F.phase==="aim"?"visible":"hidden";
@@ -9575,8 +9630,9 @@ function fishUIUpdate(){
  else if(F.phase==="nibble"){cb.textContent="…";fishMsg("浮標在動了…")}
  else if(F.phase==="bite"){cb.textContent="收竿！";fishMsg("有魚上鉤了！",true)}
  else if(F.phase==="reel"){
-  cb.textContent=F.observe?"按住拍攝記錄":"按住捲線 · 放開控張力";
-  $("staminaLab").textContent=F.observe?"觀察記錄":"魚體力";
+  cb.textContent=F.observe?"按住拍攝記錄":F.boss?"按住捲線 · 放開控張力":"按住捲線 · 放開控張力";
+  $("staminaLab").textContent=F.observe?"觀察記錄":F.boss?"抹香鯨體力":"魚體力";
+  var pl=$("progressLab");if(pl)pl.textContent=F.boss?"搏鬥進度":"拉近進度";
   $("progressRow").style.display=F.observe?"none":"flex";
   var gp=gearProfile();
   $("fhGear").textContent="T"+(P.rod+1)+"竿 · "+Math.round(gp.capKg)+"kg級";
@@ -9586,6 +9642,9 @@ function fishUIUpdate(){
 function spaceDown(){
  if(mode!=="fish"||!F)return;
  if(F.phase==="aim"){F.charging=true}
+ else if(F.phase==="wait"&&F.bossCast){
+  toast("巨型魷魚餌的氣味正在深海擴散…抹香鯨接近中，不能快轉",2600);
+ }
  else if(F.phase==="wait"&&!F.quickWait){
   F.quickWait=true;F.biteTimer=Math.min(F.biteTimer,rand(1.2,2.6));
   fishMsg("時間快轉…（大魚機率略降）");
@@ -9628,13 +9687,21 @@ function clampBobberOutsideHull(){
 }
 function doCast(){
  if(!(P.baits[selBait]>0)){toast("沒有"+BAITS.filter(function(b){return b.id===selBait})[0].name+"了，去商店買魚餌");F.charge=0;return}
- P.baits[selBait]--;P.stats.casts++;F.baitId=selBait;save();
  var rod=RODS[P.rod];
  /* 拋距從船尾釣魚位往外算（不再從船中心算，大船浮標不會落進船體） */
  var dist=5+(F.charge/100)*rod.cast*0.62;
  var ang=boat.heading+Math.PI+0.32+aimOffset; /* 船尾右舷外側拋 */
  var st=fishStationWorld();
  var tx=st.x+Math.sin(ang)*dist,tz=st.z+Math.cos(ang)*dist;
+ /* 巨型魷魚餌：不在抹香鯨出沒範圍/鯨魚太遠/暫時離開時不下餌、不消耗 */
+ if(selBait==="giantSquid"){
+  var chk=bossCastCheck(tx,tz);
+  if(!chk.ok){toast(chk.msg,3800);F.charge=0;
+   $("chargeFill").style.width="0%";$("chargeVal").textContent="0%";return}
+  F.bossCast=true;
+ }else F.bossCast=false;
+ P.baits[selBait]--;P.stats.casts++;F.baitId=selBait;save();
+ if(F.bossCast){bossStartApproach(tx,tz);bossSaveNow()}
  /* 浮標只落水面：落點是陸地/淺灘就沿拋竿方向往回縮到水邊 */
  if(!isWaterAt(tx,tz,2)){
   var back=dist;
@@ -9665,6 +9732,10 @@ function fishDensityAt(x,z){
   tier:score>=4?0:score>=3?1:score>=1?2:3};
 }
 function scheduleBite(){
+ if(F.bossCast){ /* 抹香鯨被魷魚餌吸引接近：距離越遠等越久，上限 15 秒 */
+  var bd=Math.hypot(BOSS.x-F.bobX,BOSS.z-F.bobZ);
+  F.biteTimer=clamp(5.5+bd/105,6,15);F.densityTier=0;return;
+ }
  var bait=BAITS.filter(function(b){return b.id===selBait})[0];
  var rod=RODS[P.rod];
  var den=fishDensityAt(F.bobX,F.bobZ);
@@ -9791,9 +9862,11 @@ var BEHAVIOR={
  shark:{burst:[1.6,3.0],rest:[0.6,1.1],pull:1.8,run:1.5,jump:0.1,state:"翻滾猛拉"},
  ray:{burst:[1.5,2.6],rest:[0.8,1.4],pull:1.6,run:0.8,jump:0.06,state:"貼底拖行"},
  eel:{burst:[0.9,1.7],rest:[0.9,1.6],pull:1.1,run:0.7,jump:0,state:"扭動纏繞"},
- observe:{burst:[2,3],rest:[2,3],pull:0.35,run:0.4,jump:0,state:"緩緩游過"}
+ observe:{burst:[2,3],rest:[2,3],pull:0.35,run:0.4,jump:0,state:"緩緩游過"},
+ boss:{burst:[1.6,2.8],rest:[0.9,1.8],pull:1.9,run:2.2,jump:0,state:"深海猛拉"}
 };
 function hookFish(){
+ if(F.bossCast){hookBoss();return}
  var fish=chooseFish();
  var hsFound=hotspotAt(F.bobX,F.bobZ);
  if(hsFound){
@@ -9844,6 +9917,9 @@ function hookFish(){
  if(navigator.vibrate)navigator.vibrate(fish.rar>=4?[70,50,70]:50);
 }
 function clearFightFish(){
+ if(F&&F.boss&&F.fishMesh){F.fishMesh=null; /* 鯨魚是巡遊共用模型，不移除不釋放 */
+  if(typeof bossMusicOn!=="undefined"&&bossMusicOn)stopBossMusic();
+  return}
  if(F&&F.fishMesh){removeAndDispose(scene,F.fishMesh);F.fishMesh=null}
 }
 function updateFishing(dt,t){
@@ -9897,20 +9973,29 @@ function updateFishing(dt,t){
   if(F.phase==="wait"){
    F.biteTimer-=dt;
    if(F.biteTimer<=0){
-    F.phase="nibble";F.biteWindow=rand(0.9,1.6);
-    tone(880,0.18,"sine",0.06);fishUIUpdate();
+    F.phase="nibble";F.biteWindow=F.bossCast?rand(1.4,2.2):rand(0.9,1.6);
+    if(F.bossCast){fishMsg("深海有巨大的影子接近浮標…");bossSfxClicks()}
+    else tone(880,0.18,"sine",0.06);
+    fishUIUpdate();
    }
   }else if(F.phase==="nibble"){
    F.biteWindow-=dt;
    if(F.biteWindow<=0){
     F.phase="bite";
-    F.biteWindow=2.7*accVal("hook")*accVal("float");
-    sfxBite();splash(F.bobX,0.3,F.bobZ,10,0.7);fishUIUpdate();
+    F.biteWindow=F.bossCast?5:2.7*accVal("hook")*accVal("float");
+    if(F.bossCast){fishMsg("抹香鯨咬住巨型魷魚餌了！",true);bossSfxStart()}
+    else sfxBite();
+    splash(F.bobX,0.3,F.bobZ,F.bossCast?34:10,F.bossCast?1.5:0.7);fishUIUpdate();
     if(navigator.vibrate)navigator.vibrate(60);
    }
   }else{
    F.biteWindow-=dt;
    if(F.biteWindow<=0){
+    if(F.bossCast){ /* 錯過上鉤：魷魚餌被吞，鯨魚潛走，回到選餌 */
+     F.bossCast=false;bossMissedBite();
+     F.phase="aim";F.charge=0;bobber.visible=false;lineMesh.visible=false;
+     fishUIUpdate();return;
+    }
     F.phase="wait";F.quickWait=false;fishMsg("魚跑掉了…再等等看");
     scheduleBite();F.biteTimer*=0.6;
     setTimeout(function(){if(F&&F.phase==="wait")fishUIUpdate()},1400);
@@ -9923,7 +10008,8 @@ function updateFishing(dt,t){
   var power=F.power||fish.diff;
   /* 行為狀態機：爆發/喘息節奏依物種（鮪深潛、旗跳躍、鯊翻滾、魟貼底） */
   F.struggleT-=dt;
-  if(F.struggleT<=0){
+  if(F.boss){bossStruggleAI(dt)}
+  else if(F.struggleT<=0){
    if(F.struggle>0.5){
     F.struggle=0;F.struggleT=rand(beh.rest[0],beh.rest[1])*clamp(9/Math.max(2,power),0.6,1.5);
     F.stateTxt=F.observe?"緩緩游過":"喘息";
@@ -9943,7 +10029,10 @@ function updateFishing(dt,t){
   var gearMitigate=clamp(1/Math.sqrt(rod.tension*accVal("line")),0.42,1.05);
   var tPctBefore=F.tension;
   var sweet=tPctBefore>=30&&tPctBefore<=78; /* 技巧區：張力中段最有效 */
-  if(F.observe){
+  if(F.boss){
+   bossMechanics(dt,bursting,gearMitigate,rod,reel,compat);
+   if(F.phase!=="reel")return; /* 鬆線脫鉤已結算 */
+  }else if(F.observe){
    /* 觀察拍攝：按住記錄進度，張力保持低檔，不捕獲 */
    if(F.reeling){F.progress+=dt*11;F.tension+=dt*7;if(Math.random()<dt*2)tone(1568,0.08,"sine",0.05)}
    else{F.tension-=dt*22;F.progress=Math.max(0,F.progress-dt*1.2)}
@@ -9980,7 +10069,7 @@ function updateFishing(dt,t){
    /* 爆發拉力已計入 pull（按住快升）；放開時不再額外加張力，確保放線能降 */
    F.distM=Math.min(F.distMax,F.distM+dt*beh.run*0.9);
   }
-  if(F.stamina<=0&&!F.observe){
+  if(F.stamina<=0&&!F.observe&&!F.boss){
    F.struggle=Math.min(F.struggle,0.3);F.stateTxt="魚累了";
    if(F.reeling){F.progress+=dt*7;F.distM=Math.max(2.5,F.distM-dt*1.8)}
   }
@@ -10002,10 +10091,12 @@ function updateFishing(dt,t){
   $("staminaFill").style.width=stamPct+"%";
   $("staminaTxt").textContent=stamPct+"%";
   $("fhDist").textContent="距離 "+Math.round(F.distM)+" m";
-  $("fhState").textContent=F.jumpT>0?"跳躍甩頭！":F.stateTxt+(bursting&&!F.observe?" · 爆發":"");
+  $("fhState").textContent=F.boss?("階段"+F.bossStage+" · "+F.stateTxt)
+   :F.jumpT>0?"跳躍甩頭！":F.stateTxt+(bursting&&!F.observe?" · 爆發":"");
   $("fhReel").textContent=F.reelHeat>72?"捲線器過熱！":F.reelHeat>42?"拖曳發熱 "+Math.round(F.reelHeat)+"%":"拖曳穩定";
   $("fhGear").textContent="T"+(P.rod+1)+"竿 · "+compat.label;
-  $("tensionHint").textContent=F.observe?"按住拍攝記錄，別拉緊魚線"
+  $("tensionHint").textContent=F.boss?bossHintText(bursting,sweet)
+   :F.observe?"按住拍攝記錄，別拉緊魚線"
    :F.stamina<=0?"魚累了，趁現在捲線！"
    :bursting?"爆發中，放開控張力！":sweet?"張力剛好，穩穩捲線":"魚喘口氣，趁現在捲線";
   clampBobberOutsideHull();
@@ -10014,7 +10105,9 @@ function updateFishing(dt,t){
   }
   bobber.position.set(F.bobX,waveHeight(F.bobX,F.bobZ,t)+0.05-(bursting?0.16:0),F.bobZ);
   if(F.jumpT>0)F.jumpT-=dt;
-  if(F.fishMesh){
+  if(F.boss&&F.fishMesh){
+   bossFightPose(dt,t,bursting);
+  }else if(F.fishMesh){
    var jumpY=F.jumpT>0?Math.sin((0.85-F.jumpT)/0.85*Math.PI)*1.7:0;
    var diveY=fish.behavior==="tuna"&&bursting?-0.85:fish.behavior==="ray"&&bursting?-0.35:0;
    F.fishMesh.position.set(F.bobX,-0.5+Math.sin(t*3.1)*0.16+(bursting?0.28:0)+jumpY+diveY,F.bobZ);
@@ -10026,16 +10119,19 @@ function updateFishing(dt,t){
    animateFishMesh(F.fishMesh,t,bursting?1.8:0.8);
   }
   if(Math.random()<dt*(bursting?11:2.5))
-   splash(F.bobX,0.35,F.bobZ,bursting?8:4,0.8+power*0.09);
+   splash(F.bobX,0.35,F.bobZ,F.boss?(bursting?22:9):(bursting?8:4),
+    F.boss?(bursting?1.9:1.1):0.8+power*0.09);
   if(F.jumpT>0&&Math.random()<dt*16)splash(F.bobX,0.5,F.bobZ,10,1.5);
   var wearLimit=2.6*accVal("line");
   var breakNow=tPct>=100||F.lineWear>wearLimit;
   if(breakNow&&!F.observe){
    F.danger+=dt;
    fishMsg(F.lineWear>wearLimit?"魚線磨損嚴重，快放線！":"張力過高！快放線！",true);
-   var dangerLimit=clamp(2.1-power*0.09,0.7,2.1)*clamp(compat.ratio+0.35,0.55,1.25)
+   var dangerLimit=F.boss?clamp(1.25-F.bossStage*0.13,0.68,1.12)*Math.sqrt(accVal("hook"))
+    :clamp(2.1-power*0.09,0.7,2.1)*clamp(compat.ratio+0.35,0.55,1.25)
     *Math.sqrt(accVal("hook")); /* 好魚鉤更難掙脫，危險寬限更長 */
    if(F.danger>dangerLimit){
+    if(F.boss){failBoss("line");return}
     sfxBreak();
     toast(compat.ratio<0.45?"裝備不足，魚線斷了…升級魚竿魚線再挑戰大魚"
      :fish.rar>=3?"魚線斷了…那條大魚跑掉了":"魚線斷了…魚跑掉了",3400);
@@ -10044,7 +10140,7 @@ function updateFishing(dt,t){
     fishUIUpdate();return;
    }
   }else F.danger=Math.max(0,F.danger-dt*2);
-  if(F.progress>=100){catchFish();return}
+  if(F.progress>=100){if(F.boss)catchBoss();else catchFish();return}
  }
  /* 魚線：竿尖→浮標頂連續垂曲（張力越大越直），不沉入水面；
     搏魚時再接浮標→魚嘴，水上水下同一條線 */
@@ -10065,7 +10161,8 @@ function updateFishing(dt,t){
    pts.push(new THREE.Vector3(px,py,pz));
   }
   if(F.phase==="reel"&&F.fishMesh){
-   var mouth=F.fishMesh.position.clone();mouth.y+=0.18;
+   var mouth=(F.boss&&F.bossMouth)?F.bossMouth.clone():F.fishMesh.position.clone();
+   if(!(F.boss&&F.bossMouth))mouth.y+=0.18;
    for(var j=1;j<=5;j++){
     var kk=j/5;
     pts.push(new THREE.Vector3(
@@ -10273,7 +10370,7 @@ function openPanel(title,tabs,activeTab,onTab){
  var tw=$("panelTabs");tw.innerHTML="";
  (tabs||[]).forEach(function(t){
   var b=document.createElement("button");
-  b.className="tab"+(t.id===activeTab?" sel":"");b.textContent=t.name;
+  b.className="tab"+(t.id===activeTab?" sel":"")+(t.cls?" "+t.cls:"");b.textContent=t.name;
   b.addEventListener("click",function(){sfxClick();onTab(t.id)});
   tw.appendChild(b);
  });
@@ -10564,13 +10661,15 @@ function openShop(tab){
  panelState={kind:"shop",tab:tab||"sell"};
  openPanel("商店",[
   {id:"sell",name:"賣魚"},{id:"rod",name:"魚竿"},{id:"acc",name:"配件"},
-  {id:"bait",name:"魚餌"},{id:"boat",name:"漁船升級"}
+  {id:"bait",name:"魚餌"},{id:"boat",name:"漁船升級"},
+  {id:"boss",name:"BOSS挑戰",cls:"bossTab"}
  ],panelState.tab,function(t){openShop(t)});
  var body=$("panelBody");
  if(panelState.tab==="sell")renderSell(body);
  else if(panelState.tab==="rod")renderRods(body);
  else if(panelState.tab==="acc")renderAccs(body);
  else if(panelState.tab==="bait")renderBaits(body);
+ else if(panelState.tab==="boss")renderBossShop(body);
  else renderBoats(body);
  if(keepScroll)body.scrollTop=keepScroll;
 }
@@ -10752,7 +10851,7 @@ function bindBoatAccs(body){
 }
 function renderBaits(body){
  var html='<h3 style="letter-spacing:.12em;margin:4px 0 10px">魚餌（消耗品）</h3><div class="grid">';
- BAITS.forEach(function(b){
+ BAITS.filter(function(b){return !b.boss}).forEach(function(b){
   html+=itemCard({icon:baitIcon(b.id,30),name:b.name+" ×"+(P.baits[b.id]||0),act:"bait:"+b.id,
    desc:b.desc+"<br>吸引："+baitTargetText(b)+"<br>吸引力 ×"+b.attract+" · 稀有 ×"+b.rare+"<br>魚價加成 最高 ×"+b.value+'<br><span class="price">'+b.price+' 幣 / 個</span>',
    btn:"買 10 個（"+(b.price*10)+" 幣）"});
@@ -10876,8 +10975,8 @@ function openBackpack(tab){
   });
   html+='</div>';
  }else if(panelState.tab==="bait"){
-  html='<div class="grid">';
-  BAITS.forEach(function(b){
+  html=bossBackpackHTML()+'<div class="grid">';
+  BAITS.filter(function(b){return !b.boss}).forEach(function(b){
    html+=itemCard({icon:baitIcon(b.id,30),name:b.name+" ×"+(P.baits[b.id]||0),act:"baitshop",
     desc:b.desc+"<br>吸引力 ×"+b.attract+" · 稀有 ×"+b.rare+"<br>魚價加成 最高 ×"+b.value,btn:"去商店補貨"});
   });
@@ -10906,6 +11005,7 @@ function openBackpack(tab){
   btn.addEventListener("click",function(){
    var act=btn.getAttribute("data-act");
    if(act==="baitshop"){openShop("bait");return}
+   if(act==="bossshop"){openShop("boss");return}
    if(act.indexOf("rod")===0)P.rod=+act.slice(3);
    else if(act.indexOf("reel")===0)P.reel=+act.slice(4);
    else if(act.indexOf("acc:")===0){
@@ -10921,8 +11021,10 @@ function openCodex(){
  panelState={kind:"codex",tab:""};
  var found=Object.keys(P.codex).length;
  openPanel("魚類圖鑑（"+found+" / "+FISH.length+"）",[
-  {id:"all",name:"全部"},{id:"caught",name:"已捕獲"},{id:"uncaught",name:"未捕獲"}
+  {id:"all",name:"全部"},{id:"caught",name:"已捕獲"},{id:"uncaught",name:"未捕獲"},
+  {id:"boss",name:"BOSS",cls:"bossTab"}
  ],codexFilter.status,function(t){codexFilter.status=t;openCodex()});
+ if(codexFilter.status==="boss"){renderBossCodex($("panelBody"));return}
  var html='<div class="filterRow">'
   +'<button class="tab'+(codexFilter.rar<0?" sel":"")+'" data-rar="-1">全部稀有度</button>'
   +RARITY.map(function(r,i){
@@ -10972,7 +11074,7 @@ function openCodexDetail(id){
  var rec=(P.codexRec||{})[f.id]||{count:0,maxLen:0,maxKg:0,firstAt:"",firstZone:""};
  panelState={kind:"codex",tab:"detail"};
  openPanel(n?f.name:"未知的魚",null,"",function(){});
- var bestBaits=BAITS.slice().sort(function(a,b){
+ var bestBaits=BAITS.filter(function(b){return !b.boss}).sort(function(a,b){
   return fishBaitPref(f,b)*b.rare-fishBaitPref(f,a)*a.rare;
  }).slice(0,3);
  var sugRod=RODS[clamp(f.minRod,0,4)];
@@ -11675,6 +11777,7 @@ function drawChart(ctx,view){
   chartLandPath(ctx,proj,c,1);ctx.fillStyle=pal.land;ctx.fill();
   ctx.strokeStyle="rgba(245,230,195,.8)";ctx.lineWidth=1.5;ctx.stroke();
  });
+ drawBossChartZone(ctx,proj,rect,big);
  /* 魚群紅色標記：只顯示聲納波真的掃到並回波的魚群（不憑空生成），
     標記樣式依掃描當下的聲納等級揭露；過期標記不再顯示。
     航海雷達配件另外在小地圖範圍內即時標出魚群（淡紅小點，不辨種）。 */
@@ -11773,6 +11876,7 @@ function drawChart(ctx,view){
   if(big)chartText(ctx,"漁港",portP[0]+30,portP[1],"700 "+fsS+"px sans-serif","#ffd98f","left");
  }
  drawHarborsChart(ctx,proj,inRect,big,scale); /* 五港名稱/設施/碼頭 */
+ drawBossChartLabel(ctx,proj,rect,big,inRect);
  /* 圖框資訊只在大海圖：小地圖只留區域文字、漁港圖標與本船 */
  if(big&&view.chrome){
   drawCompass(ctx,rect.x+40,rect.y+47,26,false);
@@ -11807,7 +11911,9 @@ function openMap(){
   +'<p style="font-size:12.5px;color:rgba(244,234,216,.65);margin:9px 2px 0">'
   +'北朝上。'+navTxt
   +(P.sonar?"紅色標記是聲納掃到的魚群。":"")
-  +'點海域卡片可航行前往（需解鎖）。</p><div class="zoneCards">';
+  +'紅色斜線弧形是抹香鯨出沒範圍，沿海圖外圍緩慢巡遊。'
+  +'點海域卡片可航行前往（需解鎖）。</p><div class="zoneCards">'
+  +bossMapCardHTML();
  ZONES.forEach(function(z){
   var un=zoneUnlocked(z),seen=P.explored.indexOf(z.id)>=0;
   var dist=Math.round(Math.hypot(z.x-boat.x,z.z-boat.z));
@@ -11822,6 +11928,9 @@ function openMap(){
  html+='</div>';
  $("panelBody").innerHTML=html;
  drawMapCanvas($("mapCanvas"));
+ bossStartMapLive();
+ var bossGo=$("panelBody").querySelector("[data-bossgoto]");
+ if(bossGo)bossGo.addEventListener("click",function(){bossGotoZone()});
  $("panelBody").querySelectorAll("[data-goto]").forEach(function(btn){
   btn.addEventListener("click",function(){
    var z=zoneById(+btn.getAttribute("data-goto"));
@@ -14107,6 +14216,7 @@ function animate(){
   }
  }
  updateWorldV2(dt,t); /* NPC 船航線/海洋生命/探索/事件 */
+ updateBoss(dt,t); /* 世界級 Boss 抹香鯨：巡遊/浮出噴氣/警告/接近 */
  updateHarbors(dt,t); /* 漁港居民/繫纜/燈光/靠港提示 */
  /* 魚群緩慢移動（真座標，雷達與釣魚共用） */
  schools.forEach(function(s){
@@ -18353,6 +18463,1088 @@ function updateWorldV2(dt,t){
  }
 }
 
+
+/* ================= 世界級 BOSS：抹香鯨 =================
+   獨立系統：海圖外圍紅色斜線弧形警示區沿世界邊緣緩慢連續巡遊
+   （角度由真實時間連續推進，重開遊戲也不瞬移），鯨魚本體在活動
+   範圍內遊走、浮出噴氣、舉尾潛水，不固定在玩家旁邊。玩家進入
+   範圍收到警告；只有巨型魷魚餌能在範圍內引牠上鉤，專屬多階段
+   搏鬥（強力拉扯/劇烈掙扎/最終搏鬥）、Boss 音樂、麻醉槍輔助、
+   專屬捕獲展示與獨立 Boss 圖鑑。既有系統/進度/海水完全保留。 */
+var BOSS_R_IN=2920,BOSS_R_OUT=3392,BOSS_HALF=0.20,BOSS_LAP_SEC=2400; /* 窄弧段一圈 40 分鐘，後期挑戰、低調稀有 */
+var BOSS={state:"patrol",x:0,z:0,heading:0,mesh:null,cycle:"deep",cycleT:6,spoutT:0,
+ warnArmed:true,outT:0,stateT:0,approachX:0,approachZ:0,seed:Math.random()*100,
+ lenCm:1680,visible:false};
+var bossMusicOn=false,bossMusic={stage:1,next:0,timer:null,gain:null,beat:0};
+var BOSS_DEF={id:-1,name:"抹香鯨",en:"Sperm Whale",rar:5,diff:16,shape:"spermwhale",
+ behavior:"boss",minL:1100,maxL:1850,c1:"#4b5257",c2:"#9aa0a2",sizeClass:"giant",
+ desc:"世界級 Boss。巨大的方形頭顱佔了身體三分之一，深海中以巨型魷魚為食。沿海圖外圍緩慢巡遊，浮出水面噴氣換氣後舉尾潛入深海。"};
+function bossAngle(){
+ /* 連續巡遊：真實時間驅動，緩慢沿海圖外圍移動，永不瞬移 */
+ return 2.25-(Date.now()/1000)*(Math.PI*2/BOSS_LAP_SEC);
+}
+function bossZoneCenter(){
+ var a=bossAngle(),r=(BOSS_R_IN+BOSS_R_OUT)/2;
+ return{angle:a,r:r,x:Math.cos(a)*r,z:Math.sin(a)*r};
+}
+function bossAngDiff(a,b){
+ var d=(a-b)%(Math.PI*2);
+ if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;
+ return d;
+}
+function bossInZone(x,z){
+ var r=Math.hypot(x,z);
+ if(r<BOSS_R_IN||r>BOSS_R_OUT)return false;
+ return Math.abs(bossAngDiff(Math.atan2(z,x),bossAngle()))<=BOSS_HALF;
+}
+function bossDistToZone(x,z){
+ if(bossInZone(x,z))return 0;
+ var a=bossAngle(),pa=Math.atan2(z,x),r=Math.hypot(x,z);
+ var ca=a+clamp(bossAngDiff(pa,a),-BOSS_HALF,BOSS_HALF);
+ var cr=clamp(r,BOSS_R_IN,BOSS_R_OUT);
+ return Math.hypot(x-Math.cos(ca)*cr,z-Math.sin(ca)*cr);
+}
+function bossWhaleTarget(t){
+ /* 鯨魚在活動範圍內遊走：角度/半徑以慢速正弦組合連續漂移 */
+ var a=bossAngle()+Math.sin(t*0.011+BOSS.seed)*0.085+Math.sin(t*0.0043+BOSS.seed*2)*0.04;
+ var r=(BOSS_R_IN+BOSS_R_OUT)/2+Math.sin(t*0.007+BOSS.seed*3)*115;
+ return{x:Math.cos(a)*r,z:Math.sin(a)*r,angle:a,r:r};
+}
+function bossInfo(){
+ var c=bossZoneCenter();
+ return{state:BOSS.state,angle:Math.round(((c.angle%(Math.PI*2))+Math.PI*2)%(Math.PI*2)*1000)/1000,
+  center:{x:Math.round(c.x),z:Math.round(c.z)},
+  whale:{x:Math.round(BOSS.x),z:Math.round(BOSS.z),visible:BOSS.visible,cycle:BOSS.cycle},
+  boatInZone:bossInZone(boat.x,boat.z),distToZone:Math.round(bossDistToZone(boat.x,boat.z)),
+  bait:P.baits.giantSquid||0,tranq:(P.boss||{}).tranq||0,
+  record:P.boss,music:bossMusicOn,musicStage:bossMusic.stage,
+  fight:(typeof F!=="undefined"&&F&&F.boss)?{stage:F.bossStage,
+   staminaPct:Math.round(F.stamina/F.staminaMax*100),progress:Math.round(F.progress),
+   tension:Math.round(F.tension),tranqUsed:F.tranqUsed}:null};
+}
+function bossSaveNow(){
+ save();
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify(P))}catch(e){}
+}
+/* ---------- 海圖紅色斜線弧形警示區 ---------- */
+function bossSectorPath(ctx,proj){
+ var a=bossAngle(),steps=30,i,ang,p;
+ ctx.beginPath();
+ for(i=0;i<=steps;i++){
+  ang=a-BOSS_HALF+(i/steps)*BOSS_HALF*2;
+  p=proj(Math.cos(ang)*BOSS_R_OUT,Math.sin(ang)*BOSS_R_OUT);
+  if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);
+ }
+ for(i=steps;i>=0;i--){
+  ang=a-BOSS_HALF+(i/steps)*BOSS_HALF*2;
+  p=proj(Math.cos(ang)*BOSS_R_IN,Math.sin(ang)*BOSS_R_IN);
+  ctx.lineTo(p[0],p[1]);
+ }
+ ctx.closePath();
+}
+function drawBossChartZone(ctx,proj,rect,big){
+ var c=bossZoneCenter(),pc=proj(c.x,c.z);
+ var diag=Math.hypot(rect.w,rect.h);
+ if(pc[0]<rect.x-diag||pc[0]>rect.x+rect.w+diag||pc[1]<rect.y-diag||pc[1]>rect.y+rect.h+diag)return;
+ ctx.save();
+ bossSectorPath(ctx,proj);
+ ctx.fillStyle="rgba(220,44,36,.07)";ctx.fill();
+ ctx.clip();
+ /* 紅色斜線：整齊 45° 警戒紋，與海圖座標/比例一致，不蓋滿海圖 */
+ ctx.strokeStyle="rgba(255,64,52,.42)";
+ ctx.lineWidth=big?2.1:2.6;
+ ctx.lineCap="round";
+ var spacing=big?31:42;
+ var x0=rect.x-rect.h,x1=rect.x+rect.w;
+ ctx.beginPath();
+ for(var x=x0;x<x1;x+=spacing){
+  ctx.moveTo(x,rect.y+rect.h+4);
+  ctx.lineTo(x+rect.h+8,rect.y-4);
+ }
+ ctx.stroke();
+ ctx.restore();
+ bossSectorPath(ctx,proj);
+ ctx.strokeStyle="rgba(255,84,68,.62)";
+ ctx.lineWidth=big?2:2.4;ctx.lineJoin="round";ctx.stroke();
+ /* 巡遊方向箭頭（沿外圍移動方向） */
+ var aa=bossAngle()+BOSS_HALF*0.52,rr=(BOSS_R_IN+BOSS_R_OUT)/2;
+ var ap=proj(Math.cos(aa)*rr,Math.sin(aa)*rr);
+ if(ap[0]>rect.x+8&&ap[0]<rect.x+rect.w-8&&ap[1]>rect.y+8&&ap[1]<rect.y+rect.h-8){
+  var tx=Math.sin(aa),tz=-Math.cos(aa); /* 角度遞減方向的切線 */
+  var tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;
+  var as=big?11:13;
+  ctx.save();ctx.translate(ap[0],ap[1]);ctx.rotate(Math.atan2(tz,tx));
+  ctx.beginPath();ctx.moveTo(as,0);ctx.lineTo(-as*0.72,-as*0.58);ctx.lineTo(-as*0.72,as*0.58);
+  ctx.closePath();ctx.fillStyle="rgba(255,80,64,.75)";ctx.fill();
+  ctx.strokeStyle="rgba(255,235,225,.92)";ctx.lineWidth=1.8;ctx.stroke();
+  ctx.restore();
+ }
+}
+function drawBossChartLabel(ctx,proj,rect,big,inRect){
+ var a=bossAngle(),r=BOSS_R_IN-128;
+ var p=proj(Math.cos(a)*r,Math.sin(a)*r);
+ if(!inRect(p,big?70:54))return;
+ var fs=big?19:19,txt="抹香鯨出沒";
+ ctx.save();
+ ctx.font="800 "+fs+"px sans-serif";
+ var tw=ctx.measureText(txt).width+26,th=fs+15;
+ var lx=clamp(p[0]-tw/2,rect.x+5,rect.x+rect.w-tw-5);
+ var ly=clamp(p[1]-th/2,rect.y+5,rect.y+rect.h-th-5);
+ ctx.beginPath();
+ if(ctx.roundRect)ctx.roundRect(lx,ly,tw,th,th/2);else ctx.rect(lx,ly,tw,th);
+ ctx.fillStyle="rgba(96,14,14,.6)";ctx.fill();
+ ctx.strokeStyle="rgba(255,110,96,.65)";ctx.lineWidth=1.5;ctx.stroke();
+ chartText(ctx,txt,lx+tw/2,ly+th/2+1,"800 "+fs+"px sans-serif","#ffe3de");
+ ctx.restore();
+}
+function bossMapCardHTML(){
+ var d=Math.round(bossDistToZone(boat.x,boat.z));
+ var inZone=d===0;
+ return '<div class="card bossCard"><span class="rar bossRar">世界級 Boss</span>'
+  +'<div class="ic">'+spermWhaleSVG(300)+'</div><h4>抹香鯨出沒</h4>'
+  +'<p>紅色斜線弧形沿海圖外圍緩慢巡遊，在活動範圍內尋找浮出噴氣的抹香鯨。'
+  +'<br>'+(inZone?'<span style="color:#ffb3ab;font-weight:700">你正在抹香鯨出沒範圍內！</span>'
+    :"距離活動範圍約 "+fmt(d)+" m")
+  +'<br>巨型魷魚餌 ×'+(P.baits.giantSquid||0)+' · 麻醉槍 ×'+((P.boss||{}).tranq||0)
+  +(BOSS.state==="cooldown"||BOSS.state==="recover"?"<br>抹香鯨暫時潛入深海，稍後會再浮出巡遊。":"")
+  +'</p><button class="buyBtn bossBtn" data-bossgoto="1">航行前往出沒範圍</button></div>';
+}
+var bossMapTimer=null;
+function bossStartMapLive(){
+ if(bossMapTimer)clearInterval(bossMapTimer);
+ bossMapTimer=setInterval(function(){
+  var cv=$("mapCanvas");
+  if(!cv||panelState.kind!=="map"||!$("panelWrap").classList.contains("on")){
+   clearInterval(bossMapTimer);bossMapTimer=null;return;
+  }
+  drawMapCanvas(cv); /* 警示區在海圖上持續緩慢移動 */
+ },600);
+}
+function bossGotoZone(){
+ var a=bossAngle();
+ var r=BOSS_R_IN+70;
+ boat.x=Math.cos(a)*r;boat.z=Math.sin(a)*r;
+ boat.speed=0;boat.turnVel=0;chartTrail=[];
+ boat.heading=Math.atan2(Math.cos(a),Math.sin(a)); /* 朝活動範圍深處 */
+ closePanel();
+ if(mode==="menu")startSail();
+ setCurZone(actualZone());
+ toast("抵達抹香鯨出沒範圍邊緣，往紅色斜線深處找浮出噴氣的鯨魚",4200);
+}
+/* ---------- 警告 ---------- */
+function bossWarnShow(){
+ var el=$("bossWarn");if(!el)return;
+ el.querySelector(".bwTitle").textContent="警告！抹香鯨出沒於附近海域！";
+ el.querySelector(".bwSub").textContent=(P.baits.giantSquid>0)
+  ?"換上巨型魷魚餌，在紅色範圍內下餌挑戰世界級 Boss"
+  :"先到商店「BOSS挑戰」買巨型魷魚餌，才能主動挑戰";
+ el.classList.add("on");
+ clearTimeout(el._t);
+ el._t=setTimeout(function(){el.classList.remove("on")},4600);
+ bossSfxWarn();
+ if(navigator.vibrate)navigator.vibrate([90,60,90,60,140]);
+}
+/* ---------- 2D 插畫：抹香鯨 / 巨型魷魚 / 麻醉槍 ---------- */
+var _bossArtN=0;
+function spermWhaleSVG(size,unknown){
+ var gid="bw"+(++_bossArtN);
+ var body=unknown?"#24313e":"url(#"+gid+")";
+ var dark=unknown?"#1d2833":"#3d444a",mid=unknown?"#26333f":"#596066",
+     light=unknown?"#2b3947":"#9aa0a2",ink="rgba(10,18,26,.45)";
+ var detail=unknown?"":(
+  /* 皺褶皮膚 + 頭部白色傷痕（抹香鯨特徵） */
+  '<g fill="none" stroke="rgba(20,28,34,.28)" stroke-width="2">'
+  +'<path d="M120 44 Q126 82 118 118"/><path d="M148 40 Q154 80 146 122"/>'
+  +'<path d="M178 38 Q184 78 176 124"/><path d="M206 38 Q212 76 205 120"/></g>'
+  +'<g fill="none" stroke="rgba(240,244,244,.55)" stroke-width="2.2" stroke-linecap="round">'
+  +'<path d="M262 52 Q282 58 296 72"/><path d="M252 66 Q272 70 288 82"/>'
+  +'<path d="M272 44 Q288 52 298 64"/></g>'
+  /* 嘴角白斑 + 下顎牙齒 */
+  +'<path d="M236 112 Q272 104 306 100 Q300 112 278 116 Q252 118 236 112 Z" fill="#cfd4d2" fill-opacity=".8"/>'
+  +'<g fill="#f2ead2">'+[0,1,2,3,4,5,6,7].map(function(i){
+     var x=252+i*6.4;return '<path d="M'+x+' 112 L'+(x+2.6)+' 104 L'+(x+5.2)+' 112 Z"/>'}).join("")+'</g>'
+  /* 眼睛：小、低、近嘴角 */
+  +'<circle cx="244" cy="100" r="4.6" fill="#2c3438"/><circle cx="244" cy="100" r="2.9" fill="#0c1216"/>'
+  +'<circle cx="245.2" cy="98.8" r="1" fill="#fff"/>'
+  /* 單一噴氣孔（頭頂左前） */
+  +'<path d="M284 40 Q294 36 302 42" fill="none" stroke="#222a30" stroke-width="3.4" stroke-linecap="round"/>');
+ return '<svg width="'+size+'" height="'+(size*0.47)+'" viewBox="0 0 340 160" role="img" aria-label="'
+  +(unknown?"未捕獲的抹香鯨剪影":"抹香鯨")+'">'
+  +'<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0.1" y2="1">'
+  +'<stop offset="0" stop-color="#454d53"/><stop offset="0.52" stop-color="#5d6468"/>'
+  +'<stop offset="0.82" stop-color="#878e90"/><stop offset="1" stop-color="#a8adae"/></linearGradient></defs>'
+  +'<ellipse cx="172" cy="80" rx="162" ry="72" fill="rgba(255,90,70,.07)"/>'
+  /* 尾鰭：寬大三角形、中央缺刻（水平尾鰭） */
+  +'<path d="M46 80 Q20 62 8 34 Q32 44 46 64 Q54 46 70 36 Q62 64 54 80 Q64 94 72 116 Q54 106 46 90 Q32 108 14 122 Q24 94 46 80 Z"'
+  +' fill="'+mid+'" stroke="'+ink+'" stroke-width="1.4"/>'
+  /* 身體：巨大方形頭顱（約佔三分之一）+ 漸細尾柄 */
+  +'<path d="M44 80 C72 54 122 40 176 36 C214 33 244 32 270 37 C296 42 311 56 313 76'
+  +' C314 95 302 107 282 111 L252 115 C236 124 210 128 178 126 C128 123 80 108 54 93'
+  +' C45 88 41 85 44 80 Z" fill="'+body+'" stroke="'+ink+'" stroke-width="1.6"/>'
+  /* 背部低矮隆起 + 尾柄結節（無高背鰭） */
+  +'<path d="M92 50 Q104 35 120 45 Q106 52 92 50 Z" fill="'+dark+'"/>'
+  +'<path d="M76 58 Q84 48 94 53 Q85 60 76 58 Z M62 66 Q68 58 77 62 Q69 68 62 66 Z" fill="'+dark+'"/>'
+  /* 胸鰭：短小槳狀 */
+  +'<path d="M208 110 Q196 138 170 148 Q184 118 198 106 Z" fill="'+mid+'" stroke="'+ink+'" stroke-width="1.3"/>'
+  /* 細長下顎（下頷內縮） */
+  +'<path d="M234 114 L304 102 Q309 110 300 117 Q268 126 240 122 Q232 119 234 114 Z"'
+  +' fill="'+light+'" stroke="'+ink+'" stroke-width="1.3"/>'
+  +detail+'</svg>';
+}
+function giantSquidSVG(size){
+ var gid="gs"+(++_bossArtN);
+ var arms="";
+ var armPaths=[
+  "M138 62 Q104 40 66 44 Q40 47 24 34","M136 72 Q98 58 58 66 Q34 71 18 62",
+  "M134 82 Q96 78 54 88 Q30 94 14 88","M134 92 Q98 96 60 108 Q36 115 20 110",
+  "M136 102 Q104 116 72 128 Q48 136 32 130","M140 110 Q116 128 92 140 Q72 149 56 144"];
+ armPaths.forEach(function(d,i){
+  arms+='<path d="'+d+'" fill="none" stroke="'+(i%2?"#b8504c":"#cf6a5e")
+   +'" stroke-width="'+(7-i*0.5)+'" stroke-linecap="round"/>';
+ });
+ /* 兩條長觸腕 + 觸腕穗 */
+ arms+='<path d="M136 76 Q92 66 44 76 Q24 80 12 74" fill="none" stroke="#e08a72" stroke-width="4.4" stroke-linecap="round"/>'
+  +'<path d="M136 96 Q94 104 48 98 Q26 95 14 102" fill="none" stroke="#e08a72" stroke-width="4.4" stroke-linecap="round"/>'
+  +'<ellipse cx="14" cy="73" rx="11" ry="6" transform="rotate(-18 14 73)" fill="#a83e42"/>'
+  +'<ellipse cx="16" cy="103" rx="11" ry="6" transform="rotate(16 16 103)" fill="#a83e42"/>';
+ var suckers="";
+ for(var i=0;i<14;i++){
+  var sx=34+i*7.4,sy=66+Math.sin(i*1.4)*15;
+  suckers+='<circle cx="'+sx+'" cy="'+sy+'" r="2.1" fill="#f4d8c8" fill-opacity=".85"/>';
+ }
+ return '<svg width="'+size+'" height="'+(size*0.72)+'" viewBox="0 0 240 172" role="img" aria-label="巨型魷魚餌">'
+  +'<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="1" y2="0.4">'
+  +'<stop offset="0" stop-color="#8e3a44"/><stop offset="0.55" stop-color="#b8504c"/>'
+  +'<stop offset="1" stop-color="#d97a62"/></linearGradient></defs>'
+  +arms+suckers
+  /* 外套膜：魚雷形 + 尾鰭 */
+  +'<path d="M146 86 Q162 44 204 34 Q228 30 234 52 Q238 86 228 120 Q214 142 188 138'
+  +' Q158 132 146 86 Z" fill="url(#'+gid+')" stroke="rgba(60,16,20,.5)" stroke-width="1.6"/>'
+  +'<path d="M206 36 Q226 16 238 22 Q232 44 218 54 Z M212 136 Q232 152 240 144 Q234 122 220 114 Z"'
+  +' fill="#9c4248" stroke="rgba(60,16,20,.45)" stroke-width="1.3"/>'
+  +'<g fill="rgba(255,220,200,.5)"><circle cx="186" cy="62" r="3"/><circle cx="202" cy="84" r="2.4"/>'
+  +'<circle cx="180" cy="104" r="2.8"/><circle cx="210" cy="112" r="2"/><circle cx="196" cy="48" r="2"/></g>'
+  /* 頭 + 大眼睛 */
+  +'<ellipse cx="142" cy="86" rx="17" ry="24" fill="#a84446"/>'
+  +'<circle cx="140" cy="76" r="8.6" fill="#2a1418"/><circle cx="142.6" cy="73.4" r="2.7" fill="#fff"/>'
+  +'<path d="M128 102 Q140 110 154 104" fill="none" stroke="rgba(60,16,20,.55)" stroke-width="2.4"/>'
+  +'</svg>';
+}
+function tranqSVG(size){
+ return '<svg width="'+size+'" height="'+(size*0.58)+'" viewBox="0 0 240 140" role="img" aria-label="麻醉槍（虛構遊戲道具）">'
+  /* 虛構研究用發射器：圓潤管身、藥劑窗、尾翼飛鏢，非現實武器 */
+  +'<rect x="34" y="52" width="128" height="34" rx="17" fill="#3d5a66" stroke="rgba(10,24,32,.55)" stroke-width="2"/>'
+  +'<rect x="34" y="52" width="128" height="13" rx="6.5" fill="#5d7f8c"/>'
+  +'<rect x="86" y="60" width="44" height="18" rx="9" fill="#7ae8d8" fill-opacity=".88"/>'
+  +'<path d="M92 69 Q108 62 124 69" fill="none" stroke="#1e6a62" stroke-width="2.4"/>'
+  +'<rect x="150" y="58" width="26" height="22" rx="8" fill="#c4503e"/>'
+  +'<path d="M176 69 L222 69" stroke="#d8dee2" stroke-width="5" stroke-linecap="round"/>'
+  +'<path d="M222 69 L236 69" stroke="#f0a56b" stroke-width="3" stroke-linecap="round"/>'
+  +'<path d="M188 69 L178 52 L196 60 Z M188 69 L178 86 L196 78 Z" fill="#e8843a"/>'
+  +'<path d="M58 86 L50 122 Q49 132 60 132 L76 132 Q84 132 82 122 L76 86 Z" fill="#2c424c"/>'
+  +'<circle cx="52" cy="69" r="9" fill="#22363f"/><circle cx="52" cy="69" r="4" fill="#7ae8d8"/>'
+  +'<g fill="#ffd98f"><rect x="42" y="58" width="5" height="22" rx="2.5"/>'
+  +'<rect x="66" y="58" width="5" height="22" rx="2.5"/></g>'
+  +'</svg>';
+}
+/* ---------- 商店 BOSS 挑戰 / 背包 / 圖鑑 ---------- */
+function renderBossShop(body){
+ var d=Math.round(bossDistToZone(boat.x,boat.z));
+ var baitOwned=P.baits.giantSquid||0,tranqOwned=(P.boss||{}).tranq||0;
+ var html='<h3 style="letter-spacing:.12em;margin:4px 0 6px;color:#ffb3ab">BOSS 挑戰 · 世界級 Boss 抹香鯨</h3>'
+  +'<p style="font-size:13px;line-height:1.75;color:rgba(244,234,216,.78);margin:0 0 12px">'
+  +'海圖外圍紅色斜線弧形是抹香鯨出沒範圍，沿海圖邊緣緩慢巡遊。'
+  +(d===0?'<b style="color:#ffb3ab">你正在出沒範圍內！</b>':"距離活動範圍約 "+fmt(d)+" m。")
+  +'<br>沒有巨型魷魚餌不能主動挑戰；任何裝備都能挑戰，但頂級裝備也是一場漫長硬仗。</p>'
+  +'<div class="grid">'
+  +'<div class="card bossCard"><span class="rar bossRar">BOSS 專用餌</span>'
+  +'<div class="ic">'+giantSquidSVG(240)+'</div><h4>巨型魷魚餌 ×'+baitOwned+'</h4>'
+  +'<p>Giant Squid Bait<br>專門吸引抹香鯨，在紅色出沒範圍內下餌才有效。'
+  +'<br>最多持有 1 個，使用消耗後才能再買。'
+  +'<br><span class="price">5,000 幣</span></p>'
+  +'<button class="buyBtn bossBtn" data-bossbuy="bait" '+(baitOwned>=1?"disabled":"")+'>'
+  +(baitOwned>=1?"已持有（最多 1 個）":"購買巨型魷魚餌（5,000 幣）")+'</button></div>'
+  +'<div class="card bossCard"><span class="rar bossRar">搏鬥輔助</span>'
+  +'<div class="ic">'+tranqSVG(240)+'</div><h4>麻醉槍 ×'+tranqOwned+'</h4>'
+  +'<p>Tranquilizer Launcher（虛構遊戲道具）<br>Boss 搏鬥中使用，稍微降低抹香鯨掙扎強度。'
+  +'<br>每次消耗 1 個，不限持有；不直接捕獲、不保證成功。'
+  +'<br><span class="price">2,000 幣 / 個</span></p>'
+  +'<button class="buyBtn bossBtn" data-bossbuy="tranq">購買麻醉槍（2,000 幣）</button></div>'
+  +'</div>';
+ body.innerHTML=html;
+ body.querySelectorAll("[data-bossbuy]").forEach(function(btn){
+  btn.addEventListener("click",function(){buyBossItem(btn.getAttribute("data-bossbuy"))});
+ });
+}
+function buyBossItem(kind){
+ if(!P.boss)P.boss={tranq:0,count:0,firstAt:"",lastAt:"",maxLen:0,maxKg:0};
+ if(kind==="bait"){
+  if((P.baits.giantSquid||0)>=1){toast("巨型魷魚餌最多持有 1 個，用掉後才能再買");return}
+  if(!buyCheck(5000,1))return;
+  spend(5000);P.baits.giantSquid=1;sfxCoin();
+  toast("買下巨型魷魚餌！看海圖紅色斜線範圍，出發挑戰抹香鯨",4200);
+ }else{
+  if(!buyCheck(2000,1))return;
+  spend(2000);P.boss.tranq=(P.boss.tranq||0)+1;sfxCoin();
+  toast("麻醉槍 +1（持有 "+P.boss.tranq+" 個）");
+ }
+ bossSaveNow();openShop("boss");
+}
+function bossBackpackHTML(){
+ var baitOwned=P.baits.giantSquid||0,tranqOwned=(P.boss||{}).tranq||0;
+ return '<h3 style="letter-spacing:.12em;margin:4px 0 10px;color:#ffb3ab">BOSS 挑戰道具</h3>'
+  +'<div class="grid" style="margin-bottom:14px">'
+  +'<div class="card bossCard"><div class="ic">'+giantSquidSVG(220)+'</div>'
+  +'<h4>巨型魷魚餌 ×'+baitOwned+'</h4><p>抹香鯨專用餌，最多持有 1 個。'
+  +(baitOwned?"在紅色出沒範圍內換上它下餌。":"去商店 BOSS挑戰 分類購買（5,000 幣）。")+'</p>'
+  +'<button class="buyBtn bossBtn" data-act="bossshop">去 BOSS 挑戰商店</button></div>'
+  +'<div class="card bossCard"><div class="ic">'+tranqSVG(220)+'</div>'
+  +'<h4>麻醉槍 ×'+tranqOwned+'</h4><p>Boss 搏鬥中點「麻醉槍」使用，稍微降低掙扎，每次消耗 1 個。</p>'
+  +'<button class="buyBtn bossBtn" data-act="bossshop">去 BOSS 挑戰商店</button></div>'
+  +'</div><h3 style="letter-spacing:.12em;margin:4px 0 10px">一般魚餌</h3>';
+}
+function bossRecord(){return P.boss||{tranq:0,count:0,firstAt:"",lastAt:"",maxLen:0,maxKg:0}}
+function renderBossCodex(body){
+ var rec=bossRecord(),n=rec.count||0;
+ body.innerHTML='<div class="codexSec" style="color:#ffb3ab">世界級 BOSS 圖鑑（獨立分類）</div>'
+  +'<div class="grid"><div class="card codexCard bossCard" role="button" tabindex="0" id="bossCodexCard" aria-label="抹香鯨 Boss 圖鑑">'
+  +'<span class="rar bossRar">世界級 Boss</span>'
+  +'<div class="ic">'+spermWhaleSVG(300,!n)+'</div>'
+  +'<h4>'+(n?"抹香鯨":"？？？ 抹香鯨")+'</h4><p>Sperm Whale<br>'
+  +(n?"已捕獲 "+n+" 次<br>個人最大 "+rec.maxLen+" cm · "+fmt(rec.maxKg)+" kg"
+     :"尚未捕獲<br>沿海圖外圍紅色斜線範圍巡遊")
+  +'</p></div></div>'
+  +'<p class="descTxt">挑戰方式：商店「BOSS挑戰」買巨型魷魚餌（5,000 幣，最多 1 個），'
+  +'航行進入海圖紅色斜線「抹香鯨出沒」範圍，尋找浮出噴氣的鯨魚，在範圍內換上巨型魷魚餌下餌。'
+  +'麻醉槍（2,000 幣）可在搏鬥中稍微降低掙扎。</p>';
+ var card=$("bossCodexCard");
+ if(card)card.addEventListener("click",function(){sfxClick();openBossCodexDetail()});
+}
+function openBossCodexDetail(){
+ var rec=bossRecord(),n=rec.count||0;
+ panelState={kind:"codex",tab:"bossDetail"};
+ openPanel(n?"抹香鯨":"未知的 Boss",null,"",function(){});
+ var d=Math.round(bossDistToZone(boat.x,boat.z));
+ var html='<div class="rowBtns"><button class="actBtn" id="bossCodexBack">← 回 Boss 圖鑑</button></div>'
+  +'<div class="artStage bossStage"><div class="artInner" style="transform:translate(-50%,-50%)">'
+  +spermWhaleSVG(640,!n)+'</div>'
+  +'<div class="artCap"><span><b>'+(n?"抹香鯨":"？？？")+'</b> Sperm Whale</span>'
+  +'<span>世界級 Boss · '+(n?"最大 "+rec.maxLen+" cm":"1100–1850 cm")+'</span></div></div>'
+  +'<div class="detailHead"><h3>'+(n?"抹香鯨":"？？？")+'</h3><span class="en">Sperm Whale</span>'
+  +'<span class="rar bossRar" style="position:static">世界級 Boss</span></div>'
+  +'<p class="descTxt">'+BOSS_DEF.desc+'</p>'
+  +'<div class="codexSec" style="color:#ffb3ab">個人紀錄</div><div class="statGrid">'
+  +statCell("捕獲次數",n?n+" 次":"尚未捕獲")
+  +statCell("首次捕獲",rec.firstAt||"—")
+  +statCell("個人最大長度",rec.maxLen?rec.maxLen+" cm":"—")
+  +statCell("個人最大重量",rec.maxKg?fmt(rec.maxKg)+" kg":"—")
+  +statCell("最近捕獲",rec.lastAt||"—")
+  +statCell("持有道具","巨型魷魚餌 ×"+(P.baits.giantSquid||0)+" · 麻醉槍 ×"+(rec.tranq||0))
+  +'</div>'
+  +'<div class="codexSec" style="color:#ffb3ab">挑戰方式</div>'
+  +'<p class="descTxt">紅色斜線弧形沿海圖外圍緩慢巡遊，'
+  +(d===0?"你正在出沒範圍內。":"目前距離活動範圍約 "+fmt(d)+" m。")
+  +'進入範圍會收到警告；在範圍內尋找浮出水面噴氣的抹香鯨，換上巨型魷魚餌下餌。'
+  +'搏鬥分強力拉扯、劇烈掙扎、最終搏鬥多階段，失誤會脫鉤；'
+  +'一直按住捲線只會讓張力爆表，必須放線控張力，也不能讓魚線太鬆。'
+  +'麻醉槍只能稍微降低掙扎，不保證成功。</p>';
+ $("panelBody").innerHTML=html;
+ $("bossCodexBack").addEventListener("click",function(){
+  sfxClick();codexFilter.status="boss";openCodex();
+ });
+}
+/* ---------- 抹香鯨 3D 模型：真實外型，非一般魚放大 ---------- */
+function buildSpermWhaleMesh(){
+ var g=new THREE.Group();
+ var L=17;
+ /* 站點 [x, 半高, 半寬]：尾柄 -> 巨大方形頭顱 -> 鈍平額頭 */
+ var stations=[[-7.2,0.55,0.42],[-6.4,0.98,0.74],[-5.2,1.48,1.08],[-3.6,1.98,1.44],
+  [-1.8,2.38,1.74],[0,2.64,1.96],[1.8,2.8,2.1],[3.4,2.88,2.18],[5,2.94,2.24],
+  [6.6,2.88,2.2],[7.8,2.64,2.04],[8.5,2.08,1.64],[8.78,1.12,0.92]];
+ var NR=stations.length-1,NA=22,positions=[],colors=[],indices=[];
+ var cBack=new THREE.Color(0x454d53),cFlank=new THREE.Color(0x5d6468),
+     cBelly=new THREE.Color(0xa8adae),tmp=new THREE.Color();
+ for(var i=0;i<=NR;i++){
+  var st=stations[i],headK=clamp((st[0]-2.5)/5,0,1);
+  var exp=0.92-headK*0.24; /* 頭部截面更方（抹香鯨方形頭顱） */
+  for(var j=0;j<=NA;j++){
+   var ang=j/NA*Math.PI*2,cy=Math.sin(ang),cz=Math.cos(ang);
+   var ey=Math.sign(cy)*Math.pow(Math.abs(cy),exp);
+   var ez=Math.sign(cz)*Math.pow(Math.abs(cz),exp);
+   positions.push(st[0],ey*st[1],ez*st[2]);
+   tmp.copy(cBack).lerp(cFlank,clamp(0.55-cy*0.7,0,1));
+   if(cy<-0.25)tmp.lerp(cBelly,clamp((-cy-0.25)*1.5,0,1));
+   var wrinkle=0.94+Math.sin(st[0]*3.1+Math.abs(cy)*2)*0.06; /* 皺褶皮膚 */
+   tmp.multiplyScalar(wrinkle);
+   if(st[0]>5.4&&cy>0.25&&Math.sin(st[0]*7+cz*5)>0.72)
+    tmp.lerp(new THREE.Color(0xe8ecec),0.4); /* 頭部白色傷痕 */
+   colors.push(tmp.r,tmp.g,tmp.b);
+  }
+ }
+ for(var qi=0;qi<NR;qi++)for(var qj=0;qj<NA;qj++){
+  var a0=qi*(NA+1)+qj,b0=a0+NA+1;
+  indices.push(a0,b0,a0+1,a0+1,b0,b0+1);
+ }
+ var geo=new THREE.BufferGeometry();
+ geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+ geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+ geo.setIndex(indices);geo.computeVertexNormals();
+ var body=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true}));
+ body.castShadow=true;g.add(body);
+ var skin=mat(0x596066),darkSkin=mat(0x3d444a),pale=mat(0xcfd4d2);
+ /* 細長下顎 + 牙齒（下頷內縮，抹香鯨特徵） */
+ var jaw=new THREE.Mesh(new THREE.BoxGeometry(5.4,0.5,0.62),pale);
+ jaw.position.set(5.9,-2.62,0);jaw.rotation.z=0.045;jaw.castShadow=true;g.add(jaw);
+ for(var ti=0;ti<9;ti++){
+  var tooth=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.42,6),mat(0xf2ead2));
+  tooth.position.set(4.1+ti*0.52,-2.28+ti*0.024,0);g.add(tooth);
+ }
+ /* 小眼睛：低、近嘴角 */
+ [-1,1].forEach(function(sd){
+  var eye=new THREE.Mesh(new THREE.SphereGeometry(0.17,10,8),
+   new THREE.MeshBasicMaterial({color:0x0c1216}));
+  eye.position.set(3.7,-1.62,sd*1.98);g.add(eye);
+  /* 胸鰭：短小槳狀 */
+  var pecPivot=new THREE.Group();pecPivot.position.set(2.4,-1.85,sd*1.82);
+  var pec=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),skin);
+  pec.scale.set(1.55,0.16,0.62);pec.position.set(-0.7,-0.35,sd*0.55);
+  pec.rotation.y=sd*0.5;pec.castShadow=true;pecPivot.add(pec);g.add(pecPivot);
+  g.userData[sd<0?"pecL":"pecR"]=pecPivot;
+ });
+ /* 背部低矮隆起 + 尾柄結節（沒有高背鰭） */
+ var hump=new THREE.Mesh(new THREE.ConeGeometry(0.85,1.15,7),darkSkin);
+ hump.scale.set(1.5,1,0.42);hump.position.set(-4.7,2.05,0);hump.rotation.z=0.5;g.add(hump);
+ [[-5.9,1.32],[-6.7,0.98]].forEach(function(kn){
+  var bump=new THREE.Mesh(new THREE.SphereGeometry(0.42,8,6),darkSkin);
+  bump.scale.set(1.4,0.75,0.5);bump.position.set(kn[0],kn[1],0);g.add(bump);
+ });
+ /* 尾鰭：寬大水平三角形 + 中央缺刻，獨立 pivot 上下拍動 */
+ var tailPivot=new THREE.Group();tailPivot.position.set(-7.1,0,0);
+ [-1,1].forEach(function(sd){
+  var fluke=new THREE.Mesh(new THREE.ConeGeometry(1,3.4,7),skin);
+  fluke.scale.set(1,1,0.16);
+  fluke.position.set(-1.35,0,sd*1.55);
+  fluke.rotation.set(0,sd*0.62,Math.PI/2+0.34);
+  fluke.castShadow=true;tailPivot.add(fluke);
+ });
+ var notch=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.22,0.5),skin);
+ notch.position.set(-1.1,0,0);tailPivot.add(notch);
+ g.add(tailPivot);
+ g.userData.tailPivot=tailPivot;
+ g.userData.spoutLocal=new THREE.Vector3(7.7,2.72,0.55); /* 單一噴氣孔偏左前 */
+ g.userData.len=L;
+ g.rotation.order="YZX";
+ return g;
+}
+function bossEnsureMesh(){
+ if(BOSS.mesh||typeof THREE==="undefined"||!scene)return;
+ BOSS.mesh=buildSpermWhaleMesh();
+ var tgt=bossWhaleTarget(elapsed||0);
+ BOSS.x=tgt.x;BOSS.z=tgt.z;
+ BOSS.mesh.position.set(BOSS.x,-7,BOSS.z);
+ BOSS.mesh.visible=false;
+ scene.add(BOSS.mesh);
+}
+function bossSpout(big){
+ if(!BOSS.mesh)return;
+ var p=BOSS.mesh.localToWorld(BOSS.mesh.userData.spoutLocal.clone());
+ splash(p.x,Math.max(0.4,p.y),p.z,big?34:22,big?2:1.5);
+ spawnFoam(BOSS.x,BOSS.z,big?3.4:2.4,2.6,0.5);
+ var d=Math.hypot(BOSS.x-boat.x,BOSS.z-boat.z);
+ if(d<320&&AC)noiseBurst(0.75,460,0.13*(1-d/380),"lowpass"); /* 噴氣聲 */
+}
+function bossMoveToward(tx,tz,maxSpeed,dt){
+ var dx=tx-BOSS.x,dz=tz-BOSS.z,d=Math.hypot(dx,dz);
+ if(d<0.01)return 0;
+ var step=Math.min(d,maxSpeed*dt);
+ BOSS.x+=dx/d*step;BOSS.z+=dz/d*step;
+ var targetHeading=Math.atan2(dx,dz);
+ BOSS.heading=angLerp(BOSS.heading,targetHeading,Math.min(1,dt*0.85));
+ return d;
+}
+/* ---------- 巡遊 / 浮出噴氣 / 警告 / 接近 ---------- */
+function updateBoss(dt,t){
+ bossEnsureMesh();
+ if(!BOSS.mesh)return;
+ var distBoat=Math.hypot(BOSS.x-boat.x,BOSS.z-boat.z);
+ /* 進入出沒範圍警告（離開一段時間後重新武裝） */
+ var inZone=bossInZone(boat.x,boat.z);
+ if(inZone&&(mode==="sail"||mode==="depart"||mode==="fish")){
+  BOSS.outT=0;
+  if(BOSS.warnArmed&&!(F&&F.boss)){BOSS.warnArmed=false;bossWarnShow()}
+ }else{
+  BOSS.outT+=dt;
+  if(BOSS.outT>12)BOSS.warnArmed=true;
+ }
+ var y=-7,pitch=0,roll=Math.sin(t*0.5+BOSS.seed)*0.03,tailAmp=0.32,tailFreq=1.5;
+ if(BOSS.state==="patrol"){
+  var tgt=bossWhaleTarget(t);
+  /* 活動範圍內若有陸地，鯨魚繞開水域（平滑移動不瞬移；修正點快取 2.5 秒） */
+  BOSS._waterT=(BOSS._waterT||0)-dt;
+  if(BOSS._waterT<=0){
+   BOSS._waterT=4;
+   BOSS._waterTgt=null;
+   if(!isWaterAt(tgt.x,tgt.z,26)){
+    /* 有界搜尋附近水域（不全圖掃描，避免卡頓） */
+    for(var wi=1;wi<=10&&!BOSS._waterTgt;wi++){
+     for(var wj=0;wj<8;wj++){
+      var wa=wj/8*Math.PI*2+wi*0.7;
+      var wx=tgt.x+Math.cos(wa)*wi*55,wz=tgt.z+Math.sin(wa)*wi*55;
+      if(isWaterAt(wx,wz,26)){BOSS._waterTgt={x:wx,z:wz};break}
+     }
+    }
+   }
+  }
+  if(BOSS._waterTgt)tgt=BOSS._waterTgt;
+  bossMoveToward(tgt.x,tgt.z,6.8,dt);
+  /* 玩家太靠近時鯨魚緩緩避開，不貼著玩家船 */
+  if(distBoat<46&&mode!=="menu"){
+   var ax=BOSS.x-boat.x,az=BOSS.z-boat.z,ad=Math.hypot(ax,az)||1;
+   BOSS.x+=ax/ad*dt*3.2;BOSS.z+=az/ad*dt*3.2;
+  }
+  BOSS.cycleT-=dt;
+  if(BOSS.cycleT<=0){
+   if(BOSS.cycle==="deep"){BOSS.cycle="surface";BOSS.cycleT=rand(7,10);BOSS.spoutT=0}
+   else if(BOSS.cycle==="surface"){BOSS.cycle="dive";BOSS.cycleT=4.6}
+   else{BOSS.cycle="deep";BOSS.cycleT=rand(15,27)}
+  }
+  if(BOSS.cycle==="surface"){
+   y=-1.05+waveHeight(BOSS.x,BOSS.z,t)*0.35;
+   pitch=0.05+Math.sin(t*0.7)*0.03;tailAmp=0.22;tailFreq=1.1;
+   BOSS.spoutT-=dt;
+   if(BOSS.spoutT<=0&&distBoat<1050){BOSS.spoutT=rand(2.1,3);bossSpout(false)}
+  }else if(BOSS.cycle==="dive"){
+   var dk=1-BOSS.cycleT/4.6;
+   y=lerp(-1.05,-4.6,dk*dk);
+   pitch=-Math.sin(dk*Math.PI)*0.62; /* 舉尾潛水：尾鰭高高抬出水面 */
+   tailAmp=0.55;tailFreq=1.9;
+   if(dk>0.42&&dk<0.5&&distBoat<1050&&Math.random()<dt*7)
+    splash(BOSS.x-Math.sin(BOSS.heading)*8,0.4,BOSS.z-Math.cos(BOSS.heading)*8,20,1.5);
+  }else{
+   y=-7.5+Math.sin(t*0.4+BOSS.seed)*0.8;
+   pitch=Math.sin(t*0.35)*0.05;
+  }
+ }else if(BOSS.state==="approach"){
+  var tx=(F&&F.phase==="cast"&&F.to)?F.to.x:(F&&F.bobX)?F.bobX:BOSS.approachX;
+  var tz=(F&&F.phase==="cast"&&F.to)?F.to.z:(F&&F.bobZ)?F.bobZ:BOSS.approachZ;
+  var ad2=bossMoveToward(tx,tz,10.6,dt);
+  y=lerp(-1.0,-2.1,clamp(ad2/160,0,1))+waveHeight(BOSS.x,BOSS.z,t)*0.3;
+  pitch=0.04;tailAmp=0.5;tailFreq=2.1;
+  BOSS.spoutT-=dt;
+  if(BOSS.spoutT<=0){BOSS.spoutT=rand(1.7,2.5);bossSpout(false)}
+  if(!F||F.phase==="aim"){BOSS.state="patrol";BOSS.cycle="dive";BOSS.cycleT=3.5}
+ }else if(BOSS.state==="fight"){
+  return; /* 姿態由 bossFightPose 控制 */
+ }else{ /* recover / cooldown：潛走後回到巡遊，不瞬間消失 */
+  BOSS.stateT-=dt;
+  var tgt2=bossWhaleTarget(t);
+  bossMoveToward(tgt2.x,tgt2.z,8.2,dt);
+  y=lerp(BOSS.mesh.position.y,-7.5,Math.min(1,dt*0.55));
+  pitch=-0.3;tailAmp=0.5;tailFreq=1.9;
+  if(BOSS.stateT<=0){
+   BOSS.state="patrol";BOSS.cycle="surface";BOSS.cycleT=8;BOSS.spoutT=0.4;
+   if(bossInZone(boat.x,boat.z)&&(mode==="sail"||mode==="fish"))
+    toast("遠方傳來抹香鯨的噴氣聲，牠又浮出巡遊了",3600);
+  }
+ }
+ BOSS.visible=distBoat<1080||BOSS.state==="approach";
+ BOSS.mesh.visible=BOSS.visible;
+ if(BOSS.visible){
+  BOSS.mesh.position.set(BOSS.x,y,BOSS.z);
+  BOSS.mesh.rotation.set(roll,BOSS.heading-Math.PI/2,pitch);
+  var tp=BOSS.mesh.userData.tailPivot;
+  if(tp)tp.rotation.z=Math.sin(t*tailFreq*2.2+BOSS.seed)*tailAmp;
+  ["pecL","pecR"].forEach(function(k,i){
+   var pec=BOSS.mesh.userData[k];
+   if(pec)pec.rotation.x=Math.sin(t*1.4+i*Math.PI)*0.16;
+  });
+ }
+}
+/* ---------- 下餌 / 上鉤 ---------- */
+function bossCastCheck(tx,tz){
+ if(BOSS.state==="cooldown"||BOSS.state==="recover")
+  return{ok:false,msg:"抹香鯨暫時潛入深海了，等牠再次浮出巡遊再挑戰（巨型魷魚餌先留著）"};
+ if(BOSS.state==="fight"||BOSS.state==="approach")
+  return{ok:false,msg:"抹香鯨已經在附近了"};
+ if(!bossInZone(tx,tz))
+  return{ok:false,msg:"這裡不在紅色斜線「抹香鯨出沒」範圍內，巨型魷魚餌先留著（看海圖找紅色弧形）"};
+ var d=Math.hypot(BOSS.x-tx,BOSS.z-tz);
+ if(d>950)
+  return{ok:false,msg:"附近沒有抹香鯨的動靜，往紅色範圍深處找浮出噴氣的地方再下餌（餌先留著）"};
+ return{ok:true};
+}
+function bossStartApproach(tx,tz){
+ BOSS.state="approach";BOSS.approachX=tx;BOSS.approachZ=tz;BOSS.spoutT=0.6;
+ toast("巨型魷魚餌下水了…深海傳來抹香鯨的回聲定位聲",3600);
+ bossSfxClicks();
+}
+function bossCancelApproach(){
+ if(BOSS.state==="approach"){BOSS.state="patrol";BOSS.cycle="dive";BOSS.cycleT=3.5}
+}
+function bossMissedBite(){
+ BOSS.state="recover";BOSS.stateT=22;
+ bossSfxFail();
+ toast("抹香鯨吞下巨型魷魚，潛入深海了…下次咬鉤要立刻收竿",4200);
+}
+function hookBoss(){
+ bossEnsureMesh();
+ var gear=gearProfile();
+ var gearScore=gear.rodTier+gear.reelTier+gear.lineTier+gear.hookTier;
+ var len=1120+Math.pow(Math.random(),0.72)*700; /* 11.2–18.2 m */
+ var lenM=len/100;
+ var kg=Math.pow(lenM,3)*Math.max(7.6,10.6-(lenM-11)*0.36)*rand(0.94,1.06);
+ F.boss=true;F.bossCast=false;F.observe=false;
+ F.fish={def:BOSS_DEF,len:len,kg:kg,sizeLabel:"世界級",
+  compat:{ratio:gearScore/16,label:gearScore>=14?"頂級裝備":gearScore>=9?"裝備不錯":gearScore>=5?"裝備吃力":"裝備嚴重不足"}};
+ F.bossGear=gearScore;
+ F.phase="reel";F.tension=36;F.progress=6;F.danger=0;
+ F.struggle=0;F.struggleT=1.15;F.burstDir=Math.atan2(F.bobX-boat.x,F.bobZ-boat.z);
+ F.distM=Math.max(16,(F.castDist||16)+14);F.distMax=F.distM+58;
+ F.reelHeat=0;F.lineWear=0;F.jumpT=0;F.stateTxt="發現與上鉤";
+ F.power=17;F.stamina=3200;F.staminaMax=3200;
+ F.bossStage=1;F.bossFightT=0;F.tranqT=0;F.tranqCd=0;F.tranqUsed=0;
+ F.slackT=0;F.slackStrikes=0;F.bossNear=false;F.bossDirT=2;
+ F.zoneId=zoneAt(F.bobX,F.bobZ).id;
+ if(F.fishMesh&&F.fishMesh!==BOSS.mesh){removeAndDispose(scene,F.fishMesh)}
+ F.fishMesh=BOSS.mesh;
+ BOSS.lenCm=len;BOSS.state="fight";
+ if(BOSS.mesh){
+  BOSS.mesh.scale.setScalar(lenM/17);
+  BOSS.mesh.visible=true;
+ }
+ splash(F.bobX,0.5,F.bobZ,52,2.1);
+ spawnFoam(F.bobX,F.bobZ,3.6,3,0.55);
+ toast("抹香鯨上鉤了！世界級 Boss 戰開始——控好張力，別一直按住！",4600);
+ if(navigator.vibrate)navigator.vibrate([100,60,100,60,180]);
+ startBossMusic();
+ fishUIUpdate();bossUpdateBar(true);
+}
+/* ---------- 專屬搏鬥 AI / 力學 ---------- */
+var BOSS_STAGE_NAMES={1:"發現與上鉤",2:"強力拉扯",3:"劇烈掙扎",4:"最終搏鬥"};
+function bossStageOf(){
+ var frac=F.stamina/F.staminaMax;
+ if(F.bossFightT<7)return 1;
+ if(frac>0.62)return 2;
+ if(frac>0.28)return 3;
+ return 4;
+}
+function bossStruggleAI(dt){
+ if(F.struggleT>0)return;
+ var stage=F.bossStage,tranq=F.tranqT>0;
+ if(F.struggle>0.5){
+  F.struggle=0;
+  var rest={1:[1.8,2.8],2:[1.5,2.5],3:[0.95,1.7],4:[0.75,1.35]}[stage];
+  F.struggleT=rand(rest[0],rest[1])*(tranq?1.3:1);
+  F.stateTxt=stage>=3?"浮出換氣":"喘息";
+ }else{
+  F.struggle=rand(0.82,1);
+  var burst={1:[1.4,2.2],2:[1.7,2.7],3:[2.0,3.2],4:[2.2,3.6]}[stage];
+  F.struggleT=rand(burst[0],burst[1])*(tranq?0.78:1);
+  var away=Math.atan2(F.bobX-boat.x,F.bobZ-boat.z);
+  var spread=stage>=3?1.75:1.15;
+  F.burstDir=away+rand(-spread,spread);
+  if(Math.random()<0.16)F.burstDir=away+Math.PI+rand(-0.7,0.7); /* 偶爾衝向船邊 */
+  F.bossDirT=rand(0.8,1.5);
+  F.stateTxt=stage===1?"深海猛拉":stage===2?"強力深潛":stage===3?"劇烈掙扎":"最終猛衝";
+  if(F.reeling)F.tension+=stage*1.7; /* 爆發瞬間拉力衝擊 */
+  if(stage>=3||Math.random()<0.45)bossSfxStruggle(stage);
+  if(navigator.vibrate)navigator.vibrate(stage>=3?[55,40,55]:45);
+ }
+}
+function bossMechanics(dt,bursting,gearMitigate,rod,reel,compat){
+ F.bossFightT+=dt;
+ if(F.tranqT>0)F.tranqT-=dt;
+ if(F.tranqCd>0)F.tranqCd-=dt;
+ var stage=bossStageOf();
+ if(stage>F.bossStage){
+  F.bossStage=stage;
+  bossMusic.stage=stage;
+  toast("抹香鯨進入階段"+stage+"："+BOSS_STAGE_NAMES[stage]+"！",3600);
+  bossSfxStage(stage);
+  if(navigator.vibrate)navigator.vibrate([70,50,110]);
+ }
+ var gearK=clamp((F.bossGear||0)/16,0,1);
+ var tranqK=F.tranqT>0?(F.tranqPower||0.72):1;
+ var sweet=F.tension>=30&&F.tension<=78;
+ var stamFrac=clamp(F.stamina/F.staminaMax,0,1);
+ /* 進度上限由體力決定：沒耗掉牠的體力，拉不完最後一段 */
+ var progCap=100-Math.max(0,stamFrac-0.22)*58;
+ if(F.reeling){
+  var rise=(bursting?(15+stage*2.2):7.2)*(0.62+gearMitigate*0.62)*tranqK
+   *clamp(1.16-reel.power*0.14,0.7,1.16);
+  F.tension+=dt*rise;
+  var gain=dt*(bursting?0.55:2.05)*(0.68+gearK*0.72)*(sweet?1.3:0.72);
+  F.progress=Math.min(progCap,F.progress+gain);
+  F.stamina-=dt*(bursting?7:24)*(0.72+gearK*0.75)*(sweet?1.35:0.8)
+   *(F.tranqT>0?1.18:1);
+  F.distM=Math.max(6,F.distM-dt*reel.retrieve*(bursting?0.22:1.05)*(sweet?1.25:0.8));
+  F.reelHeat=clamp(F.reelHeat+dt*(bursting?8:3.6)/reel.endurance,0,100);
+  if(rodParts.handle)rodParts.handle.rotation.x-=dt*13;
+  if(Math.random()<dt*9){sfxReel();if(F.tension>82)tone(1900,0.05,"square",0.035)}
+  var pullK=dt*0.028;
+  F.bobX=lerp(F.bobX,boat.x,pullK);F.bobZ=lerp(F.bobZ,boat.z,pullK);
+ }else{
+  var stabK=Math.sqrt(reel.stability);
+  F.tension-=dt*(bursting?10.5:36)*stabK;
+  F.progress=Math.max(4,F.progress-dt*(bursting?0.42:0.12));
+  F.stamina-=dt*1.2;
+  F.distM=Math.min(F.distMax,F.distM+dt*(bursting?2.6:0.3));
+  F.reelHeat=Math.max(0,F.reelHeat-dt*9*reel.endurance);
+ }
+ if(bursting){
+  var run=dt*(2.1+stage*0.55)*tranqK;
+  F.bobX+=Math.sin(F.burstDir)*run;
+  F.bobZ+=Math.cos(F.burstDir)*run;
+  F.distM=Math.min(F.distMax,F.distM+dt*1.7);
+  /* 劇烈掙扎中突然變向 */
+  F.bossDirT-=dt;
+  if(stage>=3&&F.bossDirT<=0){
+   F.bossDirT=rand(0.8,1.5);
+   F.burstDir+=(Math.random()<0.5?-1:1)*rand(0.7,1.5);
+   F.stateTxt="突然轉向！";
+   if(F.reeling)F.tension+=4;
+   splash(F.bobX,0.45,F.bobZ,26,1.7);
+   bossSfxStruggle(stage);
+  }
+  /* 魚線太鬆：抹香鯨甩頭脫鉤警告（不能一直放線拖時間） */
+  if(F.tension<11){
+   F.slackT+=dt;
+   if(F.slackT>2.4){
+    F.slackStrikes++;F.slackT=-3.2;
+    F.progress=Math.max(4,F.progress-7);
+    if(F.slackStrikes>=3){failBoss("slack");return}
+    toast("魚線太鬆！抹香鯨差點甩掉魚鉤（警告 "+F.slackStrikes+" / 3）",3400);
+    bossSfxStruggle(3);
+    if(navigator.vibrate)navigator.vibrate([80,50,80]);
+   }
+  }else F.slackT=Math.max(0,F.slackT-dt*1.5);
+ }
+ F.stamina=clamp(F.stamina,0,F.staminaMax);
+ if(F.tension>86)
+  F.lineWear+=dt*(F.tension-86)/10*(1.5-gearK*0.7)/accVal("line");
+ else F.lineWear=Math.max(0,F.lineWear-dt*0.22);
+ if(!F.bossNear&&stamFrac<0.25){
+  F.bossNear=true;
+  toast("抹香鯨快沒力了…接近成功，穩住最後搏鬥！",4000);
+  bossSfxNear();
+ }
+ bossUpdateBar(false);
+}
+function bossHintText(bursting,sweet){
+ if(F.tranqT>0&&bursting)return "麻醉生效中，掙扎變弱——趁現在控張力";
+ if(F.tension>84)return "張力爆表！立刻放開捲線！";
+ if(F.tension<14&&bursting)return "魚線太鬆會脫鉤，輕按捲線保持張力！";
+ if(bursting)return "抹香鯨深海猛拉中，放開控張力！";
+ if(F.stamina/F.staminaMax<=0.22)return "牠沒力了，穩穩捲線拉近！";
+ return sweet?"張力剛好，穩穩捲線耗牠體力":"牠浮出換氣，趁現在捲線";
+}
+function bossUpdateBar(force){
+ var st=$("bossStageTxt"),btn=$("bossTranqBtn");
+ if(!st||!btn||!F||!F.boss)return;
+ var txt="抹香鯨 · 階段"+F.bossStage+" "+BOSS_STAGE_NAMES[F.bossStage]
+  +(F.tranqT>0?" · 麻醉生效中":"");
+ if(force||st.textContent!==txt)st.textContent=txt;
+ var n=(P.boss||{}).tranq||0;
+ var label=F.tranqCd>0?("麻醉槍冷卻 "+Math.ceil(F.tranqCd)+"s")
+  :("麻醉槍 ×"+n);
+ if(btn.textContent!==label)btn.textContent=label;
+ btn.disabled=n<=0||F.tranqCd>0;
+}
+function useBossTranq(){
+ if(mode!=="fish"||!F||!F.boss||F.phase!=="reel")return;
+ if(!P.boss)P.boss={tranq:0,count:0,firstAt:"",lastAt:"",maxLen:0,maxKg:0};
+ if((P.boss.tranq||0)<=0){toast("沒有麻醉槍了，去商店「BOSS挑戰」購買（2,000 幣）",3200);return}
+ if(F.tranqCd>0){toast("麻醉槍冷卻中，還要 "+Math.ceil(F.tranqCd)+" 秒");return}
+ P.boss.tranq--;F.tranqUsed++;
+ /* 效果有限且遞減：只稍微降低掙扎，不直接捕獲、不保證成功 */
+ F.tranqPower=[0.72,0.79,0.85][Math.min(F.tranqUsed-1,2)];
+ F.tranqT=14;F.tranqCd=20;
+ F.struggle=Math.min(F.struggle,0.45);
+ bossSaveNow();
+ toast("麻醉槍命中！抹香鯨掙扎稍微變弱（剩 "+P.boss.tranq+" 個）",3200);
+ bossSfxTranq();
+ splash(F.bobX,0.5,F.bobZ,18,1.2);
+ bossUpdateBar(true);
+}
+function bossFightPose(dt,t,bursting){
+ var mesh=F.fishMesh;if(!mesh)return;
+ var dirX=Math.sin(F.burstDir),dirZ=Math.cos(F.burstDir);
+ var cx=F.bobX+dirX*5.5,cz=F.bobZ+dirZ*5.5;
+ var stage=F.bossStage;
+ var targetY=bursting?(-3.5-stage*0.28):(-1.12+Math.sin(t*0.8)*0.18);
+ mesh.position.x=lerp(mesh.position.x,cx,Math.min(1,dt*2.4));
+ mesh.position.z=lerp(mesh.position.z,cz,Math.min(1,dt*2.4));
+ mesh.position.y=lerp(mesh.position.y,targetY+waveHeight(cx,cz,t)*0.25,Math.min(1,dt*1.7));
+ BOSS.x=mesh.position.x;BOSS.z=mesh.position.z;
+ BOSS.heading=angLerp(BOSS.heading,F.burstDir+Math.sin(t*(bursting?2.6:1.2))*0.22,
+  Math.min(1,dt*2));
+ var pitch=bursting?-0.4:0.1+Math.sin(t*0.9)*0.05;
+ var roll=Math.sin(t*(bursting?3.1:1.3))*(bursting?0.34:0.12);
+ mesh.rotation.set(roll,BOSS.heading-Math.PI/2,pitch);
+ var tp=mesh.userData.tailPivot;
+ if(tp)tp.rotation.z=Math.sin(t*(bursting?7.5:3.4))*(bursting?0.62:0.3);
+ ["pecL","pecR"].forEach(function(k,i){
+  var pec=mesh.userData[k];
+  if(pec)pec.rotation.x=Math.sin(t*(bursting?4.4:1.8)+i*Math.PI)*(bursting?0.4:0.18);
+ });
+ /* 嘴部位置（魚線終點） */
+ var sc=mesh.scale.x||1;
+ F.bossMouth=new THREE.Vector3(
+  mesh.position.x+Math.sin(BOSS.heading)*7.6*sc,
+  mesh.position.y-2.1*sc,
+  mesh.position.z+Math.cos(BOSS.heading)*7.6*sc);
+ /* 喘息浮出時噴氣 */
+ if(!bursting){
+  BOSS.spoutT-=dt;
+  if(BOSS.spoutT<=0){BOSS.spoutT=rand(2.4,3.6);bossSpout(true)}
+ }
+ if(bursting&&Math.random()<dt*5)
+  spawnFoam(mesh.position.x,mesh.position.z,3.2,2.4,0.5);
+}
+/* ---------- 捕獲 / 失敗 ---------- */
+function catchBoss(){
+ var f=F.fish,len=f.len,kg=f.kg;
+ var rec=bossRecord();
+ var isFirst=(rec.count||0)===0;
+ var isRecord=!isFirst&&len>(rec.maxLen||0);
+ var d=new Date();
+ var dateStr=d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()+" "
+  +String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+ rec.count=(rec.count||0)+1;
+ if(!rec.firstAt)rec.firstAt=dateStr;
+ rec.lastAt=dateStr;
+ if(len>(rec.maxLen||0)){rec.maxLen=Math.round(len);rec.maxKg=Math.round(kg)}
+ P.boss=rec;
+ var coins=18000+Math.round(kg/1000)*450+(isFirst?10000:0);
+ var xp=Math.round(1800+len+(isFirst?1000:0));
+ P.coins+=coins;
+ P.stats.caught++;P.stats.rare++;
+ bossSaveNow();
+ stopBossMusic();bossSfxVictory();
+ splash(F.bobX,0.6,F.bobZ,72,2.4);
+ spawnFoam(F.bobX,F.bobZ,4.6,3.6,0.6);
+ if(navigator.vibrate)navigator.vibrate([120,70,120,70,260]);
+ BOSS.state="cooldown";BOSS.stateT=75; /* 另一頭抹香鯨稍後再來巡遊 */
+ if(BOSS.mesh)BOSS.mesh.scale.setScalar(16.8/17);
+ gainXP(xp);
+ if(typeof mpSendCatch==="function")mpSendCatch("抹香鯨（世界級Boss）",len,coins);
+ var html='<div class="newTag" style="background:linear-gradient(160deg,#e0564a,#8e1f1f);color:#fff0ec">'
+  +(isFirst?"首次捕獲世界級 Boss！":"世界級 Boss 捕獲成功！")+'</div>';
+ if(isRecord)html+='<div><span class="recordTag">個人最大紀錄更新！</span></div>';
+ html+='<div class="catchArt bossArt"><div class="catchFishArt" style="width:100%">'
+  +spermWhaleSVG(640)+'</div></div>'
+  +'<div id="catchName">抹香鯨</div>'
+  +'<div style="color:rgba(244,234,216,.65);font-size:12.5px;letter-spacing:.1em">Sperm Whale</div>'
+  +'<span class="rar bossRar" style="position:static;display:inline-block;margin-top:7px">世界級 Boss</span>'
+  +'<p class="descTxt" style="text-align:left">'+BOSS_DEF.desc+'</p>'
+  +'<div class="catchMain"><div>長度<b>'+(len/100).toFixed(1)+' m</b></div>'
+  +'<div>重量<b>'+(kg/1000).toFixed(1)+' 噸</b></div></div>'
+  +'<div class="catchMeta">捕獲日期 '+dateStr+' · 特殊獎勵 <span class="price">'
+  +fmt(coins)+' 幣</span> · +'+fmt(xp)+' EXP</div>'
+  +'<div class="catchMeta">首次捕獲 '+(rec.firstAt||dateStr)
+  +' · 個人最大紀錄 '+rec.maxLen+' cm · '+fmt(rec.maxKg)+' kg'
+  +' · 累計捕獲 '+rec.count+' 次</div>'
+  +'<div class="fishBtns"><button class="bigBtn" id="bossCatchOk">完成記錄</button></div>';
+ var card=$("catchCard");
+ card.className="boss";card.innerHTML=html;
+ $("catchWrap").classList.add("on");
+ F.phase="caught";
+ refreshPlayerChip();
+ $("bossCatchOk").addEventListener("click",function(){
+  sfxClick();disposeViewers();
+  $("catchWrap").classList.remove("on");guardRenderState();
+  toast("抹香鯨記錄進 Boss 圖鑑了。深海深處，另一頭鯨魚正在接近巡遊範圍…",4200);
+  if(F){F.phase="aim";F.fish=null;F.boss=false;F.bossCast=false;F.charge=0;
+   F.fishMesh=null;bobber.visible=false;lineMesh.visible=false;fishUIUpdate()}
+  refreshPlayerChip();
+ });
+}
+function failBoss(reason){
+ stopBossMusic();bossSfxFail();sfxBreak();
+ BOSS.state="recover";BOSS.stateT=30;
+ if(BOSS.mesh)BOSS.mesh.scale.setScalar(16.8/17);
+ splash(F.bobX,0.55,F.bobZ,44,2);
+ toast(reason==="slack"
+  ?"魚線太鬆，抹香鯨甩掉魚鉤潛入深海了…保持張力再挑戰"
+  :"魚線斷了！抹香鯨帶著巨型魷魚餌潛入深海…升級裝備再挑戰",4600);
+ if(navigator.vibrate)navigator.vibrate([140,70,200]);
+ F.phase="aim";F.fish=null;F.boss=false;F.bossCast=false;F.charge=0;
+ F.fishMesh=null;F.reeling=false;
+ bobber.visible=false;lineMesh.visible=false;
+ fishUIUpdate();
+}
+/* ---------- Boss 音樂：深海低沉管弦 + 強鼓，隨階段增強 ---------- */
+function bossEnsureGain(){
+ if(!AC)return null;
+ if(!bossMusic.gain){
+  bossMusic.gain=gainNode(0);
+  bossMusic.gain.connect(gMaster);
+ }
+ return bossMusic.gain;
+}
+function startBossMusic(){
+ initAudio();
+ if(!AC)return;
+ var g=bossEnsureGain();if(!g)return;
+ bossMusicOn=true;bossMusic.stage=1;bossMusic.beat=0;
+ bossMusic.next=AC.currentTime+0.08;
+ var vol=clamp(P.settings.music,0,1)*0.9;
+ g.gain.cancelScheduledValues(AC.currentTime);
+ g.gain.setTargetAtTime(vol,AC.currentTime,0.55); /* 淡入 */
+ if(bossMusic.timer)clearInterval(bossMusic.timer);
+ bossMusic.timer=setInterval(scheduleBossMusic,240);
+ scheduleBossMusic();
+}
+function stopBossMusic(){
+ if(!bossMusicOn)return;
+ bossMusicOn=false;
+ if(bossMusic.timer){clearInterval(bossMusic.timer);bossMusic.timer=null}
+ if(AC&&bossMusic.gain)
+  bossMusic.gain.gain.setTargetAtTime(0,AC.currentTime,0.5); /* 淡出後原音樂恢復 */
+}
+function bossDrum(t,vol){
+ var o=AC.createOscillator(),g=gainNode(0);
+ o.type="sine";
+ o.frequency.setValueAtTime(96,t);
+ o.frequency.exponentialRampToValueAtTime(42,t+0.34);
+ g.gain.setValueAtTime(0,t);
+ g.gain.linearRampToValueAtTime(vol,t+0.012);
+ g.gain.exponentialRampToValueAtTime(0.0001,t+0.5);
+ o.connect(g);g.connect(bossMusic.gain);o.start(t);o.stop(t+0.55);
+ var src=AC.createBufferSource();src.buffer=AU?AU.brown:null;
+ if(src.buffer){
+  var lp=filt("lowpass",420),ng=gainNode(0);
+  ng.gain.setValueAtTime(vol*0.5,t);
+  ng.gain.exponentialRampToValueAtTime(0.0001,t+0.22);
+  src.connect(lp);lp.connect(ng);ng.connect(bossMusic.gain);
+  src.start(t,Math.random()*2);src.stop(t+0.3);
+ }
+}
+function bossString(freq,t,dur,vol,lpFreq){
+ [-5,5].forEach(function(cents){
+  var o=AC.createOscillator(),g=gainNode(0),lp=filt("lowpass",lpFreq||620);
+  o.type="sawtooth";o.frequency.value=freq;o.detune.value=cents;
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol,t+dur*0.28);
+  g.gain.setValueAtTime(vol,t+dur*0.72);
+  g.gain.linearRampToValueAtTime(0.0001,t+dur);
+  o.connect(lp);lp.connect(g);g.connect(bossMusic.gain);
+  if(AU&&AU.reverb)g.connect(AU.reverb);
+  o.start(t);o.stop(t+dur+0.1);
+ });
+}
+function scheduleBossMusic(){
+ if(!AC||!bossMusicOn||!bossMusic.gain)return;
+ var roots=[73.42,58.27,87.31,55]; /* Dm - Bb - F - A 深海進行 */
+ while(bossMusic.next<AC.currentTime+1.15){
+  var t=Math.max(bossMusic.next,AC.currentTime+0.03);
+  var stage=bossMusic.stage,beat=bossMusic.beat;
+  var bpm=60+stage*8,beatDur=60/bpm;
+  var bar=Math.floor(beat/8)%4,root=roots[bar],inBar=beat%8;
+  var drumVol=0.32+stage*0.09;
+  if(inBar===0||inBar===3||inBar===6)bossDrum(t,drumVol);
+  if(stage>=3&&(inBar===4||inBar===7))bossDrum(t,drumVol*0.55);
+  if(stage>=4&&inBar===1)bossDrum(t,drumVol*0.7);
+  if(inBar===0){
+   var barDur=beatDur*8;
+   bossString(root,t,barDur*1.04,0.055+stage*0.014,520);
+   bossString(root*1.5,t,barDur*1.04,0.04+stage*0.01,640);
+   bossString(root*2,t,barDur*1.04,0.032+stage*0.009,780);
+   if(stage>=2)bossString(root*2.99,t+beatDur*2,barDur*0.6,0.02+stage*0.006,980);
+   if(stage>=4&&bar%2===0){ /* 銅管式重擊 */
+    bossString(root*4,t,beatDur*1.6,0.045,1500);
+    bossString(root*6,t,beatDur*1.6,0.028,1800);
+   }
+  }
+  if(stage>=3&&inBar%2===0) /* 高弦顫音增加壓迫 */
+   bossString(root*8*(inBar===4?1.189:1),t,beatDur*0.92,0.011+stage*0.003,2400);
+  bossMusic.beat++;
+  bossMusic.next+=beatDur;
+ }
+}
+/* ---------- Boss 專屬音效 ---------- */
+function bossSfxWarn(){
+ if(!AC)return;
+ tone(55,1.7,"sine",0.24,41);tone(58.27,1.7,"sine",0.13,43.65,0.06);
+ noiseBurst(1.1,180,0.12,"lowpass");
+}
+function bossSfxClicks(){ /* 抹香鯨回聲定位喀噠聲 */
+ if(!AC)return;
+ for(var i=0;i<7;i++)
+  setTimeout(function(){noiseBurst(0.045,2600,0.07,"highpass")},i*130+Math.random()*40);
+ tone(120,1.1,"sine",0.07,72,0.1);
+}
+function bossSfxStart(){
+ if(!AC)return;
+ tone(49,1.5,"sine",0.3,33);noiseBurst(0.9,240,0.2,"lowpass");
+ [73.42,110,146.83,220].forEach(function(f,i){
+  tone(f,1.7,"sawtooth",0.055,null,i*0.09)});
+ bossSfxClicks();
+}
+function bossSfxStruggle(stage){
+ if(!AC)return;
+ tone(46,0.95,"sawtooth",0.09+stage*0.015,32);
+ noiseBurst(0.75,230,0.15,"lowpass");
+ for(var i=0;i<4;i++)
+  setTimeout(function(){noiseBurst(0.04,2400,0.055,"highpass")},i*95);
+}
+function bossSfxStage(stage){
+ if(!AC)return;
+ tone(65.4,1.2,"sawtooth",0.1,49);
+ tone(98,1.2,"sawtooth",0.07,null,0.12);
+ if(stage>=4)tone(130.8,1.4,"sawtooth",0.07,null,0.24);
+ bossDrumSoon();
+}
+function bossDrumSoon(){
+ if(!AC||!bossMusic.gain)return;
+ var wasOn=bossMusicOn;
+ if(!wasOn){bossMusic.gain.gain.setTargetAtTime(0.7,AC.currentTime,0.05)}
+ bossDrum(AC.currentTime+0.02,0.5);
+ if(!wasOn)setTimeout(function(){
+  if(!bossMusicOn&&bossMusic.gain)
+   bossMusic.gain.gain.setTargetAtTime(0,AC.currentTime,0.3);
+ },700);
+}
+function bossSfxNear(){
+ if(!AC)return;
+ [0,0.42,0.84].forEach(function(dly){
+  tone(58,0.32,"sine",0.22,40,dly);
+  tone(58,0.26,"sine",0.15,42,dly+0.18);
+ });
+ [293.66,349.23,440].forEach(function(f,i){
+  tone(f,1.5,"triangle",0.06,null,0.5+i*0.16)});
+}
+function bossSfxVictory(){
+ if(!AC)return;
+ tone(73.42,2.4,"triangle",0.16);
+ [293.66,369.99,440,587.33,880].forEach(function(f,i){
+  tone(f,1.15,"triangle",0.13,null,i*0.17)});
+ [1174.66,1567.98].forEach(function(f,i){
+  tone(f,1.5,"sine",0.07,null,0.85+i*0.22)});
+ noiseBurst(1.2,520,0.1,"lowpass");
+}
+function bossSfxFail(){
+ if(!AC)return;
+ [220,185,146.83,98].forEach(function(f,i){
+  tone(f,1.05,"sawtooth",0.065,f*0.82,i*0.26)});
+ tone(43,1.8,"sine",0.2,30,0.5);
+ noiseBurst(1.3,300,0.15,"lowpass");
+}
+function bossSfxTranq(){
+ if(!AC)return;
+ noiseBurst(0.16,1800,0.1,"bandpass");
+ tone(880,0.34,"sine",0.07,520,0.05);
+ tone(1320,0.5,"sine",0.045,990,0.22);
+}
+/* 麻醉槍按鈕（多點觸控：另一手按住捲線時也能點） */
+(function(){
+ var tb=$("bossTranqBtn");
+ if(tb)tb.addEventListener("pointerdown",function(e){
+  e.preventDefault();e.stopPropagation();useBossTranq();
+ });
+})();
+
+
 /* ---------- 初始化 ---------- */
 function init(){
  var hadSave=loadSave();
@@ -18429,6 +19621,8 @@ function init(){
   forceEvent:function(ev){worldV2.event=ev;if(ev==="crate")spawnEventCrate();
    if(ev==="spout")worldV2.spoutT=8;return ev},
   fishSVG:fishSVG,WORLD_POIS:WORLD_POIS,explorePct:explorePct,
+  boss:function(){return bossInfo()},bossInZone:bossInZone,useBossTranq:useBossTranq,
+  openBossCodexDetail:openBossCodexDetail,spermWhaleSVG:spermWhaleSVG,
   seaStateName:seaStateName,setCurZone:setCurZone,HARBORS:HARBORS,openHarborPanel:openHarborPanel,renderInfo:function(){return renderer?{calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}:null},harbors:function(){return harborState.map(function(st){return{id:st.h.id,name:st.h.name,shoreR:Math.round(st.shoreR),dock:st.dockPoint,npcs:st.npcs.length,boats:st.boats.length,nearVisible:st.near.visible}})},mp:function(){return{room:mpRoom,peers:Object.keys(mpPeers).length,lastRoom:mpLastRoom()}},account:function(){return{loggedIn:!!acct.session,name:acct.session?acct.session.displayName:null,rev:acct.session?acct.session.rev:0,dirty:acct.dirty,guest:acct.guest,view:acct.view,restoring:acct.restoring,savedAt:P.savedAt||0,status:acct.status}},mpOnSonarMarks:mpOnSonarMarks,mpShareSonarMarks:mpShareSonarMarks,openMulti:openMulti,
   plane:function(){if(!planeFly)return null;var act=planeFly.planes.filter(function(pl){return pl.active});return{active:act.length>0,count:act.length,timer:Math.round(planeFly.timer),planes:act.map(function(pl){return{x:Math.round(pl.x),y:Math.round(pl.y),z:Math.round(pl.z),speed:Math.round(pl.speed),alt:Math.round(pl.alt)}})}},spawnPlane:spawnPlaneFly,shoreSurf:function(){return shoreSurf?{count:shoreSurf.count}:null},setHour:function(h){gameHour=h},setWeather:function(w){weather=w},
   setThrottle:function(v){thrSet=clamp(v,-1,1)},setHelm:function(v){setHelm(v)},dockState:function(){return nearDockState?{id:nearDockState.h.id,dist:Math.round(nearDockState.dist),zoneR:Math.round(nearDockState.zoneR),inZone:nearDockState.inZone,stopped:nearDockState.stopped,canDock:nearDockState.canDock,btn:harborBtn?harborBtn.textContent:null}:null},lastDock:function(){return lastDock},
