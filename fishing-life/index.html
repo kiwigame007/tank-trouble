@@ -491,6 +491,17 @@ body.sailing #fsBtn{right:calc(14px + 102px + 10px)}
 #bossWarn .bwSub{font-size:12.5px;color:rgba(255,217,210,.88);margin-top:3px;white-space:nowrap}
 @keyframes bossWarnPulse{from{box-shadow:0 14px 44px rgba(120,10,10,.45)}to{box-shadow:0 14px 54px rgba(220,40,30,.75)}}
 @media (prefers-reduced-motion:reduce){#bossWarn.on{animation:none}}
+/* 叫聲方向提示：進出沒區後常駐小條，箭頭以船頭為準、附方位與距離 */
+#bossClue{position:fixed;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 140px);
+ transform:translateX(-50%) translateY(-8px);z-index:59;pointer-events:none;opacity:0;transition:.3s;
+ background:rgba(54,12,14,.88);border:1px solid rgba(255,110,96,.75);color:#ffe9e5;border-radius:999px;
+ padding:8px 16px;font-size:13.5px;font-weight:600;letter-spacing:.04em;white-space:nowrap;max-width:94vw;
+ box-shadow:0 10px 30px rgba(120,10,10,.45)}
+#bossClue.on{opacity:1;transform:translateX(-50%)}
+#bossClue .bcArrow{display:inline-block;color:#ff8a76;font-weight:900;margin-right:7px;transition:transform .25s linear}
+#bossClue b{color:#ffc9c2}
+@media (orientation:portrait){#bossClue{font-size:12.5px;padding:7px 13px}}
+@media (orientation:landscape) and (max-height:500px){#bossClue{top:calc(max(10px,env(safe-area-inset-top)) + 122px)}}
 #bossBar{display:none;align-items:center;gap:8px;margin-top:8px}
 #bossBar.on{display:flex}
 #bossStageTxt{flex:1;text-align:left;font-size:12.5px;font-weight:700;letter-spacing:.06em;color:#ffb3ab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -737,6 +748,7 @@ body.acctBlocking #fsBtn{display:none!important}
 <div id="levelUp"><div class="inner"><div class="big">升級了</div><div class="small" id="levelUpTxt"></div></div></div>
 <div id="toast"></div>
 <div id="bossWarn"><div class="bwTitle"></div><div class="bwSub"></div></div>
+<div id="bossClue" role="status"><span class="bcArrow">➤</span><span class="bcTxt"></span></div>
 <div id="bossVignette"></div>
 <div id="bossFrenzyBanner"><div class="bfTitle">瘋狂狀態</div><div class="bfSub">張力暴增！不拉進度會掉！</div></div>
 <script>
@@ -18595,6 +18607,7 @@ function updateWorldV2(dt,t){
 var BOSS_R_IN=2920,BOSS_R_OUT=3392,BOSS_HALF=0.20,BOSS_LAP_SEC=2400; /* 窄弧段一圈 40 分鐘，後期挑戰、低調稀有 */
 var BOSS={state:"patrol",x:0,z:0,heading:0,mesh:null,cycle:"deep",cycleT:6,spoutT:0,
  warnArmed:true,outT:0,stateT:0,approachX:0,approachZ:0,seed:Math.random()*100,
+ huntFlag:false,clueT:0,disturbT:0,clueUiT:0,
  lenCm:1680,visible:false};
 var bossMusicOn=false,bossMusic={stage:1,next:0,timer:null,gain:null,beat:0};
 var BOSS_DEF={id:-1,name:"抹香鯨",en:"Sperm Whale",rar:5,diff:16,shape:"spermwhale",
@@ -18635,7 +18648,10 @@ function bossInfo(){
  var c=bossZoneCenter();
  return{state:BOSS.state,angle:Math.round(((c.angle%(Math.PI*2))+Math.PI*2)%(Math.PI*2)*1000)/1000,
   center:{x:Math.round(c.x),z:Math.round(c.z)},
-  whale:{x:Math.round(BOSS.x),z:Math.round(BOSS.z),visible:BOSS.visible,cycle:BOSS.cycle},
+  whale:{x:Math.round(BOSS.x),z:Math.round(BOSS.z),visible:BOSS.visible,cycle:BOSS.cycle,
+   cycleT:Math.round(BOSS.cycleT*10)/10,distBoat:Math.round(Math.hypot(BOSS.x-boat.x,BOSS.z-boat.z))},
+  hunt:!!BOSS.huntFlag,clue:(function(){var c=bossClueInfo();
+   return{dir:c.dir,dist:Math.round(c.dist),pan:Math.round(c.pan*100)/100}})(),
   boatInZone:bossInZone(boat.x,boat.z),distToZone:Math.round(bossDistToZone(boat.x,boat.z)),
   bait:P.baits.giantSquid||0,tranq:(P.boss||{}).tranq||0,
   record:P.boss,music:bossMusicOn,musicStage:bossMusic.stage,
@@ -18725,7 +18741,7 @@ function bossMapCardHTML(){
  var inZone=d===0;
  return '<div class="card bossCard"><span class="rar bossRar">世界級 Boss</span>'
   +'<div class="ic">'+spermWhaleSVG(300)+'</div><h4>抹香鯨出沒</h4>'
-  +'<p>紅色斜線弧形沿海圖外圍緩慢巡遊，在活動範圍內尋找浮出噴氣的抹香鯨。'
+  +'<p>紅色斜線弧形沿海圖外圍緩慢巡遊。進範圍後留意噴氣、海面擾動與畫面上方的叫聲方向提示，很快就能找到牠。'
   +'<br>'+(inZone?'<span style="color:#ffb3ab;font-weight:700">你正在抹香鯨出沒範圍內！</span>'
     :"距離活動範圍約 "+fmt(d)+" m · 方位 "+String(Math.round((Math.atan2(bossZoneCenter().x-boat.x,-(bossZoneCenter().z-boat.z))*180/Math.PI+360)%360)).padStart(3,"0")+"°")
   +'<br>巨型魷魚餌 ×'+(P.baits.giantSquid||0)+' · 麻醉槍 ×'+((P.boss||{}).tranq||0)
@@ -18748,7 +18764,7 @@ function bossWarnShow(){
  var el=$("bossWarn");if(!el)return;
  el.querySelector(".bwTitle").textContent="警告！抹香鯨出沒於附近海域！";
  el.querySelector(".bwSub").textContent=(P.baits.giantSquid>0)
-  ?"換上巨型魷魚餌，在紅色範圍內下餌挑戰世界級 Boss"
+  ?"留意噴氣與上方叫聲方向，換巨型魷魚餌下餌"
   :"先到商店「BOSS挑戰」買巨型魷魚餌，才能主動挑戰";
  el.classList.add("on");
  clearTimeout(el._t);
@@ -18984,7 +19000,7 @@ function renderBossCodex(body){
      :"尚未捕獲<br>沿海圖外圍紅色斜線範圍巡遊")
   +'</p></div></div>'
   +'<p class="descTxt">挑戰方式：商店「BOSS挑戰」買巨型魷魚餌（5,000 幣，最多 1 個），'
-  +'航行進入海圖紅色斜線「抹香鯨出沒」範圍，尋找浮出噴氣的鯨魚，在範圍內換上巨型魷魚餌下餌。'
+  +'航行進入海圖紅色斜線「抹香鯨出沒」範圍，依噴氣、海面擾動與叫聲方向提示找到牠，在範圍內換上巨型魷魚餌下餌。'
   +'麻醉槍（2,000 幣）是征服關鍵：沒麻醉幾乎不可能成功，有麻醉仍須精準控張力。</p>';
  var card=$("bossCodexCard");
  if(card)card.addEventListener("click",function(){sfxClick();openBossCodexDetail()});
@@ -19121,10 +19137,10 @@ function bossEnsureMesh(){
 function bossSpout(big){
  if(!BOSS.mesh)return;
  var p=BOSS.mesh.localToWorld(BOSS.mesh.userData.spoutLocal.clone());
- splash(p.x,Math.max(0.4,p.y),p.z,big?34:22,big?2:1.5);
- spawnFoam(BOSS.x,BOSS.z,big?5.6:4.2,3,0.55);
+ splash(p.x,Math.max(0.4,p.y),p.z,big?38:26,big?2.3:1.6);
+ spawnFoam(BOSS.x,BOSS.z,big?7.4:5,3.6,0.62);
  var d=Math.hypot(BOSS.x-boat.x,BOSS.z-boat.z);
- if(d<320&&AC)noiseBurst(0.75,460,0.13*(1-d/380),"lowpass"); /* 噴氣聲 */
+ if(d<560&&AC)noiseBurst(0.8,460,0.16*(1-d/640),"lowpass"); /* 噴氣聲 */
 }
 function bossMoveToward(tx,tz,maxSpeed,dt){
  var dx=tx-BOSS.x,dz=tz-BOSS.z,d=Math.hypot(dx,dz);
@@ -19135,6 +19151,51 @@ function bossMoveToward(tx,tz,maxSpeed,dt){
  BOSS.heading=angLerp(BOSS.heading,targetHeading,Math.min(1,dt*0.85));
  return d;
 }
+/* ---------- 發現線索：叫聲方向 / 海面擾動 / 進區錨定巡遊 ----------
+   玩家進出沒區（或接近到 260m 內）後，鯨魚巡遊錨點跟著玩家位置
+   （夾回紅色弧段內）在約 260–380m 外緩慢換位：不貼船、不瞬移，
+   但保證在附近；浮出更久、潛水更短，噴氣與擾動頻繁明顯，
+   上方常駐叫聲方向提示（箭頭以船頭為準＋方位＋距離），
+   叫聲本身也依方位左右聲道傳來——進區很快就有動靜、必定找得到。 */
+function bossDirName(dx,dz){
+ var b=(Math.atan2(dx,-dz)*180/Math.PI+360)%360;
+ return ["北方","東北方","東方","東南方","南方","西南方","西方","西北方"][Math.round(b/45)%8];
+}
+function bossClueInfo(){
+ var dx=BOSS.x-boat.x,dz=BOSS.z-boat.z;
+ var rel=bossAngDiff(Math.atan2(dx,dz),boat.heading);
+ return{dist:Math.hypot(dx,dz),dir:bossDirName(dx,dz),rel:rel,
+  pan:clamp(-Math.sin(rel),-1,1)};
+}
+function bossClueUI(show){
+ var el=$("bossClue");if(!el)return;
+ var panel=$("panelWrap");
+ if(!show||(panel&&panel.classList.contains("on"))){el.classList.remove("on");return}
+ var c=bossClueInfo();
+ var st=BOSS.cycle==="surface"?"正在噴氣換氣":BOSS.cycle==="dive"?"剛舉尾潛下":"叫聲與海面擾動";
+ el.querySelector(".bcTxt").innerHTML="抹香鯨在<b>"+c.dir+"</b> 約 "
+  +Math.max(20,Math.round(c.dist/20)*20)+"m · "+st;
+ el.querySelector(".bcArrow").style.transform=
+  "rotate("+Math.round(-c.rel*180/Math.PI-90)+"deg)";
+ el.classList.add("on");
+}
+function bossHuntTarget(t){
+ var pa=Math.atan2(boat.z,boat.x),a=bossAngle();
+ var ca=a+clamp(bossAngDiff(pa,a),-BOSS_HALF*0.84,BOSS_HALF*0.84);
+ var cr=clamp(Math.hypot(boat.x,boat.z),BOSS_R_IN+64,BOSS_R_OUT-64);
+ var bx=Math.cos(ca)*cr,bz=Math.sin(ca)*cr;
+ var th=t*0.042+BOSS.seed,off=300+Math.sin(t*0.021+BOSS.seed*2)*55;
+ var tx=bx+Math.cos(th)*off,tz=bz+Math.sin(th)*off;
+ var ta=Math.atan2(tz,tx);
+ ta=a+clamp(bossAngDiff(ta,a),-BOSS_HALF*0.9,BOSS_HALF*0.9);
+ var tr=clamp(Math.hypot(tx,tz),BOSS_R_IN+52,BOSS_R_OUT-52);
+ return{x:Math.cos(ta)*tr,z:Math.sin(ta)*tr};
+}
+function bossDisturbance(){ /* 潛水時海面擾動：大泡沫圈＋翻騰，標出鯨魚位置 */
+ spawnFoam(BOSS.x,BOSS.z,8.2,4.4,0.62);
+ spawnFoam(BOSS.x-Math.sin(BOSS.heading)*9,BOSS.z-Math.cos(BOSS.heading)*9,6,3.6,0.5);
+ splash(BOSS.x,0.35,BOSS.z,12,0.9);
+}
 /* ---------- 巡遊 / 浮出噴氣 / 警告 / 接近 ---------- */
 function updateBoss(dt,t){
  bossEnsureMesh();
@@ -19143,7 +19204,27 @@ function updateBoss(dt,t){
  /* 進入出沒範圍警告（離開一段時間後重新武裝） */
  var inZone=bossInZone(boat.x,boat.z);
  BOSS.inZoneFlag=inZone&&(mode==="sail"||mode==="depart"||mode==="fish");
- if(BOSS.inZoneFlag&&BOSS.state!=="fight"&&AC){
+ /* hunt：玩家在出沒區內（或接近到 260m 內）且鯨魚巡遊中——線索模式 */
+ var hunt=BOSS.inZoneFlag||((mode==="sail"||mode==="depart"||mode==="fish")
+  &&bossDistToZone(boat.x,boat.z)<=260);
+ hunt=hunt&&BOSS.state==="patrol";
+ if(hunt&&!BOSS.huntFlag){ /* 剛進區：立刻安排浮出/噴氣/叫聲，不久等沒動靜 */
+  BOSS.clueT=0.6;BOSS.disturbT=0.8;
+  if(BOSS.cycle==="deep")BOSS.cycleT=Math.min(BOSS.cycleT,rand(1.2,2.4));
+  else if(BOSS.cycle==="surface")BOSS.spoutT=Math.min(BOSS.spoutT,0.7);
+ }
+ BOSS.huntFlag=hunt;
+ BOSS.clueUiT=(BOSS.clueUiT||0)-dt;
+ if(BOSS.clueUiT<=0){BOSS.clueUiT=0.25;bossClueUI(hunt)}
+ if(hunt){
+  /* 叫聲方向提示：每 4.5–6.5 秒一聲，左右聲道隨鯨魚方位；潛水時同步海面擾動 */
+  BOSS.clueT-=dt;
+  if(BOSS.clueT<=0){
+   BOSS.clueT=rand(4.5,6.5);
+   var ci=bossClueInfo();bossSfxCall(ci.pan,ci.dist);
+   if(BOSS.cycle!=="surface")bossDisturbance();
+  }
+ }else if(BOSS.inZoneFlag&&BOSS.state!=="fight"&&AC){
   /* 出沒區低沉神秘氛圍：深海低鳴 + 回聲定位，離開即停 */
   BOSS.zoneSfxT=(BOSS.zoneSfxT||0)-dt;
   if(BOSS.zoneSfxT<=0){BOSS.zoneSfxT=rand(6,9.5);bossSfxZone()}
@@ -19157,11 +19238,11 @@ function updateBoss(dt,t){
  }
  var y=-7,pitch=0,roll=Math.sin(t*0.5+BOSS.seed)*0.03,tailAmp=0.32,tailFreq=1.5;
  if(BOSS.state==="patrol"){
-  var tgt=bossWhaleTarget(t);
+  var tgt=hunt?bossHuntTarget(t):bossWhaleTarget(t);
   /* 活動範圍內若有陸地，鯨魚繞開水域（平滑移動不瞬移；修正點快取 2.5 秒） */
   BOSS._waterT=(BOSS._waterT||0)-dt;
   if(BOSS._waterT<=0){
-   BOSS._waterT=4;
+   BOSS._waterT=hunt?1.2:4;
    BOSS._waterTgt=null;
    if(!isWaterAt(tgt.x,tgt.z,26)){
     /* 有界搜尋附近水域（不全圖掃描，避免卡頓） */
@@ -19175,7 +19256,8 @@ function updateBoss(dt,t){
    }
   }
   if(BOSS._waterTgt)tgt=BOSS._waterTgt;
-  bossMoveToward(tgt.x,tgt.z,6.8,dt);
+  /* hunt 時離太遠就加速游近（平滑接近不瞬移），保證很快進入視野 */
+  bossMoveToward(tgt.x,tgt.z,hunt?(distBoat>700?21:distBoat>480?13:distBoat>360?10.5:7.2):6.8,dt);
   /* 玩家太靠近時鯨魚緩緩避開，不貼著玩家船 */
   if(distBoat<46&&mode!=="menu"){
    var ax=BOSS.x-boat.x,az=BOSS.z-boat.z,ad=Math.hypot(ax,az)||1;
@@ -19183,18 +19265,19 @@ function updateBoss(dt,t){
   }
   BOSS.cycleT-=dt;
   if(BOSS.cycleT<=0){
-   if(BOSS.cycle==="deep"){BOSS.cycle="surface";BOSS.cycleT=rand(7,10);BOSS.spoutT=0}
+   if(BOSS.cycle==="deep"){BOSS.cycle="surface";BOSS.cycleT=hunt?rand(9,13):rand(7,10);BOSS.spoutT=0}
    else if(BOSS.cycle==="surface"){BOSS.cycle="dive";BOSS.cycleT=4.6}
-   else{BOSS.cycle="deep";BOSS.cycleT=rand(15,27)}
+   else{BOSS.cycle="deep";BOSS.cycleT=hunt?rand(4,7):rand(15,27)}
   }
   if(BOSS.cycle==="surface"){
-   y=-1.55+waveHeight(BOSS.x,BOSS.z,t)*0.35;
+   y=(hunt?-1.08:-1.55)+waveHeight(BOSS.x,BOSS.z,t)*0.35; /* hunt 時背部浮得更高更明顯 */
    pitch=0.05+Math.sin(t*0.7)*0.03;tailAmp=0.22;tailFreq=1.1;
    BOSS.spoutT-=dt;
-   if(BOSS.spoutT<=0&&distBoat<1050){BOSS.spoutT=rand(2.1,3);bossSpout(false)}
+   if(BOSS.spoutT<=0&&distBoat<(hunt?1500:1050)){
+    BOSS.spoutT=hunt?rand(1.3,1.9):rand(2.1,3);bossSpout(hunt)}
   }else if(BOSS.cycle==="dive"){
    var dk=1-BOSS.cycleT/4.6;
-   y=lerp(-1.55,-6.4,dk*dk);
+   y=lerp(hunt?-1.08:-1.55,-6.4,dk*dk);
    pitch=-Math.sin(dk*Math.PI)*0.62; /* 舉尾潛水：尾鰭高高抬出水面 */
    tailAmp=0.55;tailFreq=1.9;
    if(dk>0.42&&dk<0.5&&distBoat<1050&&Math.random()<dt*7)
@@ -19202,6 +19285,10 @@ function updateBoss(dt,t){
   }else{
    y=-9+Math.sin(t*0.4+BOSS.seed)*0.9;
    pitch=Math.sin(t*0.35)*0.05;
+  }
+  if(hunt&&BOSS.cycle!=="surface"){ /* 潛水期間海面擾動不斷，位置一直有跡可循 */
+   BOSS.disturbT-=dt;
+   if(BOSS.disturbT<=0){BOSS.disturbT=rand(2.2,3.4);bossDisturbance()}
   }
  }else if(BOSS.state==="approach"){
   var tx=(F&&F.phase==="cast"&&F.to)?F.to.x:(F&&F.bobX)?F.bobX:BOSS.approachX;
@@ -19228,9 +19315,9 @@ function updateBoss(dt,t){
  }
  BOSS.visible=distBoat<1080||BOSS.state==="approach";
  BOSS.mesh.visible=BOSS.visible;
+ BOSS.mesh.position.set(BOSS.x,y,BOSS.z); /* 位置永遠更新，遠距噴氣/擾動也落在正確海面 */
+ BOSS.mesh.rotation.set(roll,BOSS.heading-Math.PI/2,pitch);
  if(BOSS.visible){
-  BOSS.mesh.position.set(BOSS.x,y,BOSS.z);
-  BOSS.mesh.rotation.set(roll,BOSS.heading-Math.PI/2,pitch);
   var tp=BOSS.mesh.userData.tailPivot;
   if(tp)tp.rotation.z=Math.sin(t*tailFreq*2.2+BOSS.seed)*tailAmp;
   ["pecL","pecR"].forEach(function(k,i){
@@ -19248,8 +19335,9 @@ function bossCastCheck(tx,tz){
  if(!bossInZone(tx,tz))
   return{ok:false,msg:"這裡不在紅色斜線「抹香鯨出沒」範圍內，巨型魷魚餌先留著（看海圖找紅色弧形）"};
  var d=Math.hypot(BOSS.x-tx,BOSS.z-tz);
- if(d>950)
-  return{ok:false,msg:"附近沒有抹香鯨的動靜，往紅色範圍深處找浮出噴氣的地方再下餌（餌先留著）"};
+ if(d>950){var ci=bossClueInfo();
+  return{ok:false,msg:"抹香鯨還在"+ci.dir+"約 "+Math.round(ci.dist/20)*20
+   +"m，先往上方叫聲方向提示靠近，看到噴氣再下餌（餌先留著）"}}
  return{ok:true};
 }
 function bossStartApproach(tx,tz){
@@ -19950,6 +20038,36 @@ function bossSfxZone(){ /* 出沒區：低沉神秘深海低鳴 + 遠方回聲�
  noiseBurst(1.6,150,0.05,"lowpass");
  for(var i=0;i<5;i++)
   setTimeout(function(){noiseBurst(0.04,2300,0.035,"highpass")},600+i*240);
+}
+function bossSfxCall(pan,dist){ /* 叫聲方向提示：低沉鳴叫＋回聲定位，左右聲道隨鯨魚方位 */
+ if(!AC||!gSfx)return;
+ var vol=clamp(0.34-dist/2600,0.1,0.3),t0=AC.currentTime,out=gSfx,panner=null;
+ if(AC.createStereoPanner){
+  panner=AC.createStereoPanner();panner.pan.value=clamp(pan,-0.85,0.85);
+  panner.connect(gSfx);out=panner;
+ }
+ [[64,44,1.5,vol,0],[96,68,1.2,vol*0.45,0.12]].forEach(function(n){
+  var o=AC.createOscillator(),g=AC.createGain();
+  o.type="sine";o.frequency.setValueAtTime(n[0],t0+n[4]);
+  o.frequency.exponentialRampToValueAtTime(n[1],t0+n[4]+n[2]);
+  g.gain.setValueAtTime(0,t0+n[4]);
+  g.gain.linearRampToValueAtTime(n[3],t0+n[4]+0.18);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+n[4]+n[2]);
+  o.connect(g);g.connect(out);o.start(t0+n[4]);o.stop(t0+n[4]+n[2]+0.05);
+ });
+ for(var i=0;i<5;i++)(function(k){
+  setTimeout(function(){
+   if(!AC)return;
+   var len=Math.floor(AC.sampleRate*0.04),buf=AC.createBuffer(1,len,AC.sampleRate),
+       d=buf.getChannelData(0);
+   for(var j=0;j<len;j++)d[j]=(Math.random()*2-1)*(1-j/len);
+   var src=AC.createBufferSource();src.buffer=buf;
+   var f=AC.createBiquadFilter();f.type="highpass";f.frequency.value=2300;
+   var g=AC.createGain();g.gain.value=vol*0.32;
+   src.connect(f);f.connect(g);g.connect(out);src.start();
+  },350+k*170);
+ })(i);
+ if(panner)setTimeout(function(){try{panner.disconnect()}catch(e){}},2800);
 }
 function bossSfxFrenzy(){ /* 瘋狂爆發：低頻震動 + 水下低沉 + 急促喀噠 */
  if(!AC)return;
