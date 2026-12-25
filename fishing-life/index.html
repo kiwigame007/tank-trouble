@@ -1979,7 +1979,7 @@ function buildWorld(){
  renderer.setSize(innerWidth,innerHeight);
  attachGLCanvas($("gl"));
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
- renderer.shadowMap.autoUpdate=false; /* 陰影隔幀更新（見 animate）：深度圖重繪減半，畫面看不出差別 */
+ renderer.shadowMap.autoUpdate=false; /* 陰影更新節奏見 animate：航行中每幀更新，避免船尾自陰影隔幀跳動閃爍 */
  hemiLight=new THREE.HemisphereLight(0xf6d9b8,0x2c4256,0.72);scene.add(hemiLight);
  sunLight=new THREE.DirectionalLight(0xffc98a,1.3);
  sunLight.castShadow=true;
@@ -14398,12 +14398,27 @@ function animate(){
  updateMultiplayer(dt);
  /* 太陽跟隨 */
  var focus=boat;
- /* 陰影焦點對齊 shadow map texel 網格，船移動時陰影不游泳閃爍 */
- var shTexel=160/1024;
- var shX=Math.round(focus.x/shTexel)*shTexel;
- var shZ=Math.round(focus.z/shTexel)*shTexel;
- sunLight.position.set(shX+sunDir.x*260,sunDir.y*260+40,shZ+sunDir.z*260);
- sunLight.target.position.set(shX,0,shZ);
+ /* 陰影焦點對齊「光源座標系」的 shadow map texel 網格（不是世界 X/Z 格線）：
+    光源方向與世界軸不重合時，只 snap 世界座標仍會讓 texel 相位隨船移動漂移，
+    船尾等大平面上的自陰影邊緣就爬動閃爍。改把焦點投影到光源右/上軸後 snap，
+    texel 相位固定在世界中，船移動時陰影不游泳。texel 大小依實際 shadow map
+    解析度（中畫質 1024、高畫質 2048）計算。 */
+ var shOffX=sunDir.x*260,shOffY=sunDir.y*260+40,shOffZ=sunDir.z*260;
+ var shLen=Math.hypot(shOffX,shOffY,shOffZ)||1;
+ var shZX=shOffX/shLen,shZY=shOffY/shLen,shZZ=shOffZ/shLen; /* 光源相機 Z 軸（指向光源） */
+ var shXL=Math.hypot(shZZ,shZX);
+ var shXX=shXL>1e-6?shZZ/shXL:1,shXZ=shXL>1e-6?-shZX/shXL:0; /* 光源相機 X 軸（右） */
+ var shYX=shZY*shXZ,shYY=shZZ*shXX-shZX*shXZ,shYZ=-shZY*shXX; /* 光源相機 Y 軸（上） */
+ var shTexel=160/((sunLight.shadow.mapSize&&sunLight.shadow.mapSize.x)||1024);
+ var shPX=focus.x*shXX+focus.z*shXZ;
+ var shPY=focus.x*shYX+focus.z*shYZ;
+ var shDX=Math.round(shPX/shTexel)*shTexel-shPX;
+ var shDY=Math.round(shPY/shTexel)*shTexel-shPY;
+ var shX=focus.x+shXX*shDX+shYX*shDY;
+ var shY=shYY*shDY;
+ var shZ=focus.z+shXZ*shDX+shYZ*shDY;
+ sunLight.position.set(shX+shOffX,shY+shOffY,shZ+shOffZ);
+ sunLight.target.position.set(shX,shY,shZ);
  /* 引擎/海浪/水花/風聲由 updateAudio 依 hydro 同步驅動 */
  glErrStreak=0;
  }catch(err){
@@ -14420,7 +14435,12 @@ function animate(){
   }
  }
  if(warmState)warmFrame(); /* 預熱：覆寫本幀鏡頭跑視角，載入畫面蓋住 */
- animate._sh=(animate._sh||0)+1;renderer.shadowMap.needsUpdate=(animate._sh%2===1)||!!warmState;
+ animate._sh=(animate._sh||0)+1;
+ /* 航行/出港中船持續移動與搖晃：陰影圖必須每幀跟上。隔幀更新時，沒更新的
+    那一幀仍用舊的陰影矩陣與深度圖，船尾自陰影停在上一幀的世界位置、下一幀
+    又跳回船身上，來回交替就是頻繁閃爍。靜止的選單/釣魚維持隔幀省效能。 */
+ renderer.shadowMap.needsUpdate=!!warmState||mode==="sail"||mode==="depart"
+  ||(animate._sh%2===1);
  guardRenderState();
  if(!glLost){
   try{renderer.render(scene,camera)}
