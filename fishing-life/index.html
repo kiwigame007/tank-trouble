@@ -10195,7 +10195,8 @@ function updateFishing(dt,t){
   $("staminaFill").style.width=stamPct+"%";
   $("staminaTxt").textContent=stamPct+"%";
   $("fhDist").textContent="距離 "+Math.round(F.distM)+" m";
-  $("fhState").textContent=F.boss?("階段"+F.bossStage+" · "+F.stateTxt)
+  $("fhState").textContent=F.boss?(F.bossExhausted?("疲憊階段 · "+F.stateTxt)
+   :("階段"+F.bossStage+" · "+F.stateTxt))
    :F.jumpT>0?"跳躍甩頭！":F.stateTxt+(bursting&&!F.observe?" · 爆發":"");
   $("fhReel").textContent=F.reelHeat>72?"捲線器過熱！":F.reelHeat>42?"拖曳發熱 "+Math.round(F.reelHeat)+"%":"拖曳穩定";
   $("fhGear").textContent="T"+(P.rod+1)+"竿 · "+compat.label;
@@ -18678,7 +18679,9 @@ function bossInfo(){
   fight:(typeof F!=="undefined"&&F&&F.boss)?{stage:F.bossStage,
    staminaPct:Math.round(F.stamina/F.staminaMax*100),progress:Math.round(F.progress),
    tension:Math.round(F.tension),tensionZone:bossTensionZone(F.tension),
-   frenzy:!!F.frenzy,frenzyKind:F.frenzyKind,tranqK:Math.round(bossTranqK()*100)/100,
+   frenzy:!!F.frenzy,frenzyKind:F.frenzyKind,exhausted:!!F.bossExhausted,
+   burstSpent:!!F.burstSpent,burstRecoverT:Math.round((F.burstRecoverT||0)*10)/10,
+   tranqK:Math.round(bossTranqK()*100)/100,
    burstCap:F.burstEpisode?Math.round((F.burstCap||65)*10)/10:null,
    burstCeil:F.burstEpisode?Math.round((F.burstStartTension||0)+(F.burstCap||65)):null,
    tranqUsed:F.tranqUsed,fightT:Math.round(F.bossFightT)}:null};
@@ -19395,7 +19398,8 @@ function hookBoss(){
  F.tranqK=1;F.tranqHold=0;F.tranqTarget=1;
  F.frenzy=false;F.frenzyKind=null;F.frenzyT=0;F.frenzyDur=1;F.frenzyPow=1;
  F.frenzyNext=rand(13,18);F.frenzyWarn=false;F.holdT=0;F.enrage=1;
- F.burstEpisode=false;F.burstStartTension=0;F.burstCap=65;
+ F.burstEpisode=false;F.burstStartTension=0;F.burstCap=65;F.burstSpent=false;
+ F.burstRecoverT=0;F.bossExhausted=false;
  F.shake=0.3;F.alarmT=0;F.foamT=0;F.rollDir=Math.random()<0.5?-1:1;
  F.camShot="wide";F.camShotT=0;
  F.slackT=0;F.slackStrikes=0;F.bossNear=false;F.bossDirT=2;
@@ -19438,8 +19442,9 @@ function bossTranqK(){return F&&F.tranqK!==undefined?F.tranqK:1}
    （全效約 61）。爆發中途才打麻醉不改上限，靠原本的壓低爆發力量、
    縮短瘋狂救命。階段一/二不設上限，維持原本節奏。 */
 function bossBurstBegin(){
+ if(F.bossExhausted)return; /* 疲憊階段不再爆發 */
  if(F.burstEpisode)return; /* 已在同一次爆發中（一般猛拉接瘋狂也算一次） */
- F.burstEpisode=true;
+ F.burstEpisode=true;F.burstSpent=false;
  F.burstStartTension=F.tension;
  F.burstCap=65*(0.88+0.12*bossTranqK());
 }
@@ -19447,6 +19452,26 @@ function bossBurstClamp(){
  if(!F.burstEpisode||F.bossStage<3)return;
  var ceil=(F.burstStartTension||0)+(F.burstCap||65);
  if(F.tension>ceil)F.tension=ceil;
+ /* 張力頂到單次爆發上限＝這次爆發的力量已用盡：之後只要放開，
+    張力就正常回落，不再被上限釘在六七十不降（見 bossMechanics
+    的 burstSpent 回落）。繼續硬收線仍會頂在上限，那是玩家選擇。 */
+ if(F.tension>=ceil-0.5)F.burstSpent=true;
+}
+/* 體力耗完＝疲憊階段（鎖定，不回體力）：取消瘋狂與爆發，之後只有
+   一般拉扯，穩穩控張力捲線就能收尾獲勝，不再跟前面模式一模一樣。 */
+function bossEnterExhausted(){
+ if(F.bossExhausted)return;
+ F.bossExhausted=true;F.stamina=0;
+ F.frenzy=false;F.frenzyKind=null;F.frenzyWarn=false;
+ F.struggle=0;F.struggleT=999;F.holdT=0;
+ F.burstEpisode=false;F.burstSpent=false;F.burstRecoverT=0;
+ F.stateTxt="一般拉扯";F.camShot="wide";F.camShotT=0;
+ bossMusic.frenzy=false;bossMusic.stage=2; /* 音樂放緩，不再瘋狂強度 */
+ var bn=$("bossFrenzyBanner");if(bn)bn.classList.remove("on");
+ toast("抹香鯨體力耗盡了！不再爆發、不再瘋狂——穩穩捲線收尾！",4600);
+ bossSfxNear();
+ if(navigator.vibrate)navigator.vibrate([80,50,140]);
+ bossUpdateBar(true);
 }
 function bossDangerLimit(){
  return clamp(0.98-F.bossStage*0.11,0.5,0.86)*Math.sqrt(accVal("hook"))
@@ -19464,6 +19489,7 @@ function bossFrenzyInterval(){
  return rand(base[0],base[1])*(1.82-0.82*bossTranqK())/(F.enrage||1);
 }
 function bossFrenzyStart(){
+ if(F.bossExhausted)return; /* 疲憊階段無瘋狂 */
  var kinds=["dive","sprint","turn","roll"];
  bossBurstBegin(); /* 在瞬間衝擊加張力之前記下爆發起點 */
  F.frenzy=true;
@@ -19501,7 +19527,8 @@ function bossFrenzyStart(){
 function bossFrenzyEnd(){
  F.frenzy=false;F.frenzyKind=null;
  F.frenzyNext=bossFrenzyInterval();
- F.struggle=0;F.struggleT=rand(1.5,2.3); /* 瘋狂後短暫喘息窗口 */
+ F.struggle=0;F.struggleT=rand(1.9,2.7); /* 瘋狂後喘息窗口，張力有時間回落 */
+ F.burstRecoverT=1.6; /* 爆發結束卸力：張力正常回落，不卡在六七十 */
  F.stateTxt="喘息";
  F.camShot="wide";F.camShotT=0;
  var bn=$("bossFrenzyBanner");if(bn)bn.classList.remove("on");
@@ -19515,12 +19542,16 @@ function bossFightHudReset(){
  var th=$("tensionHint");if(th)th.className="";
 }
 function bossStruggleAI(dt){
+ if(F.bossExhausted){F.struggle=0;F.stateTxt="一般拉扯";return}
  if(F.frenzy||F.struggleT>0)return;
  var stage=F.bossStage,tk=bossTranqK();
  if(F.struggle>0.5){
   F.struggle=0;
-  var rest={1:[1.6,2.4],2:[1.3,2.1],3:[1.0,1.7],4:[0.85,1.45]}[stage];
+  /* 階段三/四喘息拉長：爆發結束後張力要能真的回落到安全區再捲線，
+     不再爆發-喘息來回把張力卡在六七十附近 */
+  var rest={1:[1.6,2.4],2:[1.4,2.2],3:[1.35,2.05],4:[1.25,1.9]}[stage];
   F.struggleT=rand(rest[0],rest[1])*(1.55-0.55*tk);
+  F.burstRecoverT=1.3; /* 爆發結束卸力窗口 */
   F.stateTxt=F.stamina/F.staminaMax<0.12?"力竭浮出":"浮出換氣";
   if(Math.random()<0.3){F.camShot="close";F.camShotT=3} /* 近景看巨大頭顱 */
  }else{
@@ -19565,8 +19596,10 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
   bossSfxStage(stage);
   if(navigator.vibrate)navigator.vibrate([70,50,110]);
  }
- /* 瘋狂排程與預兆 */
- if(!F.frenzy){
+ /* 瘋狂排程與預兆（疲憊階段完全跳過：無瘋狂、無爆發） */
+ if(F.bossExhausted){
+  F.frenzy=false;F.frenzyWarn=false;F.struggle=0;F.stateTxt="一般拉扯";
+ }else if(!F.frenzy){
   F.frenzyNext-=dt;
   F.frenzyWarn=F.frenzyNext<0.95;
   if(F.frenzyWarn&&F.struggle<=0.5)F.stateTxt="牠的身體開始扭動…";
@@ -19576,8 +19609,9 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
   F.frenzyT-=dt;
   if(F.frenzyT<=0)bossFrenzyEnd();
  }
- var bursting=F.struggle>0.5||F.frenzy;
- if(!bursting)F.burstEpisode=false; /* 爆發結束，下一次爆發重新計算上限 */
+ var bursting=!F.bossExhausted&&(F.struggle>0.5||F.frenzy);
+ if(!bursting){F.burstEpisode=false;F.burstSpent=false} /* 爆發結束，下一次重新計算上限 */
+ if(F.burstRecoverT>0)F.burstRecoverT-=dt;
  var gearK=clamp((F.bossGear||0)/16,0,1);
  var sweet=F.tension>=30&&F.tension<=72;
  var stamFrac=clamp(F.stamina/F.staminaMax,0,1);
@@ -19593,17 +19627,21 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
   var rise;
   /* 階段三/四爆發持續暴增小幅調低，配合單次上限 65：65 是最壞
      情況，不是每一次爆發都貼滿。階段一/二維持原速。 */
-  if(F.frenzy)rise=(stage>=3?46+stage*7:50+stage*8)*effPow*(0.55+0.45*tk);
+  if(F.bossExhausted)rise=13*(0.6+0.4*tk); /* 疲憊：只有一般拉扯 */
+  else if(F.frenzy)rise=(stage>=3?46+stage*7:50+stage*8)*effPow*(0.55+0.45*tk);
   else if(bursting)rise=(stage>=3?24+stage*3.5:27+stage*4)*(0.5+0.5*tk);
   else rise=14.5*(0.55+0.45*tk);
   rise*=gearMitigate*clamp(1.16-reel.power*0.14,0.7,1.16);
   if(F.reelHeat>85)rise*=1.25; /* 捲線器過熱拖曳失效 */
   F.tension+=dt*rise;
-  var gain=dt*(F.frenzy?1.8:bursting?0.45:2.0) /* 瘋狂中短促收線搶得回進度，代價是張力狂飆 */
-   *(0.65+gearK*0.7)*(sweet?1.3:0.7);
+  /* 疲憊收尾進度給足：任何裝備穩穩捲線都能拉完，不再磨不贏 */
+  var gain=F.bossExhausted
+   ?dt*2.6*(0.65+gearK*0.7)*(sweet?1.3:0.85)
+   :dt*(F.frenzy?1.8:bursting?0.45:2.0) /* 瘋狂中短促收線搶得回進度，代價是張力狂飆 */
+    *(0.65+gearK*0.7)*(sweet?1.3:0.7);
   F.progress=Math.min(progCap,F.progress+gain);
-  /* 沒麻醉耗不動牠的體力；麻醉窗口才是真正推進的時機 */
-  F.stamina-=dt*(F.frenzy?10:bursting?5:27)
+  /* 沒麻醉耗不動牠的體力；麻醉窗口才是真正推進的時機（疲憊後體力鎖 0） */
+  if(!F.bossExhausted)F.stamina-=dt*(F.frenzy?10:bursting?5:27)
    *(0.6+gearK*0.65)*(sweet?1.35:0.75)*(tk<0.8?1.42:0.85);
   F.distM=Math.max(6,F.distM-dt*reel.retrieve*(bursting?0.2:1.05)*(sweet?1.25:0.8));
   F.reelHeat=clamp(F.reelHeat+dt*(F.frenzy?11:bursting?8:3.6)/reel.endurance,0,100);
@@ -19617,14 +19655,20 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
      收線慢、不是安全；同時不拉進度一直掉（瘋狂掉最快），玩家要在
      斷線與進度流失間取捨——短促收線能搶回進度但張力狂飆，進場前
      先降張力、瘋狂中打麻醉是主要對策。沒麻醉時暴增更兇。 */
-  if(F.frenzy)F.tension+=dt*(stage>=3?1.9+stage*0.6:2.4+stage*0.7)
+  if(F.frenzy&&F.burstSpent){
+   /* 這次爆發力量已用盡（頂到上限）：放開張力就回落，不釘在六七十 */
+   F.tension-=dt*9;
+  }else if(F.frenzy)F.tension+=dt*(stage>=3?1.9+stage*0.6:2.4+stage*0.7)
    *effPow*(0.45+0.55*tk)/(0.75+0.25*stabK);
   else{
-   F.tension-=dt*(bursting?12.5:36)*stabK;
-   if(bursting)F.tension+=dt*stage*2.4*tk;
+   /* 爆發中放開要真的降：舊版淨降速最低只有約 1.6/s，張力卡在
+      六七十降不下來；現在爆發中放開淨降約 15/s 以上 */
+   F.tension-=dt*(bursting?15+stage*1.6:36)*stabK;
+   if(bursting)F.tension+=dt*stage*1.1*tk;
   }
-  F.progress=Math.max(4,F.progress-dt*(F.frenzy?1.2+stage*0.2:bursting?1.0:0.3));
-  F.stamina-=dt*0.8;
+  F.progress=Math.max(4,F.progress-dt*(F.bossExhausted?0.15
+   :F.frenzy?1.2+stage*0.2:bursting?1.0:0.3));
+  if(!F.bossExhausted)F.stamina-=dt*0.8;
   F.distM=Math.min(F.distMax,F.distM+dt*(bursting?2.8:0.3));
   F.reelHeat=Math.max(0,F.reelHeat-dt*9*reel.endurance);
  }
@@ -19661,10 +19705,16 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
    }
   }else F.slackT=Math.max(0,F.slackT-dt*1.5);
  }
- /* 太鬆太久牠會喘回體力：慢慢磨永遠磨不完 */
- if(F.tension<16&&!bursting&&stamFrac<1)
+ /* 爆發結束卸力：喘息前段張力額外回落（下限停在技巧區下緣 28，
+    線保持繃緊、捲線仍有效），就算玩家還按著捲線也看得到張力
+    往下掉，不再卡在六七十 */
+ if(F.burstRecoverT>0&&!bursting&&!F.bossExhausted&&F.tension>28)
+  F.tension=Math.max(28,F.tension-dt*20);
+ /* 太鬆太久牠會喘回體力：慢慢磨永遠磨不完（疲憊後不回體力） */
+ if(F.tension<16&&!bursting&&stamFrac<1&&!F.bossExhausted&&F.stamina>0)
   F.stamina=Math.min(F.staminaMax,F.stamina+dt*7);
  F.stamina=clamp(F.stamina,0,F.staminaMax);
+ if(F.stamina<=0)bossEnterExhausted(); /* 體力耗完立刻進疲憊階段 */
  bossBurstClamp(); /* 階段三/四單次爆發最多拉高 65（麻醉中更低） */
  /* 張力警報音：越接近極限越急促 */
  var tz=bossTensionZone(F.tension);
@@ -19678,9 +19728,9 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
  bossMusic.tensionZone=tz;
  if(F.shake>0)F.shake*=Math.exp(-dt*3.2);
  if(F.camShotT>0){F.camShotT-=dt;if(F.camShotT<=0)F.camShot="wide"}
- if(!F.bossNear&&stamFrac<0.14){
+ if(!F.bossNear&&stamFrac<0.14&&!F.bossExhausted){
   F.bossNear=true;
-  toast("抹香鯨力竭了…最後階段，瘋狂時張力暴增，短促收線控住！",4200);
+  toast("抹香鯨快力竭了…撐過最後的爆發，耗完牠的體力就能收尾！",4200);
   bossSfxNear();
  }
  bossUpdateBar(false);
@@ -19692,6 +19742,9 @@ function bossHintText(bursting,sweet){
   :"瘋狂中不拉張力也暴增、進度一直掉！";
  if(F.frenzyWarn)return "牠要爆發了，先降張力！";
  if(tz===2)return "危險區！放開卸張力！";
+ if(F.bossExhausted)return F.reeling?"牠體力耗盡了，穩穩捲線收尾！"
+  :"牠體力耗盡了，按住捲線拉近牠！";
+ if(F.burstRecoverT>0&&!bursting&&F.tension>42)return "爆發結束，張力回落中…";
  if(F.tension<13&&bursting)return "魚線太鬆會脫鉤，輕按保持張力！";
  if(F.reelHeat>85)return "捲線器過熱！放開讓它冷卻！";
  if(F.tranqHold>0&&F.tranqHold<3.5)return "麻醉快消退了，準備迎接爆發";
@@ -19704,20 +19757,23 @@ function bossHintText(bursting,sweet){
 function bossUpdateBar(force){
  var st=$("bossStageTxt"),btn=$("bossTranqBtn");
  if(!st||!btn||!F||!F.boss)return;
- var txt="抹香鯨 · 階段"+F.bossStage+" "+BOSS_STAGE_NAMES[F.bossStage]
+ var txt=F.bossExhausted?"抹香鯨 · 疲憊階段 · 一般拉扯"
+  :"抹香鯨 · 階段"+F.bossStage+" "+BOSS_STAGE_NAMES[F.bossStage]
   +(F.frenzy?" · 瘋狂中！"
    :F.tranqHold>0?" · 麻醉生效 "+Math.ceil(F.tranqHold)+"s"
    :F.tranqK<0.92?" · 麻醉消退中":"");
  if(force||st.textContent!==txt)st.textContent=txt;
- st.style.color=F.frenzy?"#ff8a7a":"";
+ st.style.color=F.frenzy?"#ff8a7a":F.bossExhausted?"#a9e2c6":"";
  var n=(P.boss||{}).tranq||0;
- var label=F.tranqCd>0?("麻醉槍冷卻 "+Math.ceil(F.tranqCd)+"s")
+ var label=F.bossExhausted?"不用麻醉了"
+  :F.tranqCd>0?("麻醉槍冷卻 "+Math.ceil(F.tranqCd)+"s")
   :("麻醉槍 ×"+n);
  if(btn.textContent!==label)btn.textContent=label;
- btn.disabled=n<=0||F.tranqCd>0;
+ btn.disabled=F.bossExhausted||n<=0||F.tranqCd>0;
 }
 function useBossTranq(){
  if(mode!=="fish"||!F||!F.boss||F.phase!=="reel")return;
+ if(F.bossExhausted){toast("牠已經體力耗盡，不用麻醉了，穩穩捲線收尾");return}
  if(!P.boss)P.boss={tranq:0,count:0,firstAt:"",lastAt:"",maxLen:0,maxKg:0};
  if((P.boss.tranq||0)<=0){toast("沒有麻醉槍了！沒麻醉幾乎不可能征服牠，去商店「BOSS挑戰」購買（2,000 幣）",3600);return}
  if(F.tranqCd>0){toast("麻醉槍冷卻中，還要 "+Math.ceil(F.tranqCd)+" 秒");return}
@@ -19741,7 +19797,7 @@ function bossFightPose(dt,t,bursting){
  var mesh=F.fishMesh;if(!mesh)return;
  var sc=mesh.scale.x||1,lenVis=17*sc;
  var kind=F.frenzy?F.frenzyKind:null;
- var exhausted=F.stamina/F.staminaMax<0.12&&!F.frenzy;
+ var exhausted=(F.bossExhausted||F.stamina/F.staminaMax<0.12)&&!F.frenzy;
  var dirX=Math.sin(F.burstDir),dirZ=Math.cos(F.burstDir);
  var cx=F.bobX+dirX*lenVis*0.30,cz=F.bobZ+dirZ*lenVis*0.30;
  var targetY,pitch,roll,tailAmp,tailFreq;
