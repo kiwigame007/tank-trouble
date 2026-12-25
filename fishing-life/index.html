@@ -463,6 +463,22 @@ body.sailing #fsBtn{right:calc(14px + 102px + 10px)}
 .card.bossCard .ic{height:auto;min-height:74px}
 .card.bossCard .ic svg{width:100%;height:auto;max-height:118px}
 .buyBtn.bossBtn{background:linear-gradient(160deg,#c73a30,#7e1d1d);border-color:rgba(255,180,170,.65)}
+/* Boss 商店：兩卡完整收進畫面，長字不撐爆欄寬 */
+.bossShopGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bossShopGrid .card{min-width:0;overflow:hidden}
+.bossShopGrid .card h4,.bossShopGrid .card p{overflow-wrap:anywhere}
+.bossShopGrid .buyBtn{white-space:normal;letter-spacing:.02em}
+.bossShopIntro{font-size:13px;line-height:1.65;color:rgba(244,234,216,.78);margin:0 0 10px;overflow-wrap:anywhere}
+@media (orientation:portrait){
+ .bossShopIntro{font-size:12.5px;margin-bottom:8px}
+ .bossShopGrid{gap:9px}
+ .bossShopGrid .card{padding:10px}
+ .bossShopGrid .card.bossCard .ic{min-height:0}
+ .bossShopGrid .card.bossCard .ic svg{max-height:62px}
+ .bossShopGrid .card h4{font-size:14px;margin:5px 0 2px}
+ .bossShopGrid .card p{font-size:11.5px;line-height:1.55}
+ .bossShopGrid .buyBtn{font-size:13px;padding:9px 4px;margin-top:8px}
+}
 .rar.bossRar{background:linear-gradient(120deg,#a8231f,#5e1214);color:#ffe3de;border:1px solid rgba(255,140,128,.8)}
 .chip.bossChip{border-color:rgba(255,92,80,.8);color:#ffc9c2;background:rgba(150,34,30,.35)}
 .chip.bossChip.sel{background:rgba(196,44,36,.75);border-color:#ff8a7e;color:#fff3f0}
@@ -10763,10 +10779,10 @@ function renderSell(body){
   +'<span style="align-self:center;font-size:13px;color:rgba(244,234,216,.65)">點魚卡片可多選；標記收藏的魚不會被賣掉</span></div>';
  html+='<div class="grid">';
  P.fish.forEach(function(f,i){
-  var def=FISH[f.fid];
+  var def=boxDef(f);
   html+='<div class="card'+(sellSel[i]?" sel":"")+'" data-sell="'+i+'" style="cursor:pointer">'
-   +'<span class="rar r'+def.rar+'">'+RARITY[def.rar]+'</span>'
-   +'<div class="ic">'+fishSVG(def,104)+'</div><h4>'+def.name+(f.keep?' <span style="color:#ffd98f;font-size:12px">★收藏</span>':"")+'</h4>'
+   +'<span class="rar '+(f.fid===-1?"bossRar":"r"+def.rar)+'">'+boxRar(f,def)+'</span>'
+   +'<div class="ic">'+boxArt(f,104)+'</div><h4>'+def.name+(f.keep?' <span style="color:#ffd98f;font-size:12px">★收藏</span>':"")+'</h4>'
    +'<p>'+f.len+' cm · '+f.kg+' kg<br><span class="price">'+fmt(f.price)+' 釣魚幣</span> · '+(f.quality||fishQuality(def,f.len).label)+'</p>'
    +'<button class="buyBtn" data-sellone="'+i+'" '+(f.keep?"disabled":"")+'>'+(f.keep?"收藏中":"出售這條")+'</button></div>';
  });
@@ -10788,7 +10804,7 @@ function renderSell(body){
    if(!f||aquariumFull(f.len)){toast("水族箱空間不足");return}
    if(!P.aquarium)P.aquarium=[];
    P.aquarium.push(P.fish.splice(i,1)[0]);save();sfxClick();
-   toast(FISH[f.fid].name+"放進水族箱了");openBackpack("fish");
+   toast(boxDef(f).name+"放進水族箱了");openBackpack("fish");
   });
  });
  $("sellAll").addEventListener("click",function(){
@@ -11021,12 +11037,12 @@ function openBackpack(tab){
   else{
    html='<div class="grid">';
    P.fish.forEach(function(f,i){
-    var def=FISH[f.fid];
-    html+='<div class="card"><span class="rar r'+def.rar+'">'+RARITY[def.rar]+'</span>'
-     +'<div class="ic">'+fishSVG(def,104)+'</div><h4>'+def.name+'</h4>'
+    var def=boxDef(f);
+    html+='<div class="card'+(f.fid===-1?" bossCard":"")+'"><span class="rar '+(f.fid===-1?"bossRar":"r"+def.rar)+'">'+boxRar(f,def)+'</span>'
+     +'<div class="ic">'+boxArt(f,104)+'</div><h4>'+def.name+'</h4>'
      +'<p>'+f.len+' cm · '+f.kg+' kg · '+(f.quality||fishQuality(def,f.len).label)+'<br>售價 <span class="price">'+fmt(f.price)+' 幣</span> · '+(f.zone!==undefined?zoneLabel(zoneById(f.zone)):"捕獲海域未記錄")+'</p>'
      +'<button class="buyBtn'+(f.keep?" equipped":"")+'" data-keep="'+i+'">'+(f.keep?"★ 收藏中（點取消）":"標記收藏")+'</button>'
-     +'<button class="buyBtn" data-aqua="'+i+'"'+(aquariumFull(f.len)?" disabled":"")+'>'+(aquariumFull(f.len)?"水族箱已滿":"放入水族箱")+'</button>'
+     +(f.fid===-1?"":'<button class="buyBtn" data-aqua="'+i+'"'+(aquariumFull(f.len)?" disabled":"")+'>'+(aquariumFull(f.len)?"水族箱已滿":"放入水族箱")+'</button>')
      +'<button class="buyBtn" data-sellone="'+i+'" '+(f.keep?"disabled":"")+'>出售</button></div>';
    });
    html+='</div>';
@@ -11989,37 +12005,24 @@ function openMap(){
   +'北朝上。'+navTxt
   +(P.sonar?"紅色標記是聲納掃到的魚群。":"")
   +'紅色斜線弧形是抹香鯨出沒範圍，沿海圖外圍緩慢巡遊。'
-  +'點海域卡片可航行前往（需解鎖）。</p><div class="zoneCards">'
+  +'海圖只能查看與導航，照方位自己航行前往。</p><div class="zoneCards">'
   +bossMapCardHTML();
  ZONES.forEach(function(z){
   var un=zoneUnlocked(z),seen=P.explored.indexOf(z.id)>=0;
   var dist=Math.round(Math.hypot(z.x-boat.x,z.z-boat.z));
+  var zb=Math.round((Math.atan2(z.x-boat.x,-(z.z-boat.z))*180/Math.PI+360)%360);
   html+='<div class="card"><h4>'+(seen?z.name:"？？？ 神祕海域")+(seen?"":" · 未探索")+'</h4>'
    +'<p>'+(seen?z.desc:"尚未探索的海域，升級船隻後航行前往揭開面紗。")
    +'<br>地標：'+(seen?z.landmark:"？？？")+' · 水深 '+z.depth[0]+"–"+z.depth[1]+' m'
    +'<br>特色魚：'+(seen?z.fishNote:"？？？")
    +'<br><span style="color:#ffd98f;white-space:nowrap">'+z.bonus.label+'</span>'
-   +'<br>距離 '+dist+' m · '+(un?"已解鎖":"需 Lv."+z.lv+" + "+BOATS[z.boat].name)+'</p>'
-   +'<button class="buyBtn" data-goto="'+z.id+'" '+(un?"":"disabled")+'>'+(un?"航行前往":"尚未解鎖")+'</button></div>';
+   +'<br>方位 '+String(zb).padStart(3,"0")+'° '+chartDirName(zb)+'方 · 距離 '+dist+' m'
+   +'<br>'+(un?"已解鎖":"需 Lv."+z.lv+" + "+BOATS[z.boat].name)+'</p></div>';
  });
  html+='</div>';
  $("panelBody").innerHTML=html;
  drawMapCanvas($("mapCanvas"));
  bossStartMapLive();
- var bossGo=$("panelBody").querySelector("[data-bossgoto]");
- if(bossGo)bossGo.addEventListener("click",function(){bossGotoZone()});
- $("panelBody").querySelectorAll("[data-goto]").forEach(function(btn){
-  btn.addEventListener("click",function(){
-   var z=zoneById(+btn.getAttribute("data-goto"));
-   var spawn={0:[-70,-70],1:[1150,-520],2:[-1080,-680],3:[560,-1550],4:[-1160,980],5:[1500,900],6:[1750,-720],7:[350,1300],8:[-1350,-1450]}[z.id]||[z.x,z.z+140];
-   boat.x=spawn[0];boat.z=spawn[1];boat.speed=0;boat.turnVel=0;chartTrail=[];
-   boat.heading=(Math.abs(z.x-boat.x)+Math.abs(z.z-boat.z)>1)
-    ?Math.atan2(z.x-boat.x,z.z-boat.z):Math.PI;
-   closePanel();
-   if(mode==="menu")startSail();
-   if(!setCurZone(z))toast("抵達"+z.name+"附近海域");
-  });
- });
 }
 function drawMapCanvas(cv){
  var ctx=cv.getContext("2d"),w=cv.width,h=cv.height;
@@ -17650,7 +17653,7 @@ function updateHarbors(dt,t){
 
 /* ---------- 各港設施面板：商店/賣魚/加油/維修/休息/任務/圖鑑 ---------- */
 function harborQuestFish(h){
- return P.fish.filter(function(f){return !f.keep&&f.zone===h.zone});
+ return P.fish.filter(function(f){return !f.keep&&f.fid!==-1&&f.zone===h.zone});
 }
 
 /* 手動靠港座標工具（港口 local 座標：+x 朝海、碼頭沿 +x 伸出） */
@@ -18719,10 +18722,10 @@ function bossMapCardHTML(){
   +'<div class="ic">'+spermWhaleSVG(300)+'</div><h4>抹香鯨出沒</h4>'
   +'<p>紅色斜線弧形沿海圖外圍緩慢巡遊，在活動範圍內尋找浮出噴氣的抹香鯨。'
   +'<br>'+(inZone?'<span style="color:#ffb3ab;font-weight:700">你正在抹香鯨出沒範圍內！</span>'
-    :"距離活動範圍約 "+fmt(d)+" m")
+    :"距離活動範圍約 "+fmt(d)+" m · 方位 "+String(Math.round((Math.atan2(bossZoneCenter().x-boat.x,-(bossZoneCenter().z-boat.z))*180/Math.PI+360)%360)).padStart(3,"0")+"°")
   +'<br>巨型魷魚餌 ×'+(P.baits.giantSquid||0)+' · 麻醉槍 ×'+((P.boss||{}).tranq||0)
   +(BOSS.state==="cooldown"||BOSS.state==="recover"?"<br>抹香鯨暫時潛入深海，稍後會再浮出巡遊。":"")
-  +'</p><button class="buyBtn bossBtn" data-bossgoto="1">航行前往出沒範圍</button></div>';
+  +'</p></div>';
 }
 var bossMapTimer=null;
 function bossStartMapLive(){
@@ -18734,17 +18737,6 @@ function bossStartMapLive(){
   }
   drawMapCanvas(cv); /* 警示區在海圖上持續緩慢移動 */
  },600);
-}
-function bossGotoZone(){
- var a=bossAngle();
- var r=BOSS_R_IN+70;
- boat.x=Math.cos(a)*r;boat.z=Math.sin(a)*r;
- boat.speed=0;boat.turnVel=0;chartTrail=[];
- boat.heading=Math.atan2(Math.cos(a),Math.sin(a)); /* 朝活動範圍深處 */
- closePanel();
- if(mode==="menu")startSail();
- setCurZone(actualZone());
- toast("抵達抹香鯨出沒範圍邊緣，往紅色斜線深處找浮出噴氣的鯨魚",4200);
 }
 /* ---------- 警告 ---------- */
 function bossWarnShow(){
@@ -18922,27 +18914,22 @@ function tranqSVG(size){
 function renderBossShop(body){
  var d=Math.round(bossDistToZone(boat.x,boat.z));
  var baitOwned=P.baits.giantSquid||0,tranqOwned=(P.boss||{}).tranq||0;
- var html='<h3 style="letter-spacing:.12em;margin:4px 0 6px;color:#ffb3ab">BOSS 挑戰 · 世界級 Boss 抹香鯨</h3>'
-  +'<p style="font-size:13px;line-height:1.75;color:rgba(244,234,216,.78);margin:0 0 12px">'
-  +'海圖外圍紅色斜線弧形是抹香鯨出沒範圍，沿海圖邊緣緩慢巡遊。'
-  +(d===0?'<b style="color:#ffb3ab">你正在出沒範圍內！</b>':"距離活動範圍約 "+fmt(d)+" m。")
-  +'<br>沒有巨型魷魚餌不能主動挑戰；任何裝備都能挑戰，但即使頂級裝備，'
-  +'沒有麻醉槍也幾乎不可能征服牠——先備足麻醉槍。</p>'
-  +'<div class="grid">'
-  +'<div class="card bossCard"><span class="rar bossRar">BOSS 專用餌</span>'
+ var html='<h3 style="letter-spacing:.1em;margin:4px 0 6px;color:#ffb3ab">BOSS 挑戰 · 抹香鯨</h3>'
+  +'<p class="bossShopIntro">抹香鯨在海圖外圍紅色斜線範圍巡遊'
+  +(d===0?'，<b style="color:#ffb3ab">你正在範圍內！</b>':'，距你約 '+fmt(d)+' m。')
+  +'沒魷魚餌不能挑戰；沒麻醉槍幾乎不可能成功。</p>'
+  +'<div class="grid bossShopGrid">'
+  +'<div class="card bossCard"><span class="rar bossRar">專用餌</span>'
   +'<div class="ic">'+giantSquidSVG(240)+'</div><h4>巨型魷魚餌 ×'+baitOwned+'</h4>'
-  +'<p>Giant Squid Bait<br>專門吸引抹香鯨，在紅色出沒範圍內下餌才有效。'
-  +'<br>最多持有 1 個，使用消耗後才能再買。'
-  +'<br><span class="price">5,000 幣</span></p>'
+  +'<p>吸引抹香鯨，限紅色範圍內下餌。最多持有 1 個。<br>'
+  +'<span class="price">5,000 幣</span></p>'
   +'<button class="buyBtn bossBtn" data-bossbuy="bait" '+(baitOwned>=1?"disabled":"")+'>'
-  +(baitOwned>=1?"已持有（最多 1 個）":"購買巨型魷魚餌（5,000 幣）")+'</button></div>'
+  +(baitOwned>=1?"已持有 1 個":"購買（5,000 幣）")+'</button></div>'
   +'<div class="card bossCard"><span class="rar bossRar">搏鬥輔助</span>'
   +'<div class="ic">'+tranqSVG(240)+'</div><h4>麻醉槍 ×'+tranqOwned+'</h4>'
-  +'<p>Tranquilizer Launcher（虛構遊戲道具）<br>征服抹香鯨的關鍵：沒有它幾乎不可能成功。'
-  +'<br>命中後明顯壓低爆發約 18 秒，結束逐漸恢復；每次消耗 1 個，建議多帶幾個。'
-  +'<br>有麻醉仍須精準控張力，不直接捕獲、不保證成功。'
-  +'<br><span class="price">2,000 幣 / 個</span></p>'
-  +'<button class="buyBtn bossBtn" data-bossbuy="tranq">購買麻醉槍（2,000 幣）</button></div>'
+  +'<p>壓低爆發約 18 秒，搏鬥中消耗 1 個。建議多帶。<br>'
+  +'<span class="price">2,000 幣 / 個</span></p>'
+  +'<button class="buyBtn bossBtn" data-bossbuy="tranq">購買（2,000 幣）</button></div>'
   +'</div>';
  body.innerHTML=html;
  body.querySelectorAll("[data-bossbuy]").forEach(function(btn){
@@ -18966,7 +18953,7 @@ function buyBossItem(kind){
 function bossBackpackHTML(){
  var baitOwned=P.baits.giantSquid||0,tranqOwned=(P.boss||{}).tranq||0;
  return '<h3 style="letter-spacing:.12em;margin:4px 0 10px;color:#ffb3ab">BOSS 挑戰道具</h3>'
-  +'<div class="grid" style="margin-bottom:14px">'
+  +'<div class="grid bossShopGrid" style="margin-bottom:14px">'
   +'<div class="card bossCard"><div class="ic">'+giantSquidSVG(220)+'</div>'
   +'<h4>巨型魷魚餌 ×'+baitOwned+'</h4><p>抹香鯨專用餌，最多持有 1 個。'
   +(baitOwned?"在紅色出沒範圍內換上它下餌。":"去商店 BOSS挑戰 分類購買（5,000 幣）。")+'</p>'
@@ -18976,6 +18963,10 @@ function bossBackpackHTML(){
   +'<button class="buyBtn bossBtn" data-act="bossshop">去 BOSS 挑戰商店</button></div>'
   +'</div><h3 style="letter-spacing:.12em;margin:4px 0 10px">一般魚餌</h3>';
 }
+/* 魚箱條目：抹香鯨 fid=-1，與一般魚共用魚箱/販售/收藏 */
+function boxDef(f){return f&&f.fid===-1?BOSS_DEF:FISH[f.fid]}
+function boxArt(f,size){return f&&f.fid===-1?spermWhaleSVG(size):fishSVG(FISH[f.fid],size)}
+function boxRar(f,def){return f&&f.fid===-1?"世界級 Boss":RARITY[def.rar]}
 function bossRecord(){return P.boss||{tranq:0,count:0,firstAt:"",lastAt:"",maxLen:0,maxKg:0}}
 function renderBossCodex(body){
  var rec=bossRecord(),n=rec.count||0;
@@ -19695,9 +19686,8 @@ function catchBoss(){
  rec.lastAt=dateStr;
  if(len>(rec.maxLen||0)){rec.maxLen=Math.round(len);rec.maxKg=Math.round(kg)}
  P.boss=rec;
- var coins=18000+Math.round(kg/1000)*450+(isFirst?10000:0);
+ var price=18000+Math.round(kg/1000)*450+(isFirst?10000:0); /* 售價存魚箱條目，賣掉才入帳，跟一般魚一樣 */
  var xp=Math.round(1800+len+(isFirst?1000:0));
- P.coins+=coins;
  P.stats.caught++;P.stats.rare++;
  bossSaveNow();
  stopBossMusic();bossSfxVictory();
@@ -19708,7 +19698,7 @@ function catchBoss(){
  if(BOSS.mesh)BOSS.mesh.scale.setScalar(16.8/17*1.55);
  bossFightHudReset();
  gainXP(xp);
- if(typeof mpSendCatch==="function")mpSendCatch("抹香鯨（世界級Boss）",len,coins);
+ if(typeof mpSendCatch==="function")mpSendCatch("抹香鯨（世界級Boss）",len,price);
  var fightMin=Math.floor(F.bossFightT/60),fightSec=Math.round(F.bossFightT%60);
  var html='<div class="legendConquer">傳奇巨獸征服</div>'
   +'<div class="legendConquerSub">'
@@ -19722,27 +19712,42 @@ function catchBoss(){
   +'<div class="bossStatGrid">'
   +'<div>長度<b>'+(len/100).toFixed(1)+' m</b></div>'
   +'<div>重量<b>'+(kg/1000).toFixed(1)+' 噸</b></div>'
-  +'<div>售價獎勵<b class="price">'+fmt(coins)+' 幣</b></div>'
+  +'<div>售價<b class="price">'+fmt(price)+' 幣</b></div>'
   +'<div>經驗值<b>+'+fmt(xp)+' EXP</b></div></div>'
   +'<div class="catchMeta" style="position:relative">搏鬥 '+fightMin+' 分 '+fightSec+' 秒'
   +' · 麻醉槍使用 '+F.tranqUsed+' 個 · 捕獲日期 '+dateStr+'</div>'
   +'<div class="catchMeta" style="position:relative">首次捕獲 '+(rec.firstAt||dateStr)
   +' · 個人最大紀錄 '+rec.maxLen+' cm · '+fmt(rec.maxKg)+' kg'
   +' · 累計征服 '+rec.count+' 次</div>'
-  +'<div class="fishBtns" style="position:relative"><button class="bigBtn" id="bossCatchOk">完成記錄</button></div>';
+  +'<div class="fishBtns" style="position:relative"><button class="bigBtn" id="bossCatchOk">放入魚箱</button>'
+  +'<button class="ghostBtn" id="bossCatchRelease">放生</button></div>';
  var card=$("catchCard");
  card.className="boss";card.innerHTML=html;
  $("catchWrap").classList.add("on");
  F.phase="caught";
  refreshPlayerChip();
- $("bossCatchOk").addEventListener("click",function(){
+ function finishBossCatch(mode2){
+  if(mode2==="keep"&&P.fish.length>=capacity()){
+   toast("魚箱滿了，只能放生（Boss 圖鑑紀錄保留）");return;
+  }
   sfxClick();disposeViewers();
   $("catchWrap").classList.remove("on");guardRenderState();
-  toast("抹香鯨記錄進 Boss 圖鑑了。深海深處，另一頭鯨魚正在接近巡遊範圍…",4200);
+  if(mode2==="release"){
+   var bonus=Math.max(3,Math.round(xp*0.35));gainXP(bonus);
+   toast("把抹香鯨放回大海了（+"+bonus+" EXP），Boss 圖鑑紀錄保留",4200);
+   splash(F.bobX,0.4,F.bobZ,26,1.6);
+  }else{
+   P.fish.push({fid:-1,len:Math.round(len*10)/10,kg:Math.round(kg*100)/100,price:price,
+    quality:fishQuality(BOSS_DEF,len).label,bait:"giantSquid",zone:actualZone().id,keep:false});
+   bossSaveNow();
+   toast("抹香鯨放進魚箱了（"+P.fish.length+" / "+capacity()+"），可出售或標記收藏",4200);
+  }
   if(F){F.phase="aim";F.fish=null;F.boss=false;F.bossCast=false;F.charge=0;
    F.fishMesh=null;bobber.visible=false;lineMesh.visible=false;fishUIUpdate()}
   refreshPlayerChip();
- });
+ }
+ $("bossCatchOk").addEventListener("click",function(){finishBossCatch("keep")});
+ $("bossCatchRelease").addEventListener("click",function(){finishBossCatch("release")});
 }
 function failBoss(reason){
  stopBossMusic();bossSfxFail();sfxBreak();
