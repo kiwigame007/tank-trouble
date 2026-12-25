@@ -988,7 +988,7 @@ function defaultSave(){return{
  baits:{worm:12},aquarium:[],hotspots:[],boat:0,boats:[0],paint:0,paints:[0],boatAccs:[],sonar:0,sonars:[],fuel:60,codexRec:{},
  explored:[0],poiFound:[],seenLife:{},eventSeen:{},harborRest:{},
  stats:{caught:0,sold:0,earned:0,rare:0,casts:0},
- daily:null,achClaimed:{},
+ daily:null,achClaimed:{},savedAt:0,
  settings:{quality:"mid",music:0.9,waves:0.55,splash:0.6,wind:0.45,engine:0.5,muted:false,sfx:0.9,timeMode:"auto",weatherMode:"auto"}
 }}
 var P=defaultSave();
@@ -1019,6 +1019,9 @@ function loadSave(){
 }
 var saveTimer=null;
 function save(){
+ /* 記錄時間：同帳號換裝置時以最新記錄取代舊的。帳號選擇/自動同步完成前
+    不更新時間，避免剛打開遊戲就把這台舊進度誤判成最新。 */
+ try{if(!(typeof acct!=="undefined"&&(acct.syncGate||acct.applying)))P.savedAt=Date.now()}catch(e){}
  clearTimeout(saveTimer);
  saveTimer=setTimeout(function(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(P))}catch(e){}},120);
  if(typeof acctMarkDirty==="function")acctMarkDirty();
@@ -8413,8 +8416,10 @@ function enterDrone(){
  droneVel=new THREE.Vector3();droneMove={};droneLodT=0;
  keys={};thrHold=0;camDragging=false;
  animate._droneSig=null;updateDrone._shadowDirty=true;updateDrone._lodX=1e9;
- /* 遠平面收到霧外緣+700：霧外島嶼本就全被霧色蓋住，裁掉省 draw call、畫面不變 */
- camera.far=clamp((scene&&scene.fog?scene.fog.far:2650)+700,1700,4300);
+ /* 遠平面不能收到天空穹頂半徑（3600）以內：穹頂中央會被遠平面切掉，
+    露出黑色底色變成遠方超大圓形破圖（電腦無人機夜間最明顯）。
+    無人機是暫停觀賞，維持與航行相同的 4300，畫面與效能都夠。 */
+ camera.far=4300;
  camera.updateProjectionMatrix();
  closePanel();
  $("toast").classList.remove("on");
@@ -10496,20 +10501,23 @@ function openSettings(){
  +'<select id="setTime"><option value="auto">自動流動（一天24分鐘）</option><option value="dawn">跳到清晨</option><option value="noon">跳到中午</option><option value="dusk">跳到黃昏</option><option value="night">跳到夜晚</option></select></div>'
  +'<div class="setRow"><div>天氣</div>'
  +'<select id="setWeather"><option value="auto">自動變化</option><option value="sunny">晴天</option><option value="cloudy">多雲</option><option value="overcast">陰天</option><option value="rain">小雨</option><option value="storm">大雨</option><option value="fog">霧氣</option></select></div>'
- +'<div class="setRow"><div>帳號設定<small>'+(typeof acctSettingsNote==="function"?acctSettingsNote():"手機和電腦共用同一份進度")+'</small></div>'
- +((typeof acct!=="undefined"&&acct.session&&!acct.pendingLogin)
+ +'<div class="setRow"><div>帳號設定<small id="setAcctNote">'+(typeof acctSettingsNote==="function"?acctSettingsNote():"手機和電腦共用同一份進度")+'</small></div>'
+ +((typeof acct!=="undefined"&&acct.session)
    ?'<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">'
-    +'<button class="actBtn" id="setAcctSync">立即同步</button>'
+    +'<button class="actBtn" id="setAcctSync">'+((typeof acct!=="undefined"&&acct.syncing)?"同步中…":"立即同步")+'</button>'
     +'<button class="actBtn" id="setAcctSwitch">換帳號</button>'
     +'<button class="actBtn" id="setAcctLogout" style="color:#f0a08a">登出帳號</button></div>'
    :'<button class="actBtn" id="setAccount">'+(typeof acctSettingsBtn==="function"?acctSettingsBtn():"帳號")+'</button>')
  +'</div>'
- +((typeof acct!=="undefined"&&acct.session&&!acct.pendingLogin)
-   ?'<div class="setRow"><div>我的帳號密碼<small>帳號名：'+esc(acct.session.displayName)
-    +' · 密碼只記在本次登入期間，關閉遊戲後要重新輸入，忘記無法找回</small></div>'
-    +'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">'
-    +'<span id="setAcctPass" style="font-size:15px;letter-spacing:.12em;color:#ffe9bd">••••••••</span>'
-    +'<button class="actBtn" id="setAcctPassToggle">顯示密碼</button></div></div>'
+ +((typeof acct!=="undefined"&&acct.session)
+   ?(acct.session.passwordMemory
+     ?'<div class="setRow"><div>我的帳號密碼<small>帳號名：'+esc(acct.session.displayName)
+      +' · 瀏覽器已記住登入，下次打開自動同步不用再登入；忘記密碼無法找回</small></div>'
+      +'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">'
+      +'<span id="setAcctPass" style="font-size:15px;letter-spacing:.12em;color:#ffe9bd">••••••••</span>'
+      +'<button class="actBtn" id="setAcctPassToggle">顯示密碼</button></div></div>'
+     :'<div class="setRow"><div>我的帳號<small>帳號名：'+esc(acct.session.displayName)
+      +' · 瀏覽器已記住登入，下次打開自動同步不用再登入；密碼不在這台顯示，共用裝置請登出</small></div></div>')
    :'')
  +'<div class="setRow"><div>存檔<small>'+((typeof acct!=="undefined"&&acct.session)?"本機存檔＋公開中繼加密同步，換裝置登入同帳號即可接續":"等級、釣魚幣、魚、裝備、船都存在這台裝置的瀏覽器，重新整理不會消失")+'</small></div>'
  +'<button class="actBtn" id="setSaveNow">立即存檔</button></div>'
@@ -11875,14 +11883,32 @@ function mpSend(obj){
    在本機加密後，才以 MQTT retained 訊息放到兩個公開中繼；密碼本身
    不傳送、不儲存。公開中繼沒有帳號權限控管，知道帳號名的人可能刪除
    或覆蓋中繼上的加密資料，密碼太簡單也可能被猜；介面上有明確提醒。
-   本機只記帳號名與上次同步版本/雜湊（不記密碼、不記金鑰），重新整理
-   後要再輸入密碼解鎖，解鎖後本次遊玩期間自動同步。 */
+   瀏覽器記住登入：本機存解密金鑰（不存密碼），下次打開自動登入只同步，
+   不用每次選一次；登出/換帳號就清除。同帳號不同裝置以記錄時間判定，
+   最新記錄自動取代舊的，不跳手動選擇。 */
 var ACCT_META_KEY="fishingLifeAccountV1";
+var ACCT_SESSION_KEY="fishingLifeAccountSessionV1";
+var ACCT_GUEST_KEY="fishingLifeGuestV1";
 var acct={session:null,clients:[],topic:null,view:"home",busy:false,error:"",status:"",
  guest:false,dirty:false,syncTimer:null,syncing:false,applying:false,
- pendingRemote:null,conflict:null,pendingLogin:null,fetch:null,formName:"",
+ pendingRemote:null,fetch:null,formName:"",
  lastNonce:"",lastRemoteNonce:"",echoWaiters:{},retryTimer:null,claim:null,
- cardHidden:false,hideTimer:null,conflictDeferred:false};
+ cardHidden:false,hideTimer:null,syncGate:true,restoring:false};
+function acctStoredSession(){
+ try{var d=JSON.parse(localStorage.getItem(ACCT_SESSION_KEY)||"null");
+  return d&&typeof d.name==="string"&&d.keyJwk&&d.saltB64?d:null}catch(e){return null}
+}
+function acctClearStoredSession(){
+ try{localStorage.removeItem(ACCT_SESSION_KEY);localStorage.removeItem(ACCT_GUEST_KEY)}catch(e){}
+}
+function acctPersistSession(){
+ if(!acct.session||!acct.session.keyJwk)return;
+ try{localStorage.setItem(ACCT_SESSION_KEY,JSON.stringify({
+  name:acct.session.name,displayName:acct.session.displayName,
+  saltB64:acct.session.saltB64,iterations:acct.session.iterations,
+  rev:acct.session.rev,updatedAt:acct.session.updatedAt,
+  hash:acct.session.hash,keyJwk:acct.session.keyJwk}))}catch(e){}
+}
 function acctMeta(){
  try{var d=JSON.parse(localStorage.getItem(ACCT_META_KEY)||"null");
   return d&&typeof d.name==="string"?d:null}catch(e){return null}
@@ -11892,6 +11918,7 @@ function acctSaveMeta(){
  try{localStorage.setItem(ACCT_META_KEY,JSON.stringify({
   name:acct.session.name,displayName:acct.session.displayName,
   rev:acct.session.rev,updatedAt:acct.session.updatedAt,hash:acct.session.hash}))}catch(e){}
+ acctPersistSession();
 }
 function acctNormName(name){return String(name||"").trim().toLowerCase()}
 function acctValidName(name){
@@ -11919,12 +11946,19 @@ function acctTimeText(ts){
   +String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
 }
 function acctSettingsNote(){
- if(acct.session)return "已登入「"+acct.session.displayName+"」，進度自動加密同步到公開中繼";
+ if(acct.session){
+  if(acct.restoring)return "已登入「"+acct.session.displayName+"」· 自動同步中…";
+  var syncText=acct.syncing?"同步中…"
+   :acct.dirty?"有進度待同步，稍後自動上傳":(acct.status||"進度自動同步中");
+  return "已登入「"+acct.session.displayName+"」· "+syncText;
+ }
  var m=acctMeta();
  if(m)return "上次帳號「"+(m.displayName||m.name)+"」，登入後手機電腦共用同一份進度";
  return "建立帳號後，手機和電腦登入同帳號共用同一份進度";
 }
-function acctSettingsBtn(){return acct.session?"帳號狀態":(acctMeta()?"登入帳號":"建立／登入")}
+function acctSettingsBtn(){
+ return acct.session?"帳號狀態":(acctMeta()?"登入帳號":"建立／登入");
+}
 function acctCryptoOk(){return !!(window.crypto&&crypto.subtle&&window.TextEncoder)}
 function acctB64(bytes){
  var bin="",chunk=0x8000;
@@ -11953,7 +11987,7 @@ async function acctDeriveKey(password,saltBytes,iterations){
   "PBKDF2",false,["deriveKey"]);
  return crypto.subtle.deriveKey(
   {name:"PBKDF2",salt:saltBytes,iterations:iterations,hash:"SHA-256"},
-  base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+  base,{name:"AES-GCM",length:256},true,["encrypt","decrypt"]);
 }
 async function acctCompress(bytes){
  if(!window.CompressionStream)return{enc:"raw",bytes:bytes};
@@ -12068,45 +12102,47 @@ function acctOnPayload(payloadStr,brokerIdx){
   if(outer.rev===1)acct.claim.rival=outer;
   return; /* 有人同時搶同一個帳號名，創建流程會判定；判定前不處理外來同步 */
  }
- if(!acct.session)return;
- if(outer.nonce===acct.lastNonce||outer.nonce===acct.lastRemoteNonce
-  ||outer.rev<=acct.session.rev)return;
+ if(!acct.session||!acct.session.key)return;
+ if(outer.nonce===acct.lastNonce||outer.nonce===acct.lastRemoteNonce)return;
+ if(outer.rev<acct.session.rev)return;
+ if(outer.rev===acct.session.rev&&!(outer.updatedAt>acct.session.updatedAt))return;
  acct.lastRemoteNonce=outer.nonce; /* 兩個中繼各送一份，只處理一次 */
  acctHandleRemote(outer);
 }
+async function acctDecryptWithKey(outer,key,topic){
+ var plainBytes=await crypto.subtle.decrypt(
+  {name:"AES-GCM",iv:acctUnb64(outer.iv),
+   additionalData:new TextEncoder().encode(topic)},
+  key,acctUnb64(outer.data));
+ var raw=await acctDecompress(outer.enc,plainBytes);
+ return JSON.parse(new TextDecoder().decode(raw));
+}
 async function acctHandleRemote(outer){
- /* 另一台裝置上傳了更新版本 */
+ /* 另一台裝置上傳了記錄：最新記錄自動取代舊的，不手動選邊 */
  if(outer.salt!==acct.session.saltB64){
   toast("帳號資料在另一台裝置被重建，請登出後重新登入同步",4600);
   return;
  }
  var cloud;
- try{
-  var plainBytes=await crypto.subtle.decrypt(
-   {name:"AES-GCM",iv:acctUnb64(outer.iv),
-    additionalData:new TextEncoder().encode(acct.topic)},
-   acct.session.key,acctUnb64(outer.data));
-  var raw=await acctDecompress(outer.enc,plainBytes);
-  cloud=JSON.parse(new TextDecoder().decode(raw));
- }catch(e){return}
+ try{cloud=await acctDecryptWithKey(outer,acct.session.key,acct.topic)}
+ catch(e){return}
  if(!cloud||cloud.account!==acct.session.name)return;
- if(acct.pendingLogin){
-  acct.pendingLogin={outer:outer,cloud:cloud};acct.view="conflict";renderAccount();return;
+ var localTime=P.savedAt||acct.session.updatedAt||0;
+ if(acct.dirty&&localTime>(outer.updatedAt||0)){
+  /* 這台記錄較新：保留這台，同步上去取代舊記錄 */
+  acct.session.rev=Math.max(acct.session.rev,outer.rev);
+  acct.status="這台記錄較新，同步取代舊記錄中…";renderAccount();
+  acctSyncNow(true,outer.rev+1);
+  toast("這台記錄較新，已同步取代另一台的舊記錄",3600);
+  return;
  }
- var localHash=await acctSha256(JSON.stringify(P));
- if(localHash===acct.session.hash&&!acct.dirty){
-  if(mode!=="menu"){
-   acct.pendingRemote={outer:outer,cloud:cloud};
-   toast("另一台裝置有新進度，回主選單後自動同步",4200);
-   return;
-  }
-  acctApplyCloud(outer,cloud);
-  toast("已同步另一台裝置的最新進度",3600);
- }else{
-  acct.conflict={outer:outer,cloud:cloud};acct.conflictDeferred=false;
-  acct.cardHidden=false;acct.view="conflict";renderAccount();
-  toast("同步衝突：這台和另一台都有新進度，請在主選單選擇保留哪一份",5200);
+ if(mode!=="menu"){
+  acct.pendingRemote={outer:outer,cloud:cloud};
+  toast("另一台裝置有最新記錄，回主選單後自動同步",4200);
+  return;
  }
+ acctApplyCloud(outer,cloud);
+ toast("已同步最新記錄，舊記錄已取代",3600);
 }
 function acctApplyCloud(outer,cloud){
  var base=normalizeSave(cloud.save);
@@ -12129,7 +12165,7 @@ function acctApplyCloud(outer,cloud){
  refreshPlayerChip();
  var note=$("saveNote");
  if(note)note.textContent="歡迎回來，"+P.name+"。帳號進度已同步。";
- acct.dirty=false;acct.pendingRemote=null;acct.conflict=null;
+ acct.dirty=false;acct.pendingRemote=null;
  if(acct.session){
   acct.session.rev=outer.rev;acct.session.updatedAt=outer.updatedAt;
   acctSha256(JSON.stringify(P)).then(function(h){
@@ -12140,11 +12176,20 @@ function acctApplyCloud(outer,cloud){
  return true;
 }
 function acctSetSession(name,displayName,key,saltB64,iterations,rev,updatedAt,hash,password){
- /* password 只留在本次登入的記憶體供設定裡查看，不寫入存檔、不上傳中繼 */
+ /* 密碼不儲存、不上傳；瀏覽器只記解密金鑰，下次打開自動登入只同步 */
  acct.session={name:name,displayName:displayName,key:key,saltB64:saltB64,
   iterations:iterations,rev:rev||0,updatedAt:updatedAt||0,hash:hash||"",
-  passwordMemory:password||""};
- acct.guest=false;acctSaveMeta();
+  passwordMemory:password||"",keyJwk:null};
+ acct.guest=false;
+ try{localStorage.removeItem(ACCT_GUEST_KEY)}catch(e){}
+ if(!acct.restoring)acct.syncGate=false;
+ acctSaveMeta();
+ if(key&&crypto.subtle.exportKey){
+  var sess=acct.session;
+  crypto.subtle.exportKey("jwk",key).then(function(jwk){
+   if(acct.session===sess){sess.keyJwk=jwk;acctPersistSession()}
+  }).catch(function(){});
+ }
  if(!acct.retryTimer){
   acct.retryTimer=setInterval(function(){
    if(acct.session&&acct.dirty&&!acct.syncing)acctSyncNow(false);
@@ -12154,7 +12199,7 @@ function acctSetSession(name,displayName,key,saltB64,iterations,rev,updatedAt,ha
 function acctMarkDirty(){
  if(!acct.session||acct.applying)return;
  acct.dirty=true;
- if(acct.pendingLogin||acct.conflict)return; /* 衝突未選前不自動覆蓋雲端 */
+ if(acct.restoring)return; /* 自動同步判定新舊完成前不搶先上傳 */
  acctScheduleSync(2200);
 }
 function acctScheduleSync(ms){
@@ -12163,8 +12208,7 @@ function acctScheduleSync(ms){
 }
 /* 把目前進度加密後 retained 放上兩個公開中繼；forceRev 用於衝突保留本機 */
 async function acctSyncNow(force,forceRev){
- if(!acct.session||acct.syncing)return false;
- if((acct.pendingLogin||acct.conflict)&&!forceRev)return false;
+ if(!acct.session||!acct.session.key||acct.syncing)return false;
  if(!acct.dirty&&!force&&!forceRev)return false;
  acct.syncing=true;renderAccount();
  try{
@@ -12238,7 +12282,7 @@ async function acctCreate(name,password,confirm){
    acct.claim=null;
    if(rival&&rival.nonce<acct.lastNonce){
     /* 同時搶名判定輸了：撤下登入狀態，不覆蓋對方的帳號 */
-    acct.session=null;acct.dirty=false;acctCloseClients();
+    acct.session=null;acct.dirty=false;acctCloseClients();acctClearStoredSession();
     try{localStorage.removeItem(ACCT_META_KEY)}catch(e){}
     acct.error="這個帳號名剛被別人搶先用了，請換一個名字再創建。";
     acct.view="create";return;
@@ -12247,7 +12291,7 @@ async function acctCreate(name,password,confirm){
   }else acct.claim=null;
   acct.view="home";
   if(ok){
-   acct.status="帳號建立完成，已登入。目前進度已加密同步，電腦用同帳號密碼登入即可接續。";
+   acct.status="帳號建立完成，已登入，瀏覽器已記住，下次打開自動同步。電腦用同帳號密碼登入即可接續。";
    toast("帳號建立完成，已登入並同步目前進度",4200);sfxCoin();
   }else{
    acct.status="帳號已建立並登入，但第一次同步還沒送出；保持連線會自動補上傳。";
@@ -12297,53 +12341,26 @@ async function acctLogin(name,password){
   acctSetSession(norm,cloud.displayName||displayName,decrypted.key,
    decrypted.saltB64,decrypted.iterations,outer.rev,outer.updatedAt,localHash,password);
   acct.view="home";
+  /* 同帳號換裝置：最新記錄自動取代舊的，不手動選邊 */
+  var localTime=Math.max(P.savedAt||0,
+   (metaMatches&&meta.hash===localHash)?(meta.updatedAt||0):0);
   if(localHash===cloudHash){
    acct.session.hash=localHash;acct.dirty=false;acctSaveMeta();
-   acct.status="登入成功，進度已是最新（"+acctTimeText(outer.updatedAt)+"）。";
+   acct.status="登入成功，進度已是最新（"+acctTimeText(outer.updatedAt)+"）。瀏覽器已記住，下次打開自動同步。";
    toast("登入成功，進度已同步",3600);sfxCoin();
-  }else if(!acctMeaningful(P)){
-   acctApplyCloud(outer,cloud);
-   acct.status="登入成功，已載入帳號進度（"+acctTimeText(outer.updatedAt)+"）。";
-   toast("登入成功，已載入帳號進度",3600);sfxCoin();
-  }else if(metaMatches&&meta.hash===localHash&&outer.rev>=meta.rev){
-   acctApplyCloud(outer,cloud);
-   acct.status="登入成功，已同步另一台裝置的最新進度。";
-   toast("登入成功，已同步最新進度",3600);sfxCoin();
-  }else if(metaMatches&&outer.rev<=meta.rev){
-   /* 這台上次離開前有進度還沒上傳，雲端沒有更新：保留這台並補同步 */
+  }else if(acctMeaningful(P)&&localTime>(outer.updatedAt||0)){
    acct.dirty=true;
-   await acctSyncNow(true,Math.max(outer.rev,meta.rev)+1);
-   acct.status="登入成功，這台的進度比雲端新，已補同步上去。";
-   toast("登入成功，已把這台進度同步上去",3600);sfxCoin();
+   await acctSyncNow(true,Math.max(outer.rev,metaMatches?meta.rev||0:0)+1);
+   acct.status="登入成功，這台記錄較新，已同步取代帳號裡的舊記錄。瀏覽器已記住，下次打開自動同步。";
+   toast("登入成功，最新記錄已同步",3600);sfxCoin();
   }else{
-   acct.pendingLogin={outer:outer,cloud:cloud};
-   acct.view="conflict";
-   acct.status="";
-   toast("這台和帳號裡都有進度，請選擇保留哪一份",4600);
+   acctApplyCloud(outer,cloud);
+   acct.status="登入成功，已同步最新記錄（"+acctTimeText(outer.updatedAt)+"），舊記錄已取代。瀏覽器已記住，下次打開自動同步。";
+   toast("登入成功，已同步最新記錄",3600);sfxCoin();
   }
  }catch(e){
   acct.error="登入失敗，請檢查網路後再試。";
   if(!acct.session)acctCloseClients();
- }finally{acct.busy=false;renderAccount()}
-}
-async function acctResolveConflict(useCloud){
- var pending=acct.pendingLogin||acct.conflict;
- if(!pending)return;
- acct.busy=true;renderAccount();
- try{
-  if(useCloud){
-   clearTimeout(acct.syncTimer);acct.dirty=false;
-   acctApplyCloud(pending.outer,pending.cloud);
-   acct.status="已改用帳號裡的進度，之後自動同步。";
-   toast("已載入帳號進度",3400);
-  }else{
-   acct.dirty=true;
-   await acctSyncNow(true,pending.outer.rev+1);
-   acct.status="已保留這台裝置的進度，並同步覆蓋帳號存檔。";
-   toast("已保留這台進度並同步",3400);
-  }
-  acct.pendingLogin=null;acct.conflict=null;acct.conflictDeferred=false;
-  acct.view="home";acct.cardHidden=false;
  }finally{acct.busy=false;renderAccount()}
 }
 async function acctLogout(){
@@ -12354,8 +12371,8 @@ async function acctLogout(){
   acct.busy=false;
  }
  var name=acct.session?acct.session.displayName:"";
- acct.session=null;acct.dirty=false;acct.conflict=null;acct.pendingLogin=null;
- acct.guest=false;acct.cardHidden=false;acct.conflictDeferred=false;
+ acct.session=null;acct.dirty=false;acctClearStoredSession();acct.syncGate=true;acct.restoreToken=(acct.restoreToken||0)+1;acct.restoring=false;
+ acct.guest=false;acct.cardHidden=false;
  acct.pendingRemote=null;acctCloseClients();
  acct.view="home";acct.error="";
  acct.status=name?"已登出「"+name+"」。這台的進度還在，重新登入會再同步。":"";
@@ -12368,42 +12385,43 @@ async function acctSwitchAccount(){
   acct.busy=true;acct.status="換帳號前先把進度同步上去…";renderAccount();
   await acctSyncNow(false);acct.busy=false;
  }
- acct.session=null;acct.dirty=false;acct.conflict=null;acct.pendingLogin=null;
- acct.pendingRemote=null;acct.guest=false;acct.conflictDeferred=false;
+ acct.session=null;acct.dirty=false;acctClearStoredSession();acct.syncGate=true;acct.restoreToken=(acct.restoreToken||0)+1;acct.restoring=false;
+ acct.pendingRemote=null;acct.guest=false;
  acctCloseClients();
  acct.view="login";acct.formName="";acct.error="";acct.cardHidden=false;
  acct.status="已登出上一帳號，請登入要換的帳號；也可以返回選訪客遊玩或創建新帳號。";
  renderAccount();
 }
 function acctGuest(){
- acct.guest=true;acct.view="home";acct.error="";acct.status="";
+ acct.guest=true;acct.view="home";acct.error="";acct.status="";acct.syncGate=false;
+ try{localStorage.setItem(ACCT_GUEST_KEY,"1")}catch(e){}
  acct.cardHidden=false;renderAccount();
 }
 function acctOpenFromSettings(){
  if(mode!=="menu")goMenu();
  acct.cardHidden=false;clearTimeout(acct.hideTimer);
- if(acct.conflict){acct.conflictDeferred=false;acct.view="conflict"}
- else if(acct.session)acct.view="home";
+ if(acct.session){openSettings();return} /* 已登入的同步／換帳號／登出都在設定裡，不再跳卡片擋視野 */
  else if(acct.guest){acct.guest=false;acct.view="home"}
  renderAccount();
- if(acct.session&&!acct.dirty&&!acct.syncing)acctScheduleAutoHide(6000);
  var card=$("accountCard");
  if(card)card.scrollTop=0;
 }
 function acctOnEnterMenu(){
  acctUpdateVisibility();
- if(acct.pendingRemote&&acct.session&&!acct.dirty){
+ if(acct.pendingRemote&&acct.session){
   var pending=acct.pendingRemote;acct.pendingRemote=null;
-  acctApplyCloud(pending.outer,pending.cloud);
-  toast("已同步另一台裝置的最新進度",3600);
+  if(acct.dirty&&(P.savedAt||0)>(pending.outer.updatedAt||0)){
+   acctSyncNow(true,pending.outer.rev+1);
+   toast("這台記錄較新，已同步取代舊記錄",3600);
+  }else{
+   acctApplyCloud(pending.outer,pending.cloud);
+   toast("已同步最新記錄，舊記錄已取代",3600);
+  }
  }
  renderAccount();
 }
 function acctChosen(){
- if(acct.guest)return true;
- if(!acct.session||acct.pendingLogin)return false;
- if(acct.conflict&&!acct.conflictDeferred)return false;
- return true;
+ return acct.guest||!!acct.session;
 }
 function acctBlocking(){
  return (typeof mode==="undefined"||mode==="menu")&&!acctChosen();
@@ -12427,54 +12445,109 @@ function acctUpdateVisibility(){
   else{menu.removeAttribute("inert");menu.removeAttribute("aria-hidden")}
  }
  card.classList.toggle("blocking",blocking);
- card.classList.toggle("hidden",!inMenu||(acct.cardHidden&&!blocking));
+ /* 同步狀態不再跳卡片擋船：已選訪客或已登入後一律隱藏，狀態與按鈕在設定的帳號設定裡 */
+ var showCard=inMenu&&(blocking||acct.busy);
+ card.classList.toggle("hidden",!showCard);
 }
 function initAccountUI(){
  var meta=acctMeta();
  if(meta)acct.formName=meta.displayName||meta.name;
  acct.view="home";
+ var stored=acctStoredSession();
+ if(stored&&acctCryptoOk()){
+  /* 瀏覽器有記錄：直接已登入，不跳選擇介面，背景自動同步最新記錄 */
+  acct.restoring=true;acct.status="自動同步中…";
+  acct.session={name:stored.name,displayName:stored.displayName||stored.name,
+   key:null,saltB64:stored.saltB64,iterations:stored.iterations||210000,
+   rev:stored.rev||0,updatedAt:stored.updatedAt||0,hash:stored.hash||"",
+   passwordMemory:"",keyJwk:stored.keyJwk};
+  renderAccount();
+  acctRestoreSession(stored);
+  return;
+ }
+ try{if(localStorage.getItem(ACCT_GUEST_KEY)==="1"){
+  acct.guest=true;acct.syncGate=false;
+ }}catch(e){}
  renderAccount();
+}
+async function acctRestoreSession(stored){
+ var token=acct.restoreToken=(acct.restoreToken||0)+1;
+ try{
+  var key=await crypto.subtle.importKey("jwk",stored.keyJwk,
+   {name:"AES-GCM",length:256},true,["encrypt","decrypt"]);
+  if(token!==acct.restoreToken)return; /* 同步中已登出/換帳號，不把登入救回來 */
+  var topic=await acctTopicFor(stored.name);
+  if(token!==acct.restoreToken)return;
+  acctSetSession(stored.name,stored.displayName||stored.name,key,
+   stored.saltB64,stored.iterations||210000,stored.rev||0,
+   stored.updatedAt||0,stored.hash||"","");
+  acctStartClients(topic);
+  var found=await acctFetchExisting(8000);
+  if(token!==acct.restoreToken)return;
+  var payloads=found.payloads.slice().sort(function(a,b){
+   return b.rev-a.rev||(b.updatedAt||0)-(a.updatedAt||0)});
+  var outer=null,cloud=null;
+  for(var i=0;i<payloads.length;i++){
+   if(payloads[i].salt!==stored.saltB64)continue;
+   try{
+    var c=await acctDecryptWithKey(payloads[i],key,topic);
+    if(c&&c.account===stored.name){outer=payloads[i];cloud=c;break}
+   }catch(e){}
+  }
+  if(outer&&cloud){
+   var localHash=await acctSha256(JSON.stringify(P));
+   var cloudHash=await acctSha256(JSON.stringify(normalizeSave(cloud.save)||cloud.save));
+   var localTime=Math.max(P.savedAt||0,
+    localHash===(stored.hash||"")?(stored.updatedAt||0):0);
+   if(localHash===cloudHash){
+    acct.session.rev=outer.rev;acct.session.updatedAt=outer.updatedAt;
+    acct.session.hash=localHash;acct.dirty=false;acctSaveMeta();
+    acct.status="已自動登入，進度已是最新（"+acctTimeText(outer.updatedAt)+"）";
+    toast("已自動登入，進度已同步",2800);
+   }else if(acctMeaningful(P)&&localTime>(outer.updatedAt||0)){
+    acct.dirty=true;
+    await acctSyncNow(true,Math.max(outer.rev,stored.rev||0)+1);
+    acct.status="已自動登入，這台最新記錄已同步取代舊記錄";
+    toast("已自動登入，最新記錄已同步",3200);
+   }else{
+    acctApplyCloud(outer,cloud);
+    acct.status="已自動登入，已同步最新記錄（"+acctTimeText(outer.updatedAt)+"）";
+    toast("已自動登入，已同步最新記錄",3200);
+   }
+  }else if(found.connected&&acctMeaningful(P)){
+   acct.dirty=true;
+   await acctSyncNow(true,(stored.rev||0)+1);
+   acct.status="已自動登入，這台進度已同步上去";
+   toast("已自動登入，進度已同步",3200);
+  }else{
+   var h=await acctSha256(JSON.stringify(P));
+   acct.dirty=h!==(stored.hash||"");
+   acct.status="已自動登入，目前連不上中繼，先用這台進度，連上後自動同步";
+   toast("已自動登入，連上後自動同步",3200);
+   if(acct.dirty)acctScheduleSync(4000);
+  }
+ }catch(e){
+  acct.session=null;acctCloseClients();acctClearStoredSession();
+  acct.error="瀏覽器記住的登入已失效，請重新登入一次。";
+  acct.view="home";
+ }finally{
+  acct.restoring=false;
+  if(acct.session)acct.syncGate=false;
+  renderAccount();
+ }
 }
 function renderAccount(){
  var card=$("accountCard");if(!card)return;
- if(acctBlocking()||acct.busy||acct.view==="conflict")acct.cardHidden=false;
- acctUpdateVisibility();
+ if(acctBlocking()||acct.busy)acct.cardHidden=false;
  if(typeof refreshPlayerChip==="function")refreshPlayerChip();
  var meta=acctMeta();
- var compact=!!acct.session||acct.guest;
- card.className=compact?"compact":"";
- if(typeof mode!=="undefined"&&mode!=="menu")card.classList.add("hidden");
+ card.className="";
  var html="";
  if(acct.busy){
   html='<h3>帳號同步</h3><p><span class="acctSpin"></span>'
    +esc(acct.status||"處理中…")+'</p>';
- }else if(acct.view==="conflict"&&(acct.pendingLogin||acct.conflict)){
-  var pending=acct.pendingLogin||acct.conflict;
-  html='<h3>同步衝突：保留哪一份？</h3>'
-   +'<p>這台裝置和帳號裡的進度不一樣。選一份保留，另一份會被覆蓋，無法合併。</p>'
-   +'<div class="acctCompare"><div><b>這台裝置</b>'+esc(acctSummary(P))+'</div>'
-   +'<div><b>帳號存檔</b>'+esc(acctSummary(pending.cloud.save))
-   +'<br>同步於 '+esc(acctTimeText(pending.outer.updatedAt))+'</div></div>'
-   +'<div class="acctBtns">'
-   +'<button class="actBtn gold" id="acctUseCloud">用帳號存檔（覆蓋這台）</button>'
-   +'<button class="actBtn" id="acctKeepLocal">保留這台進度（覆蓋帳號）</button>'
-   +(acct.pendingLogin?'<button class="actBtn" id="acctConflictCancel">取消登入</button>'
-     :'<button class="actBtn" id="acctConflictLater">稍後再選</button>')
-   +'</div>';
- }else if(acct.session){
-  var syncText=acct.syncing?"同步中…"
-   :acct.dirty?"有進度待同步":(acct.status||"進度自動同步中");
-  html='<div class="acctMeta">已登入 <b>'+esc(acct.session.displayName)+'</b> · '
-   +esc(syncText)+'</div>'
-   +'<div class="acctBtns row" style="margin-top:9px">'
-   +'<button class="actBtn" id="acctSyncNow">立即同步</button>'
-   +'<button class="actBtn" id="acctSwitch">換帳號</button>'
-   +'<button class="actBtn" id="acctLogout">登出</button></div>';
- }else if(acct.guest){
-  html='<div class="acctMeta"><b>訪客遊玩中</b> · 進度只存在這台裝置</div>'
-   +'<div class="acctBtns row" style="margin-top:9px">'
-   +'<button class="actBtn gold" id="acctGoCreate">以目前進度創建帳號</button>'
-   +'<button class="actBtn" id="acctGoLogin">登入先前帳號</button></div>';
+ }else if(acctChosen()){
+  html=""; /* 已登入／訪客：主選單不顯示同步卡片，帳號操作都在設定裡 */
  }else if(acct.view==="create"){
   html='<h3>以目前進度創建帳號</h3>'
    +'<p>帳號名自己取就好，不必跟遊戲裡的名字一樣，但不能跟別人重複。'
@@ -12513,12 +12586,19 @@ function renderAccount(){
    +'</div>'
    +'<p class="acctRisk" style="margin-top:11px">帳號存檔會用你的密碼加密後放在公開中繼，'
    +'密碼不會傳送或儲存。但公開中繼沒有權限控管，資料可能被別人刪除或覆蓋，'
-   +'密碼遺失也無法找回。請用專屬密碼，不要用常用密碼。</p>';
+   +'密碼遺失也無法找回。請用專屬密碼，不要用常用密碼。'
+   +'登入後瀏覽器會記住（存解密金鑰、不存密碼），下次打開自動同步不用再登入；'
+   +'共用手機或電腦請記得在設定登出。</p>';
  }
- if(acct.error)html+='<p class="acctErr">'+esc(acct.error)+'</p>';
- else if(acct.status&&!acct.busy&&acct.view!=="conflict"&&!acct.session)
+ if(html&&acct.error)html+='<p class="acctErr">'+esc(acct.error)+'</p>';
+ else if(html&&acct.status&&!acct.busy&&!acct.session)
   html+='<p class="acctStatus">'+esc(acct.status)+'</p>';
  card.innerHTML=html;
+ acctUpdateVisibility(); /* 在 className 重設之後套用，避免 hidden／blocking 被洗掉 */
+ var setNote=$("setAcctNote");
+ if(setNote)setNote.textContent=acctSettingsNote();
+ var setSync=$("setAcctSync");
+ if(setSync)setSync.textContent=acct.syncing?"同步中…":"立即同步";
  function on(id,fn){var el=$(id);if(el)el.addEventListener("click",function(){sfxClick();fn()})}
  on("acctGuest",acctGuest);
  on("acctGoCreate",function(){acct.guest=false;acct.view="create";acct.error="";renderAccount();
@@ -12526,16 +12606,6 @@ function renderAccount(){
  on("acctGoLogin",function(){acct.guest=false;acct.view="login";acct.error="";renderAccount();
   var el=$("acctName");if(el&&!el.value)el.focus();else{var p=$("acctPass");if(p)p.focus()}});
  on("acctBack",function(){acct.view="home";acct.error="";renderAccount()});
- on("acctSyncNow",function(){acctSyncNow(true)});
- on("acctLogout",function(){acctLogout()});
- on("acctSwitch",function(){acctSwitchAccount()});
- on("acctUseCloud",function(){acctResolveConflict(true)});
- on("acctKeepLocal",function(){acctResolveConflict(false)});
- on("acctConflictCancel",function(){
-  acct.pendingLogin=null;acct.session=null;acctCloseClients();
-  acct.view="login";acct.error="已取消登入，這台進度沒有被覆蓋。";renderAccount()});
- on("acctConflictLater",function(){acct.conflictDeferred=true;acct.view="home";
-  acct.cardHidden=false;renderAccount()});
  var form=$("acctForm");
  if(form)form.addEventListener("submit",function(e){
   e.preventDefault();
@@ -12544,10 +12614,6 @@ function renderAccount(){
   if(acct.view==="create")acctCreate(name,$("acctPass").value,$("acctPass2").value);
   else acctLogin(name,$("acctPass").value);
  });
- /* 已同步／訪客的精簡卡顯示一下就消失，不擋船；之後從設定進帳號 */
- if(acctChosen()&&!acct.busy&&acct.view!=="conflict"&&!acct.cardHidden
-  &&(acct.guest||(acct.session&&!acct.dirty&&!acct.syncing)))
-  acctScheduleAutoHide(3000);
 }
 
 function mpRosterList(){
@@ -17451,7 +17517,7 @@ function init(){
   forceEvent:function(ev){worldV2.event=ev;if(ev==="crate")spawnEventCrate();
    if(ev==="spout")worldV2.spoutT=8;return ev},
   fishSVG:fishSVG,WORLD_POIS:WORLD_POIS,explorePct:explorePct,
-  seaStateName:seaStateName,setCurZone:setCurZone,HARBORS:HARBORS,openHarborPanel:openHarborPanel,renderInfo:function(){return renderer?{calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}:null},harbors:function(){return harborState.map(function(st){return{id:st.h.id,name:st.h.name,shoreR:Math.round(st.shoreR),dock:st.dockPoint,npcs:st.npcs.length,boats:st.boats.length,nearVisible:st.near.visible}})},mp:function(){return{room:mpRoom,peers:Object.keys(mpPeers).length,lastRoom:mpLastRoom()}},account:function(){return{loggedIn:!!acct.session,name:acct.session?acct.session.displayName:null,rev:acct.session?acct.session.rev:0,dirty:acct.dirty,guest:acct.guest,view:acct.view,conflict:!!(acct.conflict||acct.pendingLogin)}},mpOnSonarMarks:mpOnSonarMarks,mpShareSonarMarks:mpShareSonarMarks,openMulti:openMulti,
+  seaStateName:seaStateName,setCurZone:setCurZone,HARBORS:HARBORS,openHarborPanel:openHarborPanel,renderInfo:function(){return renderer?{calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}:null},harbors:function(){return harborState.map(function(st){return{id:st.h.id,name:st.h.name,shoreR:Math.round(st.shoreR),dock:st.dockPoint,npcs:st.npcs.length,boats:st.boats.length,nearVisible:st.near.visible}})},mp:function(){return{room:mpRoom,peers:Object.keys(mpPeers).length,lastRoom:mpLastRoom()}},account:function(){return{loggedIn:!!acct.session,name:acct.session?acct.session.displayName:null,rev:acct.session?acct.session.rev:0,dirty:acct.dirty,guest:acct.guest,view:acct.view,restoring:acct.restoring,savedAt:P.savedAt||0,status:acct.status}},mpOnSonarMarks:mpOnSonarMarks,mpShareSonarMarks:mpShareSonarMarks,openMulti:openMulti,
   plane:function(){if(!planeFly)return null;var act=planeFly.planes.filter(function(pl){return pl.active});return{active:act.length>0,count:act.length,timer:Math.round(planeFly.timer),planes:act.map(function(pl){return{x:Math.round(pl.x),y:Math.round(pl.y),z:Math.round(pl.z),speed:Math.round(pl.speed),alt:Math.round(pl.alt)}})}},spawnPlane:spawnPlaneFly,shoreSurf:function(){return shoreSurf?{count:shoreSurf.count}:null},setHour:function(h){gameHour=h},setWeather:function(w){weather=w},
   setThrottle:function(v){thrSet=clamp(v,-1,1)},setHelm:function(v){setHelm(v)},dockState:function(){return nearDockState?{id:nearDockState.h.id,dist:Math.round(nearDockState.dist),zoneR:Math.round(nearDockState.zoneR),inZone:nearDockState.inZone,stopped:nearDockState.stopped,canDock:nearDockState.canDock,btn:harborBtn?harborBtn.textContent:null}:null},lastDock:function(){return lastDock},
   hydro:function(){return hydro},
