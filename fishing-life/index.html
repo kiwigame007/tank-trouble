@@ -738,7 +738,7 @@ body.acctBlocking #fsBtn{display:none!important}
 <div id="toast"></div>
 <div id="bossWarn"><div class="bwTitle"></div><div class="bwSub"></div></div>
 <div id="bossVignette"></div>
-<div id="bossFrenzyBanner"><div class="bfTitle">瘋狂狀態</div><div class="bfSub">放開捲線！控住張力！</div></div>
+<div id="bossFrenzyBanner"><div class="bfTitle">瘋狂狀態</div><div class="bfSub">張力暴增！不拉進度會掉！</div></div>
 <script>
 "use strict";
 /* ================= 船上人間 Life On The Deck v2 美術重製 =================
@@ -19010,8 +19010,9 @@ function openBossCodexDetail(){
   +(d===0?"你正在出沒範圍內。":"目前距離活動範圍約 "+fmt(d)+" m。")
   +'進入範圍會收到警告；在範圍內尋找浮出水面噴氣的抹香鯨，換上巨型魷魚餌下餌。'
   +'搏鬥分強力拉扯、劇烈掙扎、最終搏鬥多階段，途中會多次進入「瘋狂狀態」：'
-  +'張力暴漲、突然轉向、急速下潛、爆發衝刺、翻身甩頭，瘋狂時持續收線幾乎必斷線，'
-  +'必須判斷停收與重新施力。張力分安全/警戒/危險/極限四級，極限區立刻放開。'
+  +'張力暴漲、突然轉向、急速下潛、爆發衝刺、翻身甩頭，瘋狂時不收線張力也會暴增、'
+  +'不拉進度一直掉，持續收線更幾乎必斷線，必須在斷線與進度流失間取捨、短促施力。'
+  +'張力分安全/警戒/危險/極限四級，極限區立刻放開。'
   +'沒有麻醉槍幾乎不可能成功；麻醉能明顯壓低爆發約 18 秒、結束逐漸恢復，'
   +'但不保證勝利，仍須精準控張力。太鬆會脫鉤並讓牠喘回體力，拖太久牠會越來越兇。</p>';
  $("panelBody").innerHTML=html;
@@ -19294,7 +19295,7 @@ function hookBoss(){
  spawnFoam(F.bobX,F.bobZ,6,3.4,0.6);
  bossFightHudReset();
  toast((P.boss&&P.boss.tranq>0)
-  ?"抹香鯨上鉤了！終極挑戰開始——瘋狂時放開捲線，麻醉是關鍵！"
+  ?"抹香鯨上鉤了！終極挑戰開始——瘋狂時張力暴增、不拉進度會掉，麻醉是關鍵！"
   :"抹香鯨上鉤了！你沒有麻醉槍……這幾乎不可能成功，控好張力！",5200);
  if(navigator.vibrate)navigator.vibrate([100,60,100,60,180]);
  startBossMusic();
@@ -19308,10 +19309,10 @@ function hookBoss(){
    狂暴加劇——不能一直按住、也不能慢慢磨必勝。普通魚完全不受影響。 */
 var BOSS_STAGE_NAMES={1:"發現與上鉤",2:"強力拉扯",3:"劇烈掙扎",4:"最終搏鬥"};
 var BOSS_FRENZY_KINDS={
- dive:{name:"急速下潛！",sub:"放開捲線！牠往深海衝了"},
- sprint:{name:"爆發衝刺！",sub:"放開捲線！別跟牠硬拉"},
- turn:{name:"連續急轉！",sub:"放開捲線！張力會亂跳"},
- roll:{name:"翻身甩頭！",sub:"放開捲線！小心甩鉤"}};
+ dive:{name:"急速下潛！",sub:"往深海衝了，張力暴增！"},
+ sprint:{name:"爆發衝刺！",sub:"別硬拉，不拉進度會掉！"},
+ turn:{name:"連續急轉！",sub:"張力亂跳，進度一直掉！"},
+ roll:{name:"翻身甩頭！",sub:"小心甩鉤，進度一直掉！"}};
 function bossTensionZone(t){return t>=90?3:t>=75?2:t>=55?1:0}
 function bossTranqK(){return F&&F.tranqK!==undefined?F.tranqK:1}
 function bossDangerLimit(){
@@ -19460,11 +19461,11 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
   rise*=gearMitigate*clamp(1.16-reel.power*0.14,0.7,1.16);
   if(F.reelHeat>85)rise*=1.25; /* 捲線器過熱拖曳失效 */
   F.tension+=dt*rise;
-  var gain=dt*(F.frenzy?0.15:bursting?0.45:2.0)
+  var gain=dt*(F.frenzy?1.8:bursting?0.45:2.0) /* 瘋狂中短促收線搶得回進度，代價是張力狂飆 */
    *(0.65+gearK*0.7)*(sweet?1.3:0.7);
   F.progress=Math.min(progCap,F.progress+gain);
   /* 沒麻醉耗不動牠的體力；麻醉窗口才是真正推進的時機 */
-  F.stamina-=dt*(F.frenzy?2:bursting?5:27)
+  F.stamina-=dt*(F.frenzy?10:bursting?5:27)
    *(0.6+gearK*0.65)*(sweet?1.35:0.75)*(tk<0.8?1.42:0.85);
   F.distM=Math.max(6,F.distM-dt*reel.retrieve*(bursting?0.2:1.05)*(sweet?1.25:0.8));
   F.reelHeat=clamp(F.reelHeat+dt*(F.frenzy?11:bursting?8:3.6)/reel.endurance,0,100);
@@ -19474,12 +19475,17 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
   F.bobX=lerp(F.bobX,boat.x,pullK);F.bobZ=lerp(F.bobZ,boat.z,pullK);
  }else{
   var stabK=Math.sqrt(reel.stability);
-  /* 瘋狂中放開也只能緩慢卸張力，牠拖著魚線還會把張力往上扯；
-     沒麻醉時幾乎卸不掉，必須等爆發過去且進場張力不能太高 */
-  F.tension-=dt*(F.frenzy?6.5:bursting?12.5:36)*stabK;
-  if(F.frenzy)F.tension+=dt*7.5*effPow*(0.5+0.5*tk);
-  else if(bursting)F.tension+=dt*stage*2.4*tk;
-  F.progress=Math.max(4,F.progress-dt*(F.frenzy?0.9:bursting?0.5:0.1));
+  /* 瘋狂中不收線張力也暴增：牠拖著整條線往深海衝，放開只是升得比
+     收線慢、不是安全；同時不拉進度一直掉（瘋狂掉最快），玩家要在
+     斷線與進度流失間取捨——短促收線能搶回進度但張力狂飆，進場前
+     先降張力、瘋狂中打麻醉是主要對策。沒麻醉時暴增更兇。 */
+  if(F.frenzy)F.tension+=dt*(2.4+stage*0.7)*effPow*(0.45+0.55*tk)
+   /(0.75+0.25*stabK);
+  else{
+   F.tension-=dt*(bursting?12.5:36)*stabK;
+   if(bursting)F.tension+=dt*stage*2.4*tk;
+  }
+  F.progress=Math.max(4,F.progress-dt*(F.frenzy?1.2+stage*0.2:bursting?1.0:0.3));
   F.stamina-=dt*0.8;
   F.distM=Math.min(F.distMax,F.distM+dt*(bursting?2.8:0.3));
   F.reelHeat=Math.max(0,F.reelHeat-dt*9*reel.endurance);
@@ -19535,7 +19541,7 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
  if(F.camShotT>0){F.camShotT-=dt;if(F.camShotT<=0)F.camShot="wide"}
  if(!F.bossNear&&stamFrac<0.14){
   F.bossNear=true;
-  toast("抹香鯨力竭了…最後階段，穩住別在瘋狂時收線！",4200);
+  toast("抹香鯨力竭了…最後階段，瘋狂時張力暴增，短促收線控住！",4200);
   bossSfxNear();
  }
  bossUpdateBar(false);
@@ -19543,9 +19549,9 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
 function bossHintText(bursting,sweet){
  var tz=bossTensionZone(F.tension);
  if(tz>=3)return "極限張力！立刻放開捲線！";
- if(F.frenzy)return F.reeling?"瘋狂中還收線會斷線！放開！"
-  :"瘋狂狀態，等牠爆發過去再施力";
- if(F.frenzyWarn)return "牠要爆發了，準備放開捲線！";
+ if(F.frenzy)return F.reeling?"瘋狂中收線張力狂飆，小心斷線！"
+  :"瘋狂中不拉張力也暴增、進度一直掉！";
+ if(F.frenzyWarn)return "牠要爆發了，先降張力！";
  if(tz===2)return "危險區！放開卸張力！";
  if(F.tension<13&&bursting)return "魚線太鬆會脫鉤，輕按保持張力！";
  if(F.reelHeat>85)return "捲線器過熱！放開讓它冷卻！";
@@ -19757,7 +19763,7 @@ function failBoss(reason){
  splash(F.bobX,0.55,F.bobZ,44,2);
  toast(reason==="slack"
   ?"魚線太鬆，抹香鯨甩掉魚鉤潛入深海了…保持張力再挑戰"
-  :"魚線斷了！抹香鯨潛入深海…瘋狂時放開捲線、帶足麻醉槍再挑戰",4600);
+  :"魚線斷了！抹香鯨潛入深海…瘋狂時張力暴增，進場前先降張力、帶足麻醉槍再挑戰",4600);
  if(navigator.vibrate)navigator.vibrate([140,70,200]);
  F.phase="aim";F.fish=null;F.boss=false;F.bossCast=false;F.charge=0;
  F.fishMesh=null;F.reeling=false;
