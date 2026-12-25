@@ -12830,7 +12830,8 @@ function updateSonar(dt,t){
 var MQTT_BROKERS=["wss://mqtt1.webduino.io/mqtt","wss://mqttgo.io:8084/mqtt"];
 var myId="p"+Math.random().toString(36).slice(2,9);
 var mpRoom=null,mpIsHost=false,mpPeers={},mpClient=null,mpStateTimer=0,mpJoinTimer=null;
-var mpConsent=false,mpPending=null; /* 連線前告知並取得同意，才連公開中繼 */
+var mpPending=null; /* 連線前告知並取得同意，才連公開中繼；同意過就記住，誤退重開按「進入上次的房間」真的一鍵重進 */
+var mpConsent=false;try{mpConsent=localStorage.getItem("fishingLifeMpConsentV1")==="1"}catch(e){}
 /* 上次房間：記住房號與身分（房主/加入者），瀏覽器不小心退出後可一鍵重進。
    存這支手機的瀏覽器，換瀏覽器或換手機要重新輸入房號。 */
 var MP_LAST_KEY="fishingLifeLastRoomV1";
@@ -12846,6 +12847,8 @@ function mpLastRoom(){
 function mpRememberRoom(code,isHost){
  try{localStorage.setItem(MP_LAST_KEY,JSON.stringify({code:code,isHost:!!isHost,ts:Date.now()}))}catch(e){}
 }
+/* 瀏覽器被誤關/切走時，只要還在房間裡就再記一次，回來按「進入上次的房間」一鍵重進 */
+window.addEventListener("pagehide",function(){if(mpRoom)mpRememberRoom(mpRoom,mpIsHost)});
 function mqttEncLen(n){var a=[];do{var b=n%128;n=Math.floor(n/128);if(n>0)b|=128;a.push(b)}while(n>0);return a}
 function mqttEncStr(s){var by=new TextEncoder().encode(s);return[by.length>>8,by.length&255].concat(Array.from(by))}
 function mqttPacket(type,body){return new Uint8Array([type].concat(mqttEncLen(body.length),body))}
@@ -13708,19 +13711,21 @@ function renderMulti(){
    +'<div class="rowBtns"><button class="actBtn gold" id="mpAgree">同意並連線</button>'
    +'<button class="actBtn" id="mpCancel">先不要</button></div>';
   $("mpAgree").addEventListener("click",function(){
-   mpConsent=true;var p=mpPending;mpPending=null;sfxClick();mpStart(p.code,p.isHost);
+   mpConsent=true;try{localStorage.setItem("fishingLifeMpConsentV1","1")}catch(e){}
+   var p=mpPending;mpPending=null;sfxClick();mpStart(p.code,p.isHost);
   });
   $("mpCancel").addEventListener("click",function(){mpPending=null;sfxClick();renderMulti()});
  }else if(!mpRoom){
   var lastRoom=mpLastRoom();
-  body.innerHTML='<p style="font-size:14.5px;line-height:1.8;color:rgba(244,234,216,.85)">'
+  /* 「進入上次的房間」永遠顯示在最上面：有紀錄就一鍵重進（房號＋房主/加入身分），
+     還沒有紀錄時灰色顯示，讓玩家知道開過/進過房後這裡就能重進，防瀏覽器誤退。 */
+  body.innerHTML='<div class="rowBtns"><button class="actBtn'+(lastRoom?" gold":"")+'" id="mpLast" style="flex:1 1 100%"'+(lastRoom?"":" disabled")+'>進入上次的房間'
+   +(lastRoom?' · '+lastRoom.code+(lastRoom.isHost?"（你是房主）":"（加入）"):'（還沒有紀錄）')+'</button></div>'
+   +'<p style="font-size:14.5px;line-height:1.8;color:rgba(244,234,216,.85)">'
    +'和朋友在同一片海域開船、釣魚、比誰釣到大魚。建立房間後把房號告訴朋友，最多 4 人一起出海。自己的聲納標記會自動同步給同房朋友，他們的標記也會顯示在你的海圖上。</p>'
-   +(lastRoom
-     ?'<div class="rowBtns"><button class="actBtn gold" id="mpLast" style="flex:1 1 100%">進入上次的房間 · '+lastRoom.code+(lastRoom.isHost?"（你是房主）":"")+'</button></div>'
-     :"")
    +'<div class="rowBtns"><button class="actBtn'+(lastRoom?"":" gold")+'" id="mpCreate">建立房間</button></div>'
    +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">'
-   +'<input type="text" id="mpCode" maxlength="6" placeholder="輸入房號" style="width:170px;text-transform:uppercase">'
+   +'<input type="text" id="mpCode" maxlength="6" placeholder="輸入房號" value="'+(lastRoom?lastRoom.code:"")+'" style="width:170px;text-transform:uppercase">'
    +'<button class="actBtn" id="mpJoin">加入房間</button></div>'
    +'<p id="mpStatus" style="font-size:13px;color:rgba(244,234,216,.65);margin-top:14px"></p>';
   if(lastRoom)$("mpLast").addEventListener("click",function(){
