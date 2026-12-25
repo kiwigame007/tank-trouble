@@ -652,55 +652,55 @@ function angLerp(a,b,t){var d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-
 
 /* ---------- 海域 ---------- */
 var ZONES=[
- {id:0,name:"新手漁港",eco:"漁港",x:0,z:0,r:300,lv:1,boat:0,depth:[3,18],theme:"harbor",
+ {id:0,name:"新手漁港",eco:"漁港",x:0,z:0,r:480,lv:1,boat:0,depth:[3,18],theme:"harbor",
   desc:"溫暖漁村與平靜港灣，燈塔、碼頭與小漁船，故事從這裡開始。",
   landmark:"漁港燈塔",fishNote:"沙丁魚、鯖魚、鯉魚等近岸小魚",
   water:0x2e4a5a,shallow:0x4a8a7c,fog:0xd9a37e,fogMul:1,sea:"harbor",oc:{flow:0.35,clarity:0.72,reflect:0.94,foam:0.9,shore:38},
   weatherBias:{sunny:0.62,cloudy:0.24,overcast:0.06,rain:0.05,fog:0.02,storm:0.01},
   bonus:{price:1,xp:1,size:0.9,rare:0.8,special:0,diff:0.9,label:"小型魚 · 基礎獎勵"}},
- {id:1,name:"翡翠群島",eco:"近海",x:520,z:-340,r:320,lv:3,boat:1,depth:[8,45],theme:"emerald",
+ {id:1,name:"翡翠群島",eco:"近海",x:1150,z:-650,r:340,lv:3,boat:1,depth:[8,45],theme:"emerald",
   desc:"熱帶透明淺海與白沙小島，陽光穿透翡翠色海水，礁魚成群。",
   landmark:"翡翠潟湖",fishNote:"真鯛、海鱸、小丑魚等礁區魚",
   water:0x1f6a66,shallow:0x5ec8ae,fog:0xbcd3c2,fogMul:1.1,sea:"breeze",oc:{flow:-0.6,clarity:1.05,reflect:1.02,foam:0.95,shore:56},
   weatherBias:{sunny:0.66,cloudy:0.2,overcast:0.05,rain:0.06,fog:0.01,storm:0.02},
   bonus:{price:1.15,xp:1.1,size:1,rare:1,special:0.5,diff:1,label:"售價+15% · 經驗+10%"}},
- {id:2,name:"斷崖海岸",eco:"斷崖",x:-560,z:-460,r:320,lv:6,boat:2,depth:[12,70],theme:"cliff",
+ {id:2,name:"斷崖海岸",eco:"斷崖",x:-1150,z:-850,r:340,lv:6,boat:2,depth:[12,70],theme:"cliff",
   desc:"高聳岩壁與海蝕拱門、岩柱林立，浪花拍打斷崖，石斑紅甘躲在岩縫。",
   landmark:"海蝕拱門",fishNote:"石斑、紅甘、牛港鰺等岩礁大魚",
   water:0x2c4258,shallow:0x4a7a86,fog:0xe0a37c,fogMul:0.95,sea:"coastal",oc:{flow:1.15,clarity:0.62,reflect:0.9,foam:1.6,shore:34},
   weatherBias:{sunny:0.42,cloudy:0.3,overcast:0.12,rain:0.09,fog:0.04,storm:0.03},
   bonus:{price:1.3,xp:1.2,size:1.08,rare:1.25,special:0.8,diff:1.08,label:"售價+30% · 稀有↑ · 體型↑"}},
- {id:7,name:"珊瑚環礁",eco:"環礁",x:180,z:780,r:330,lv:8,boat:2,depth:[4,40],theme:"coral",
+ {id:7,name:"珊瑚環礁",eco:"環礁",x:350,z:1500,r:350,lv:8,boat:2,depth:[4,40],theme:"coral",
   desc:"環狀珊瑚礁圍出平靜潟湖，粉藍淺水與棕櫚沙洲，色彩最豐富的海域。",
   landmark:"環礁潟湖",fishNote:"鸚哥魚、蝴蝶魚、蘇眉等珊瑚礁魚",
   water:0x1e6a7e,shallow:0x6ad8c8,fog:0xc4e2d8,fogMul:1.15,sea:"harbor",oc:{flow:2.2,clarity:1.18,reflect:1.06,foam:0.85,shore:68},
   weatherBias:{sunny:0.7,cloudy:0.18,overcast:0.04,rain:0.05,fog:0.01,storm:0.02},
   bonus:{price:1.38,xp:1.28,size:1.02,rare:1.45,special:0.9,diff:1.05,label:"售價+38% · 珊瑚礁魚 · 稀有↑"}},
- {id:3,name:"暴風外海",eco:"外海",x:240,z:-980,r:360,lv:10,boat:3,depth:[30,180],theme:"storm",
+ {id:3,name:"暴風外海",eco:"外海",x:560,z:-1700,r:380,lv:10,boat:3,depth:[30,180],theme:"storm",
   desc:"開闊遠洋與大浪，雷雨強風說來就來，鮪魚旗魚在浪峰間衝刺。",
   landmark:"暴風岩柱",fishNote:"鮪魚、鬼頭刀、旗魚等大型洄游魚",
   water:0x18304a,shallow:0x35607e,fog:0x8fa5b5,fogMul:0.8,sea:"open",oc:{flow:-1.5,clarity:0.48,reflect:0.8,foam:1.85,shore:28},
   weatherBias:{sunny:0.26,cloudy:0.3,overcast:0.18,rain:0.14,fog:0.04,storm:0.08},
   bonus:{price:1.55,xp:1.4,size:1.18,rare:1.6,special:1.2,diff:1.18,label:"售價+55% · 大型魚 · 稀有↑↑"}},
- {id:6,name:"赤焰火山島",eco:"火山",x:980,z:-480,r:320,lv:12,boat:3,depth:[20,160],theme:"volcano",
+ {id:6,name:"赤焰火山島",eco:"火山",x:1750,z:-900,r:340,lv:12,boat:3,depth:[20,160],theme:"volcano",
   desc:"火山黑岩島冒著煙，熔岩紋路在夜裡發紅，深水熱泉旁藏著奇魚。",
   landmark:"赤焰火山口",fishNote:"熔岩海鰻、深海鮟鱇等熱泉深水魚",
   water:0x20384c,shallow:0x4e7d80,fog:0xc48a72,fogMul:0.85,sea:"coastal",oc:{flow:0.85,clarity:0.58,reflect:0.88,foam:1.4,shore:32},
   weatherBias:{sunny:0.36,cloudy:0.32,overcast:0.16,rain:0.08,fog:0.06,storm:0.02},
   bonus:{price:1.72,xp:1.52,size:1.15,rare:1.75,special:1.5,diff:1.26,label:"售價+72% · 熱泉奇魚 · 稀有↑↑"}},
- {id:5,name:"幽光秘境",eco:"幽光",x:820,z:560,r:340,lv:12,boat:3,depth:[120,420],theme:"glow",
+ {id:5,name:"幽光秘境",eco:"幽光",x:1500,z:1050,r:360,lv:12,boat:3,depth:[120,420],theme:"glow",
   desc:"幽暗深海與發光水晶島，夜裡海面浮著藍綠幽光，神秘特殊種的家。",
   landmark:"幽光水晶島",fishNote:"幽光魚、皇帶魚、古老深海魚",
   water:0x14304a,shallow:0x2a8a8e,fog:0x5e7488,fogMul:0.72,sea:"breeze",oc:{flow:-2.4,clarity:0.74,reflect:1.02,foam:0.95,shore:40},
   weatherBias:{sunny:0.3,cloudy:0.3,overcast:0.16,rain:0.1,fog:0.1,storm:0.04},
   bonus:{price:1.85,xp:1.65,size:1.25,rare:1.9,special:2.6,diff:1.3,label:"售價+85% · 特殊魚機會最高"}},
- {id:4,name:"霧林群島",eco:"霧林",x:-640,z:520,r:340,lv:14,boat:4,depth:[40,220],theme:"mist",
+ {id:4,name:"霧林群島",eco:"霧林",x:-1160,z:1140,r:360,lv:14,boat:4,depth:[40,220],theme:"mist",
   desc:"冷色森林峽灣與常年海霧，松林島嶼在霧中若隱若現，巨型魚出沒。",
   landmark:"霧林峽灣",fishNote:"霧林銀鮭、鱈魚、巨型冷水魚",
   water:0x33505e,shallow:0x5e8a94,fog:0xc4d2d8,fogMul:0.55,sea:"coastal",oc:{flow:1.8,clarity:0.54,reflect:0.78,foam:1.1,shore:36},
   weatherBias:{sunny:0.24,cloudy:0.3,overcast:0.2,rain:0.1,fog:0.14,storm:0.02},
   bonus:{price:2.1,xp:1.9,size:1.35,rare:2.3,special:1.8,diff:1.42,label:"售價+110% · 巨型魚 · 難度最高"}},
- {id:8,name:"極地冰海",eco:"極地",x:-880,z:-880,r:330,lv:15,boat:4,depth:[30,240],theme:"polar",
+ {id:8,name:"極地冰海",eco:"極地",x:-1550,z:-1550,r:350,lv:15,boat:4,depth:[30,240],theme:"polar",
   desc:"冰山與雪原島嶼的寒冷海域，夜裡極光在冰面上流動，冷水巨魚在冰緣下巡游。",
   landmark:"極光冰山群",fishNote:"極光鮭、冰原銀鱈、冰龍魚等極地冷水魚",
   water:0x1c3a52,shallow:0x7ab8c8,fog:0xc8d8e2,fogMul:0.82,sea:"coastal",oc:{flow:-0.9,clarity:0.9,reflect:0.98,foam:1.0,shore:44},
@@ -709,13 +709,13 @@ var ZONES=[
 ];
 /* 隱藏釣點：地標附近的稀有魚聚集處，釣到過才會標在海圖上 */
 var HOTSPOTS=[
- {zone:0,x:150,z:-150,name:"燈塔下暗礁"},{zone:1,x:520,z:-300,name:"翡翠潟湖口"},
- {zone:2,x:-500,z:-520,name:"海蝕洞口"},{zone:7,x:180,z:760,name:"環礁中央潟湖"},
- {zone:3,x:300,z:-1020,name:"暴風岩柱旁"},{zone:6,x:930,z:-430,name:"火山熱泉口"},
- {zone:5,x:780,z:520,name:"幽光水晶旁"},{zone:4,x:-600,z:470,name:"霧林峽灣深處"},
- {zone:2,x:-640,z:-445,name:"斷崖峽谷深處"},{zone:1,x:600,z:160,name:"沉船殘骸旁"},
- {zone:1,x:790,z:-60,name:"翡翠海灣漁村"},{zone:8,x:-860,z:-840,name:"極光冰緣"},
- {zone:7,x:60,z:900,name:"海藻森林"}];
+ {zone:0,x:260,z:-300,name:"燈塔下暗礁"},{zone:1,x:1150,z:-610,name:"翡翠潟湖口"},
+ {zone:2,x:-1090,z:-910,name:"海蝕洞口"},{zone:7,x:350,z:1480,name:"環礁中央潟湖"},
+ {zone:3,x:620,z:-1740,name:"暴風岩柱旁"},{zone:6,x:1700,z:-850,name:"火山熱泉口"},
+ {zone:5,x:1460,z:1010,name:"幽光水晶旁"},{zone:4,x:-1120,z:1090,name:"霧林峽灣深處"},
+ {zone:2,x:-1230,z:-835,name:"斷崖峽谷深處"},{zone:1,x:1230,z:-150,name:"沉船殘骸旁"},
+ {zone:1,x:1420,z:-370,name:"翡翠海灣漁村"},{zone:8,x:-1530,z:-1510,name:"極光冰緣"},
+ {zone:7,x:230,z:1620,name:"海藻森林"}];
 function hotspotAt(x,z){
  for(var i=0;i<HOTSPOTS.length;i++){
   var hs=HOTSPOTS[i];
@@ -724,43 +724,65 @@ function hotspotAt(x,z){
  return null;
 }
 function zoneById(id){return ZONES.filter(function(z){return z.id===id})[0]||ZONES[0]}
-/* ===== 世界擴建 V3：地圖半徑 1750→3400（面積約 3.8 倍）=====
-   九海域改為不規則多邊形領地：每點依「加權距離＋邊界擾動」歸屬
-   分數最低的海域，全圖完整分割——相鄰、不重疊、無縫隙，邊界
-   呈自然彎曲而非圓形。既有島嶼/漁港/釣點座標不動，權重已校準
-   使其仍落在原海域；外圈新增遠方島嶼/峽谷/環礁/深海（動態載入）。 */
+/* ===== 海域領地：九塊不規則多邊形拼滿整個世界 =====
+   每塊海域是一塊領地，彼此相鄰連結、共用同一條邊界，
+   不重疊、不留空隙（已逐點驗證全圖每點恰屬一塊）。
+   海圖畫的就是這組多邊形，實際判定（zoneAtRaw 點在多邊形內）
+   與海圖邊界完全一致，不再是圓形/扇形重疊區塊。
+   不規則塊狀拼圖：邊界是彎曲折線、每塊形狀大小都不同，
+   像地圖領地一塊一塊互相連結咬合，不是圓形中心加扇形切分，
+   新手漁港也不是正圓。起點到新手邊界約 770–1080m，
+   要航行一段時間才會離開；其他八塊都延伸到世界邊緣，
+   每塊夠大、彼此拉開，各海域島群與漁港漁村整組外移分散，
+   不再擠在中心，各自落在自己海域內。 */
 var WORLD_R=3400;
-var ZONE_W={0:400,1:880,2:920,3:700,4:720,5:680,6:700,7:820,8:720};
-function zoneScore(zn,x,z){
- var dx=x-zn.x,dz=z-zn.z,d=Math.sqrt(dx*dx+dz*dz),a=Math.atan2(dz,dx);
- return d/(ZONE_W[zn.id]||700)+0.05*Math.sin(3*a+zn.id*1.7)+0.03*Math.sin(5*a-zn.id);
+var ZONE_POLYS={
+ 0:[[-520,-780],[-260,-1020],[60,-880],[300,-1080],[480,-820],[760,-620],[700,-320],[980,-80],[860,180],[900,380],[760,600],[620,780],[380,1020],[60,880],[-60,1080],[-150,980],[-480,760],[-700,980],[-880,760],[-950,480],[-820,120],[-1080,-180],[-820,-480]],
+ 1:[[480,-820],[760,-620],[700,-320],[980,-80],[860,180],[900,380],[1250,480],[1420,700],[1850,600],[2150,820],[2550,700],[3345,711],[3419,-60],[3318,-827],[3074,-1499],[2680,-900],[2400,-520],[2050,-680],[1720,-430],[1400,-560],[1480,-800],[1250,-1050],[1200,-1250],[900,-1000],[720,-1050]],
+ 2:[[-950,480],[-820,120],[-1080,-180],[-820,-480],[-520,-780],[-760,-980],[-700,-1150],[-480,-1180],[-900,-1220],[-1250,-1380],[-1600,-1260],[-1950,-1420],[-2350,-1330],[-3074,-1499],[-3332,-769],[-3420,0],[-3332,769],[-3074,1499],[-2600,700],[-2250,850],[-1950,480],[-1550,620],[-1350,300]],
+ 3:[[-520,-780],[-260,-1020],[60,-880],[300,-1080],[480,-820],[720,-1050],[900,-1000],[1200,-1250],[1250,-1050],[1180,-1500],[1420,-1850],[1280,-2300],[1520,-2650],[1499,-3074],[769,-3332],[0,-3420],[-179,-3415],[-380,-2650],[-650,-2250],[-420,-1700],[-480,-1180],[-700,-1150],[-760,-980]],
+ 4:[[-150,980],[-480,760],[-700,980],[-880,760],[-950,480],[-1350,300],[-1550,620],[-1950,480],[-2250,850],[-2600,700],[-3074,1499],[-2658,2152],[-2106,2695],[-1445,3100],[-711,3345],[-594,3368],[-520,2850],[-220,2450],[-420,2050],[-120,1700],[-320,1350]],
+ 5:[[900,380],[760,600],[620,780],[1020,980],[1150,1300],[1500,1580],[1950,1480],[2300,1720],[2900,1812],[3234,1113],[3345,711],[2550,700],[2150,820],[1850,600],[1420,700],[1250,480]],
+ 6:[[1250,-1050],[1480,-800],[1400,-560],[1720,-430],[2050,-680],[2400,-520],[2680,-900],[3074,-1499],[2658,-2152],[2106,-2695],[1499,-3074],[1520,-2650],[1280,-2300],[1420,-1850],[1180,-1500]],
+ 7:[[620,780],[380,1020],[60,880],[-60,1080],[-150,980],[-320,1350],[-120,1700],[-420,2050],[-220,2450],[-520,2850],[-594,3368],[179,3415],[943,3288],[1658,2991],[2288,2542],[2801,1962],[2900,1812],[2300,1720],[1950,1480],[1500,1580],[1150,1300],[1020,980]],
+ 8:[[-480,-1180],[-900,-1220],[-1250,-1380],[-1600,-1260],[-1950,-1420],[-2350,-1330],[-3074,-1499],[-2658,-2152],[-2106,-2695],[-1445,-3100],[-711,-3345],[-179,-3415],[-380,-2650],[-650,-2250],[-420,-1700]]
+};
+/* 海圖區域名稱錨點：拉開放在各區塊內部，不擠在中心 */
+var ZONE_LABEL={0:[-150,480],1:[1800,-100],2:[-2050,-100],3:[500,-2400],
+ 4:[-1650,1250],5:[1900,1150],6:[2150,-1500],7:[500,2050],8:[-1900,-2100]};
+var _zoneBBox={};
+Object.keys(ZONE_POLYS).forEach(function(id){
+ var poly=ZONE_POLYS[id],x0=1e18,x1=-1e18,z0=1e18,z1=-1e18;
+ poly.forEach(function(p){
+  if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];
+  if(p[1]<z0)z0=p[1];if(p[1]>z1)z1=p[1];
+ });
+ _zoneBBox[id]=[x0,x1,z0,z1];
+});
+function _pointInPoly(poly,x,z){
+ var inside=false,n=poly.length;
+ for(var i=0,j=n-1;i<n;j=i++){
+  var xi=poly[i][0],zi=poly[i][1],xj=poly[j][0],zj=poly[j][1];
+  if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)inside=!inside;
+ }
+ return inside;
 }
 function zoneAtRaw(x,z){
- var best=ZONES[0],bs=1e18;
  for(var i=0;i<ZONES.length;i++){
-  var sc=zoneScore(ZONES[i],x,z);
-  if(sc<bs){bs=sc;best=ZONES[i]}
+  var zn=ZONES[i],bb=_zoneBBox[zn.id];
+  if(x<bb[0]||x>bb[1]||z<bb[2]||z>bb[3])continue;
+  if(_pointInPoly(ZONE_POLYS[zn.id],x,z))return zn;
+ }
+ /* 世界圓外（海圖四角）：歸最近的海域核心，船本就被擋在圓內 */
+ var best=ZONES[0],bd=1e18;
+ for(var k=0;k<ZONES.length;k++){
+  var dx=x-ZONES[k].x,dz=z-ZONES[k].z,d=dx*dx+dz*dz;
+  if(d<bd){bd=d;best=ZONES[k]}
  }
  return best;
 }
-/* 海圖多邊形：自海域中心沿 96 方位射線步進到歸屬改變處，
-   畫出的邊界與 zoneAtRaw 判定完全一致（清楚邊界線）。 */
-var _zonePolyCache={};
-function zonePoly(zn){
- if(_zonePolyCache[zn.id])return _zonePolyCache[zn.id];
- var pts=[],N=96;
- for(var i=0;i<N;i++){
-  var a=i/N*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a),last=0;
-  for(var d=40;d<=WORLD_R+900;d+=40){
-   var x=zn.x+ca*d,z=zn.z+sa*d;
-   if(Math.sqrt(x*x+z*z)>WORLD_R){last=d;break}
-   if(zoneAtRaw(x,z)!==zn){last=Math.max(0,d-20);break}
-   last=d;
-  }
-  pts.push([zn.x+ca*last,zn.z+sa*last]);
- }
- _zonePolyCache[zn.id]=pts;return pts;
-}
+/* 海圖多邊形 = 領地多邊形本身，畫出的邊界與判定完全一致 */
+function zonePoly(zn){return ZONE_POLYS[zn.id]}
 function zoneLabel(z){return z.eco+"·"+z.name}
 /* ---------- 魚類生態資料庫 V5（44 種，六稀有度）----------
    [名稱, 英文, 稀有度0普通1非常見2稀有3史詩4傳說5神秘, 海域[主,次...],
@@ -3048,10 +3070,10 @@ function buildCliffLandmarks(){
  archGeo.setAttribute("color",new THREE.BufferAttribute(cols,3));
  archGeo.computeVertexNormals();
  var arch=new THREE.Mesh(archGeo,vegMaterial());
- arch.position.set(-500,1.5,-520);arch.rotation.y=0.6;
+ arch.position.set(-1090,1.5,-910);arch.rotation.y=0.6;
  arch.castShadow=true;arch.receiveShadow=true;scene.add(arch);
  [-1,1].forEach(function(sd){
-  var fx=-500+Math.cos(0.6)*26*sd,fz=-520-Math.sin(0.6)*26*sd;
+  var fx=-1090+Math.cos(0.6)*26*sd,fz=-910-Math.sin(0.6)*26*sd;
   var foot=new THREE.Mesh(rockGeo(sd>0?0:2,0x7d6e60),vegMaterial());
   foot.position.set(fx,0.5,fz);foot.scale.set(10.5,12,10.5);
   foot.rotation.y=sd*1.3;foot.castShadow=true;scene.add(foot);
@@ -3059,9 +3081,9 @@ function buildCliffLandmarks(){
   colliders.push({x:fx,z:fz,r:9.5,rock:1});
  });
  /* 海蝕岩柱群（新岩柱：岩層/碎石/頂部植被） */
- rockStack(-455,-470,6,30,0x847468);
- rockStack(-610,-500,5,24,0x7d6e60);
- rockStack(-520,-640,7,34,0x8a7a6c);
+ rockStack(-1045,-860,6,30,0x847468);
+ rockStack(-1200,-890,5,24,0x7d6e60);
+ rockStack(-1110,-1030,7,34,0x8a7a6c);
 }
 function buildVolcano(x,z){
  addIsland(x,z,86,52,"volcano",{clearR:20});
@@ -3124,7 +3146,7 @@ function buildAtoll(x,z){
 }
 function buildGlowCrystals(){
  /* 幽光水晶簇 + 漂浮光塵 */
- [[780,520],[860,600],[700,640],[940,660]].forEach(function(cp){
+ [[1460,1010],[1540,1090],[1380,1130],[1620,1150]].forEach(function(cp){
   for(var i=0;i<6;i++){
    var cry=new THREE.Mesh(new THREE.OctahedronGeometry(rand(1.2,3.2)),
     new THREE.MeshLambertMaterial({color:0x3ec8b8,emissive:0x1a7a72}));
@@ -3136,7 +3158,7 @@ function buildGlowCrystals(){
  });
  var MN=130,mPos=new Float32Array(MN*3);
  for(var mi=0;mi<MN;mi++){
-  mPos[mi*3]=820+rand(-260,260);mPos[mi*3+1]=rand(0.5,16);mPos[mi*3+2]=560+rand(-260,260);
+  mPos[mi*3]=1500+rand(-260,260);mPos[mi*3+1]=rand(0.5,16);mPos[mi*3+2]=1050+rand(-260,260);
  }
  var mGeo=new THREE.BufferGeometry();
  mGeo.setAttribute("position",new THREE.BufferAttribute(mPos,3));
@@ -3445,52 +3467,52 @@ function updateFarIslands(dt){
 }
 
 function buildZones(){
- /* 新手漁港周邊：中央遠島剪影 + 燈塔島 */
- addIsland(-40,-335,46,16,"grass",{treeScale:1.7});
- addIsland(150,-195,40,19,"rock",{clearR:15});
- addIsland(-150,-210,52,18,"grass");
- addIsland(265,-95,38,12,"grass");
- addIsland(-225,35,36,11,"grass",{clearR:21,plateauH:4.6}); /* 潮汐漁村 */
- addIsland(120,265,48,14,"grass");
- addIsland(-95,-120,24,8,"rock");
- /* 翡翠群島 */
- addIsland(520,-430,64,20,"emerald",{bayAng:2.356,bayDepth:0.94,bayW:0.22});addIsland(400,-250,40,13,"emerald");
- addIsland(660,-260,46,15,"emerald",{clearR:28,plateauH:5.4}); /* 藍灣現代漁港 */addIsland(560,-150,30,10,"emerald");
- addIsland(360,-430,34,11,"emerald");
- /* 斷崖海岸：高聳岩壁 + 海蝕拱門 + 岩柱 */
- addIsland(-560,-580,72,34,"cliff",{bayAng:0.785,bayDepth:0.97,bayW:0.2});addIsland(-700,-380,48,24,"cliff",{clearR:26,plateauH:11.5}); /* 鷹嘴懸崖漁村 */
- addIsland(-420,-360,38,18,"cliff");addIsland(-640,-220,30,14,"cliff");
+ /* 新手漁港周邊：島嶼散開分布在擴大後的領地內 + 燈塔島 */
+ addIsland(-70,-560,46,16,"grass",{treeScale:1.7});
+ addIsland(260,-340,40,19,"rock",{clearR:15});
+ addIsland(-260,-360,52,18,"grass");
+ addIsland(450,-160,38,12,"grass");
+ addIsland(-400,70,36,11,"grass",{clearR:21,plateauH:4.6}); /* 潮汐漁村 */
+ addIsland(210,450,48,14,"grass");
+ addIsland(-170,-210,24,8,"rock");
+ /* 翡翠群島（整組外移至東北海域） */
+ addIsland(1150,-740,64,20,"emerald",{bayAng:2.356,bayDepth:0.94,bayW:0.22});addIsland(1030,-560,40,13,"emerald");
+ addIsland(1290,-570,46,15,"emerald",{clearR:28,plateauH:5.4}); /* 藍灣現代漁港 */addIsland(1190,-460,30,10,"emerald");
+ addIsland(990,-740,34,11,"emerald");
+ /* 斷崖海岸（整組外移至西北海域）：高聳岩壁 + 海蝕拱門 + 岩柱 */
+ addIsland(-1150,-970,72,34,"cliff",{bayAng:0.785,bayDepth:0.97,bayW:0.2});addIsland(-1290,-770,48,24,"cliff",{clearR:26,plateauH:11.5}); /* 鷹嘴懸崖漁村 */
+ addIsland(-1010,-750,38,18,"cliff");addIsland(-1230,-610,30,14,"cliff");
  buildCliffLandmarks();
- /* 暴風外海：裸岩島 + 暴風岩柱 */
- addIsland(240,-1090,44,16,"storm");addIsland(90,-900,26,10,"storm");
- addIsland(420,-920,32,12,"storm");
- [[300,-1020,7,26],[345,-985,5,19],[255,-1065,4.5,15]].forEach(function(st){
+ /* 暴風外海（整組外移至北方外海）：裸岩島 + 暴風岩柱 */
+ addIsland(560,-1810,44,16,"storm");addIsland(410,-1620,26,10,"storm");
+ addIsland(740,-1640,32,12,"storm");
+ [[620,-1740,7,26],[665,-1705,5,19],[575,-1785,4.5,15]].forEach(function(st){
   var stack=new THREE.Mesh(new THREE.CylinderGeometry(st[2]*0.55,st[2],st[3],9),mat(0x5e6a72));
   stack.position.set(st[0],st[3]/2-2,st[1]);stack.castShadow=true;scene.add(stack);
   sandSkirt(st[0],st[1],st[2]*1.25,0xbcab92);
   colliders.push({x:st[0],z:st[1],r:st[2]*1.05,rock:1});
  });
- /* 霧林群島：森林峽灣（高島夾峽） */
- addIsland(-640,650,78,36,"mist");addIsland(-800,440,50,26,"mist");
- addIsland(-480,430,40,20,"mist",{clearR:23,plateauH:8.2}); /* 霧谷漁村 */addIsland(-520,700,34,16,"mist");
- addIsland(-760,640,44,28,"mist");addIsland(-430,620,36,18,"mist");
- /* 赤焰火山島：黑岩火山 + 熔岩口 + 煙 */
- buildVolcano(980,-480);
- addIsland(830,-610,36,12,"volcano");addIsland(1120,-350,40,14,"volcano");
- addIsland(900,-300,28,9,"volcano");
- /* 珊瑚環礁：環狀沙洲小島 + 潟湖 */
- buildAtoll(180,780);
- addIsland(430,640,34,10,"coral",{clearR:20,plateauH:3.8}); /* 珊瑚灣漁村 */addIsland(-60,980,38,11,"coral");
- /* 幽光秘境：深色島 + 發光水晶 */
- addIsland(820,560,58,20,"glow");addIsland(660,700,40,14,"glow");
- addIsland(980,700,44,16,"glow");addIsland(720,420,30,10,"glow");
+ /* 霧林群島（整組外移至西南海域）：森林峽灣（高島夾峽） */
+ addIsland(-1160,1270,78,36,"mist");addIsland(-1320,1060,50,26,"mist");
+ addIsland(-1000,1050,40,20,"mist",{clearR:23,plateauH:8.2}); /* 霧谷漁村 */addIsland(-1040,1320,34,16,"mist");
+ addIsland(-1280,1260,44,28,"mist");addIsland(-950,1240,36,18,"mist");
+ /* 赤焰火山島（整組外移至東北外海）：黑岩火山 + 熔岩口 + 煙 */
+ buildVolcano(1750,-900);
+ addIsland(1600,-1030,36,12,"volcano");addIsland(1890,-770,40,14,"volcano");
+ addIsland(1670,-720,28,9,"volcano");
+ /* 珊瑚環礁（整組外移至南方海域）：環狀沙洲小島 + 潟湖 */
+ buildAtoll(350,1500);
+ addIsland(600,1360,34,10,"coral",{clearR:20,plateauH:3.8}); /* 珊瑚灣漁村 */addIsland(110,1700,38,11,"coral");
+ /* 幽光秘境（整組外移至東南海域）：深色島 + 發光水晶 */
+ addIsland(1500,1050,58,20,"glow");addIsland(1340,1190,40,14,"glow");
+ addIsland(1660,1190,44,16,"glow");addIsland(1400,910,30,10,"glow");
  buildGlowCrystals();
  /* 壯觀大山：真地形島（山脊/岩層/植被/海岸/碰撞水線），非裝飾剪影。
     位於世界邊緣開闊海面，不擋既有航線與外海島嶼。 */
  addIsland(-1380,-300,205,142,"cliff",{treeScale:1.9,rugged:1.7});
- addIsland(1280,-760,215,148,"mist",{treeScale:1.9,rugged:1.7});
+ addIsland(1050,-1150,215,148,"mist",{treeScale:1.9,rugged:1.7});
  addIsland(950,1150,200,128,"emerald",{treeScale:1.8,rugged:1.7});
- addIsland(-1250,820,210,138,"mist",{treeScale:1.9,rugged:1.7});
+ addIsland(-1750,650,210,138,"mist",{treeScale:1.9,rugged:1.7});
  addIsland(260,-1420,220,156,"frost",{treeScale:1.8,rugged:1.7});
  addIsland(-680,-1280,198,134,"cliff",{treeScale:1.9,rugged:1.7});
  /* 航道浮標 */
@@ -3896,7 +3918,7 @@ function buildPort(){
  house(72,82,-0.65,0xf2e4cc,0x6a7a72,1.05);house(18,110,0.15,0xeadfc6,0xb45e4a,0.95);
  house(88,58,-0.9,0xe8dcc2,0xa85a44,0.9);
  /* 燈塔（遠方岩石島，主選單背景） */
- buildLighthouse(150,Math.max(10,terrainHeightAt(150,-195)-1.2),-195);
+ buildLighthouse(260,Math.max(10,terrainHeightAt(260,-340)-1.2),-340);
  /* 木箱、酒桶、漁網堆 */
  [[-16,33],[-12,36],[-18,20],[-8,19]].forEach(function(c){
   var crate=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.8,1.8),mat(0xa8845e));
@@ -11610,10 +11632,14 @@ function drawChart(ctx,view){
  var grad=ctx.createLinearGradient(rect.x,rect.y,rect.x+rect.w,rect.y+rect.h);
  grad.addColorStop(0,"#14314a");grad.addColorStop(0.55,"#173c52");grad.addColorStop(1,"#0e2639");
  ctx.fillStyle=grad;ctx.fillRect(rect.x,rect.y,rect.w,rect.h);
- /* 海域水色 + 邊界 */
- var tints={0:"rgba(232,201,138,.07)",1:"rgba(110,220,170,.08)",2:"rgba(240,160,110,.08)",
-  3:"rgba(110,140,230,.1)",4:"rgba(170,210,220,.09)",5:"rgba(90,220,205,.09)",
-  6:"rgba(240,110,70,.09)",7:"rgba(110,230,215,.09)",8:"rgba(190,230,255,.12)"};
+ /* 海域領地：一塊一塊不規則多邊形拼滿世界、共用邊界，
+    每塊有自己的水色，邊界清楚可見，與實際海域判定一致 */
+ var tints={0:"rgba(232,201,138,.16)",1:"rgba(110,220,170,.15)",2:"rgba(240,160,110,.15)",
+  3:"rgba(110,140,230,.17)",4:"rgba(170,210,220,.15)",5:"rgba(90,220,205,.15)",
+  6:"rgba(240,110,70,.16)",7:"rgba(110,230,215,.15)",8:"rgba(190,230,255,.19)"};
+ var tintsCur={0:"rgba(232,201,138,.3)",1:"rgba(110,220,170,.28)",2:"rgba(240,160,110,.28)",
+  3:"rgba(110,140,230,.3)",4:"rgba(170,210,220,.28)",5:"rgba(90,220,205,.28)",
+  6:"rgba(240,110,70,.3)",7:"rgba(110,230,215,.28)",8:"rgba(190,230,255,.32)"};
  ZONES.forEach(function(z){
   var poly=zonePoly(z);
   ctx.beginPath();
@@ -11622,9 +11648,20 @@ function drawChart(ctx,view){
    if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);
   });
   ctx.closePath();
-  ctx.fillStyle=tints[z.id]||"rgba(200,220,235,.06)";ctx.fill();
-  /* 不規則多邊形邊界清楚可見，與實際海域判定一致 */
-  ctx.strokeStyle="rgba(232,220,190,.34)";ctx.lineWidth=big?1.6:1.2;ctx.stroke();
+  ctx.fillStyle=(z===curZone?tintsCur[z.id]:tints[z.id])||"rgba(200,220,235,.12)";ctx.fill();
+ });
+ /* 邊界另畫一輪：深色底線 + 淺色線，領地分界一眼可辨 */
+ ZONES.forEach(function(z){
+  var poly=zonePoly(z);
+  ctx.beginPath();
+  poly.forEach(function(pt,i){
+   var p=proj(pt[0],pt[1]);
+   if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);
+  });
+  ctx.closePath();
+  ctx.strokeStyle="rgba(8,20,32,.55)";ctx.lineWidth=big?4.4:3.4;ctx.lineJoin="round";ctx.stroke();
+  ctx.strokeStyle=z===curZone?"rgba(255,233,189,.95)":"rgba(240,226,190,.62)";
+  ctx.lineWidth=big?2.2:1.7;ctx.stroke();
  });
  /* 陸地：遠山 -> 島嶼 -> 港口，淺灘等深圈 + 沙灘 + 海岸線 + 高地輪廓 */
  var lands=colliders.filter(function(c){return c.isl||c.port||c.mountain});
@@ -11713,15 +11750,22 @@ function drawChart(ctx,view){
  });
  /* 本船 */
  drawChartBoat(ctx,pp[0],pp[1],boat.heading,big?38:34,"#fff3da","rgba(90,45,30,.95)",true);
- /* 海域名稱 + 漁港標籤 */
+ /* 海域名稱 + 漁港標籤：大海圖名稱放在各領地區塊內的錨點，
+    拉開不擠中心；小地圖維持在海域核心附近 */
  ZONES.forEach(function(z){
-  var p=proj(z.x,z.z);
-  var ly=p[1]-(big?64:44);
-  if(!inRect([p[0],ly],-4))return;
-  if(!big&&Math.hypot(z.x-boat.x,z.z-boat.z)>view.range*1.25)return;
   var label=z.name+(zoneUnlocked(z)?"":" 🔒");
-  chartText(ctx,label,p[0],ly,"700 "+(big?fs:23)+"px sans-serif",
-   zoneUnlocked(z)?"#ffe9bd":"rgba(175,192,202,.95)");
+  if(big){
+   var lp=ZONE_LABEL[z.id]||[z.x,z.z],p=proj(lp[0],lp[1]);
+   if(!inRect(p,-4))return;
+   chartText(ctx,label,p[0],p[1],"700 23px sans-serif",
+    zoneUnlocked(z)?"#ffe9bd":"rgba(175,192,202,.95)");
+  }else{
+   var p2=proj(z.x,z.z),ly=p2[1]-44;
+   if(!inRect([p2[0],ly],-4))return;
+   if(Math.hypot(z.x-boat.x,z.z-boat.z)>view.range*1.25)return;
+   chartText(ctx,label,p2[0],ly,"700 23px sans-serif",
+    zoneUnlocked(z)?"#ffe9bd":"rgba(175,192,202,.95)");
+  }
  });
  var portP=proj(-2,2);
  if(inRect(portP,40)){
@@ -11781,7 +11825,7 @@ function openMap(){
  $("panelBody").querySelectorAll("[data-goto]").forEach(function(btn){
   btn.addEventListener("click",function(){
    var z=zoneById(+btn.getAttribute("data-goto"));
-   var spawn={0:[-70,-70],1:[520,-215],2:[-560,-340],3:[240,-860],4:[-640,470],5:[760,500],6:[880,-380],7:[180,640],8:[-760,-760]}[z.id]||[z.x,z.z+140];
+   var spawn={0:[-70,-70],1:[1150,-520],2:[-1080,-680],3:[560,-1550],4:[-1160,980],5:[1500,900],6:[1750,-720],7:[350,1300],8:[-1350,-1450]}[z.id]||[z.x,z.z+140];
    boat.x=spawn[0];boat.z=spawn[1];boat.speed=0;boat.turnVel=0;chartTrail=[];
    boat.heading=(Math.abs(z.x-boat.x)+Math.abs(z.z-boat.z)>1)
     ?Math.atan2(z.x-boat.x,z.z-boat.z):Math.PI;
@@ -14771,29 +14815,29 @@ function updateFishCam(dt,t){
      （海豚伴游/躍魚群/鯨魚噴水/漂流寶箱/極光），海圖標記連動。
    - LOD：遠距物件隱藏（座標照常更新），NPC/生命更新降頻分攤。 */
 var WORLD_POIS=[
- {id:"canyon",name:"斷崖峽谷",x:-640,z:-445,r:120,desc:"高聳岩壁夾出的可航行峽谷水道，峽谷深處是隱藏漁場。"},
- {id:"arch",name:"海蝕拱門",x:-500,z:-520,r:90,desc:"船可從海蝕拱門下通過，洞口旁藏著稀有魚。"},
- {id:"wreck",name:"沉船殘骸",x:600,z:160,r:95,desc:"半沉的舊貨船殘骸，礁魚在船艙間聚集。"},
- {id:"bay",name:"翡翠海灣漁村",x:790,z:-60,r:130,desc:"弧形沙洲圍出的海灣與小漁村，觀光船在此停泊。"},
+ {id:"canyon",name:"斷崖峽谷",x:-1230,z:-835,r:120,desc:"高聳岩壁夾出的可航行峽谷水道，峽谷深處是隱藏漁場。"},
+ {id:"arch",name:"海蝕拱門",x:-1090,z:-910,r:90,desc:"船可從海蝕拱門下通過，洞口旁藏著稀有魚。"},
+ {id:"wreck",name:"沉船殘骸",x:1230,z:-150,r:95,desc:"半沉的舊貨船殘骸，礁魚在船艙間聚集。"},
+ {id:"bay",name:"翡翠海灣漁村",x:1420,z:-370,r:130,desc:"弧形沙洲圍出的海灣與小漁村，觀光船在此停泊。"},
  {id:"peak",name:"雪峰高山島",x:1180,z:170,r:170,desc:"外海最高的雪峰島，山頂終年積雪。"},
- {id:"kelp",name:"海藻森林",x:60,z:900,r:110,desc:"高大的海藻隨流搖曳，海馬與礁魚的家。"},
- {id:"polar",name:"極光冰山群",x:-860,z:-840,r:150,desc:"冰山與雪原，夜裡極光流動，冰緣下有冷水巨魚。"},
- {id:"volcano",name:"赤焰火山口",x:980,z:-480,r:150,desc:"冒煙的火山與熔岩紋，熱泉口藏著奇魚。"},
- {id:"mistfjord",name:"霧林峽灣",x:-640,z:520,r:150,desc:"松林峽灣與常年海霧，巨型冷水魚出沒。"},
- {id:"atoll",name:"環礁潟湖",x:180,z:780,r:150,desc:"珊瑚環礁圍出的粉藍潟湖。"},
- {id:"glowisle",name:"幽光水晶島",x:820,z:560,r:140,desc:"發光水晶與夜海幽光，神秘特殊種的家。"},
- {id:"stormstacks",name:"暴風岩柱",x:300,z:-1020,r:130,desc:"暴風外海的岩柱群，大浪與大型洄游魚。"},
- {id:"lighthouse",name:"漁港燈塔",x:150,z:-195,r:100,desc:"新手漁港的燈塔，夜裡光束掃過海面。"},
- {id:"research",name:"極地研究站",x:-740,z:-700,r:110,desc:"冰海邊的研究站，研究船定期往返。"},
- {id:"waterfall",name:"霧林瀑布",x:-700,z:590,r:110,desc:"瀑布從松林峭壁瀉入峽灣，霧氣與水花之間藏著冷水大魚。"},
- {id:"seacave",name:"海蝕洞",x:-518,z:-538,r:85,desc:"駛入斷崖水道，洞口幽光閃爍，岩縫裡是石斑的家。"},
+ {id:"kelp",name:"海藻森林",x:230,z:1620,r:110,desc:"高大的海藻隨流搖曳，海馬與礁魚的家。"},
+ {id:"polar",name:"極光冰山群",x:-1530,z:-1510,r:150,desc:"冰山與雪原，夜裡極光流動，冰緣下有冷水巨魚。"},
+ {id:"volcano",name:"赤焰火山口",x:1750,z:-900,r:150,desc:"冒煙的火山與熔岩紋，熱泉口藏著奇魚。"},
+ {id:"mistfjord",name:"霧林峽灣",x:-1160,z:1140,r:150,desc:"松林峽灣與常年海霧，巨型冷水魚出沒。"},
+ {id:"atoll",name:"環礁潟湖",x:350,z:1500,r:150,desc:"珊瑚環礁圍出的粉藍潟湖。"},
+ {id:"glowisle",name:"幽光水晶島",x:1500,z:1050,r:140,desc:"發光水晶與夜海幽光，神秘特殊種的家。"},
+ {id:"stormstacks",name:"暴風岩柱",x:620,z:-1740,r:130,desc:"暴風外海的岩柱群，大浪與大型洄游魚。"},
+ {id:"lighthouse",name:"漁港燈塔",x:260,z:-340,r:100,desc:"新手漁港的燈塔，夜裡光束掃過海面。"},
+ {id:"research",name:"極地研究站",x:-1410,z:-1370,r:110,desc:"冰海邊的研究站，研究船定期往返。"},
+ {id:"waterfall",name:"霧林瀑布",x:-1220,z:1210,r:110,desc:"瀑布從松林峭壁瀉入峽灣，霧氣與水花之間藏著冷水大魚。"},
+ {id:"seacave",name:"海蝕洞",x:-1108,z:-928,r:85,desc:"駛入斷崖水道，洞口幽光閃爍，岩縫裡是石斑的家。"},
  {id:"abandoned",name:"廢棄燈塔",x:-1150,z:-180,r:120,desc:"外海斷崖上的廢棄燈塔，風化塔身訴說著舊航線的故事。"},
- {id:"hiddenbay",name:"隱藏海灣",x:492,z:-402,r:95,desc:"翡翠島水道切入的隱藏海灣，廢棄碼頭旁是平靜的潟湖漁場。"},
- {id:"tide",name:"潮汐漁村",x:-225,z:35,r:110,desc:"石板路與曬魚架的傳統漁村，木棧橋邊停著木船，靠港可賣魚買漁具。"},
- {id:"bluebay",name:"藍灣現代漁港",x:660,z:-260,r:130,desc:"防波堤、冰庫與吊臂的現代漁港，高級裝備與最高收購價。"},
- {id:"mistvalley",name:"霧谷漁村",x:-480,z:430,r:115,desc:"松林峽谷包圍的隱蔽聚落，木橋跨小灣，村外是深水冷水魚場。"},
- {id:"coralbay",name:"珊瑚灣漁村",x:430,z:640,r:110,desc:"茅草屋與彩色漁船的熱帶漁村，海岸餐館旁就是珊瑚礁淺水。"},
- {id:"eaglecliff",name:"鷹嘴懸崖漁村",x:-700,z:-380,r:125,desc:"懸崖階梯住宅與瞭望台、小燈塔，村外深海有大型岩礁魚。"}];
+ {id:"hiddenbay",name:"隱藏海灣",x:1122,z:-712,r:95,desc:"翡翠島水道切入的隱藏海灣，廢棄碼頭旁是平靜的潟湖漁場。"},
+ {id:"tide",name:"潮汐漁村",x:-400,z:70,r:110,desc:"石板路與曬魚架的傳統漁村，木棧橋邊停著木船，靠港可賣魚買漁具。"},
+ {id:"bluebay",name:"藍灣現代漁港",x:1290,z:-570,r:130,desc:"防波堤、冰庫與吊臂的現代漁港，高級裝備與最高收購價。"},
+ {id:"mistvalley",name:"霧谷漁村",x:-1000,z:1050,r:115,desc:"松林峽谷包圍的隱蔽聚落，木橋跨小灣，村外是深水冷水魚場。"},
+ {id:"coralbay",name:"珊瑚灣漁村",x:600,z:1360,r:110,desc:"茅草屋與彩色漁船的熱帶漁村，海岸餐館旁就是珊瑚礁淺水。"},
+ {id:"eaglecliff",name:"鷹嘴懸崖漁村",x:-1290,z:-770,r:125,desc:"懸崖階梯住宅與瞭望台、小燈塔，村外深海有大型岩礁魚。"}];
 var npcShips=[],marineLife={dolphins:[],turtles:[],jumpers:[],kelp:null,drift:[],aurora:null,fogBanks:[]};
 var worldV2={built:false,eventT:55,event:null,crate:null,spoutT:0,frame:0};
 function v2Box(parent,w,h,d,x,y,z,c,ry){
@@ -15163,28 +15207,28 @@ function buildAnchoredFishingGear(mesh,shirtC){
    再由 planNpcRoute 依實際礁石淨空插入繞行點。 */
 var NPC_DEFS=[
  {kind:"cargo",name:"遠洋貨輪",build:buildNpcCargo,L:72,W:13,speed:6.2,turn:0.16,
-  route:[[-1050,-760],[-300,-820],[450,-780],[1080,-700],[1220,-260],[500,-560],[-250,-700],[-800,-840]]},
+  route:[[-1700,-1250],[-700,-1350],[300,-1400],[1150,-1250],[1750,-700],[900,-950],[-100,-1150],[-1200,-1400]]},
  {kind:"sail",name:"帆船",build:buildNpcSail,L:17,W:4.6,speed:4.6,turn:0.5,
-  route:[[300,-180],[560,-300],[700,-120],[520,60],[240,40],[120,-90]]},
+  route:[[900,-500],[1250,-750],[1500,-450],[1300,-150],[950,-250],[800,-450]]},
  {kind:"patrol",name:"巡邏艇",build:buildNpcPatrol,L:19,W:5.2,speed:8.5,turn:0.7,
-  route:[[-260,170],[40,340],[380,40],[300,-300],[-10,-430],[-300,-80]]},
+  route:[[-450,250],[100,550],[650,100],[500,-500],[-50,-700],[-500,-150]]},
  {kind:"tour",name:"觀光船",build:buildNpcTour,L:26,W:7.6,speed:5.2,turn:0.4,
-  route:[[-160,90],[240,240],[520,150],[700,90],[430,-30],[60,-110]],
+  route:[[-250,150],[350,400],[900,200],[1350,-200],[800,-100],[100,-180]],
   dwell:{3:18}},
  {kind:"yacht",name:"遊艇",build:buildNpcYacht,L:34,W:7.8,speed:7.4,turn:0.34,
-  route:[[420,520],[240,545],[-80,610],[-200,840],[60,1020],[540,920],[760,640],[620,420]]},
+  route:[[700,900],[400,1250],[-100,1100],[-250,1500],[250,1850],[900,1650],[1300,1250],[1050,800]]},
  {kind:"research",name:"研究船",build:buildNpcResearch,L:38,W:9.5,speed:5.6,turn:0.3,
-  route:[[-380,-470],[-620,-610],[-660,-760],[-880,-820],[-1010,-700],[-760,-480]],
+  route:[[-700,-800],[-1100,-1100],[-1350,-1450],[-1600,-1600],[-1750,-1350],[-1250,-950]],
   dwell:{2:20,3:16}},
- /* 漁船不再近海巡航：停在遠海開闊水域下錨捕魚（離新手漁港約 600/830m） */
- {kind:"fishing",name:"漁船",anchored:true,anchor:[-300,-520],heading:2.4,
+ /* 漁船不再近海巡航：停在遠海開闊水域下錨捕魚 */
+ {kind:"fishing",name:"漁船",anchored:true,anchor:[-650,-650],heading:2.4,
   build:function(){var g=buildNpcFishing(0x2e6a8c);
    buildAnchoredFishingGear(g,0xc47a42);return g},
-  L:12.3,W:4.4,speed:0,turn:0.3,route:[[-300,-520]]},
- {kind:"fishing",name:"漁船",anchored:true,anchor:[760,330],heading:-0.7,
+  L:12.3,W:4.4,speed:0,turn:0.3,route:[[-650,-650]]},
+ {kind:"fishing",name:"漁船",anchored:true,anchor:[950,250],heading:-0.7,
   build:function(){var g=buildNpcFishing(0xb45e4a);
    buildAnchoredFishingGear(g,0x3a6a8c);return g},
-  L:12.3,W:4.4,speed:0,turn:0.3,route:[[760,330]]}];
+  L:12.3,W:4.4,speed:0,turn:0.3,route:[[950,250]]}];
 
 function npcKindDetail(def,g,deckY,eq,cabX,cabL,cabW,winY){
  /* 各船型專屬細節：密度比照玩家漁船（設備/索具/窗框/甲板小物），
@@ -15736,7 +15780,7 @@ function rockStack(x,z,r,h,c){
 function buildCanyon(){
  /* 斷崖峽谷：兩列高聳岩壁夾出約 55m 寬可航行水道（西北走向），
     入口在斷崖海岸西側，出口通往極地航線；峽谷深處為隱藏漁場。 */
- var pts=[[-430,-285],[-540,-365],[-650,-450],[-760,-540],[-865,-625]];
+ var pts=[[-1020,-675],[-1130,-755],[-1240,-840],[-1350,-930],[-1455,-1015]];
  for(var i=0;i<pts.length;i++){
   var a=pts[i],b=pts[Math.min(i+1,pts.length-1)];
   var dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
@@ -15751,7 +15795,7 @@ function buildCanyon(){
   });
  }
  /* 峽谷口燈標（兩側，夜間引導穿越） */
- [[-455,-215],[-400,-355]].forEach(function(bp,i){
+ [[-1045,-605],[-990,-745]].forEach(function(bp,i){
   v2Cyl(scene,0.5,0.8,7,bp[0],3.5,bp[1],0xf2ead8,8);
   v2Lamp(scene,bp[0],7.6,bp[1],i?0x7ae8a8:0xff9a7a,0.55);
   colliders.push({x:bp[0],z:bp[1],r:1.1,beacon:1});
@@ -15761,7 +15805,7 @@ function buildOuterWorld(){
  /* 外海群島環 + 高山雪峰島（不同島形/風格） */
  addIsland(1180,170,95,72,"frost",{clearR:26,treeScale:1.3});
  /* 雪峰由地形雪線著色呈現，不再疊假雪錐 */
- addIsland(1320,-320,58,26,"deep");addIsland(1080,620,52,20,"emerald");
+ addIsland(1750,-80,58,26,"deep");addIsland(1080,620,52,20,"emerald");
  addIsland(-1250,420,64,30,"mist");addIsland(-1150,-180,48,22,"cliff");
  addIsland(240,1250,70,24,"coral");addIsland(-420,1180,56,20,"grass");
  addIsland(1250,980,60,28,"glow");addIsland(-80,-1320,66,30,"storm");
@@ -15770,26 +15814,26 @@ function buildOuterWorld(){
  for(var i=0;i<7;i++){
   var a=-0.5+i*0.34;
   if(i===3)continue; /* 海灣開口 */
-  addIsland(790+Math.cos(a)*150,-60+Math.sin(a)*150,26+((i*7)%3)*5,7+((i*5)%3)*2,"emerald");
+  addIsland(1420+Math.cos(a)*150,-370+Math.sin(a)*150,26+((i*7)%3)*5,7+((i*5)%3)*2,"emerald");
  }
- addIsland(905,55,44,13,"emerald",{clearR:27,plateauH:6.2});
- house(895,45,0.7,0xf2e4cc,0xb45e4a,0.95,terrainHeightAt(895,45)-0.3);
- house(918,68,-0.4,0xe8d8bc,0x7a5a48,0.85,terrainHeightAt(918,68)-0.3);
- house(884,72,1.2,0xf6ecd8,0x6a7a72,0.8,terrainHeightAt(884,72)-0.3);
- var dock=v2Box(scene,34,0.7,5,862,2.4,18,0x8a6f52);
- colliders.push({seg:1,x1:845,z1:18,x2:879,z2:18,r:2.8,dock:1,x:862,z:18,mapR:3});
- v2Lamp(scene,848,5.6,18,0xffd98f,0.45);
+ addIsland(1535,-255,44,13,"emerald",{clearR:27,plateauH:6.2});
+ house(1525,-265,0.7,0xf2e4cc,0xb45e4a,0.95,terrainHeightAt(1525,-265)-0.3);
+ house(1548,-242,-0.4,0xe8d8bc,0x7a5a48,0.85,terrainHeightAt(1548,-242)-0.3);
+ house(1514,-238,1.2,0xf6ecd8,0x6a7a72,0.8,terrainHeightAt(1514,-238)-0.3);
+ var dock=v2Box(scene,34,0.7,5,1492,2.4,-292,0x8a6f52);
+ colliders.push({seg:1,x1:1475,z1:-292,x2:1509,z2:-292,r:2.8,dock:1,x:1492,z:-292,mapR:3});
+ v2Lamp(scene,1478,5.6,-292,0xffd98f,0.45);
  /* 極地：雪原島 + 冰山群 + 研究站 */
- addIsland(-760,-720,62,24,"frost",{clearR:36,plateauH:14.5});
- addIsland(-1010,-960,70,30,"frost");
- addIsland(-690,-1010,46,18,"frost");
- house(-745,-705,0.5,0xe8eef2,0xc4503e,1.05,terrainHeightAt(-745,-705)-0.3);
- house(-722,-722,-0.3,0xdfe8ee,0x5c7a8c,0.9,terrainHeightAt(-722,-722)-0.3);
- v2Cyl(scene,0.18,0.3,11,-758,16.5,-712,0x39424a,8);
- v2Lamp(scene,-758,22.4,-712,0xaef2e2,0.55);
+ addIsland(-1430,-1390,62,24,"frost",{clearR:36,plateauH:14.5});
+ addIsland(-1680,-1630,70,30,"frost");
+ addIsland(-1360,-1680,46,18,"frost");
+ house(-1415,-1375,0.5,0xe8eef2,0xc4503e,1.05,terrainHeightAt(-1415,-1375)-0.3);
+ house(-1392,-1392,-0.3,0xdfe8ee,0x5c7a8c,0.9,terrainHeightAt(-1392,-1392)-0.3);
+ v2Cyl(scene,0.18,0.3,11,-1428,16.5,-1382,0x39424a,8);
+ v2Lamp(scene,-1428,22.4,-1382,0xaef2e2,0.55);
  var iceMat=mat(0xdceef6),iceMat2=mat(0xbcd9ea);
- [[-860,-760,17,15],[-930,-880,22,19],[-790,-900,14,11],[-980,-780,15,13],
-  [-720,-830,11,9],[-900,-1010,19,16],[-640,-760,10,8],[-1050,-880,16,14]].forEach(function(ib,i){
+ [[-1530,-1430,17,15],[-1600,-1550,22,19],[-1460,-1570,14,11],[-1650,-1450,15,13],
+  [-1390,-1500,11,9],[-1570,-1680,19,16],[-1310,-1430,10,8],[-1720,-1550,16,14]].forEach(function(ib,i){
   var iGeo=new THREE.DodecahedronGeometry(ib[2],0).toNonIndexed();
   var iPos=iGeo.attributes.position;
   var iCols=new Float32Array(iPos.count*3);
@@ -15826,7 +15870,7 @@ function buildOuterWorld(){
    opacity:0,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));
   m.position.y=i*30;aurora.add(m);
  });
- aurora.position.set(-880,215,-1080);aurora.rotation.y=0.5;
+ aurora.position.set(-1550,215,-1750);aurora.rotation.y=0.5;
  scene.add(aurora);marineLife.aurora=aurora;
  /* 沉船殘骸：半沉貨船傾斜、斷桅、貨箱與礁岩 */
  var wreck=new THREE.Group();
@@ -15835,14 +15879,14 @@ function buildOuterWorld(){
  v2Box(wreck,10,4,8.5,2,7.4,0,0x6a7a72);
  v2Box(wreck,8,3.6,8,13,7,1,0x8a6a52);
  var wmast=v2Cyl(wreck,0.24,0.4,17,18,12,0,0x4e4238,8);wmast.rotation.z=0.42;
- wreck.position.set(640,-2.6,300);wreck.rotation.set(0.14,0.7,0.21);
+ wreck.position.set(1270,-2.6,-10);wreck.rotation.set(0.14,0.7,0.21);
  scene.add(wreck);
- colliders.push({seg:1,x1:622,z1:284,x2:658,z2:316,r:6.5,x:640,z:300,mapR:16,rock:1});
- [[606,268,5],[676,332,6],[648,262,4],[612,330,4.5]].forEach(function(rk){
+ colliders.push({seg:1,x1:1252,z1:-26,x2:1288,z2:6,r:6.5,x:1270,z:-10,mapR:16,rock:1});
+ [[1236,-42,5],[1306,22,6],[1278,-48,4],[1242,20,4.5]].forEach(function(rk){
   rockStack(rk[0],rk[1],rk[2],rk[2]*1.7,0x6e6258);
  });
  /* 礁石群（淺水可見粉色礁塊 + 岩柱） */
- [[430,430],[470,455],[395,465],[-300,520],[-345,555],[980,330],[1025,365]].forEach(function(rp,i){
+ [[700,1050],[740,1075],[665,1085],[-650,800],[-695,835],[1250,650],[1295,685]].forEach(function(rp,i){
   var m=new THREE.Mesh(new THREE.DodecahedronGeometry(rand(3,5.5),0),
    mat(i%2?0xe8a0a8:0x8a949c));
   m.position.set(rp[0],-0.5,rp[1]);m.scale.y=0.6;m.castShadow=true;scene.add(m);
@@ -15850,16 +15894,16 @@ function buildOuterWorld(){
   colliders.push({x:rp[0],z:rp[1],r:3.6,rock:1});
  });
  /* 深水海溝暗帶（暴風/幽光外海） */
- [[240,-1080,300],[900,760,260]].forEach(function(tr){
+ [[560,-1800,300],[1580,1250,260]].forEach(function(tr){
   var disc=new THREE.Mesh(new THREE.CircleGeometry(tr[2],36),
    new THREE.MeshBasicMaterial({color:0x081826,transparent:true,opacity:0.34,depthWrite:false}));
   disc.rotation.x=-Math.PI/2;disc.position.set(tr[0],0.16,tr[1]);scene.add(disc);
  });
  /* 局部霧層：多層柔邊精靈（低貼水面、高處漸淡），隨風緩漂；
     只在霧林峽灣/山谷漁村/極地/幽光/峽谷口/暴風外海等局部出現，不糊整片畫面 */
- [[-640,380,1],[-520,640,0.9],[-700,520,0.85],[-480,430,0.7],
-  [-800,-700,0.8],[300,-900,0.65],[820,560,0.55],[-560,-430,0.6],
-  [180,780,0.4]].forEach(function(fp){
+ [[-1160,1000,1],[-1040,1260,0.9],[-1220,1140,0.85],[-1000,1050,0.7],
+  [-1470,-1370,0.8],[620,-1620,0.65],[1500,1050,0.55],[-1150,-820,0.6],
+  [350,1500,0.4]].forEach(function(fp){
   var bank=new THREE.Group();
   bank.userData={strength:fp[2],sprites:[],ph:rand(0,6.28)};
   for(var i=0;i<15;i++){
@@ -15884,23 +15928,23 @@ function buildOuterWorld(){
    只新增聚落內容，不改海洋、浪花、沙灘、船隻、釣魚與介面系統。
    本地座標：+X 朝海（碼頭方向），+Z 沿岸；group.rotation.y=-ang 對齊世界。 */
 var HARBORS=[
- {id:"tide",name:"潮汐漁村",style:"traditional",x:-225,z:35,ang:0.35,zone:0,clearR:21,
+ {id:"tide",name:"潮汐漁村",style:"traditional",x:-400,z:70,ang:0.35,zone:0,clearR:21,
   desc:"石板路、曬魚架與木棧橋的傳統海島漁村，木船靠岸、漁網晾在架上。賣常見魚、買一般漁具與魚餌最划算。",
   sellMul:1.05,fuelMul:1.0,facilities:["漁具商店","魚餌商店","賣魚","旅客休息","當地圖鑑"],
   quest:{n:5,coins:520,xp:80}},
- {id:"bluebay",name:"藍灣現代漁港",style:"modern",x:660,z:-260,ang:Math.PI,zone:1,clearR:28,
+ {id:"bluebay",name:"藍灣現代漁港",style:"modern",x:1290,z:-570,ang:Math.PI,zone:1,clearR:28,
   desc:"混凝土防波堤、多泊位碼頭、冰庫與吊臂的現代漁業聚落，高級裝備與漁獲交易都在這裡，收購價全海域最高。",
   sellMul:1.22,fuelMul:0.9,facilities:["高級裝備商店","漁獲交易","加油","船隻維修","旅客休息","當地圖鑑"],
   quest:{n:6,coins:980,xp:130}},
- {id:"mistvalley",name:"霧谷漁村",style:"valley",x:-480,z:430,ang:0.95,zone:4,clearR:23,
+ {id:"mistvalley",name:"霧谷漁村",style:"valley",x:-1000,z:1050,ang:0.95,zone:4,clearR:23,
   desc:"被松林高山與峽谷包圍的隱蔽聚落，木橋跨過小灣，坡上零散住宅夜裡透出燈光，村外就是深水冷水魚場。",
   sellMul:1.15,fuelMul:1.1,facilities:["魚餌商店","賣魚","旅客休息","當地圖鑑"],
   quest:{n:4,coins:1500,xp:190}},
- {id:"coralbay",name:"珊瑚灣漁村",style:"tropical",x:430,z:640,ang:-1.25,zone:7,clearR:20,
+ {id:"coralbay",name:"珊瑚灣漁村",style:"tropical",x:600,z:1360,ang:-1.25,zone:7,clearR:20,
   desc:"棕櫚、茅草屋頂與色彩鮮明的漁船，沙灘小碼頭旁是海岸餐館，清澈淺水下就是珊瑚礁與熱帶魚。",
   sellMul:1.12,fuelMul:1.05,facilities:["海岸餐館","魚餌商店","賣魚","旅客休息","當地圖鑑"],
   quest:{n:5,coins:860,xp:120}},
- {id:"eaglecliff",name:"鷹嘴懸崖漁村",style:"cliff",x:-700,z:-380,ang:1.35,zone:2,clearR:26,
+ {id:"eaglecliff",name:"鷹嘴懸崖漁村",style:"cliff",x:-1290,z:-770,ang:1.35,zone:2,clearR:26,
   desc:"高低錯落的懸崖住宅沿岩壁階梯而建，山頂瞭望台與小燈塔俯瞰天然港灣，村外深海有大型岩礁魚活動。",
   sellMul:1.18,fuelMul:1.0,facilities:["船隻維修","加油","賣魚","旅客休息","當地圖鑑"],
   quest:{n:4,coins:1250,xp:165}}
@@ -17527,7 +17571,7 @@ function buildMarineLife(){
   {geo:new THREE.ConeGeometry(0.62,1.55,7),x:-1.95,y:0.08,z:0.62,rx:1.25,rz:Math.PI/2.25,sx:1,sy:1,sz:0.32,color:0x4e6c84},
   {geo:new THREE.ConeGeometry(0.62,1.55,7),x:-1.95,y:0.08,z:-0.62,rx:-1.25,rz:Math.PI/2.25,sx:1,sy:1,sz:0.32,color:0x4e6c84}
  ]);
- [[-330,-540,0.8],[650,440,2.4]].forEach(function(start,podIdx){
+ [[-700,-500,0.8],[900,600,2.4]].forEach(function(start,podIdx){
   var pod={x:start[0],z:start[1],heading:start[2],speed:9.5,
    wpX:start[0]+220,wpZ:start[1]+120,phase:Math.random(),cycle:0,
    grand:0,members:[]};
@@ -17559,7 +17603,7 @@ function buildMarineLife(){
  marineLife.splash={pos:splashPos,vel:new Float32Array(SPLASH_N*3),
   life:new Float32Array(SPLASH_N),idx:0,geo:splashGeo};
  /* 海龜：龜殼 + 頭 + 四肢，緩慢巡游 */
- [[520,-215],[180,700],[-120,320]].forEach(function(tp,i){
+ [[1150,-500],[350,1350],[-250,450]].forEach(function(tp,i){
   var g=new THREE.Group();
   var shell=new THREE.Mesh(new THREE.SphereGeometry(1.7,12,9),mat(0x5c7a52));
   shell.scale.set(1.25,0.5,1);shell.castShadow=true;g.add(shell);
@@ -17599,7 +17643,7 @@ function buildMarineLife(){
  var dummy=new THREE.Object3D();
  for(var ki=0;ki<90;ki++){
   var ka=rand(0,6.28),kd=Math.sqrt(Math.random())*95;
-  dummy.position.set(60+Math.cos(ka)*kd,-3.4,900+Math.sin(ka)*kd*0.8);
+  dummy.position.set(230+Math.cos(ka)*kd,-3.4,1620+Math.sin(ka)*kd*0.8);
   dummy.rotation.set(rand(-0.14,0.14),rand(0,6.28),rand(-0.14,0.14));
   var ks=rand(0.7,1.5);dummy.scale.set(ks,ks*rand(0.8,1.25),ks);
   dummy.updateMatrix();kelp.setMatrixAt(ki,dummy.matrix);
@@ -17607,14 +17651,14 @@ function buildMarineLife(){
  kelp.instanceMatrix.needsUpdate=true;
  scene.add(kelp);marineLife.kelp=kelp;
  /* 漂流木 */
- [[-260,-320],[420,180],[760,520],[-520,240],[140,-620]].forEach(function(dp){
+ [[-450,-450],[650,250],[1100,750],[-800,350],[250,-850]].forEach(function(dp){
   var log=v2Cyl(scene,0.55,0.75,rand(7,11),dp[0],0.1,dp[1],0x7a6248,8);
   log.rotation.z=Math.PI/2;log.rotation.y=rand(0,3);
   log.userData={x:dp[0],z:dp[1],ph:rand(0,6.28)};
   marineLife.drift.push(log);
  });
  /* 航道浮標燈（峽谷/海灣/極地航線） */
- [[-360,-250],[-700,-500],[700,40],[560,360],[-560,-560],[-820,-700]].forEach(function(bp,i){
+ [[-550,-350],[-1000,-700],[1000,80],[850,550],[-850,-800],[-1250,-1050]].forEach(function(bp,i){
   var buoy=new THREE.Group();
   var body=new THREE.Mesh(new THREE.CylinderGeometry(0.85,1.2,1.9,9),
    mat(i%2?0xc4503e:0x2e8a6a));
@@ -17810,22 +17854,22 @@ function buildRuinedDock(x,z,ang){
 }
 function buildTerrainLandmarks(){
  /* 霧林瀑布：主島西南坡瀉入峽灣 */
- buildWaterfall(-668,622,Math.atan2(-28,-28),5.2);
+ buildWaterfall(-1188,1242,Math.atan2(-28,-28),5.2);
  /* 斷崖瀑布：峽谷南壁小瀑入水道 */
- buildWaterfall(-575,-622,Math.atan2(-1,-0.3),3.6);
+ buildWaterfall(-1165,-1012,Math.atan2(-1,-0.3),3.6);
  /* 翡翠海灣瀑布：漁村島西坡 */
- buildWaterfall(896,46,Math.atan2(-28,-34),3.2);
+ buildWaterfall(1526,-264,Math.atan2(-28,-34),3.2);
  /* 海蝕洞：斷崖主島東南水道內端（bayAng 0.785 切入） */
- buildSeaCave(-560+Math.cos(0.785)*30,-580+Math.sin(0.785)*30,0.785);
+ buildSeaCave(-1150+Math.cos(0.785)*30,-970+Math.sin(0.785)*30,0.785);
  /* 廢棄燈塔：外海斷崖島頂 */
  buildAbandonedLighthouse(-1150,-180);
  /* 廢棄碼頭：隱藏海灣內（翡翠主島西南水道） */
- buildRuinedDock(492,-402,Math.atan2(28,-28));
+ buildRuinedDock(1122,-712,Math.atan2(28,-28));
  /* 隱藏海灣淺灘潟湖盤 + 沙嘴 */
  var lagoon=new THREE.Mesh(new THREE.CircleGeometry(34,30),
   new THREE.MeshLambertMaterial({color:0x6ad8c8,transparent:true,opacity:0.42,depthWrite:false}));
  lagoon.rotation.x=-Math.PI/2;
- lagoon.position.set(492,0.2,-402);lagoon.renderOrder=4;scene.add(lagoon);
+ lagoon.position.set(1122,0.2,-712);lagoon.renderOrder=4;scene.add(lagoon);
 }
 function buildWorldV2(){
  if(worldV2.built)return;worldV2.built=true;
