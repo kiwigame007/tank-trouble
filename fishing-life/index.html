@@ -18705,6 +18705,10 @@ function bossInfo(){
    tension:Math.round(F.tension),tensionZone:bossTensionZone(F.tension),
    frenzy:!!F.frenzy,frenzyKind:F.frenzyKind,exhausted:!!F.bossExhausted,
    burstSpent:!!F.burstSpent,burstRecoverT:Math.round((F.burstRecoverT||0)*10)/10,
+   frenzyPull:{index:F.frenzyPullIndex||0,count:F.frenzyPullCount||0,
+    active:(F.frenzyPulls||[]).length,
+    log:(F.frenzyPullLog||[]).map(function(p){return{n:p.n,
+     strength:Math.round(p.strength*10)/10,applied:Math.round(p.applied*10)/10}})},
    tranqK:Math.round(bossTranqK()*100)/100,
    burstCap:F.burstEpisode?Math.round((F.burstCap||65)*10)/10:null,
    burstCeil:F.burstEpisode?Math.round((F.burstStartTension||0)+(F.burstCap||65)):null,
@@ -19423,6 +19427,8 @@ function hookBoss(){
  F.frenzy=false;F.frenzyKind=null;F.frenzyT=0;F.frenzyDur=1;F.frenzyPow=1;
  F.frenzyNext=rand(13,18);F.frenzyWarn=false;F.holdT=0;F.enrage=1;
  F.burstEpisode=false;F.burstStartTension=0;F.burstCap=65;F.burstSpent=false;
+ F.frenzyPullCount=0;F.frenzyPullIndex=0;F.frenzyPullNextT=999;
+ F.frenzyPullInterval=0.72;F.frenzyPulls=[];F.frenzyPullLog=[];
  F.burstRecoverT=0;F.bossExhausted=false;
  F.shake=0.3;F.alarmT=0;F.foamT=0;F.rollDir=Math.random()<0.5?-1:1;
  F.camShot="wide";F.camShotT=0;
@@ -19459,27 +19465,79 @@ var BOSS_FRENZY_KINDS={
  roll:{name:"翻身甩頭！",sub:"小心甩鉤，進度一直掉！"}};
 function bossTensionZone(t){return t>=90?3:t>=75?2:t>=55?1:0}
 function bossTranqK(){return F&&F.tranqK!==undefined?F.tranqK:1}
-/* 單次爆發張力上限（階段三/四）：一次爆發（一般猛拉或瘋狂，含瞬間
-   衝擊、持續暴增與轉向衝擊）最多把張力拉高 65 個百分點——爆發開始
-   時張力在三分之一線（約 33%）以內，最高只到約 98%，不會被一次
-   爆發直接衝破 100% 斷線。爆發開始時麻醉已生效，上限再壓低一點
-   （全效約 61）。爆發中途才打麻醉不改上限，靠原本的壓低爆發力量、
-   縮短瘋狂救命。階段一/二不設上限，維持原本節奏。 */
+/* 一般猛拉的單次張力上限（階段三/四）：一次一般爆發最多把張力拉高
+   65 個百分點，麻醉生效時再壓低一點。瘋狂爆發不共用這個上限：
+   瘋狂的 5～6 次拉扯各自獨立排程、各自計算，後段拉扯不能被前段
+   已用掉的額度、冷卻或動畫狀態吞掉（見 bossFrenzyPullUpdate）。 */
 function bossBurstBegin(){
- if(F.bossExhausted)return; /* 疲憊階段不再爆發 */
- if(F.burstEpisode)return; /* 已在同一次爆發中（一般猛拉接瘋狂也算一次） */
+ if(F.bossExhausted||F.frenzy)return; /* 疲憊無爆發；瘋狂拉扯獨立計算 */
+ if(F.burstEpisode)return;
  F.burstEpisode=true;F.burstSpent=false;
  F.burstStartTension=F.tension;
  F.burstCap=65*(0.88+0.12*bossTranqK());
 }
 function bossBurstClamp(){
- if(!F.burstEpisode||F.bossStage<3)return;
+ if(F.frenzy||!F.burstEpisode||F.bossStage<3)return;
  var ceil=(F.burstStartTension||0)+(F.burstCap||65);
  if(F.tension>ceil)F.tension=ceil;
- /* 張力頂到單次爆發上限＝這次爆發的力量已用盡：之後只要放開，
-    張力就正常回落，不再被上限釘在六七十不降（見 bossMechanics
-    的 burstSpent 回落）。繼續硬收線仍會頂在上限，那是玩家選擇。 */
  if(F.tension>=ceil-0.5)F.burstSpent=true;
+}
+/* 瘋狂連續拉扯：每次拉扯都有自己的編號、強度與施力時間。排程到時
+   無條件建立新的拉扯（前一次尚未結束就疊加），不看 burstSpent、
+   轉向計時器或一般爆發上限。強度逐次升級，並依階段、瘋狂種類、
+   本次爆發力量、裝備、捲線器與隨機值動態計算；施力當下再依玩家
+   是否收線與目前麻醉效果調整，所以硬收線會被逐次重罰，放線則
+   明顯降低每次拉扯的實際張力。 */
+function bossFrenzyPullStart(gearMitigate,reel,stage){
+ var idx=F.frenzyPullIndex,count=Math.max(1,F.frenzyPullCount||1);
+ var step=count>1?idx/(count-1):1;
+ var escalate=0.74*Math.pow(1.92/0.74,step); /* 首扯明顯，末扯最猛 */
+ var powK=clamp((F.frenzyPow||1)/(0.72+stage*0.09),0.84,1.42);
+ var kindK={dive:1.13,sprint:1.09,turn:0.97,roll:1.03}[F.frenzyKind]||1;
+ var gearK=0.64+0.36*clamp(gearMitigate,0.42,1.05);
+ var reelK=clamp(1.10-reel.power*0.055,0.92,1.08);
+ var strength=(4.10+stage*0.62)*escalate*powK*kindK*gearK*reelK
+  *rand(0.92,1.10);
+ var pull={n:idx+1,index:idx,age:0,dur:0.42,strength:strength,applied:0};
+ F.frenzyPulls.push(pull);
+ F.frenzyPullLog.push(pull);
+ if(F.frenzyPullLog.length>12)F.frenzyPullLog.shift();
+ F.frenzyPullIndex++;
+ if(idx>0){
+  var turnAmt=F.frenzyKind==="turn"?rand(1.1,2.0):rand(0.7,1.5);
+  F.burstDir+=(Math.random()<0.5?-1:1)*turnAmt;
+  F.stateTxt=BOSS_FRENZY_KINDS[F.frenzyKind].name;
+  bossSfxStruggle(stage);
+ }
+ F.shake=Math.max(F.shake||0,0.16+idx*0.035);
+ splash(F.bobX,0.5,F.bobZ,26+idx*5,1.7+idx*0.12);
+ if(boat.rockV!==undefined)boat.rockV+=0.14+idx*0.025;
+}
+function bossFrenzyPullUpdate(dt,gearMitigate,reel,stage,tk){
+ if(F.bossExhausted){F.frenzyPulls=[];return}
+ if(F.frenzy){
+  F.frenzyPullNextT-=dt;
+  /* while 而非 if：幀率抖動或拉扯重疊時，排到的每一次都必須觸發 */
+  while(F.frenzyPullIndex<(F.frenzyPullCount||0)&&F.frenzyPullNextT<=0){
+   bossFrenzyPullStart(gearMitigate,reel,stage);
+   F.frenzyPullNextT+=F.frenzyPullInterval;
+  }
+ }
+ if(!F.frenzyPulls||!F.frenzyPulls.length)return;
+ var tranqK=0.76+0.24*tk; /* 麻醉只壓低拉扯，不會消除威脅 */
+ for(var i=F.frenzyPulls.length-1;i>=0;i--){
+  var pull=F.frenzyPulls[i];
+  var actionK=F.reeling?1.18+pull.index*0.08:0.74;
+  var stabK=F.reeling?1:clamp(1.08-0.10*Math.sqrt(reel.stability),0.92,1.02);
+  var rate=pull.strength/pull.dur*actionK*tranqK*stabK;
+  /* 每扯最低實際影響：頂級裝備＋麻醉＋放線也不能把後段拉扯變成沒感覺 */
+  var floorPts=F.reeling?4.6+pull.index*1.05:2.7+pull.index*0.55;
+  rate=Math.max(rate,floorPts/pull.dur);
+  var step=Math.min(dt,Math.max(0,pull.dur-pull.age));
+  var delta=rate*step;
+  pull.age+=dt;pull.applied+=delta;F.tension+=delta;
+  if(pull.age>=pull.dur)F.frenzyPulls.splice(i,1);
+ }
 }
 /* 體力耗完＝疲憊階段（鎖定，不回體力）：取消瘋狂與爆發，之後只有
    一般拉扯，穩穩控張力捲線就能收尾獲勝，不再跟前面模式一模一樣。 */
@@ -19489,6 +19547,7 @@ function bossEnterExhausted(){
  F.frenzy=false;F.frenzyKind=null;F.frenzyWarn=false;F.frenzyNext=9999;
  F.struggle=0;F.struggleT=999;F.holdT=0;F.slackT=0;
  F.burstEpisode=false;F.burstSpent=false;F.burstRecoverT=0;
+ F.frenzyPulls=[];F.frenzyPullNextT=999; /* 體力見底：剩餘拉扯全部取消 */
  F.stateTxt="一般拉扯";F.camShot="wide";F.camShotT=0;
  bossMusic.frenzy=false;bossMusic.stage=2; /* 音樂放緩，不再瘋狂強度 */
  var bn=$("bossFrenzyBanner");if(bn)bn.classList.remove("on");
@@ -19515,15 +19574,26 @@ function bossFrenzyInterval(){
 function bossFrenzyStart(){
  if(F.bossExhausted||F.stamina<=0)return; /* 疲憊/體力見底無瘋狂 */
  var kinds=["dive","sprint","turn","roll"];
- bossBurstBegin(); /* 在瞬間衝擊加張力之前記下爆發起點 */
+ /* 一般猛拉接上瘋狂時，舊爆發額度到此結束；瘋狂拉扯重新獨立排程，
+    不能讓前段一般爆發先吃掉後段拉扯的張力。 */
+ F.burstEpisode=false;F.burstSpent=false;
  F.frenzy=true;
  F.frenzyKind=kinds[Math.floor(Math.random()*kinds.length)];
  F.rollDir=Math.random()<0.5?-1:1;
  F.frenzyT=rand(3.4,5.2)+F.bossStage*0.35;
  F.frenzyT*=0.45+0.55*bossTranqK(); /* 麻醉縮短瘋狂，但不取消 */
- F.frenzyDur=F.frenzyT;
  F.frenzyPow=rand(0.9,1.3)*(0.72+F.bossStage*0.09)*(F.enrage||1);
- F.frenzyDirT=rand(0.7,1.2);
+ /* 明確排入 5～6 次連續拉扯。麻醉時較常 5 次、後期較常 6 次；
+    持續時間至少涵蓋全部拉扯與最後一次施力，不讓計時器截斷後段。 */
+ var sixChance=bossTranqK()<0.75?0.35:F.bossStage>=3?0.75:0.5;
+ F.frenzyPullCount=Math.random()<sixChance?6:5;
+ F.frenzyPullIndex=0;F.frenzyPulls=[];F.frenzyPullLog=[];
+ F.frenzyPullInterval=clamp((F.frenzyT-0.65)/(F.frenzyPullCount-1),0.60,0.86);
+ var pullSpan=(F.frenzyPullCount-1)*F.frenzyPullInterval+0.62;
+ F.frenzyT=clamp(F.frenzyT,pullSpan,pullSpan+0.55);
+ F.frenzyPullNextT=0; /* 第一次拉扯立即觸發 */
+ F.frenzyDur=F.frenzyT;
+ F.frenzyDirT=999;F.bossDirT=999; /* 瘋狂轉向由每次拉扯觸發，不共用計時器 */
  F.struggle=1;F.struggleT=F.frenzyT;
  F.holdT=0;F.shake=0.4;
  F.camShot=(F.frenzyKind==="roll"||F.frenzyKind==="dive")?"low":"close";
@@ -19538,9 +19608,8 @@ function bossFrenzyStart(){
    +BOSS_FRENZY_KINDS[F.frenzyKind].name.replace("！","");
   bn.querySelector(".bfSub").textContent=BOSS_FRENZY_KINDS[F.frenzyKind].sub;
   bn.classList.add("on")}
- /* 瘋狂爆發瞬間拉力衝擊：就算沒收線也會被猛拖一截，收線中更慘 */
- var ep0=F.frenzyPow*(0.42+0.58*bossTranqK());
- F.tension+=(4.5+F.bossStage*1.5)*ep0*(F.reeling?1.5:1);
+ /* 第一次拉扯會在本幀 bossMechanics 內獨立施力；不再另外加一筆
+    共用上限的瞬間衝擊，避免第一扯先吃掉後面幾扯的額度。 */
  splash(F.bobX,0.55,F.bobZ,40,2.2);
  spawnFoam(F.bobX,F.bobZ,6.5,3.4,0.6);
  if(boat.rockV!==undefined)boat.rockV+=0.4;
@@ -19549,7 +19618,8 @@ function bossFrenzyStart(){
  bossUpdateBar(true);
 }
 function bossFrenzyEnd(){
- F.frenzy=false;F.frenzyKind=null;
+ F.frenzy=false;F.frenzyKind=null;F.frenzyPullNextT=999;
+ /* 不清除 frenzyPulls：最後一次拉扯若還在施力，尾段必須完整算完 */
  F.frenzyNext=bossFrenzyInterval();
  F.struggle=0;F.struggleT=rand(1.9,2.7); /* 瘋狂後喘息窗口，張力有時間回落 */
  F.burstRecoverT=1.6; /* 爆發結束卸力：張力正常回落，不卡在六七十 */
@@ -19646,7 +19716,9 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
  }else{
   F.frenzyWarn=false;
   F.frenzyT-=dt;
-  if(F.frenzyT<=0)bossFrenzyEnd();
+  /* 排程內的拉扯全部觸發前不結束瘋狂，避免大幀距或麻醉縮短時間
+     把第四、五、六次拉扯截掉；最後一次的施力尾段可跨出瘋狂完成。 */
+  if(F.frenzyT<=0&&F.frenzyPullIndex>=(F.frenzyPullCount||0))bossFrenzyEnd();
  }
  var bursting=!F.bossExhausted&&(F.struggle>0.5||F.frenzy);
  if(!bursting){F.burstEpisode=false;F.burstSpent=false} /* 爆發結束，下一次重新計算上限 */
@@ -19655,6 +19727,9 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
  var sweet=F.tension>=30&&F.tension<=72;
  var stamFrac=clamp(F.stamina/F.staminaMax,0,1);
  var effPow=F.frenzy?(F.frenzyPow||1)*(0.42+0.58*tk):1;
+ /* 先結算本幀排到的每一次拉扯，再算背景持續張力；拉扯不共用
+    計時器或上限，重疊時逐筆疊加，動畫與實際數值同步發生。 */
+ bossFrenzyPullUpdate(dt,gearMitigate,reel,stage,tk);
  /* 進度上限由體力決定：沒耗掉牠的體力，拉不完 */
  var progCap=100-Math.max(0,stamFrac-0.10)*80;
  /* 一直按住爆發中收線會激怒牠，提前進入瘋狂 */
@@ -19664,10 +19739,11 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
  }else F.holdT=Math.max(0,(F.holdT||0)-dt*2);
  if(F.reeling){
   var rise;
-  /* 階段三/四爆發持續暴增小幅調低，配合單次上限 65：65 是最壞
-     情況，不是每一次爆發都貼滿。階段一/二維持原速。 */
+  /* 瘋狂的主要威脅改由逐次升級的獨立拉扯承擔，持續收線只保留
+     背景壓力；否則舊版連續暴增會在前一兩秒先頂到上限或斷線，
+     後段拉扯反而看不到效果。一般猛拉維持原速與單次上限。 */
   if(F.bossExhausted)rise=13*(0.6+0.4*tk); /* 疲憊：只有一般拉扯 */
-  else if(F.frenzy)rise=(stage>=3?46+stage*7:50+stage*8)*effPow*(0.55+0.45*tk);
+  else if(F.frenzy)rise=(stage>=3?46+stage*7:50+stage*8)*effPow*(0.55+0.45*tk)*0.16;
   else if(bursting)rise=(stage>=3?24+stage*3.5:27+stage*4)*(0.5+0.5*tk);
   else rise=14.5*(0.55+0.45*tk);
   rise*=gearMitigate*clamp(1.16-reel.power*0.14,0.7,1.16);
@@ -19690,15 +19766,11 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
   F.bobX=lerp(F.bobX,boat.x,pullK);F.bobZ=lerp(F.bobZ,boat.z,pullK);
  }else{
   var stabK=Math.sqrt(reel.stability);
-  /* 瘋狂中不收線張力也暴增：牠拖著整條線往深海衝，放開只是升得比
-     收線慢、不是安全；同時不拉進度一直掉（瘋狂掉最快），玩家要在
-     斷線與進度流失間取捨——短促收線能搶回進度但張力狂飆，進場前
-     先降張力、瘋狂中打麻醉是主要對策。沒麻醉時暴增更兇。 */
-  if(F.frenzy&&F.burstSpent){
-   /* 這次爆發力量已用盡（頂到上限）：放開張力就回落，不釘在六七十 */
-   F.tension-=dt*9;
-  }else if(F.frenzy)F.tension+=dt*(stage>=3?1.9+stage*0.6:2.4+stage*0.7)
-   *effPow*(0.45+0.55*tk)/(0.75+0.25*stabK);
+  /* 瘋狂中放線仍會被每次拉扯拖高張力，但實際增幅遠低於硬收線；
+     背景壓力也只保留一部分，避免放線與收線最後都卡在同一個上限。
+     同時不拉進度一直掉，玩家要在斷線與進度流失間取捨。 */
+  if(F.frenzy)F.tension+=dt*(stage>=3?1.9+stage*0.6:2.4+stage*0.7)
+   *effPow*(0.45+0.55*tk)/(0.75+0.25*stabK)*0.42;
   else{
    /* 爆發中放開要真的降：舊版淨降速最低只有約 1.6/s，張力卡在
       六七十降不下來；現在爆發中放開淨降約 15/s 以上 */
@@ -19717,19 +19789,19 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
   F.bobX+=Math.sin(F.burstDir)*run;
   F.bobZ+=Math.cos(F.burstDir)*run;
   F.distM=Math.min(F.distMax,F.distM+dt*(F.frenzy?3.2:1.7));
-  /* 突然轉向：瘋狂中更頻繁、拉力衝擊更大 */
-  F.bossDirT-=dt;
-  if(F.bossDirT<=0&&(F.frenzy||stage>=3)){
-   F.bossDirT=F.frenzy?rand(0.65,1.25):rand(0.8,1.4);
-   var turnAmt=F.frenzyKind==="turn"?rand(1.1,2.0):rand(0.7,1.5);
-   F.burstDir+=(Math.random()<0.5?-1:1)*turnAmt;
-   if(F.frenzy)F.stateTxt=BOSS_FRENZY_KINDS[F.frenzyKind].name;
-   else F.stateTxt="突然轉向！";
-   F.tension+=F.reeling?rand(5,9.5)*effPow:rand(1.5,3.5)*effPow;
-   F.shake=Math.max(F.shake||0,F.frenzy?0.22:0.1);
-   splash(F.bobX,0.5,F.bobZ,F.frenzy?34:24,F.frenzy?2:1.6);
-   if(boat.rockV!==undefined&&F.frenzy)boat.rockV+=0.22;
-   bossSfxStruggle(stage);
+  /* 一般猛拉的突然轉向維持原判定；瘋狂轉向已由每次獨立拉扯觸發，
+     不再共用 bossDirT，也不再額外加一筆可能被上限吞掉的衝擊。 */
+  if(!F.frenzy&&stage>=3){
+   F.bossDirT-=dt;
+   if(F.bossDirT<=0){
+    F.bossDirT=rand(0.8,1.4);
+    F.burstDir+=(Math.random()<0.5?-1:1)*rand(0.7,1.5);
+    F.stateTxt="突然轉向！";
+    F.tension+=F.reeling?rand(5,9.5)*effPow:rand(1.5,3.5)*effPow;
+    F.shake=Math.max(F.shake||0,0.1);
+    splash(F.bobX,0.5,F.bobZ,24,1.6);
+    bossSfxStruggle(stage);
+   }
   }
   /* 魚線太鬆：甩頭脫鉤（不能一直放線拖時間） */
   if(F.tension<10){
@@ -19747,14 +19819,15 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
  /* 爆發結束卸力：喘息前段張力額外回落（下限停在技巧區下緣 28，
     線保持繃緊、捲線仍有效），就算玩家還按著捲線也看得到張力
     往下掉，不再卡在六七十 */
- if(F.burstRecoverT>0&&!bursting&&!F.bossExhausted&&F.tension>28)
+ if(F.burstRecoverT>0&&!bursting&&!F.bossExhausted&&F.tension>28
+  &&!(F.frenzyPulls&&F.frenzyPulls.length))
   F.tension=Math.max(28,F.tension-dt*20);
  /* 太鬆太久牠會喘回體力：慢慢磨永遠磨不完（疲憊後不回體力） */
  if(F.tension<16&&!bursting&&stamFrac<1&&!F.bossExhausted&&F.stamina>0)
   F.stamina=Math.min(F.staminaMax,F.stamina+dt*7);
  F.stamina=clamp(F.stamina,0,F.staminaMax);
  if(F.stamina<=0)bossEnterExhausted(); /* 體力耗完立刻進疲憊階段 */
- bossBurstClamp(); /* 階段三/四單次爆發最多拉高 65（麻醉中更低） */
+ bossBurstClamp(); /* 只限制一般猛拉；瘋狂每次拉扯獨立計算、不夾上限 */
  /* 張力警報音：越接近極限越急促 */
  var tz=bossTensionZone(F.tension);
  F.alarmT=(F.alarmT||0)-dt;
@@ -19777,8 +19850,8 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
 function bossHintText(bursting,sweet){
  var tz=bossTensionZone(F.tension);
  if(tz>=3)return "極限張力！立刻放開捲線！";
- if(F.frenzy)return F.reeling?"瘋狂中收線張力狂飆，小心斷線！"
-  :"瘋狂中不拉張力也暴增、進度一直掉！";
+ if(F.frenzy)return F.reeling?"連續拉扯越後越猛，收線張力狂飆！"
+  :"連續拉扯越後越猛，放線撐住、進度會掉！";
  if(F.frenzyWarn)return "牠要爆發了，先降張力！";
  if(tz===2)return "危險區！放開卸張力！";
  if(F.bossExhausted)return F.reeling?"牠體力耗盡了，穩穩捲線收尾！"
@@ -19823,7 +19896,16 @@ function useBossTranq(){
     與單次爆發上限都壓得更低，但仍不是保證成功。 */
  F.tranqTarget=[0.46,0.50,0.54][Math.min(F.tranqUsed-1,2)];
  F.tranqHold=18;F.tranqCd=26;
- if(F.frenzy){F.frenzyT*=0.55;F.struggleT=F.frenzyT} /* 瘋狂中命中能救命 */
+ if(F.frenzy){
+  /* 瘋狂中命中能救命：剩餘拉扯間隔壓縮、強度隨麻醉生效下降，
+     但不取消任何一次拉扯，也不讓縮短後的 frenzyT 截斷後段。 */
+  F.frenzyPullInterval=Math.max(0.46,F.frenzyPullInterval*0.72);
+  F.frenzyPullNextT=Math.min(F.frenzyPullNextT,0.30);
+  var pullsLeft=Math.max(0,(F.frenzyPullCount||0)-F.frenzyPullIndex);
+  var pullNeed=F.frenzyPullNextT+Math.max(0,pullsLeft-1)*F.frenzyPullInterval+0.58;
+  F.frenzyT=Math.max(F.frenzyT*0.55,pullNeed);
+  F.struggleT=F.frenzyT;
+ }
  F.struggle=Math.min(F.struggle,0.6);
  bossSaveNow();
  toast("麻醉槍命中！爆發明顯變弱約 18 秒，之後逐漸恢復（剩 "+P.boss.tranq+" 個）",3400);
