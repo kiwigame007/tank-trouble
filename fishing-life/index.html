@@ -7846,7 +7846,7 @@ function animateFishMesh(mesh,t,amp){
  if(swim==="hover")mesh.position.y=(mesh.userData.baseY||0)+Math.sin(t*2.2+ph)*0.07*amp;
 }
 /* ===== 魚類 2D 圖鑑插畫 V4：全魚種逐隻獨立生成的日系柔和手繪插畫 =====
-   每種魚依真實參考圖逐隻生成（assets/fish/<slug>.webp，960x600 透明畫布、
+   每種魚依真實參考圖逐隻生成（960x600 透明畫布、assets/fish/*.webp、
    頭朝右、置中、相同邊距正規化），圖鑑/捕獲/魚箱/水族箱共用同一素材；
    未捕獲以同一圖片壓成暗色剪影。 */
 var FISH_ART_SLUGS=["sardine","mackerel","sea-bream","crucian-carp","flatfish","clownfish","sea-bass","pacific-saury","flying-fish","pufferfish","tuna","salmon","grouper","skipjack-tuna","eel","young-sailfish","cod","rainbow-trout","lionfish","seahorse","yellowfin-tuna","mahi-mahi","oarfish","blue-marlin","opah","arctic-char","anglerfish","giant-bluefin-tuna","glacier-silver-dragon","twilight-golden-fish","emerald-coral-bream","abyssal-glowfish","red-sea-bream","black-sea-bream","spanish-mackerel","greater-amberjack","butterflyfish","blacktip-reef-shark","albacore","swordfish","sunwheel-golden-bream","phantom-tuna","starpattern-mahi","ancient-coelacanth","common-carp","bigeye-tuna","pacific-bluefin-tuna","black-marlin","striped-marlin","sailfish","great-white-shark","tiger-shark","whale-shark","sawshark","hammerhead-shark","thresher-shark","giant-grouper","potato-grouper","giant-trevally","manta-ray","giant-stingray","giant-moray-eel","ocean-sunfish","humphead-wrasse","cobia","narrow-barred-mackerel","parrotfish","lava-moray","mist-silver-salmon","glow-jellyfish","polar-silver-cod","aurora-salmon","polar-ice-dragon"];
@@ -19523,5 +19523,5 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 else init();
 
 </script>
-</body>
+<script src="fish-data-1.js"></script><script src="fish-data-2.js"></script><script src="fish-data-3.js"></script><script src="fish-data-4.js"></script><script>fishArtSrc=function(fish){var s=FISH_ART_SLUGS[fish.id]||"mackerel";return (window.FISH_ART_DATA&&FISH_ART_DATA[s])||("assets/fish/"+s+".webp")};</script></body>
 </html>
