@@ -8280,7 +8280,8 @@ function fishSVG(fish,size,unknown){
     s+='<path d="M'+(nx-4)+' '+(cy+no-9*ms)+' Q'+(nx+4)+' '+(cy+no+2)+' '+(nx-4)+' '+(cy+no+13*ms)
       +'" stroke="'+ink+'" stroke-width="3" fill="none" stroke-linecap="round"/>';
    /* 鼻孔 */
-   s+='<circle cx="'+(nx-17*ms)+'" cy="'+(cy+no-7)+'" r="1.5" fill="rgba(13,24,34,.5)"/>';
+   if(mouth!=="none")
+    s+='<circle cx="'+(nx-17*ms)+'" cy="'+(cy+no-7)+'" r="1.5" fill="rgba(13,24,34,.5)"/>';
   }
   /* 鰓蓋 / 鰓裂 */
   var ex=sp.ex||[];
@@ -8325,14 +8326,38 @@ function fishSVG(fish,size,unknown){
        +' L'+(tx+4.6).toFixed(1)+' '+(cy+no+4.2)+' Z" fill="'+(unknown?cFin:"#e8e0cc")+'"/>';}
     s+='<path d="M'+(nx+L3*0.45)+' '+(cy+no+4)+' Q'+(nx+L3*0.4)+' '+(cy+no+16)+' '+(nx+L3*0.3)+' '+(cy+no+22)
       +'" stroke="'+cFin+'" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
-   }else if(code==="hammer"){ /* 雙髻鯊鎚頭 */
-    var hx=nx-2;
-    s+='<path d="M'+hx+' '+(cy-38)+' Q'+(hx+16)+' '+(cy-40)+' '+(hx+16)+' '+(cy-26)
-      +' L'+(hx+16)+' '+(cy+26)+' Q'+(hx+16)+' '+(cy+40)+' '+hx+' '+(cy+38)
-      +' Q'+(hx-8)+' '+cy+' '+hx+' '+(cy-38)+' Z" fill="url(#'+gid+')" stroke="'+ink+'" stroke-width="1"/>'
-      +eyeSVG(hx+10,cy-33,3.8,"#2c3a44")+eyeSVG(hx+10,cy+33,3.8,"#2c3a44")
-      +(unknown?"":'<path d="M'+(hx+2)+' '+(cy+12)+' Q'+(hx+9)+' '+(cy+16)+' '+(hx+12)+' '+(cy+11)
-        +'" stroke="'+ink+'" stroke-width="2" fill="none"/>');
+   }else if(code==="hammer"){ /* 雙髻鯊槌狀頭 cephalofoil：橫向寬扁、兩端眼、嘴在下方，與頸部連成一體 */
+    var hx=nx; /* 頸部前端中心 */
+    s+='<defs><linearGradient id="'+gid+'h" gradientUnits="userSpaceOnUse" x1="0" y1="'+(cy-36)
+      +'" x2="0" y2="'+(cy+36)+'"><stop offset="0" stop-color="'+cBack+'"/>'
+      +'<stop offset="0.52" stop-color="'+cFlank+'"/><stop offset="0.8" stop-color="'+cBelly+'"/>'
+      +'<stop offset="1" stop-color="'+cBelly+'"/></linearGradient></defs>'
+      /* 槌頭本體：前緣微凸、兩端圓鈍略後掠、後緣凹入連接頸部 */
+      +'<path d="M'+(hx-6)+' '+(cy-13)
+      +' C'+(hx-2)+' '+(cy-24)+' '+(hx+4)+' '+(cy-32)+' '+(hx+13)+' '+(cy-35)
+      +' C'+(hx+21)+' '+(cy-37)+' '+(hx+26)+' '+(cy-31)+' '+(hx+26)+' '+(cy-20)
+      +' C'+(hx+26)+' '+(cy-9)+' '+(hx+27)+' '+(cy+9)+' '+(hx+26)+' '+(cy+20)
+      +' C'+(hx+26)+' '+(cy+31)+' '+(hx+21)+' '+(cy+37)+' '+(hx+13)+' '+(cy+35)
+      +' C'+(hx+4)+' '+(cy+32)+' '+(hx-2)+' '+(cy+24)+' '+(hx-6)+' '+(cy+13)
+      +' C'+(hx-10)+' '+(cy+5)+' '+(hx-10)+' '+(cy-5)+' '+(hx-6)+' '+(cy-13)+' Z"'
+      +' fill="url(#'+gid+'h)" stroke="'+ink+'" stroke-width="1.1"/>'
+      /* 頸橋：同漸層覆蓋接縫，頭身無斷口 */
+      +'<path d="M'+(hx-16)+' '+(cy-12)+' C'+(hx-4)+' '+(cy-15)+' '+(hx+6)+' '+(cy-14)+' '+(hx+12)+' '+(cy-9)
+      +' L'+(hx+12)+' '+(cy+9)+' C'+(hx+6)+' '+(cy+14)+' '+(hx-4)+' '+(cy+15)+' '+(hx-16)+' '+(cy+12)+' Z"'
+      +' fill="url(#'+gid+'h)"/>'
+      /* 槌頭上下緣的低多邊形切面 */
+      +(unknown?"":'<path d="M'+(hx+2)+' '+(cy-27)+' L'+(hx+16)+' '+(cy-33)+' L'+(hx+23)+' '+(cy-22)
+        +' L'+(hx+10)+' '+(cy-17)+' Z" fill="rgba(255,255,255,.13)"/>'
+        +'<path d="M'+(hx+2)+' '+(cy+27)+' L'+(hx+16)+' '+(cy+33)+' L'+(hx+23)+' '+(cy+22)
+        +' L'+(hx+10)+' '+(cy+17)+' Z" fill="rgba(10,22,32,.10)"/>'
+        /* 鼻孔在槌頭前緣兩端內側 */
+        +'<circle cx="'+(hx+22)+'" cy="'+(cy-24)+'" r="1.6" fill="rgba(13,24,34,.55)"/>'
+        +'<circle cx="'+(hx+22)+'" cy="'+(cy+24)+'" r="1.6" fill="rgba(13,24,34,.55)"/>'
+        /* 嘴位於槌頭下方中央 */
+        +'<path d="M'+(hx+8)+' '+(cy+10)+' Q'+(hx+16)+' '+(cy+16)+' '+(hx+23)+' '+(cy+9)
+        +'" stroke="'+ink+'" stroke-width="2.2" fill="none" stroke-linecap="round"/>')
+      /* 眼睛在槌頭左右兩端 */
+      +eyeSVG(hx+17,cy-29,3.7,"#2c3a44")+eyeSVG(hx+17,cy+29,3.7,"#2c3a44");
    }else if(code==="barbels"){ /* 鯉魚鬚 */
     var n=v||2;
     for(i=0;i<n;i++)
@@ -8363,27 +8388,45 @@ function fishSVG(fish,size,unknown){
     for(i=0;i<7;i++){var f2=0.05+i*0.05,sx=geom.X(f2);
      s+='<path d="M'+(sx-4)+' '+(cy+3)+' L'+sx+' '+(cy-4)+' L'+(sx+4)+' '+(cy+3)
        +' Z" fill="'+cAcc+'" fill-opacity=".85"/>';}
-   }else if(code==="blacktips"&&!unknown){ /* 黑鰭礁鯊鰭尖 */
+   }else if(code==="blacktips"&&!unknown){ /* 黑鰭礁鯊鰭尖：深色帽貼合鰭尖內側 */
     (tailTips||[]).forEach(function(t){
-     s+='<circle cx="'+t[0].toFixed(1)+'" cy="'+t[1].toFixed(1)+'" r="4.8" fill="#141c24" fill-opacity=".85"/>';});
-    var dx=geom.X(0.56),dy=geom.topY(0.56)-(sp.dor?sp.dor[3]:24);
-    s+='<circle cx="'+dx.toFixed(1)+'" cy="'+(dy+4).toFixed(1)+'" r="4.6" fill="#141c24" fill-opacity=".85"/>';
+     var vx=geom.X(0.45)-t[0],vy=cy-t[1],vl=Math.sqrt(vx*vx+vy*vy)||1;
+     s+='<ellipse cx="'+(t[0]+vx/vl*4.5).toFixed(1)+'" cy="'+(t[1]+vy/vl*4.5).toFixed(1)
+       +'" rx="5.6" ry="3.6" transform="rotate('+(Math.atan2(vy,vx)*180/Math.PI).toFixed(0)+' '
+       +(t[0]+vx/vl*4.5).toFixed(1)+' '+(t[1]+vy/vl*4.5).toFixed(1)
+       +')" fill="#141c24" fill-opacity=".88"/>';});
+    var dx=geom.X(0.52),dy=geom.topY(0.5)-(sp.dor?sp.dor[3]:24);
+    s+='<ellipse cx="'+(dx+2).toFixed(1)+'" cy="'+(dy+5).toFixed(1)
+      +'" rx="5.2" ry="3.8" transform="rotate(38 '+(dx+2).toFixed(1)+' '+(dy+5).toFixed(1)
+      +')" fill="#141c24" fill-opacity=".88"/>';
    }else if(code==="eyespot"&&!unknown){
     var ef=v||0.14,exx=geom.X(ef);
     s+='<circle cx="'+exx+'" cy="'+(cy-4)+'" r="7" fill="rgba(16,26,36,.85)"/>'
       +'<circle cx="'+exx+'" cy="'+(cy-4)+'" r="3" fill="'+cAcc+'"/>';
-   }else if(code==="spines"){ /* 河豚小刺 */
-    for(i=0;i<30;i++){var f3=0.06+sr()*0.88,top=sr()<0.55;
-     var sx2=geom.X(f3),sy2=top?geom.topY(f3)+3:geom.botY(f3)-3;
-     s+='<path d="M'+sx2.toFixed(1)+' '+sy2.toFixed(1)+' L'+(sx2-2.4).toFixed(1)+' '+(sy2+(top?-7:7)).toFixed(1)
-       +'" stroke="'+cFin+'" stroke-width="2.1" stroke-linecap="round"/>';}
-   }else if(code==="lobed"){ /* 腔棘魚：第二背鰭/臀鰭肉鰭+三葉尾 */
-    var bx=geom.X(0.3),by=geom.topY(0.3)+2;
-    s+='<path d="M'+bx+' '+by+' L'+(bx-8)+' '+(by-13)+'" stroke="'+cFin+'" stroke-width="8" stroke-linecap="round"/>'
-      +'<ellipse cx="'+(bx-13)+'" cy="'+(by-19)+'" rx="12.5" ry="8" transform="rotate(-32 '+(bx-13)+' '+(by-19)+')" '+finFill(0.92)+'/>'
-      +'<path d="M'+bx+' '+(geom.botY(0.3)-2)+' L'+(bx-8)+' '+(geom.botY(0.3)+11)+'" stroke="'+cFin+'" stroke-width="8" stroke-linecap="round"/>'
-      +'<ellipse cx="'+(bx-13)+'" cy="'+(geom.botY(0.3)+17)+'" rx="12.5" ry="8" transform="rotate(32 '+(bx-13)+' '+(geom.botY(0.3)+17)+')" '+finFill(0.92)+'/>'
-      +'<path d="M'+(geom.x0-14)+' '+cy+' L'+(geom.x0-34)+' '+cy+'" stroke="'+cFin+'" stroke-width="9" stroke-linecap="round"/>';
+   }else if(code==="spines"){ /* 河豚小刺：沿背腹輪廓向外、體側短刺 */
+    for(i=0;i<17;i++){var f3=0.08+i*0.052;
+     var sx2=geom.X(f3);
+     s+='<path d="M'+sx2.toFixed(1)+' '+(geom.topY(f3)+2).toFixed(1)+' L'+(sx2-2).toFixed(1)+' '+(geom.topY(f3)-5).toFixed(1)
+       +'" stroke="'+cFin+'" stroke-width="2" stroke-linecap="round"/>'
+       +'<path d="M'+sx2.toFixed(1)+' '+(geom.botY(f3)-2).toFixed(1)+' L'+(sx2-2).toFixed(1)+' '+(geom.botY(f3)+5).toFixed(1)
+       +'" stroke="'+cFin+'" stroke-width="2" stroke-linecap="round"/>';}
+    for(i=0;i<22;i++){var f4=0.1+sr()*0.8,k4=(sr()*2-1)*0.72;
+     var hh4=k4<0?geom.tAt(f4):geom.uAt(f4);
+     var px4=geom.X(f4),py4=cy+k4*hh4;
+     s+='<path d="M'+px4.toFixed(1)+' '+py4.toFixed(1)+' L'+(px4-3.4).toFixed(1)+' '+(py4+(k4<0?-3:3)).toFixed(1)
+       +'" stroke="'+cFin+'" stroke-width="1.7" stroke-linecap="round" opacity=".75"/>';}
+   }else if(code==="lobed"){ /* 腔棘魚：第二背鰭/臀鰭肉柄扇鰭+三葉尾中央小葉 */
+    var bx=geom.X(0.3),by=geom.topY(0.3)+2,by2=geom.botY(0.3)-2;
+    s+='<path d="M'+(bx+3)+' '+by+' L'+(bx-7)+' '+(by-10)+'" stroke="'+cFin+'" stroke-width="9" stroke-linecap="round"/>'
+      +'<path d="M'+(bx-5)+' '+(by-8)+' Q'+(bx-24)+' '+(by-26)+' '+(bx-33)+' '+(by-20)
+      +' Q'+(bx-30)+' '+(by-6)+' '+(bx-14)+' '+(by-1)+' Z" '+finFill(0.92)+'/>'
+      +rays(bx-8,by-8,[[bx-30,by-19],[bx-24,by-9]],0.22)
+      +'<path d="M'+(bx+3)+' '+by2+' L'+(bx-7)+' '+(by2+10)+'" stroke="'+cFin+'" stroke-width="9" stroke-linecap="round"/>'
+      +'<path d="M'+(bx-5)+' '+(by2+8)+' Q'+(bx-24)+' '+(by2+26)+' '+(bx-33)+' '+(by2+20)
+      +' Q'+(bx-30)+' '+(by2+6)+' '+(bx-14)+' '+(by2+1)+' Z" '+finFill(0.92)+'/>'
+      +rays(bx-8,by2+8,[[bx-30,by2+19],[bx-24,by2+9]],0.22)
+      +'<path d="M'+(geom.x0-16)+' '+(cy-5)+' Q'+(geom.x0-36)+' '+cy+' '+(geom.x0-16)+' '+(cy+5)
+      +' Q'+(geom.x0-22)+' '+cy+' '+(geom.x0-16)+' '+(cy-5)+' Z" '+finFill(0.92)+'/>';
    }else if(code==="whiskers"){ /* 龍魚長鬚 */
     s+='<path d="M'+(nx-4)+' '+(cy+no+5)+' Q'+(nx+16)+' '+(cy+no+2)+' '+(nx+24)+' '+(cy+no-12)
       +'" stroke="'+cAcc+'" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
@@ -8478,6 +8521,13 @@ function fishSVG(fish,size,unknown){
    inner+='<path d="'+_faSmooth([[bx,by],[bx-16,by+13],[bx-30,by+16],[bx-14,by+3]],true)
      +'" '+finFill(0.9)+'/>'; 
   }
+  if(sp.crest){ /* 皇帶魚頭冠：紅色長鰭棘自頭頂後掠 */
+   var crx=geom.X(0.9),cry=cen(0.9)-half(0.9);
+   for(var ci=0;ci<4;ci++)
+    inner+='<path d="M'+crx.toFixed(1)+' '+cry.toFixed(1)+' Q'+(crx-14-ci*5)+' '+(cry-22+ci*3)
+      +' '+(crx-34-ci*9)+' '+(cry-16+ci*5)+'" stroke="'+(unknown?cFin:"#d85a6a")
+      +'" stroke-width="3.2" fill="none" stroke-linecap="round"/>';
+  }
   if(sp.oarPelvic){ /* 皇帶魚槳狀腹鰭 */
    var ox=geom.X(0.86),oy=cen(0.86)+half(0.86);
    inner+='<path d="M'+ox+' '+oy+' Q'+(ox-6)+' '+(oy+24)+' '+(ox-16)+' '+(oy+34)
@@ -8502,77 +8552,102 @@ function fishSVG(fish,size,unknown){
   return wrap(inner,body);
  }
  function renderSeahorse(){
-  var body="M118 14 Q132 16 130 30 Q129 40 122 46 Q136 54 138 72 Q139 90 126 98 "
-    +"Q112 106 104 96 Q98 88 106 82 Q112 78 116 84 Q104 74 106 58 Q107 44 114 34 "
-    +"Q108 22 118 14 Z";
-  var inner='<path d="M106 52 Q84 44 80 62 Q92 76 108 68 Z" fill="url(#'+gid+'f)" stroke="'+ink+'"/>'
-   +rays(106,60,[[88,52],[84,62],[90,70]],0.22)
+  /* 身體：頭與軀幹直角、腹凸、尾向內捲 */
+  var body="M112 18 Q126 14 132 24 Q136 32 130 40 Q128 46 134 54 Q144 68 140 84"
+    +" Q136 100 120 104 Q104 108 96 96 Q90 86 98 79 Q105 73 111 79 Q114 83 110 87"
+    +" Q104 84 106 76 Q108 68 104 58 Q100 44 104 32 Q106 22 112 18 Z";
+  var inner=""
+   /* 背鰭（背側扇形） */
+   +'<path d="M105 54 Q86 46 82 60 Q90 72 106 68 Z" fill="url(#'+gid+'f)" stroke="'+ink+'"/>'
+   +rays(104,61,[[88,52],[85,61],[92,69]],0.22)
    +'<path d="'+body+'" fill="url(#'+gid+')" stroke="'+ink+'" stroke-width="1.1"/>'
    +'<g clip-path="url(#'+gid+'c)">'+(unknown?"":(function(){
       var s="";
-      for(var i=0;i<7;i++){var y=26+i*11;
-       s+='<path d="M100 '+y+' Q122 '+(y+7)+' 142 '+y+'" stroke="rgba(90,58,16,.4)" stroke-width="2.4" fill="none"/>';}
+      for(var i=0;i<7;i++){var y=30+i*11;
+       s+='<path d="M96 '+y+' Q120 '+(y+7)+' 146 '+y+'" stroke="rgba(90,58,16,.38)" stroke-width="2.4" fill="none"/>';}
       for(var j=0;j<12;j++)
-       s+='<circle cx="'+(108+sr()*26).toFixed(1)+'" cy="'+(24+sr()*72).toFixed(1)
+       s+='<circle cx="'+(104+sr()*34).toFixed(1)+'" cy="'+(26+sr()*72).toFixed(1)
          +'" r="2.2" fill="rgba(255,240,200,.75)"/>';
       return s;})())+'</g>'
-   /* 管狀吻 + 冠 + 背棘 */
-   +'<path d="M128 26 L152 30 L152 36 L127 36 Z" fill="'+cFin+'" stroke="'+ink+'"/>'
-   +'<path d="M112 14 L106 4 L116 10 L118 1 L124 10 L132 4 L130 15" fill="none" stroke="'+cFin
-   +'" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'
-   +'<path d="M108 44 L96 38 M107 58 L94 54 M108 72 L96 72" stroke="'+cFin
+   /* 管狀吻 */
+   +'<path d="M128 27 L154 31 L154 37 L127 37 Z" fill="'+cFin+'" stroke="'+ink+'"/>'
+   +'<ellipse cx="154" cy="34" rx="2.6" ry="3.2" fill="'+cBack+'"/>'
+   /* 冠（coronet）與頰棘、背棘 */
+   +'<path d="M108 20 L102 9 L111 15 L114 5 L120 14 L128 7 L127 18" fill="none" stroke="'+cFin
+   +'" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>'
+   +'<path d="M106 42 L94 36 M104 56 L92 52 M104 70 L93 70" stroke="'+cFin
    +'" stroke-width="3.2" stroke-linecap="round"/>'
-   +eyeSVG(121,27,3.6,"#6a4a1e");
-  return wrap('<g transform="translate(-17 -6) scale(1.18)">'+inner+'</g>',body);
+   +(unknown?"":'<path d="M130 94 Q114 105 101 97 Q92 90 98 81 Q104 75 110 80" fill="none" stroke="rgba(90,58,16,.45)" stroke-width="3" stroke-linecap="round"/>')
+   /* 胸鰭（鰓後小扇） */
+   +'<path d="M112 40 Q98 34 96 46 Q104 54 114 50 Z" fill="url(#'+gid+'f)" stroke="'+ink+'"/>'
+   +eyeSVG(122,28,3.6,"#6a4a1e");
+  return wrap('<g transform="translate(-14 -4) scale(1.16)">'+inner+'</g>',body);
  }
- function renderRay(){ /* 魟/鬼蝠魟俯視翼狀 */
+ function renderRay(){ /* 魟/鬼蝠魟俯視：菱形翼（鬼蝠魟）/圓盤（魟魚），頭在右、尾向左後 */
   var manta=sp.special==="manta";
   var body=manta
-   ?"M204 50 Q172 28 122 15 Q62 0 16 20 Q62 42 96 57 Q62 74 20 110 Q68 128 124 115 Q178 102 204 82 Q211 66 204 50 Z"
-   :"M202 66 Q182 28 130 15 Q74 2 32 36 Q58 55 88 62 Q56 72 36 102 Q82 125 134 114 Q186 102 202 66 Z";
-  var inner='<path d="M52 74 Q26 92 10 122" stroke="'+cFin+'" stroke-width="3.4" fill="none" stroke-linecap="round"/>'
-   +(manta?"":'<path d="M34 88 L22 80 L30 96 Z" fill="'+cFin+'"/>') /* 尾刺 */
+   ?"M210 46 Q194 28 156 16 Q128 8 102 8 Q72 20 56 44 Q45 58 44 66 Q45 74 56 88"
+    +" Q72 112 102 124 Q128 124 156 116 Q194 104 210 86 Q216 66 210 46 Z"
+   :"M208 50 Q190 24 150 15 Q104 6 76 30 Q54 48 54 66 Q54 84 76 102"
+    +" Q104 126 150 117 Q190 108 208 82 Q214 66 208 50 Z";
+  var inner=""
+   /* 長尾：自體盤後端中央向左後延伸 */
+   +'<path d="M'+(manta?46:56)+' 66 Q28 '+(manta?74:80)+' 8 '+(manta?96:108)
+   +'" stroke="'+cFin+'" stroke-width="'+(manta?2.6:3.4)+'" fill="none" stroke-linecap="round"/>'
+   +(manta?"":'<path d="M34 88 L22 79 L29 95 Z" fill="'+cFin+'"/>') /* 魟魚尾刺 */
    +'<path d="'+body+'" fill="url(#'+gid+')" stroke="'+ink+'" stroke-width="1.1"/>'
    +'<g clip-path="url(#'+gid+'c)">'
    +(unknown?"":(function(){
-      var s='<path d="M196 66 Q140 60 84 64" stroke="rgba(255,255,255,.28)" stroke-width="3" fill="none"/>';
-      for(var i=0;i<(manta?16:26);i++)
-       s+='<ellipse cx="'+(50+sr()*130).toFixed(1)+'" cy="'+(24+sr()*84).toFixed(1)
+      var s="";
+      if(manta){ /* 背部肩部淺色斑（鬼蝠魟特徵） */
+       s+='<path d="M196 44 Q168 32 140 38 Q166 52 192 56 Z" fill="rgba(235,242,244,.26)"/>'
+         +'<path d="M196 88 Q168 100 140 94 Q166 80 192 76 Z" fill="rgba(235,242,244,.26)"/>';
+      }
+      s+='<path d="M200 66 Q140 60 70 64" stroke="rgba(255,255,255,.22)" stroke-width="3" fill="none"/>';
+      for(var i=0;i<(manta?10:26);i++)
+       s+='<ellipse cx="'+(66+sr()*124).toFixed(1)+'" cy="'+(24+sr()*84).toFixed(1)
          +'" rx="'+(2.4+sr()*3).toFixed(1)+'" ry="'+(1.8+sr()*2.2).toFixed(1)
-         +'" fill="rgba(245,248,246,'+(manta?0.5:0.34)+')"/>';
+         +'" fill="rgba(245,248,246,'+(manta?0.32:0.34)+')"/>';
       return s;})())
    +'</g>';
-  if(manta) /* 頭鰭捲曲 */
-   inner+='<path d="M198 44 Q216 42 214 56 Q212 67 201 66" fill="none" stroke="'+cFin+'" stroke-width="6" stroke-linecap="round"/>'
-         +'<path d="M198 88 Q216 90 214 76 Q212 65 201 66" fill="none" stroke="'+cFin+'" stroke-width="6" stroke-linecap="round"/>';
-  inner+=eyeSVG(manta?190:186,manta?48:52,3.2,"#2c3a44")+eyeSVG(manta?190:186,manta?84:80,3.2,"#2c3a44");
-  if(!unknown)inner+='<path d="M198 58 Q204 66 198 74" stroke="'+ink+'" stroke-width="2.2" fill="none"/>';
+  if(manta) /* 頭鰭：頭前兩側捲曲成筒 */
+   inner+='<ellipse cx="215" cy="47" rx="13" ry="6.4" transform="rotate(-16 215 47)" fill="'+cFin+'" stroke="'+ink+'"/>'
+         +'<ellipse cx="215" cy="85" rx="13" ry="6.4" transform="rotate(16 215 85)" fill="'+cFin+'" stroke="'+ink+'"/>'
+         +(unknown?"":'<path d="M222 43 Q226 47 222 51 M222 81 Q226 85 222 89" stroke="rgba(235,242,244,.55)" stroke-width="1.8" fill="none"/>')
+         +(unknown?"":'<path d="M212 56 Q218 66 212 76" stroke="'+ink+'" stroke-width="2.4" fill="none"/>');
+  else if(!unknown) /* 魟魚噴水孔 */
+   inner+='<ellipse cx="178" cy="50" rx="5" ry="3" fill="rgba(13,24,34,.4)"/>'
+         +'<ellipse cx="178" cy="82" rx="5" ry="3" fill="rgba(13,24,34,.4)"/>';
+  inner+=eyeSVG(manta?200:192,manta?42:52,3.2,"#2c3a44")+eyeSVG(manta?200:192,manta?90:80,3.2,"#2c3a44");
   return wrap(inner,body);
  }
- function renderFlat(){ /* 比目魚俯視：雙眼同側、緣鰭波浪 */
-  var body="M56 66 Q72 26 128 18 Q184 12 208 42 Q222 66 208 90 Q184 120 126 114 Q72 108 56 66 Z";
-  var fringe="";
-  for(var i=0;i<22;i++){
-   var a=i/22*Math.PI*2,cx=132+Math.cos(a)*74,cy2=66+Math.sin(a)*46;
-   fringe+='<path d="M'+cx.toFixed(1)+' '+cy2.toFixed(1)+' L'+(cx+Math.cos(a)*6).toFixed(1)
-     +' '+(cy2+Math.sin(a)*6).toFixed(1)+'" stroke="'+cFin+'" stroke-width="2.4" stroke-linecap="round" opacity=".5"/>';
+ function renderFlat(){ /* 比目魚俯視：扁平橢圓身、緣鰭連續、雙眼同側、尾鰭在左 */
+  var body="M62 66 Q74 30 124 20 Q176 11 202 38 Q218 54 214 72 Q208 98 178 110"
+    +" Q128 122 88 104 Q64 92 62 66 Z";
+  /* 緣鰭膜：沿體盤邊緣的波浪鰭 */
+  var fringePts=[];
+  for(var i=0;i<=40;i++){
+   var a=i/40*Math.PI*2;
+   var rr=1+0.045*Math.sin(a*22);
+   fringePts.push([138+Math.cos(a)*80*rr,66+Math.sin(a)*50*rr]);
   }
-  var inner='<path d="M58 66 L26 34 Q40 66 26 98 Z" fill="url(#'+gid+'f)" stroke="'+ink+'"/>'
-   +fringe
+  var inner='<path d="M64 66 L30 38 Q42 66 30 94 Z" fill="url(#'+gid+'f)" stroke="'+ink+'"/>'
+   +rays(60,66,[[36,46],[34,66],[36,86]],0.22)
+   +'<path d="'+_faSmooth(fringePts,true)+'" fill="'+cFin+'" fill-opacity=".5" stroke="'+ink+'" stroke-width="0.8"/>'
    +'<path d="'+body+'" fill="url(#'+gid+')" stroke="'+ink+'" stroke-width="1.1"/>'
    +'<g clip-path="url(#'+gid+'c)">'
    +(unknown?"":(function(){
-      var s='<path d="M62 66 Q130 58 198 62" stroke="rgba(60,44,24,.4)" stroke-width="2.4" fill="none"/>';
+      var s='<path d="M66 66 Q130 56 200 60" stroke="rgba(60,44,24,.4)" stroke-width="2.4" fill="none"/>';
       for(var j=0;j<30;j++)
-       s+='<ellipse cx="'+(66+sr()*128).toFixed(1)+'" cy="'+(24+sr()*84).toFixed(1)
+       s+='<ellipse cx="'+(70+sr()*128).toFixed(1)+'" cy="'+(26+sr()*80).toFixed(1)
          +'" rx="'+(3+sr()*5).toFixed(1)+'" ry="'+(2.4+sr()*3.6).toFixed(1)
-         +'" fill="rgba(70,54,32,.32)"/>';
+         +'" fill="rgba(70,54,32,.3)"/>';
       return s;})())
    +'</g>'
-   +'<circle cx="190" cy="50" r="8" fill="'+cFlank+'" stroke="'+ink+'"/>'
-   +'<circle cx="176" cy="41" r="7" fill="'+cFlank+'" stroke="'+ink+'"/>'
-   +eyeSVG(190,50,4.2,"#4a3a22")+eyeSVG(176,41,3.6,"#4a3a22")
-   +(unknown?"":'<path d="M204 62 Q196 72 186 72" stroke="'+ink+'" stroke-width="2.2" fill="none" stroke-linecap="round"/>');
+   +'<circle cx="192" cy="48" r="8" fill="'+cFlank+'" stroke="'+ink+'"/>'
+   +'<circle cx="177" cy="39" r="7" fill="'+cFlank+'" stroke="'+ink+'"/>'
+   +eyeSVG(192,48,4.2,"#4a3a22")+eyeSVG(177,39,3.6,"#4a3a22")
+   +(unknown?"":'<path d="M210 64 Q202 74 192 74" stroke="'+ink+'" stroke-width="2.2" fill="none" stroke-linecap="round"/>');
   return wrap(inner,body);
  }
  function renderJelly(){ /* 幽光水母魚：傘狀體+口腕+觸手 */
@@ -8615,13 +8690,13 @@ var FISH_ART={
 "小丑魚":{x:[82,208],t:[6,20,32,40,44,43,38,29,16,4],u:[6,19,30,38,42,41,36,27,15,4],tail:["round",26,0.78],dor:["round",.28,.7,13],ana:["round",.3,.55,13],pec:[24,44,11],pel:13,eye:[.865,-10,5,"#3a2c1c"],mouth:"small",gill:.76,col:["#e0701e","#f08a34","#f8a54e","#e8843a","#fff2e0"],cs:.62,sc:6,pat:[["bandsAt",[.16,.52,.84],13,"#fff6ea","#2c1c10"]]},
 "海鱸魚":{x:[64,222],t:[4,9,15,20,24,25,23,18,11,3],u:[4,9,14,19,22,23,21,16,10,3],tail:["emarginate",32],dor:["double",.36,.72,19],ana:["sickle",.3,.46,14],pec:[27,44,9],pel:15,eye:[.88,-8,4.8,"#44524a"],mouth:"jaw",gill:.8,col:["#4e6e7e","#93aeb8","#eef3f3","#6a8a98","#c4d4da"],cs:.48,sc:6,pat:[["hband",-.34,6,"#3c5a6a",.4,.06,.92],["spots",10,2,"#3c505c",.4,"back"]]},
 "秋刀魚":{x:[58,226],t:[2,4,6,8,10,10,9,7,4,1],u:[2,4,6,8,9,9,8,6,4,1],tail:["fork",30],dor:["sickle",.22,.34,11],ana:["sickle",.2,.32,10],pec:[15,38,5],pel:8,eye:[.9,-3.5,3.6,"#3c4c52"],mouth:"jaw",gill:.84,col:["#3e6482","#9db8c6","#f0f5f6","#5e7f96","#d8e4ea"],cs:.44,pat:[["hband",.05,3,"#7ea6ba",.6,.05,.95]],ex:["finlets"]},
-"飛魚":{x:[66,220],t:[3,7,11,15,17,17,15,11,7,2],u:[3,7,11,14,16,16,14,10,6,2],tail:["heterocercal",34],dor:["round",.24,.4,12],ana:["round",.22,.38,11],pec:[64,-38,13],pecF:.76,pel:20,eye:[.885,-6,4.6,"#2c4a5c"],mouth:"up",gill:.8,col:["#2e6a9c","#7db2cc","#e4f0f4","#4a8ab0","#b8d8ea"],cs:.46,sc:5,pat:[["hband",-.2,4,"#1e4e74",.5,.06,.92]]},
+"飛魚":{x:[66,220],t:[3,7,11,15,17,17,15,11,7,2],u:[3,7,11,14,16,16,14,10,6,2],tail:["heterocercal",34],dor:["round",.24,.4,12],ana:["round",.22,.38,11],pec:[60,-54,12],pecF:.74,pel:24,eye:[.885,-6,4.6,"#2c4a5c"],mouth:"up",gill:.8,col:["#2e6a9c","#7db2cc","#e4f0f4","#4a8ab0","#b8d8ea"],cs:.46,sc:5,pat:[["hband",-.2,4,"#1e4e74",.5,.06,.92]]},
 "河豚":{x:[84,206],cy:66,t:[7,22,35,43,46,45,41,32,19,6],u:[7,21,33,41,44,43,39,30,18,6],tail:["round",22,0.5],dor:["round",.24,.4,11],ana:["round",.24,.4,11],pec:[22,40,10],pel:0,eye:[.84,-16,5.4,"#5a4c22"],mouth:["puffer",1.1],gill:.72,col:["#9a8a42","#c4b06a","#f6eeda","#b3a05e","#e8dcb2"],cs:.58,pat:[["spots",22,3.4,"#6a5c28",.55,"back"]],ex:["spines"]},
 "鮪魚":{x:[60,218],t:[4,10,18,25,30,31,28,21,12,3],u:[4,10,17,24,28,29,26,19,11,3],tail:["crescent",38],dor:["sickle",.44,.64,24],ana:["sickle",.34,.5,19],pec:[30,36,8],pel:14,eye:[.885,-8,4.6,"#2c3e4c"],mouth:"jaw",gill:.8,col:["#1e4a6e","#5e8aa8","#e2ecf0","#2e5a7a","#e8c84e"],cs:.5,pat:[["hband",.16,5,"#7fb0c8",.55,.06,.9]],ex:["finlets","keel"]},
 "鮭魚":{x:[64,220],t:[4,9,16,22,27,28,25,19,11,3],u:[4,9,15,21,25,26,23,17,10,3],tail:["fork",34],dor:["round",.42,.6,17],ana:["round",.3,.46,14],pec:[26,46,9],pel:15,eye:[.885,-8,4.6,"#4c3c34"],mouth:"jaw",gill:.8,col:["#5e7a72","#c49a8a","#f4e4da","#8a7a6e","#e0b8a4"],cs:.52,sc:6,pat:[["spots",26,2.6,"#2e3c38",.6,"back"],["hband",.22,7,"#d88a7a",.4,.08,.9]],ex:["adipose"]},
 "石斑魚":{x:[72,214],t:[7,18,30,39,44,44,40,31,18,5],u:[7,18,29,37,42,42,38,29,17,5],tail:["round",30,0.8],dor:["spiny",.28,.68,16],ana:["round",.28,.48,15],pec:[32,50,13],pel:17,eye:[.855,-14,5,"#4c3a26"],mouth:["big",1],gill:.76,col:["#5e4e36","#8a7654","#ddd2b8","#7a6a4e","#b8a67e"],cs:.56,sc:7,pat:[["blotch",14,9,"#4a3c26",.45,"all"],["spots",18,2.6,"#3c2f1e",.5,"all"]]},
 "鰹魚":{x:[62,218],t:[4,10,17,24,28,29,26,20,11,3],u:[4,10,16,22,26,27,24,18,10,3],tail:["crescent",36],dor:["sickle",.44,.62,22],ana:["sickle",.34,.48,17],pec:[24,38,7],pel:13,eye:[.885,-8,4.6,"#2c3e4c"],mouth:"jaw",gill:.8,col:["#24506e","#6a96b2","#e8f0f2","#3a6a8c","#a8c4d4"],cs:.48,pat:[["bellyLines"],["hband",-.36,7,"#16334a",.5,.06,.92]],ex:["finlets","keel"]},
-"鰻魚":{special:"wave",x:[36,224],amp:14,waves:1.3,th:[1.5,4,7,9.5,11,12,12.5,12,10,5],fringe:6,pec:1,eyeOff:5,eyeR:3.4,eyeIris:"#2c3626",col:["#33422e","#52644a","#b9c6a6","#4e5e4a","#7a8c6a"],pat:[["hband",-.3,5,"#2c3a2a",.45,.04,.96]]},
+"鰻魚":{special:"wave",x:[36,224],amp:11,waves:1.3,th:[1.5,4,7,9.5,11,12,12.5,12,10,5],fringe:8.5,pec:1,eyeOff:5,eyeR:3.4,eyeIris:"#2c3626",col:["#33422e","#52644a","#b9c6a6","#4e5e4a","#3c4e36"],pat:[["hband",-.3,5,"#2c3a2a",.45,.04,.96]]},
 "旗魚幼魚":{x:[58,182],cy:74,t:[3,7,12,16,19,20,18,14,9,3],u:[3,7,11,15,17,18,16,12,7,3],tail:["crescent",36],dor:["sail",.3,.82,46],ana:["sickle",.3,.46,16],pec:[26,40,7],pel:14,eye:[.9,-7,4.4,"#2c3e52"],mouth:"small",gill:.82,col:["#24507e","#5e8ab2","#dceaf2","#3a5e8c","#7fb0d8"],cs:.5,pat:[["vbar",6,"#9cc8e8",.4,5,8]],ex:[["bill",46],"longPelvic"]},
 "鱈魚":{x:[70,216],t:[5,13,22,29,33,34,31,24,14,4],u:[5,13,21,27,31,32,29,22,13,4],tail:["truncate",30],dor:["triple",.3,.78,16],ana:["doubleAnal",.26,.62,14],pec:[28,50,10],pel:14,eye:[.87,-10,5,"#4c4a38"],mouth:"down",gill:.79,col:["#6e7a5e","#9aa48e","#eceee2","#848e74","#c4cbb2"],cs:.54,sc:6,pat:[["blotch",16,8,"#55604a",.45,"back"],["hband",.05,4,"#e8ead8",.6,.06,.92]],ex:["chinBarbel"]},
 "虹鱒":{x:[64,220],t:[4,9,15,21,25,26,23,18,10,3],u:[4,9,14,20,23,24,21,16,9,3],tail:["truncate",32],dor:["round",.42,.6,16],ana:["round",.3,.45,13],pec:[25,46,9],pel:14,eye:[.885,-8,4.6,"#4c4232"],mouth:"jaw",gill:.8,col:["#4e6e5e","#a8b8a4","#f2e2d2","#7a9a8c","#e8a8b8"],cs:.5,sc:5,pat:[["hband",.08,9,"#e07a9a",.55,.06,.93],["spots",34,2.4,"#2c3a34",.65,"all"]],ex:["adipose"]},
@@ -8629,11 +8704,11 @@ var FISH_ART={
 "海馬":{special:"seahorse",col:["#b8842e","#d8a54e","#f6e8c8","#c4943e","#ecca7e"]},
 "黃鰭鮪":{x:[60,218],t:[4,9,17,23,28,29,27,20,12,3],u:[4,9,16,22,26,27,25,19,11,3],tail:["crescent",38],dor:["sickle",.4,.66,33],ana:["sickle",.3,.54,29],pec:[32,36,8],pel:14,eye:[.885,-8,4.6,"#2c3e4c"],mouth:"jaw",gill:.8,col:["#1e4a74","#6a9ab8","#f2e8c8","#e8c84e","#f0c84e"],cs:.5,pat:[["hband",.3,8,"#f0d98a",.65,.06,.9]],ex:["finlets","keel"]},
 "鬼頭刀":{x:[60,214],cy:68,t:[4,11,20,28,35,41,47,46,33,7],u:[4,10,17,23,27,29,29,26,17,5],tail:["fork",40],dor:["tallFront",.16,.86,20],ana:["longLow",.24,.62,13],pec:[28,42,9],pel:13,eye:[.87,-12,5,"#2c4a3a"],mouth:"small",gill:.79,col:["#17755a","#42b184","#eef0a8","#1e8a6e","#8ad8b2"],cs:.52,pat:[["spots",26,2.8,"#14503e",.55,"flank"],["hband",.42,8,"#e8e26a",.6,.06,.88]]},
-"皇帶魚":{special:"wave",x:[26,220],amp:7,waves:0.8,th:[0.8,1.8,3.2,4.4,5.6,6.6,7.4,8,7.4,4.4],fringe:6.5,pec:1,oarPelvic:1,noBotFringe:1,eyeOff:4,eyeR:4,eyeIris:"#5c3a3a",col:["#a8b2bc","#c8ccd4","#f0e8ea","#b8c0c8","#d85a6a"],pat:[["vbar",10,"#8a94a0",.4,4,6],["spots",14,2.4,"#7a8894",.5,"all"]]},
-"大型旗魚":{x:[56,180],cy:68,t:[4,10,17,23,27,28,25,19,11,3],u:[4,9,16,21,25,26,23,17,10,3],tail:["crescent",38],dor:["ridge",.44,.94,32],ana:["sickle",.3,.5,18],pec:[30,38,7],pel:13,eye:[.9,-8,4.8,"#22364c"],mouth:"small",gill:.82,col:["#16345e","#3a6a9c","#d4e6f2","#2a4e7c","#6a9cc4"],cs:.5,pat:[["vbar",7,"#8fc0e8",.32,6,9]],ex:[["bill",50]]},
-"月魚":{x:[84,208],t:[6,19,32,41,46,45,40,31,18,5],u:[6,18,30,39,44,43,38,29,17,5],tail:["fork",27,0.72],dor:["sickle",.3,.55,17],ana:["sickle",.3,.55,17],pec:[26,42,10],pel:15,eye:[.85,-15,6,"#5c2e34"],mouth:"small",gill:.76,col:["#9c3e4c","#c45e6a","#f2d2d2","#d84a3a","#e88a8a"],cs:.55,pat:[["spots",30,2.8,"#f8ecec",.75,"all"]]},
+"皇帶魚":{special:"wave",x:[26,220],amp:7,waves:0.8,th:[0.8,1.8,3.2,4.4,5.6,6.6,7.4,8,7.4,4.4],fringe:6.5,pec:1,crest:1,oarPelvic:1,noBotFringe:1,eyeOff:4,eyeR:4,eyeIris:"#5c3a3a",col:["#a8b2bc","#c8ccd4","#f0e8ea","#b8c0c8","#d85a6a"],pat:[["vbar",10,"#8a94a0",.4,4,6],["spots",14,2.4,"#7a8894",.5,"all"]]},
+"大型旗魚":{x:[56,180],cy:68,t:[4,10,17,23,27,28,25,19,11,3],u:[4,9,16,21,25,26,23,17,10,3],tail:["crescent",38],dor:["ridge",.44,.94,20],ana:["sickle",.3,.5,18],pec:[30,38,7],pel:13,eye:[.9,-8,4.8,"#22364c"],mouth:"small",gill:.82,col:["#16345e","#3a6a9c","#d4e6f2","#2a4e7c","#6a9cc4"],cs:.5,pat:[["vbar",7,"#8fc0e8",.32,6,9]],ex:[["bill",50]]},
+"月魚":{x:[84,208],t:[6,19,32,41,46,45,40,31,18,5],u:[6,18,30,39,44,43,38,29,17,5],tail:["crescent",27,0.72],dor:["sickle",.26,.5,27],ana:["sickle",.26,.5,27],pec:[34,55,8],pel:15,eye:[.85,-15,6,"#5c2e34"],mouth:"small",gill:.76,col:["#9c3e4c","#c45e6a","#f2d2d2","#d84a3a","#e88a8a"],cs:.55,pat:[["spots",30,2.8,"#f8ecec",.75,"all"]]},
 "北極紅點鮭":{x:[64,220],t:[4,9,16,22,27,28,25,19,11,3],u:[4,9,15,21,26,27,24,18,10,3],tail:["fork",34],dor:["round",.42,.6,17],ana:["round",.3,.46,14],pec:[26,46,9],pel:15,eye:[.885,-8,4.6,"#4c3434"],mouth:"jaw",gill:.8,col:["#4e4a5e","#a86a72","#e86a52","#7a5a62","#f0b8a8"],cs:.46,sc:6,pat:[["spots",24,2.3,"#f4d8c8",.65,"flank"]],ex:["adipose"]},
-"深海鮟鱇":{x:[76,212],cy:70,t:[6,17,29,40,47,48,44,34,19,5],u:[6,16,27,37,44,45,41,32,18,5],tail:["round",27,0.78],dor:["round",.22,.42,13],ana:["round",.24,.42,12],pec:[30,52,12,"lobed"],pel:0,eye:[.845,-17,4.6,"#8a9ab0"],mouth:["teeth",1.25],gill:.74,col:["#322842","#4a3e5e","#7a6a92","#4a3e5e","#9a8ab0"],cs:.6,pat:[["blotch",12,9,"#241c32",.5,"all"],["spots",16,2.4,"#a898c0",.5,"all"]],ex:["lure"]},
+"深海鮟鱇":{x:[76,212],cy:70,t:[6,17,29,40,47,48,44,34,19,5],u:[6,16,27,37,44,45,41,32,18,5],tail:["round",27,0.78],dor:["round",.22,.42,13],ana:["round",.24,.42,12],pec:[30,52,12,"lobed"],pel:0,eye:[.845,-17,4.6,"#8a9ab0"],mouth:["teeth",1.7],gill:.74,col:["#322842","#4a3e5e","#7a6a92","#4a3e5e","#9a8ab0"],cs:.6,pat:[["blotch",12,9,"#241c32",.5,"all"],["spots",16,2.4,"#a898c0",.5,"all"]],ex:["lure"]},
 "巨型藍鰭鮪":{x:[58,220],t:[5,12,21,29,35,36,32,24,14,3],u:[5,11,19,27,32,33,29,21,12,3],tail:["crescent",40],dor:["sickle",.44,.62,25],ana:["sickle",.34,.5,20],pec:[26,38,8],pel:14,eye:[.89,-9,4.8,"#1e2e3e"],mouth:"jaw",gill:.8,col:["#122e4e","#3e6a92","#dceaf2","#1e4470","#7fa8c4"],cs:.5,pat:[["hband",.18,6,"#8fb8d4",.5,.06,.9]],ex:["finlets","keel"]},
 "冰原銀龍魚":{special:"wave",x:[52,214],amp:11,waves:1.05,th:[2,4.8,7.5,9.7,11.3,12.2,12.5,11.8,9.5,5],fringe:9,tailFan:1,pec:1,eyeOff:5,eyeR:4,eyeIris:"#3a6a8c",col:["#5e8fb2","#93bcd2","#e4f2f8","#7aa8c2","#c4e6f4"],pat:[["vbar",8,"#6a9ab4",.35,5,7],["stars",10,"#ffffff"]],ex:["whiskers"]},
 "暮光金鱗魚":{x:[74,216],t:[5,17,30,40,46,47,43,35,20,4],u:[5,16,28,37,42,43,39,31,17,4],tail:["emarginate",32,0.86],dor:["spiny",.3,.72,17],ana:["round",.3,.5,15],pec:[30,48,10],pel:17,eye:[.86,-13,5,"#6a4a1e"],mouth:"small",gill:.78,col:["#c4842a","#e8b04e","#fff0c8","#d89a3a","#f8d88a"],cs:.52,sc:10,pat:[["hband",-.28,7,"#a86a1e",.45,.08,.9],["stars",8,"#fff6d8"]]},
@@ -8643,10 +8718,10 @@ var FISH_ART={
 "黑鯛":{x:[74,216],t:[5,16,29,39,45,46,44,36,21,4],u:[5,16,28,38,43,44,40,31,17,4],tail:["emarginate",32,0.86],dor:["spiny",.3,.72,18],ana:["round",.3,.5,15],pec:[30,48,10],pel:17,eye:[.86,-13,5,"#2c343c"],mouth:"small",gill:.78,col:["#333e48","#5a6874","#c8d2d8","#4a5560","#93a3ae"],cs:.52,sc:9,pat:[["vbar",6,"#222b33",.45,8,5]]},
 "鰆魚":{x:[60,222],t:[3,8,13,18,22,23,21,16,9,2],u:[3,8,12,17,20,21,19,14,8,2],tail:["fork",36],dor:["sickle",.4,.58,19],ana:["sickle",.3,.45,15],pec:[24,40,7],pel:12,eye:[.89,-7,4.4,"#33424a"],mouth:"jaw",gill:.81,col:["#3a5a6a","#7d9aa8","#e6eef0","#5e7f8c","#b2c8d2"],cs:.48,pat:[["spots",24,2.6,"#2c424e",.55,"flank"]],ex:["finlets"]},
 "紅甘":{x:[62,220],t:[4,10,17,24,29,30,27,21,12,3],u:[4,10,16,22,27,28,25,19,11,3],tail:["fork",36],dor:["sickle",.42,.64,24],ana:["sickle",.32,.5,20],pec:[28,42,8],pel:14,eye:[.885,-9,4.8,"#4c3c2c"],mouth:"jaw",gill:.8,col:["#5e4632","#a8845e","#f0e4cc","#8c6a4e","#c8a87e"],cs:.5,sc:6,pat:[["hband",-.16,6,"#4a3423",.55,.06,.92],["bandsAt",[.895],5,"#6a4e34",null]],ex:["scutes"]},
-"蝴蝶魚":{x:[84,206],t:[6,21,34,43,47,46,41,32,18,4],u:[6,20,32,41,45,44,39,30,17,4],tail:["round",23,0.72],dor:["round",.26,.72,14],ana:["round",.28,.62,14],pec:[24,44,11],pel:13,eye:[.845,-11,4.6,"#3a341c"],mouth:"small",noseOff:2,gill:.75,col:["#e8b83a","#f0c84e","#fff3cf","#e8bc42","#f8dc8a"],cs:.6,sc:6,pat:[["bandsAt",[.86],11,"#1c1c22",null],["bandsAt",[.14],8,"#1c1c22",null],["vermic","#c4922a",.5]]},
+"蝴蝶魚":{x:[84,210],t:[6,21,34,43,47,46,40,29,13,3],u:[6,20,32,41,45,44,38,27,12,3],tail:["round",23,0.72],dor:["round",.26,.72,14],ana:["round",.28,.62,14],pec:[24,44,11],pel:13,eye:[.83,-11,4.6,"#3a341c"],mouth:"small",noseOff:3,gill:.75,col:["#e8b83a","#f0c84e","#fff3cf","#e8bc42","#f8dc8a"],cs:.6,sc:6,pat:[["bandsAt",[.86],11,"#1c1c22",null],["bandsAt",[.14],8,"#1c1c22",null],["vermic","#c4922a",.5]]},
 "黑鰭礁鯊":{x:[62,220],t:[4,10,17,23,28,29,26,20,12,3],u:[4,9,15,20,24,25,22,16,10,3],tail:["heterocercal",40],dor:["triangle",.42,.64,27],ana:["sickle",.28,.42,15],pec:[36,34,10],pel:15,eye:[.89,-7,3.8,"#141c24"],mouth:"teeth",gill:.82,noGill:1,col:["#4e626e","#7d939e","#f2f5f4","#6a7f8c","#a9bcc2"],cs:.52,pat:[["hband",.3,6,"#e8f0ee",.7,.08,.9]],ex:["gills5","blacktips"]},
 "長鰭鮪":{x:[60,218],t:[4,10,17,24,29,30,27,20,12,3],u:[4,10,16,22,27,28,25,18,11,3],tail:["crescent",38],dor:["sickle",.44,.62,23],ana:["sickle",.34,.5,18],pec:[74,30,8],pecF:.76,pel:14,eye:[.885,-8,4.8,"#2c3e4c"],mouth:"jaw",gill:.8,col:["#1e4a74","#5e8ab2","#e2eef4","#3a6a94","#9cc0d8"],cs:.5,pat:[["hband",.18,5,"#8fb8d4",.5,.06,.9]],ex:["finlets","keel"]},
-"劍旗魚":{x:[54,178],cy:68,t:[5,12,20,27,32,33,30,23,14,4],u:[5,11,18,25,29,30,27,20,12,4],tail:["crescent",40],dor:["sickle",.44,.72,30],ana:["sickle",.32,.52,22],pec:[30,40,8],pel:0,eye:[.9,-9,5.2,"#26364a"],mouth:"small",gill:.82,col:["#26364e","#4e6a8c","#d2e0ec","#3a4e6e","#84a4c0"],cs:.5,pat:[["hband",-.3,7,"#18283e",.5,.06,.92]],ex:[["sword",54]]},
+"劍旗魚":{x:[54,178],cy:68,t:[5,11,18,24,29,30,28,22,14,4],u:[5,10,16,22,26,27,24,19,12,4],tail:["crescent",40],dor:["sickle",.46,.72,27],ana:["sickle",.3,.46,13],pec:[30,40,8],pel:0,eye:[.9,-9,5.2,"#26364a"],mouth:"small",gill:.82,col:["#26364e","#4e6a8c","#d2e0ec","#3a4e6e","#84a4c0"],cs:.5,pat:[["hband",-.3,7,"#18283e",.5,.06,.92]],ex:[["sword",54]]},
 "日輪金鯛":{x:[74,216],t:[5,18,31,41,46,47,44,35,20,4],u:[5,17,29,38,42,43,39,31,17,4],tail:["emarginate",32,0.86],dor:["spiny",.3,.72,18],ana:["round",.3,.5,15],pec:[30,48,10],pel:17,eye:[.86,-13,5,"#6a4214"],mouth:"small",gill:.78,col:["#d47a1e","#f0a83e","#ffeec0","#e89a3a","#f8cc72"],cs:.52,sc:10,pat:[["spots",14,3.4,"#b85e12",.45,"flank"],["stars",10,"#fff3c8"]]},
 "幽影鮪":{x:[58,220],t:[5,12,20,28,34,35,31,23,13,3],u:[5,11,18,25,30,31,28,20,12,3],tail:["crescent",40],dor:["sickle",.44,.62,25],ana:["sickle",.34,.5,20],pec:[30,38,8],pel:14,eye:[.89,-9,5,"#a8c8e8"],mouth:"jaw",gill:.8,col:["#0e1626","#26344e","#5a7292","#1c2438","#8fa8c8"],cs:.54,pat:[["vbar",7,"#a8c8e8",.4,5,9],["stars",12,"#cfe4fa"]],ex:["finlets","keel"]},
 "星紋鬼頭刀":{x:[60,214],cy:68,t:[4,11,20,27,34,39,45,43,31,7],u:[4,10,17,23,27,29,29,26,17,5],tail:["fork",40],dor:["tallFront",.16,.86,20],ana:["longLow",.24,.62,13],pec:[28,42,9],pel:13,eye:[.87,-12,5,"#1e3a52"],mouth:"small",gill:.79,col:["#1a4a72","#2e7aa8","#a8e2d8","#2e6a8c","#8ad8e8"],cs:.52,pat:[["stars",22,"#fff6d8"],["spots",16,2.6,"#123a5c",.5,"flank"]]},
@@ -8654,14 +8729,14 @@ var FISH_ART={
 "鯉魚":{x:[70,212],t:[6,17,28,37,42,43,40,32,19,5],u:[6,17,28,37,42,43,40,31,18,5],tail:["fanWide",35,0.85],dor:["longLow",.26,.64,16],ana:["round",.28,.42,14],pec:[29,50,11],pel:17,eye:[.86,-12,4.8,"#4c3a1c"],mouth:["down",1.1],gill:.78,col:["#7a5c2e","#b08c4e","#ecdcae","#9a7a4a","#cbb27e"],cs:.52,sc:13,pat:[["hband",-.3,6,"#5e4620",.4,.08,.9]],ex:[["barbels",2]]},
 "大目鮪":{x:[60,218],t:[4,11,19,27,33,34,30,22,13,3],u:[4,10,17,24,29,30,27,19,11,3],tail:["crescent",38],dor:["sickle",.44,.62,24],ana:["sickle",.34,.5,19],pec:[30,38,8],pel:14,eye:[.88,-9,7.6,"#1e2e3e"],mouth:"jaw",gill:.79,col:["#1a3e62","#4a7aa4","#dce8ee","#2a4e78","#8ab0cc"],cs:.5,pat:[["hband",.2,6,"#9cc2da",.5,.06,.9]],ex:["finlets","keel"]},
 "黑鮪":{x:[58,220],t:[5,13,22,31,37,38,33,25,14,3],u:[5,12,20,29,34,35,30,22,12,3],tail:["crescent",40],dor:["sickle",.44,.62,25],ana:["sickle",.34,.5,20],pec:[25,38,8],pel:14,eye:[.89,-9,4.8,"#16263a"],mouth:"jaw",gill:.8,col:["#0e2c4e","#2e5a84","#e6eff4","#1e3e66","#6a96ba"],cs:.5,pat:[["vbar",8,"#9cc2da",.28,4,8],["hband",.22,6,"#c8dde9",.55,.06,.9]],ex:["finlets","keel"]},
-"黑皮旗魚":{x:[56,180],cy:68,t:[4,11,18,25,29,30,27,20,12,3],u:[4,10,16,22,26,27,24,18,10,3],tail:["crescent",38],dor:["ridge",.44,.92,29],ana:["sickle",.3,.5,18],pec:[38,4,7],pecF:.75,pel:13,eye:[.9,-8,4.8,"#1c2c40"],mouth:"small",gill:.82,col:["#16263e","#334e6e","#d8e4ee","#2c3e5e","#5e7fa2"],cs:.5,pat:[["vbar",6,"#7fa8cc",.26,6,9]],ex:[["bill",50]]},
-"條紋旗魚":{x:[56,180],cy:68,t:[4,10,17,23,27,28,25,19,11,3],u:[4,9,15,21,24,25,22,16,10,3],tail:["crescent",38],dor:["ridge",.42,.9,34],ana:["sickle",.3,.5,18],pec:[30,38,7],pel:13,eye:[.9,-8,4.8,"#22364c"],mouth:"small",gill:.82,col:["#1c3e6e","#3a6cae","#dceaf4","#34548c","#7fb8ec"],cs:.5,pat:[["vbar",9,"#8fd0ff",.75,6,9]],ex:[["bill",50]]},
+"黑皮旗魚":{x:[56,180],cy:68,t:[4,11,18,25,29,30,27,20,12,3],u:[4,10,16,22,26,27,24,18,10,3],tail:["crescent",38],dor:["ridge",.44,.92,19],ana:["sickle",.3,.5,18],pec:[38,4,7],pecF:.75,pel:13,eye:[.9,-8,4.8,"#1c2c40"],mouth:"small",gill:.82,col:["#16263e","#334e6e","#d8e4ee","#2c3e5e","#5e7fa2"],cs:.5,pat:[["vbar",6,"#7fa8cc",.26,6,9]],ex:[["bill",50]]},
+"條紋旗魚":{x:[56,180],cy:68,t:[4,10,17,23,27,28,25,19,11,3],u:[4,9,15,21,24,25,22,16,10,3],tail:["crescent",38],dor:["ridge",.42,.9,26],ana:["sickle",.3,.5,18],pec:[30,38,7],pel:13,eye:[.9,-8,4.8,"#22364c"],mouth:"small",gill:.82,col:["#1c3e6e","#3a6cae","#dceaf4","#34548c","#7fb8ec"],cs:.5,pat:[["vbar",9,"#8fd0ff",.75,6,9]],ex:[["bill",50]]},
 "雨傘旗魚":{x:[56,180],cy:72,t:[3,8,13,18,21,22,20,15,9,3],u:[3,7,12,16,19,20,18,13,8,3],tail:["crescent",38],dor:["sail",.28,.82,45],ana:["sickle",.3,.46,17],pec:[28,40,7],pel:30,eye:[.9,-7,4.6,"#1e3a5c"],mouth:"small",gill:.82,col:["#173e72","#3a74b8","#e0eef6","#2e5e9c","#6aa8dc"],cs:.5,pat:[["spots",26,2.6,"#16345e",.55,"back"],["vbar",6,"#9ccdf2",.4,5,8]],ex:[["bill",50],"longPelvic"]},
 "大白鯊":{x:[60,222],t:[5,13,22,30,36,37,33,25,15,4],u:[5,12,19,26,31,32,28,20,12,4],tail:["heterocercal",42],dor:["triangle",.42,.64,26],ana:["sickle",.26,.4,15],pec:[42,36,12],pel:16,eye:[.9,-8,4,"#0c1218"],mouth:["teeth",1.15],gill:.82,noGill:1,col:["#46545e","#6a7c88","#f4f6f6","#5e6e7c","#98a8b2"],cs:.5,pat:[["hband",.42,10,"#f8fafa",.85,.06,.92]],ex:["gills5"]},
 "虎鯊":{x:[60,220],t:[5,12,20,27,32,33,30,24,16,6],u:[5,11,18,24,28,29,26,20,13,5],tail:["heterocercal",44],dor:["round",.4,.62,27],ana:["sickle",.26,.42,15],pec:[40,36,11],pel:16,eye:[.895,-8,4.2,"#222c26"],mouth:["teeth",1],gill:.81,noGill:1,col:["#4c5a50","#7a8a7c","#eef0e6","#6a7a72","#a2b0a2"],cs:.52,pat:[["vbar",7,"#33413a",.42,7,10],["blotch",10,7,"#3c4a40",.4,"back"]],ex:["gills5"]},
 "鯨鯊":{x:[58,214],t:[6,15,24,31,36,37,35,30,22,10],u:[6,14,22,28,32,33,31,26,19,9],tail:["heterocercal",44],dor:["triangle",.4,.6,26],ana:["sickle",.26,.4,15],pec:[44,38,13],pel:16,eye:[.9,-12,3.6,"#1c2a34"],mouth:["wide",1.2],noseOff:2,gill:.8,noGill:1,col:["#33485a","#4a6274","#dfe8e6","#42586a","#7d99aa"],cs:.58,pat:[["grid"]],ex:["gills5"]},
 "鋸鯊":{x:[62,182],t:[4,9,15,20,24,25,22,17,10,3],u:[4,8,13,18,21,22,19,14,9,3],tail:["heterocercal",38],dor:["triangle",.36,.54,22],ana:["none"],pec:[32,38,10],pel:14,eye:[.89,-7,4,"#2c261c"],mouth:"small",gill:.82,noGill:1,col:["#5c5040","#8a7c64","#e8e0cc","#7a6e5e","#b2a486"],cs:.52,pat:[["spots",20,2.6,"#463c2c",.5,"back"]],ex:["gills5",["saw",48]]},
-"雙髻鯊":{x:[62,204],t:[4,9,16,21,26,27,25,19,12,3],u:[4,9,14,19,22,23,21,16,10,3],tail:["heterocercal",40],dor:["sickle",.4,.62,34],ana:["sickle",.26,.42,15],pec:[38,36,11],pel:15,eye:[.9,-7,4,"#1c2832"],mouth:"small",gill:.8,noGill:1,noEye:1,col:["#46545e","#72828e","#eef2f2","#687888","#9cabb4"],cs:.52,pat:[["hband",.34,7,"#eef2f2",.7,.08,.9]],ex:["gills5","hammer"]},
+"雙髻鯊":{x:[56,196],t:[4,9,16,22,27,28,26,20,13,7],u:[4,9,14,19,23,24,22,17,11,6],tail:["heterocercal",40],dor:["sickle",.4,.62,34],ana:["sickle",.26,.42,15],pec:[38,36,11],pel:15,eye:[.9,-7,4,"#1c2832"],mouth:"none",gill:.8,noGill:1,noEye:1,col:["#46545e","#72828e","#eef2f2","#687888","#9cabb4"],cs:.52,pat:[["hband",.34,7,"#eef2f2",.7,.08,.9]],ex:["gills5","hammer"]},
 "長尾鯊":{x:[96,222],cy:74,t:[4,10,16,21,25,26,24,19,11,3],u:[4,9,14,19,22,23,20,15,9,3],tail:["thresher",78,1.05],dor:["triangle",.4,.58,20],ana:["sickle",.26,.4,13],pec:[34,38,10],pel:14,eye:[.89,-7,5,"#16222c"],mouth:"small",gill:.81,noGill:1,col:["#33465a","#5a7488","#e8eef2","#4e6274","#84a0b2"],cs:.52,pat:[["hband",.32,7,"#eef2f2",.7,.08,.9]],ex:["gills5"]},
 "鞍帶石斑":{x:[72,214],t:[8,20,32,41,46,46,42,32,19,5],u:[8,19,30,39,44,44,40,30,18,5],tail:["round",30,0.8],dor:["spiny",.28,.68,16],ana:["round",.28,.48,15],pec:[34,50,14],pel:18,eye:[.855,-15,5.2,"#44331e"],mouth:["big",1.15],gill:.76,col:["#3e3222","#66543a","#cfc0a0","#574832","#96835e"],cs:.56,sc:7,pat:[["saddle",4,"#2c2114",.7],["spots",20,2.6,"#d8c8a4",.5,"all"]]},
 "龍膽石斑":{x:[72,214],t:[7,19,31,40,45,45,41,31,18,5],u:[7,18,29,38,43,43,39,29,17,5],tail:["round",30,0.8],dor:["spiny",.28,.68,16],ana:["round",.28,.48,15],pec:[33,50,13],pel:17,eye:[.855,-14,5,"#4c3a26"],mouth:["big",1.05],gill:.76,col:["#5e4e36","#8c7a58","#e4d8bc","#7a6a52","#b8a67e"],cs:.56,sc:7,pat:[["blotch",9,15,"#5e4a2e",.55,"all"],["spots",12,2.6,"#3c2f1e",.4,"all"]]},
@@ -8669,11 +8744,11 @@ var FISH_ART={
 "鬼蝠魟":{special:"manta",cs:.88,col:["#1c2a38","#2a3c4c","#3c5468","#2e3e4e","#5a7082"]},
 "巨型魟魚":{special:"ray",cs:.88,col:["#4a3e30","#63543f","#7d6c52","#5e5242","#97876c"]},
 "大型海鰻":{special:"wave",x:[34,222],amp:13,waves:1.1,th:[2,5.9,9.8,13,15.5,16.8,17.1,16.4,13.5,7],fringe:6.5,pec:1,jaw:1,eyeOff:6,eyeR:4,eyeIris:"#33402a",col:["#424e34","#5e6a4a","#d8e0bc","#52603e","#84945e"],pat:[["blotch",18,8,"#33402a",.5,"all"],["spots",20,2.6,"#2a3622",.55,"all"]]},
-"巨型翻車魚":{x:[88,204],cy:66,t:[8,25,38,45,47,45,39,30,19,6],u:[8,24,37,43,45,43,37,28,18,6],tail:["rudder",24,1.02],dor:["sickle",.36,.6,24],ana:["sickle",.36,.6,24],pec:[24,40,10],pel:0,eye:[.845,-16,5,"#3c464e"],mouth:"puffer",gill:.73,col:["#5e6a74","#8a94a0","#eef0f2","#76828c","#b4bec4"],cs:.56,pat:[["blotch",14,10,"#66727c",.4,"all"],["spots",18,2.8,"#4c585f",.45,"all"]]},
-"蘇眉魚":{x:[70,212],t:[6,17,28,37,43,47,48,44,30,7],u:[6,16,26,34,39,41,40,34,21,6],tail:["round",29,0.82],dor:["longLow",.26,.66,15],ana:["round",.28,.52,14],pec:[30,48,11],pel:16,eye:[.855,-13,5,"#1e4a48"],mouth:["lips",1.45],gill:.77,col:["#1e5e5e","#3a8a86","#c8e6da","#2e7a76","#7fc4b8"],cs:.54,sc:10,pat:[["faceLines","#123e3e"],["hband",-.24,6,"#174e4c",.45,.06,.88]]},
+"巨型翻車魚":{x:[88,204],cy:66,t:[8,25,38,45,47,45,39,30,19,6],u:[8,24,37,43,45,43,37,28,18,6],tail:["rudder",20,1.02],dor:["sickle",.36,.54,31],ana:["sickle",.36,.54,31],pec:[24,40,10],pel:0,eye:[.845,-16,5,"#3c464e"],mouth:"puffer",gill:.73,col:["#5e6a74","#8a94a0","#eef0f2","#76828c","#b4bec4"],cs:.56,pat:[["blotch",14,10,"#66727c",.4,"all"],["spots",18,2.8,"#4c585f",.45,"all"]]},
+"蘇眉魚":{x:[70,212],t:[6,17,28,37,43,47,50,48,34,8],u:[6,16,26,34,39,41,40,34,21,6],tail:["round",29,0.82],dor:["longLow",.26,.66,15],ana:["round",.28,.52,14],pec:[30,48,11],pel:16,eye:[.855,-13,5,"#1e4a48"],mouth:["lips",1.45],gill:.77,col:["#1e5e5e","#3a8a86","#c8e6da","#2e7a76","#7fc4b8"],cs:.54,sc:10,pat:[["faceLines","#123e3e"],["hband",-.24,6,"#174e4c",.45,.06,.88]]},
 "海鱺":{x:[62,222],t:[3,7,12,17,21,22,20,16,11,4],u:[3,7,11,16,19,20,18,14,9,3],tail:["heterocercal",34],dor:["longLow",.34,.66,12],ana:["longLow",.3,.56,11],pec:[28,42,9],pel:13,eye:[.89,-6,4.4,"#2c2822"],mouth:"jaw",gill:.81,col:["#2e2a24","#5a544a","#e8e2d2","#4e4a42","#98907c"],cs:.5,sc:5,pat:[["hband",-.05,10,"#1e1b16",.72,.05,.95],["hband",.34,5,"#f0ead8",.7,.06,.92]]},
 "土魠魚":{x:[60,222],t:[3,8,14,19,23,24,22,17,10,2],u:[3,8,13,18,21,22,20,15,9,2],tail:["fork",36],dor:["sickle",.4,.58,19],ana:["sickle",.3,.45,15],pec:[24,40,7],pel:12,eye:[.89,-7,4.4,"#2c3e46"],mouth:"jaw",gill:.81,col:["#38586c","#7496a8","#e9f0f2","#5a7a8c","#a9c2ce"],cs:.48,pat:[["vbar",11,"#243e4e",.6,5,7]],ex:["finlets"]},
-"鸚哥魚":{x:[72,212],t:[6,17,28,37,43,45,43,36,23,6],u:[6,16,26,34,39,40,38,31,19,5],tail:["crescent",34],dor:["longLow",.26,.68,15],ana:["round",.28,.52,14],pec:[29,46,11],pel:15,eye:[.86,-14,5,"#3a2c3e"],mouth:["beak",1.5],gill:.77,col:["#177a68","#3ab898","#f0a8c8","#2ea88c","#f2c4da"],cs:.5,sc:11,pat:[["faceLines","#7a3a5e"],["hband",.3,9,"#e88ab2",.6,.06,.9],["spots",14,2.8,"#0e5c4c",.45,"back"]]},
+"鸚哥魚":{x:[72,212],t:[6,17,28,37,43,45,43,36,23,6],u:[6,16,26,34,39,40,38,31,19,5],tail:["emarginate",30,0.9],dor:["longLow",.26,.68,15],ana:["round",.28,.52,14],pec:[29,46,11],pel:15,eye:[.86,-14,5,"#3a2c3e"],mouth:["beak",1.5],gill:.77,col:["#177a68","#3ab898","#f0a8c8","#2ea88c","#f2c4da"],cs:.5,sc:11,pat:[["faceLines","#7a3a5e"],["hband",.3,9,"#e88ab2",.6,.06,.9],["spots",14,2.8,"#0e5c4c",.45,"back"]]},
 "熔岩海鰻":{special:"wave",x:[34,222],amp:13,waves:1.1,th:[2,4.7,8,10.7,13,14.7,15.4,15.1,13,6.5],fringe:6,pec:1,jaw:1,eyeOff:6,eyeR:4.2,eyeIris:"#ff9a3a",col:["#1e1418","#3a2a2e","#5e3a34","#2e2024","#e86a3a"],pat:[["lava"]]},
 "霧林銀鮭":{x:[64,220],t:[4,8,15,20,25,26,24,18,11,3],u:[4,9,14,20,23,24,22,17,10,3],tail:["fork",34],dor:["round",.42,.6,17],ana:["round",.3,.46,14],pec:[26,46,9],pel:15,eye:[.885,-8,4.6,"#3c4a4c"],mouth:"jaw",gill:.8,col:["#6a828c","#b8c8cc","#f4efe2","#93a8ae","#dde6e2"],cs:.5,sc:6,pat:[["spots",18,2.4,"#4c6066",.5,"back"],["hband",.2,6,"#e8d8c8",.5,.08,.9]],ex:["adipose"]},
 "幽光水母魚":{special:"jelly",col:["#4a5ab0","#6a7ad0","#aef2e2","#5a6ac0","#aef2e2"]},
