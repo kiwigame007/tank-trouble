@@ -10137,6 +10137,9 @@ function updateFishing(dt,t){
   if(F.boss){
    bossMechanics(dt,bursting,gearMitigate,rod,reel,compat);
    if(F.phase!=="reel")return; /* 鬆線脫鉤已結算 */
+   /* 第二種打法：不管體力剩多少，進度真的拉滿就直接征服；
+      同一幀張力也衝高時，以已拉滿的進度優先結算，不被斷線判定吃掉。 */
+   if(F.progress>=100){F.progress=100;catchBoss();return}
    if(F.bossExhausted)bursting=false; /* 體力見底當幀就取消爆發 */
   }else if(F.observe){
    /* 觀察拍攝：按住記錄進度，張力保持低檔，不捕獲 */
@@ -10213,7 +10216,9 @@ function updateFishing(dt,t){
    $("tensionHint").className="";
   }
   $("progressFill").style.width=F.progress+"%";
-  $("progressTxt").textContent=Math.round(F.progress)+"%";
+  /* 99.x 不能四捨五入假裝 100%：畫面顯示 100 的那一刻必須已經真的獲勝。 */
+  $("progressTxt").textContent=(F.progress>=100?100
+   :Math.min(99,Math.floor(F.progress)))+"%";
   var stamPct=F.observe?clamp(Math.round(F.progress),0,100)
    :(F.stamina<=0?0:clamp(Math.ceil(F.stamina/F.staminaMax*100),1,100));
   $("staminaFill").style.width=stamPct+"%";
@@ -19445,8 +19450,8 @@ function hookBoss(){
  spawnFoam(F.bobX,F.bobZ,6,3.4,0.6);
  bossFightHudReset();bossTopStaminaSync(); /* 先亮上方體力條，提示才會落在它下方 */
  toast((P.boss&&P.boss.tranq>0)
-  ?"抹香鯨上鉤了！終極挑戰開始——瘋狂時張力暴增、不拉進度會掉，麻醉是關鍵！"
-  :"抹香鯨上鉤了！你沒有麻醉槍……這幾乎不可能成功，控好張力！",5200);
+  ?"抹香鯨上鉤了！耗完體力慢慢收尾，或冒險把進度拉滿直接贏——拉得越多，體力掉越快！"
+  :"抹香鯨上鉤了！你沒有麻醉槍……耗體力或拚進度都很危險，控好張力！",5200);
  if(navigator.vibrate)navigator.vibrate([100,60,100,60,180]);
  startBossMusic();
  fishUIUpdate();bossUpdateBar(true);
@@ -19455,8 +19460,10 @@ function hookBoss(){
    設計原則：張力是真正的失敗關鍵。瘋狂狀態下持續收線會在 1–2 秒內
    衝破上限斷線，必須判斷停收/重新施力；沒有麻醉劑時瘋狂頻繁且爆發
    全開，幾乎不可能成功；麻醉明顯壓低爆發但有時效、結束逐漸恢復，
-   有麻醉仍須精準控張力。體力決定進度上限、太鬆會回體力、拖太久
-   狂暴加劇——不能一直按住、也不能慢慢磨必勝。普通魚完全不受影響。 */
+   有麻醉仍須精準控張力。兩種打法並存：耗完體力後安全收尾（較慢），
+   或冒險把進度拉到 100% 直接征服；實際拉進的量與線的負荷越大，
+   體力掉得越快。太鬆會回體力、拖太久狂暴加劇——不能一直按住、
+   也不能慢慢磨必勝。普通魚完全不受影響。 */
 var BOSS_STAGE_NAMES={1:"發現與上鉤",2:"強力拉扯",3:"劇烈掙扎",4:"最終搏鬥"};
 var BOSS_FRENZY_KINDS={
  dive:{name:"急速下潛！",sub:"往深海衝了，張力暴增！"},
@@ -19730,8 +19737,8 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
  /* 先結算本幀排到的每一次拉扯，再算背景持續張力；拉扯不共用
     計時器或上限，重疊時逐筆疊加，動畫與實際數值同步發生。 */
  bossFrenzyPullUpdate(dt,gearMitigate,reel,stage,tk);
- /* 進度上限由體力決定：沒耗掉牠的體力，拉不完 */
- var progCap=100-Math.max(0,stamFrac-0.10)*80;
+ /* 進度不再被體力綁上限：體力路線靠耗盡後收尾，進度路線則可
+    在體力還沒見底時冒險拉滿 100% 直接獲勝。 */
  /* 一直按住爆發中收線會激怒牠，提前進入瘋狂 */
  if(F.reeling&&bursting&&!F.frenzy){
   F.holdT=(F.holdT||0)+dt;
@@ -19754,10 +19761,16 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
    ?dt*2.6*(0.65+gearK*0.7)*(sweet?1.3:0.85)
    :dt*(F.frenzy?1.8:bursting?0.45:2.0) /* 瘋狂中短促收線搶得回進度，代價是張力狂飆 */
     *(0.65+gearK*0.7)*(sweet?1.3:0.7);
-  F.progress=Math.min(progCap,F.progress+gain);
-  /* 沒麻醉耗不動牠的體力；麻醉窗口才是真正推進的時機（疲憊後體力鎖 0） */
+  F.progress=clamp(F.progress+gain,0,100);
+  /* 體力消耗跟「實際拉了多少」連動：本幀拉進的進度越多、魚線負荷
+     （張力）越高，抹香鯨體力掉越快。典型張力約 60 時接近舊版速度；
+     硬拉到危險區會明顯加速耗體力，但同時承受斷線與磨損風險。
+     麻醉窗口仍是耗體力效率最高的時機（疲憊後體力鎖 0）。 */
+  var pullRate=dt>0?gain/dt:0;
+  var pullAmtK=clamp(0.76+pullRate*0.09,0.82,1.16);
+  var loadK=clamp(0.50+clamp(F.tension,0,100)*0.013,0.72,1.80);
   if(!F.bossExhausted)F.stamina-=dt*(F.frenzy?10:bursting?5:27)
-   *(0.6+gearK*0.65)*(sweet?1.35:0.75)*(tk<0.8?1.42:0.85);
+   *(0.6+gearK*0.65)*pullAmtK*loadK*(tk<0.8?1.42:0.85);
   F.distM=Math.max(6,F.distM-dt*reel.retrieve*(bursting?0.2:1.05)*(sweet?1.25:0.8));
   F.reelHeat=clamp(F.reelHeat+dt*(F.frenzy?11:bursting?8:3.6)/reel.endurance,0,100);
   if(rodParts.handle)rodParts.handle.rotation.x-=dt*13;
@@ -19779,7 +19792,8 @@ function bossMechanics(dt,burstingIn,gearMitigate,rod,reel,compat){
   }
   F.progress=Math.max(4,F.progress-dt*(F.bossExhausted?0.15
    :F.frenzy?1.2+stage*0.2:bursting?1.0:0.3));
-  if(!F.bossExhausted)F.stamina-=dt*0.8;
+  /* 放線硬撐也會耗體力，但遠慢於主動拉線；線越繃、負荷越大，掉得越快。 */
+  if(!F.bossExhausted)F.stamina-=dt*(0.45+clamp(F.tension,0,100)*0.012);
   F.distM=Math.min(F.distMax,F.distM+dt*(bursting?2.8:0.3));
   F.reelHeat=Math.max(0,F.reelHeat-dt*9*reel.endurance);
  }
@@ -19862,6 +19876,7 @@ function bossHintText(bursting,sweet){
  if(F.tranqHold>0&&F.tranqHold<3.5)return "麻醉快消退了，準備迎接爆發";
  if(F.tranqK<0.8&&bursting)return "麻醉生效中，控好張力耗牠體力";
  if(bursting)return "抹香鯨猛拉中，放開控張力！";
+ if(F.progress>=85)return "進度快滿了！拉到100%直接贏，小心張力斷線";
  if(F.stamina/F.staminaMax<=0.12)return "牠力竭了，穩穩捲線拉近！";
  if(F.tension<16)return "太鬆牠會喘回體力，保持張力！";
  return sweet?"張力剛好，穩穩捲線耗牠體力":"牠浮出換氣，趁現在捲線";
@@ -20025,9 +20040,11 @@ function catchBoss(){
  gainXP(xp);
  if(typeof mpSendCatch==="function")mpSendCatch("抹香鯨（世界級Boss）",len,price);
  var fightMin=Math.floor(F.bossFightT/60),fightSec=Math.round(F.bossFightT%60);
+ var winRoute=F.bossExhausted?"耗盡體力征服":"進度拉滿直接征服";
  var html='<div class="legendConquer">傳奇巨獸征服</div>'
   +'<div class="legendConquerSub">'
-  +(isFirst?"首次征服世界級 Boss":"再次征服世界級 Boss")+'</div>';
+  +(isFirst?"首次征服世界級 Boss":"再次征服世界級 Boss")
+  +' · '+winRoute+'</div>';
  if(isRecord)html+='<div style="position:relative"><span class="recordTag">刷新個人最大紀錄！</span></div>';
  html+='<div class="catchArt bossArt"><div class="catchFishArt" style="width:100%">'
   +spermWhaleSVG(680,false,true)+'</div></div>'
