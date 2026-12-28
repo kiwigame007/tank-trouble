@@ -466,10 +466,10 @@ const CIVS={
   uniq:"招牌單位：拓荒獵手、鋼甲重騎、散兵｜專屬建築：拓荒驛站｜專屬科技：騎士團敕令",
   mech:"coureur",uniqueUnit:"royalknight",uniqueTech:"chivalry"},
  spain:{name:"西班牙",en:"SPAIN",color:0xd4a017,css:"#d4a017",wall:0xe6d8bc,roof:0x9e4f2c,trim:0x6e3a22,accent:0xc0392b,style:"tile",hat:"morion",
-  desc:"探索與征服。科技研究速度大幅提升，探索地圖與發現地標可獲得獎勵。弱點：前期經濟較慢。",
+  desc:"探索與征服。科技研究速度大幅提升，探索地圖可獲得獎勵。弱點：前期經濟較慢。",
   uniq:"招牌單位：圓盾劍士、長槍突騎、獵犬、征服者｜專屬建築：征行修院｜專屬科技：無敵艦隊",
   mech:"explore",uniqueUnit:"conquistador",uniqueTech:"armada"},
- ottoman:{name:"鄂圖曼",en:"OTTOMANS",color:0x1e8a6e,css:"#1e8a6e",wall:0xdcc9a4,roof:0x2e6b5e,trim:0xa8893e,accent:0xe8c766,style:"dome",hat:"turban",
+ ottoman:{name:"鄂圖曼",en:"OTTOMANS",color:0x1e8a6e,css:"#1e8a6e",wall:0xdcc9a4,roof:0x71808a,trim:0xa8893e,accent:0xe8c766,style:"dome",hat:"turban",
   desc:"帝國徵召。城鎮中心會自動免費生產村民（可開關），火藥部隊強大。弱點：人口成長受間隔限制。",
   uniq:"招牌單位：禁衛火槍、輕型野戰炮手、巨型臼炮、宮廷重騎、槳帆快船｜專屬建築：戶籍清真寺，火炮工坊提早解鎖｜專屬科技：米利特制度",
   mech:"autoVill",uniqueUnit:"janissary",uniqueTech:"millet"},
@@ -496,8 +496,8 @@ const BUILDINGS={
  workshop:{name:"火炮工坊",icon:"⚙",age:3,hp:1100,size:5.4,cost:{wood:250,gold:50},time:30,desc:"生產火炮、攻城與支援單位（鄂圖曼提早解鎖）"},
  waracademy:{name:"武學院",icon:"旗",age:2,hp:1200,size:5.8,cost:{wood:220},time:28,desc:"以旗軍成組生產部隊（更划算）",civ:"china"},
  tower:{name:"哨塔",icon:"♜",age:2,hp:900,size:3,cost:{wood:100,stone:100},time:24,sight:30,desc:"防禦射擊、擴大視野",atk:16,range:22},
- wall:{name:"城牆",icon:"▬",age:2,hp:1600,size:3.2,cost:{stone:35},time:8,desc:"阻擋敵軍的牆段"},
- gate:{name:"城門",icon:"∩",age:2,hp:1400,size:3.2,cost:{wood:40,stone:30},time:10,desc:"友軍可通過、敵軍被阻擋的城門"},
+ wall:{name:"城牆",icon:"▬",age:2,hp:1600,size:3.2,cost:{stone:35},time:8,desc:"拖曳拉線自由定長度與方向，費用依長度（每段石材 35）"},
+ gate:{name:"城門",icon:"∩",age:2,hp:1400,size:3.2,cost:{wood:40,stone:30},time:10,desc:"放在城牆段上改建成城門，友軍可通過、敵軍被阻擋"},
  castle:{name:"要塞",icon:"♜",age:3,hp:3600,size:7.4,cost:{stone:450,gold:150},time:55,sight:32,desc:"強力防禦要塞（日本天守要塞／清朝城樓要塞），可生產精銳部隊",atk:30,range:26},
  dock:{name:"港口",icon:"⚓",age:2,hp:900,size:5.4,cost:{wood:180},time:24,desc:"須建於水邊，生產漁船捕魚"},
  tradepost:{name:"貿易站",icon:"⚖",age:2,hp:800,size:4.4,cost:{wood:150},time:22,desc:"須建於貿易據點，商隊往返帶來黃金"},
@@ -523,8 +523,8 @@ const BUILDINGS={
  teahouse:{name:"茶屋",icon:"✦",age:2,hp:800,size:5,cost:{wood:150},time:24,desc:"日本專屬：持續產生黃金 + 附近單位緩慢治療",civ:"japan"},
  bank:{name:"票號錢莊",icon:"◉",age:2,hp:900,size:5,cost:{wood:170,gold:40},time:26,desc:"清朝專屬：匯兌生意持續產生黃金",civ:"china"}};
 const UNITS={
- villager:{name:"村民",icon:"⚒",hp:65,atk:4,range:1.6,speed:6.4,cost:{food:50},time:14,pop:1,from:"tc",cls:"villager",desc:"採集、建造、修復"},
- explorer:{name:"探險家",icon:"✦",hp:540,atk:27,range:16,speed:7.6,cost:{},time:1,pop:0,from:"none",cls:"ranged",cd:1.7,desc:"英雄：狙擊寶藏守衛與獵物，倒下後於政務廳重生"},
+ villager:{name:"村民",icon:"⚒",hp:65,atk:8,range:1.7,speed:6.4,cost:{food:50},time:14,pop:1,from:"tc",cls:"villager",desc:"採集、建造、修復；受襲會拿起工具反擊，也可下攻擊指令"},
+ explorer:{name:"探險家",icon:"✦",hp:540,atk:27,range:16,speed:7.6,cost:{},time:1,pop:0,from:"none",cls:"ranged",cd:1.7,desc:"英雄：狙擊獵物、建造貿易站，倒下後於政務廳重生"},
  infantry:{name:"劍士",icon:"⚔",hp:150,atk:13,range:1.9,speed:6.2,cost:{food:70,gold:25},time:16,pop:1,from:"barracks",age:2,cls:"infantry",desc:"基礎步兵，剋騎兵"},
  spearman:{name:"長矛兵",icon:"†",hp:135,atk:11,range:2.2,speed:6.4,cost:{food:55,wood:30},time:14,pop:1,from:"barracks",age:2,cls:"infantry",desc:"對騎兵傷害加倍"},
  archer:{name:"弓箭手",icon:"➶",hp:95,atk:11,range:15,speed:6.3,cost:{wood:60,gold:30},time:16,pop:1,from:"barracks",age:2,cls:"ranged",desc:"遠程單位，剋步兵"},
@@ -2264,13 +2264,6 @@ function buildWorld(){
      ()=>.35+rng()*.8,
      ()=>new THREE.Color([0x8a6f3c,0x6e7a3e,0xa8894e][Math.floor(rng()*3)]));
    if(lm2)lm2.renderOrder=1}
-  /* landmarks (exploration rewards) */
-  G.landmarks=[];
-  const lmSpots=[[-66,-8],[16,-66],[66,10],[-14,68],[36,62],[-68,26]];
-  const lmNames=["古代石陣","廢棄瞭望塔","沉船遺跡","山神祭壇","古老神殿","商隊驛站"];
-  lmSpots.forEach((p,i)=>{const w=nearestWalk(p[0]+(rng()*2-1)*8,p[1]+(rng()*2-1)*8);
-    const grp=makeLandmark(i);grp.position.set(w.x,heightAt(w.x,w.z),w.z);grp.rotation.y=rng()*6.28;
-    worldGroup.add(grp);G.landmarks.push({x:w.x,z:w.z,name:lmNames[i],found:[false,false],grp:grp})});
   /* control points */
   G.controlPoints=[];
   [[0,-46],[0,46],[0,0]].forEach(p=>{const w=nearestWalk(p[0],p[1]);
@@ -2436,18 +2429,182 @@ function roofGeo(style,w,d,h){
   g.setAttribute("uv",new THREE.Float32BufferAttribute(uvA,2));
   g.setIndex(idx);g.computeVertexNormals();
   _roofGeoCache[key]=g;return g}
+/* ================================================================
+   Ottoman classical architecture (Sinan school): ashlar stone,
+   lead-clad ribbed domes cascading through half-domes, pencil
+   minarets with muqarnas şerefe balconies, pointed arches with
+   ablaq voussoirs, Iznik tile panels, muqarnas cornices and
+   portal hoods, son cemaat porticoes, şadırvan fountains,
+   timber-frame cumba bay windows and tile roofs on houses.
+   ================================================================ */
+const ottoLead=()=>pbrMat("metal",0x71808a,.46,.55);
+const ottoLeadD=()=>pbrMat("metal",0x55636c,.5,.5);
+const ottoStone=()=>pbrMat("stone",0xdcc9a4,.92);
+const ottoStoneD=()=>pbrMat("stone",0xbfab86,.94);
+const ottoGold=()=>metalMat(0xc9a227,.32);
+const IZNIK=[0x1f7a8c,0x274b8f,0x2e9a8a,0xe9e2cf,0xa8433a,0x3d6e9e];
+const iznikMat=i=>pbrMat("stone",IZNIK[((i%IZNIK.length)+IZNIK.length)%IZNIK.length],.38);
+const _ribCache={};
+function alem(pb,x,y,z,s){ /* gilded finial: stacked orbs + crescent */
+  s=s||1;const g=ottoGold();
+  pb.cyl(g,.045*s,.9*s,x,y+.42*s,z,6);
+  pb.sph(g,.15*s,x,y+.18*s,z);pb.sph(g,.115*s,x,y+.5*s,z);
+  pb.sph(g,.08*s,x,y+.76*s,z);
+  pb.add(new THREE.TorusGeometry(.21*s,.045*s,6,16,4.2),g,
+    x,y+1.12*s,z,0,0,-3.67)}
+function muqarnasRing(pb,x,y,z,r,n){ /* stalactite corbel cells */
+  for(let i=0;i<n;i++){const a=i/n*6.283,cx=x+Math.cos(a)*r,cz=z+Math.sin(a)*r;
+    pb.box(ottoStoneD(),.3,.24,.3,cx,y,cz,-a);
+    pb.box(ottoStone(),.22,.22,.22,cx*.995+x*.005,y+.24,cz*.995+z*.005,-a)}}
+function ottoDome(pb,x,y,z,r,drumH){
+  /* drum with pointed windows, muqarnas cornice, ribbed lead dome */
+  drumH=drumH==null?Math.max(.5,r*.34):drumH;
+  const lead=ottoLead(),leadD=ottoLeadD(),st=ottoStone(),stD=ottoStoneD();
+  pb.cyl(stD,r*1.02,.3,x,y+.12,z,18);                    /* base ring */
+  pb.cyl(st,r*.95,drumH,x,y+.24+drumH/2,z,18);          /* drum */
+  const nw=Math.max(6,Math.round(r*4.4));
+  for(let i=0;i<nw;i++){const a=i/nw*6.283,
+      wx=x+Math.cos(a)*r*.96,wz=z+Math.sin(a)*r*.96;
+    pb.box(windowMat,.3,drumH*.58,.1,wx,y+.24+drumH*.5,wz,-a+Math.PI/2);
+    pb.add(new THREE.TorusGeometry(.19,.05,5,10,Math.PI),stD,
+      wx,y+.24+drumH*.79,wz,0,-a+Math.PI/2,0,1,1.5,1)}
+  muqarnasRing(pb,x,y+.3+drumH,z,r*.98,Math.max(10,Math.round(r*6)));
+  pb.cyl(stD,r*1.06,.22,x,y+.62+drumH,z,18);            /* cornice */
+  const sy=y+.7+drumH;
+  pb.cyl(leadD,r*1.03,.2,x,sy,z,18);                    /* lead eave ring */
+  pb.sph(lead,r,x,sy+.06,z,.88);                        /* dome shell */
+  const rk=r.toFixed(2);
+  if(!_ribCache[rk])_ribCache[rk]=new THREE.TorusGeometry(r*1.005,.038,5,14,Math.PI/2);
+  const nr=Math.max(10,Math.round(r*7));
+  for(let i=0;i<nr;i++)pb.add(_ribCache[rk],leadD,x,sy+.06,z,0,i/nr*6.283,0,1,.88,1);
+  pb.cyl(leadD,r*.16,.3,x,sy+r*.86,z,10);
+  alem(pb,x,sy+r*.88,z,Math.max(.7,r*.42));
+  return sy+r*.88}
+function ottoHalfDome(pb,x,y,z,r,ry){
+  /* half-dome exedra embedded in the wall, ribbed lead shell */
+  const lead=ottoLead(),leadD=ottoLeadD();
+  const sub=new PB();
+  sub.sph(lead,r,0,0,0,.82);
+  sub.cyl(leadD,r*1.02,.18,0,-r*.12,0,16);
+  const rk=r.toFixed(2);
+  if(!_ribCache[rk])_ribCache[rk]=new THREE.TorusGeometry(r*1.005,.038,5,14,Math.PI/2);
+  for(let i=0;i<9;i++)sub.add(_ribCache[rk],leadD,0,0,0,0,i/8*Math.PI,0,1,.82,1);
+  for(const k in sub.parts){const p=sub.parts[k];
+    p.list.forEach(g=>{g.rotateY(ry||0);g.translate(x,y,z)});
+    (pb.parts[k]=pb.parts[k]||{m:p.m,list:[]}).list.push.apply(pb.parts[k].list,p.list)}}
+function minaret(pb,x,z,h,balconies){
+  /* pencil minaret: square pabuç, polygonal transition, fluted
+     shaft, muqarnas şerefe balcony, conical lead külah, alem */
+  const st=ottoStone(),stD=ottoStoneD(),lead=ottoLead(),leadD=ottoLeadD();
+  pb.box(stD,1.7,1.1,1.7,x,.55,z);                       /* pabuç base */
+  pb.box(st,1.45,h*.3,1.45,x,1.1+h*.15,z);               /* square socle */
+  for(let i=0;i<4;i++){const a=i/4*6.283+.78;            /* slit windows */
+    pb.box(windowMat,.2,.7,.08,x+Math.cos(a)*.74,1.1+h*.18,
+      z+Math.sin(a)*.74,-a+Math.PI/2)}
+  pb.box(stD,1.62,.34,1.62,x,1.28+h*.3,z);               /* socle cornice */
+  pb.add(gTaper(.52,.86,8),st,x,1.45+h*.3+h*.05,z,0,Math.PI/8,0,1,h*.1,1);
+  let y=1.45+h*.4;                                       /* shaft start */
+  const shaft=(y0,y1,r0,r1)=>{
+    pb.add(gTaper(r1,r0,14),st,x,(y0+y1)/2,z,0,0,0,1,y1-y0,1);
+    for(let i=0;i<10;i++){const a=i/10*6.283;            /* fluting */
+      pb.cyl(stD,.045,y1-y0,x+Math.cos(a)*r0*.97,(y0+y1)/2,
+        z+Math.sin(a)*r0*.97,5)}
+    pb.cyl(stD,r0*1.14,.2,x,y0+.12,z,14);
+    pb.box(windowMat,.18,.62,.08,x,y0+(y1-y0)*.55,z+r0*.98)};
+  const serefe=(yy,r)=>{                                 /* balcony */
+    for(let ring=0;ring<3;ring++){const rr=r*(.55+ring*.2),n=12+ring*2;
+      for(let i=0;i<n;i++){const a=i/n*6.283;
+        pb.box(ring%2?st:stD,.24,.22,.24,x+Math.cos(a)*rr,
+          yy+ring*.24,z+Math.sin(a)*rr,-a)}}
+    pb.cyl(st,r*1.12,.2,x,yy+.8,z,16);                   /* balcony floor */
+    for(let i=0;i<16;i++){const a=i/16*6.283;            /* stone railing */
+      pb.cyl(stD,.04,.52,x+Math.cos(a)*r*1.02,yy+1.14,z+Math.sin(a)*r*1.02,5)}
+    pb.add(new THREE.TorusGeometry(r*1.02,.045,5,24),stD,x,yy+1.42,z,Math.PI/2);
+    return yy+.9};
+  if(balconies>=2){shaft(y,y+h*.3,.5,.44);y=serefe(y+h*.3,.78);
+    shaft(y,y+h*.2,.42,.38);y=serefe(y+h*.2,.68)}
+  else{shaft(y,y+h*.42,.5,.43);y=serefe(y+h*.42,.8)}
+  shaft(y,y+h*.14,.4,.36);y=y+h*.14;
+  pb.cyl(stD,.56,.3,x,y+.12,z,14);                       /* cap cornice */
+  pb.cone(lead,.62,h*.2,x,y+.26+h*.1,z,14);              /* külah */
+  for(let i=0;i<12;i++){const a=i/12*6.283;              /* cap ribs */
+    pb.add(gCyl(5),leadD,x+Math.cos(a)*.3,y+.26+h*.1,z+Math.sin(a)*.3,
+      Math.sin(a)*.3,0,-Math.cos(a)*.3,.07,h*.2,.07)}
+  alem(pb,x,y+.3+h*.2,z,.95);
+  return y+.3+h*.2+1.3}
+function tilePanel(pb,x,y,z,w2,h2,ry,seed){
+  /* Iznik tile panel: individual glazed tiles in a stone frame */
+  const sub=new PB(),cols=Math.max(2,Math.round(w2/.42)),
+        rows=Math.max(2,Math.round(h2/.42));
+  sub.box(ottoStoneD(),w2+.18,h2+.18,.09,0,0,-.02);
+  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)
+    sub.box(iznikMat(i*2+j*3+(seed||0)),w2/cols-.045,h2/rows-.045,.07,
+      -w2/2+(i+.5)*w2/cols,-h2/2+(j+.5)*h2/rows,.03);
+  for(const k in sub.parts){const p=sub.parts[k];
+    p.list.forEach(g=>{g.rotateY(ry||0);g.translate(x,y,z)});
+    (pb.parts[k]=pb.parts[k]||{m:p.m,list:[]}).list.push.apply(pb.parts[k].list,p.list)}}
+function pointedArchFrame(pb,x,y,z,w2,h2,ry,matFrame){
+  /* pointed (two-centred) arch surround with ablaq voussoirs */
+  const sub=new PB(),mf=matFrame||ottoStoneD();
+  for(const sx of[-1,1])sub.box(mf,.2,h2,.16,sx*(w2/2+.08),h2/2,0);
+  const n=9;
+  for(let i=0;i<n;i++){const t=i/(n-1),a=Math.PI*(1-t),
+      ax=Math.cos(a)*(w2/2+.08),ay=h2+Math.sin(a)*w2*.62;
+    sub.box(i%2?ottoStone():iznikMat(0),.26,.3,.18,ax,ay,0)}
+  sub.box(iznikMat(1),.3,.42,.2,0,h2+w2*.66,0);          /* keystone tile */
+  for(const k in sub.parts){const p=sub.parts[k];
+    p.list.forEach(g=>{g.rotateY(ry||0);g.translate(x,y,z)});
+    (pb.parts[k]=pb.parts[k]||{m:p.m,list:[]}).list.push.apply(pb.parts[k].list,p.list)}}
+function sadirvan(pb,x,z,s){
+  /* ablution fountain: octagonal basin, columns, wide lead eave */
+  s=s||1;const st=ottoStone(),stD=ottoStoneD();
+  pb.cyl(stD,1.5*s,.5*s,x,.25*s,z,8);
+  pb.cyl(st,1.32*s,.85*s,x,.68*s,z,8);
+  pb.cyl(new THREE.MeshStandardMaterial({color:0x4a8a9e,roughness:.15,
+    metalness:.1,envMapIntensity:1.3}),1.14*s,.1,x,1.12*s,z,8);
+  pb.cyl(st,.3*s,1.5*s,x,1.4*s,z,8);
+  for(let i=0;i<8;i++){const a=i/8*6.283+.39,
+      cx=x+Math.cos(a)*1.28*s,cz=z+Math.sin(a)*1.28*s;
+    pb.cyl(st,.11*s,1.9*s,cx,1.95*s,cz,8);
+    pb.box(stD,.3*s,.2*s,.3*s,cx,2.98*s,cz,-a);
+    pb.box(iznikMat(i),.34*s,.5*s,.06,x+Math.cos(a)*1.34*s,.72*s,
+      z+Math.sin(a)*1.34*s,-a+Math.PI/2);
+    pb.cyl(ottoGold(),.05*s,.3*s,x+Math.cos(a)*1.38*s,.95*s,
+      z+Math.sin(a)*1.38*s,5,Math.PI/2.4)}
+  pb.cyl(stD,1.62*s,.22*s,x,3.18*s,z,8);
+  pb.cone(ottoLead(),1.85*s,1.05*s,x,3.8*s,z,8);
+  alem(pb,x,4.3*s,z,.8*s)}
+function cypress(pb,x,z,h){
+  pb.cyl(barkMat(0x5d4630),.13,1,x,.5,z,7);
+  pb.add(gTaper(.06,.62,9),pbrMat("fur",0x2e5230,.96),x,h/2+.7,z,0,0,0,1,h,1);
+  pb.sph(pbrMat("fur",0x38603a,.96),.55,x,h*.62,z,1.5)}
+function ottoPortico(pb,w,z,yBase,domes){
+  /* son cemaat / revak portico: columns, pointed arches, dome row */
+  const st=ottoStone(),stD=ottoStoneD(),n=domes||3;
+  const x0=-w/2+.55,x1=w/2-.55;
+  for(let i=0;i<=n;i++){const cx=x0+(x1-x0)*i/n;
+    pb.cyl(st,.17,2.5,cx,yBase+1.25,z,10);
+    pb.box(stD,.44,.26,.44,cx,yBase+.14,z);
+    pb.box(stD,.46,.3,.46,cx,yBase+2.62,z);
+    pb.box(iznikMat(i),.4,.22,.4,cx,yBase+2.36,z)}
+  for(let i=0;i<n;i++){const cx=x0+(x1-x0)*(i+.5)/n,span=(x1-x0)/n;
+    pointedArchFrame(pb,cx,yBase+.2,z,span-.55,2.15,0,stD);
+    pb.box(st,span,.34,.5,cx,yBase+2.95,z);
+    ottoDome(pb,cx,yBase+3.1,z,span*.44,.34)}}
 function addRoof(pb,civ,w,d,y,h){
   const R=rMat(civ),T=mat(civ.trim,.8),style=civ.style;
   const darkWood=woodMat(0x4e3826);
   if(style==="dome"){
-    pb.cyl(wMat(civ),Math.max(w,d)*.52,.9,0,y+.3,0,14);
-    for(let i=0;i<8;i++){const a=i/8*6.283;
-      pb.box(windowMat,.42,.62,.12,Math.cos(a)*Math.max(w,d)*.52,y+.32,
-        Math.sin(a)*Math.max(w,d)*.52,-a+Math.PI/2)}
-    pb.sph(R,Math.max(w,d)*.56,0,y+.72,0,.82);
-    pb.cyl(R,Math.max(w,d)*.58,.22,0,y+.66,0,16);
-    pb.sph(metalMat(0xc9a227,.35),.2,0,y+Math.max(w,d)*.52,0);
-    pb.cone(metalMat(0xc9a227,.35),.13,1,0,y+Math.max(w,d)*.52+.55,0,8);
+    const r=Math.min(w,d)*.54;
+    pb.box(ottoStoneD(),w+.55,.34,d+.55,0,y+.05,0);      /* roof terrace */
+    if(w>3.8&&d>3.4){ /* half-domes cascading to front/back/sides */
+      ottoHalfDome(pb,0,y+.32,d*.3,r*.66,0);
+      ottoHalfDome(pb,0,y+.32,-d*.3,r*.66,Math.PI);
+      ottoHalfDome(pb,w*.32,y+.32,0,r*.58,Math.PI/2);
+      ottoHalfDome(pb,-w*.32,y+.32,0,r*.58,-Math.PI/2);
+      for(const sx of[-1,1])for(const sz of[-1,1])
+        ottoDome(pb,sx*(w/2-.72),y+.18,sz*(d/2-.72),.62,.3)}
+    ottoDome(pb,0,y+.2,0,r,Math.max(.55,Math.min(1.15,h*.42)));
     return}
   const over=style==="eave"?1.55:style==="hip"?1.3:1.05;
   const ow=w+over,od=d+over;
@@ -2495,6 +2652,24 @@ function addRoof(pb,civ,w,d,y,h){
 }
 function addWindow(pb,civ,x,y,z,ry,scale){
   const s=scale||1,sub=new PB();
+  if(civ.style==="dome"){
+    sub.box(ottoStoneD(),1.02*s,1.5*s,.12,0,.08*s,-.02);
+    sub.box(mat(0x20180f,.95),.8*s,1.3*s,.1,0,.05*s,.02);
+    sub.box(windowMat,.64*s,1.14*s,.06,0,.02*s,.06);
+    sub.add(new THREE.TorusGeometry(.4*s,.09*s,6,14,Math.PI),ottoStone(),
+      0,.62*s,.05,0,0,0,1,1.55,1);
+    sub.box(windowMat,.6*s,.5*s,.05,0,.78*s,.05);
+    for(const gx of[-.22,0,.22])sub.box(woodMat(0x4e3826),.05*s,1.3*s,.05,gx*s,.12*s,.1);
+    for(const gy of[-.32,0,.32])sub.box(woodMat(0x4e3826),.64*s,.05*s,.05,0,gy*s,.1);
+    for(const sx of[-1,1]){ /* tile spandrels + corbelled sill */
+      sub.box(iznikMat(sx>0?0:1),.24*s,.62*s,.08,sx*.56*s,.42*s,.03);
+      sub.box(ottoStoneD(),.2*s,.3*s,.26,sx*.34*s,-.78*s,.05)}
+    sub.box(ottoStone(),1.14*s,.14*s,.34,0,-.66*s,.07);
+    sub.box(iznikMat(2),.9*s,.2*s,.07,0,1.08*s,.03);   /* tile lintel band */
+    for(const k in sub.parts){const p=sub.parts[k];
+      p.list.forEach(g=>{g.rotateY(ry||0);g.translate(x,y,z)});
+      (pb.parts[k]=pb.parts[k]||{m:p.m,list:[]}).list.push.apply(pb.parts[k].list,p.list)}
+    return}
   const frame=woodMat(civ.style==="eave"||civ.style==="hip"?0x4e3826:0x5d4630);
   sub.box(mat(0x241c14,.95),.78*s,1.02*s,.1,0,0,0);
   sub.box(windowMat,.62*s,.86*s,.06,0,0,.045);
@@ -2528,6 +2703,36 @@ function addWindows(pb,civ,w,d,y,n){
 }
 function addDoor(pb,civ,d,h){
   const dh=h||1.95,frame=woodMat(0x4e3826),leaf=woodMat(0x5e4028);
+  if(civ.style==="dome"){
+    const z=d/2,ex=dh>=2?1.65:1.02;
+    pb.box(ottoStone(),2.5,dh+ex,.34,0,(dh+ex)/2,z+.1);       /* portal block */
+    pb.box(ottoStoneD(),2.78,.3,.5,0,dh+ex+.13,z+.12);        /* portal cornice */
+    for(let i=0;i<7;i++)pb.box(i%2?ottoStone():ottoStoneD(),.34,.24,.4,
+      -1.05+i*.35,dh+ex-.2,z+.16);                            /* muqarnas row */
+    tilePanel(pb,0,dh+ex-.58,z+.3,1.9,.46,0,3);               /* inscription tiles */
+    pb.box(mat(0x14343a,.7),1.5,.27,.06,0,dh+ex-.58,z+.36);
+    pb.box(ottoGold(),1.1,.09,.04,0,dh+ex-.58,z+.4);
+    for(const sx of[-1,1])tilePanel(pb,sx*.98,dh*.52,z+.3,.52,dh*.92,0,sx>0?1:4);
+    pb.box(mat(0x1a120a,.95),1.42,dh+.3,.16,0,(dh+.3)/2,z+.2);
+    pointedArchFrame(pb,0,.12,z+.3,1.42,dh+.1,0,ottoStoneD());
+    for(let ring=0;ring<3;ring++)                             /* muqarnas hood */
+      for(let i=0;i<5-ring;i++)
+        pb.box(ring%2?ottoStoneD():ottoStone(),.26,.2,.22,
+          (i-(4-ring)/2)*.3,dh+.42+ring*.2,z+.3-ring*.05);
+    for(const sx of[-1,1]){
+      pb.box(woodMat(0x4a3421),.64,dh,.13,sx*.33,dh/2,z+.28);
+      for(let r2=0;r2<4;r2++)for(let c2=0;c2<2;c2++)          /* bronze studs */
+        pb.sph(metalMat(0x8a6a2e,.4),.055,sx*.33+(c2-.5)*.34,
+          dh*(.18+r2*.22),z+.36);
+      pb.add(new THREE.TorusGeometry(.13,.03,6,14),ottoGold(),
+        sx*.15,dh*.52,z+.4);
+      pb.cyl(ottoStone(),.16,dh+ex-.5,sx*1.32,(dh+ex-.5)/2,z+.22,9);
+      pb.box(ottoStoneD(),.36,.26,.36,sx*1.32,dh+ex-.38,z+.22);
+      pb.sph(ottoLead(),.3,sx*1.32,dh+ex-.08,z+.22,.85);
+      alem(pb,sx*1.32,dh+ex+.12,z+.22,.45)}
+    pb.box(stoneMat(0x98938a),2.3,.2,1,0,.1,z+.62);
+    pb.box(stoneMat(0xa8a294),1.9,.2,.72,0,.28,z+.48);
+    return}
   pb.box(mat(0x1e160f,.95),1.3,dh+.16,.14,0,(dh+.16)/2,d/2+.02);
   for(const sx of[-1,1]){
     pb.box(leaf,.58,dh,.12,sx*.3,dh/2,d/2+.09);
@@ -2645,9 +2850,33 @@ function makeBuildingMesh(type,civKey,age,teamColor){
           -w/2+.35+i*.62,.62+hh-.42,d/2+.04);
       pb.add(new THREE.TorusGeometry(.92,.14,7,14,Math.PI),
         stone,0,Math.min(2.05,hh*.82)+.32,d/2+.14)}
-    else if(civKey==="ottoman"){ /* turquoise tile frieze */
-      pb.box(pbrMat("stone",0x2e8a7a,.5),w+.16,.4,d+.16,0,.62+hh-.35,0);
-      pb.box(pbrMat("stone",0x2e5d8a,.5),w+.2,.14,d+.2,0,.62+hh-.62,0)}
+    else if(civKey==="ottoman"){
+      /* ashlar courses, ablaq band, Iznik tile frieze, muqarnas cornice */
+      for(let i=1;i<4;i++)
+        pb.box(ottoStoneD(),w+.1,.09,d+.1,0,.62+hh*i/4,0);
+      const nAb=Math.max(6,Math.round(w/.55));
+      for(let i=0;i<nAb;i++){const bx=-w/2+.3+i*(w-.6)/Math.max(1,nAb-1);
+        for(const bz of[d/2+.04,-d/2-.04])
+          pb.box(i%2?ottoStoneD():iznikMat(0),.48,.3,.1,bx,.62+hh-.78,bz)}
+      const nTile=Math.max(6,Math.round(w/.5));
+      for(let i=0;i<nTile;i++){const bx=-w/2+.28+i*(w-.56)/Math.max(1,nTile-1);
+        for(const bz of[d/2+.05,-d/2-.05])
+          pb.box(iznikMat(i*2+(bz>0?0:3)),.44,.42,.09,bx,.62+hh-.4,bz)}
+      const nSide=Math.max(5,Math.round(d/.5));
+      for(let i=0;i<nSide;i++){const bz=-d/2+.28+i*(d-.56)/Math.max(1,nSide-1);
+        for(const bx of[w/2+.05,-w/2-.05])
+          pb.box(iznikMat(i*3+1),.09,.42,.44,bx,.62+hh-.4,bz)}
+      pb.box(ottoStoneD(),w+.42,.24,d+.42,0,.62+hh-.08,0);
+      const nMuq=Math.max(8,Math.round(w/.48));
+      for(let i=0;i<nMuq;i++){const bx=-w/2+.26+i*(w-.52)/Math.max(1,nMuq-1);
+        for(const bz of[d/2+.14,-d/2-.14]){
+          pb.box(ottoStone(),.3,.2,.24,bx,.62+hh+.08,bz);
+          pb.box(ottoStoneD(),.2,.18,.18,bx,.62+hh+.26,bz)}}
+      /* buttress piers with tile insets on the flanks */
+      for(const sx of[-1,1])for(const pz of[-d*.28,d*.28]){
+        pb.box(ottoStone(),.5,hh*.92,.72,sx*(w/2+.16),.62+hh*.46,pz);
+        pb.box(ottoStoneD(),.62,.26,.86,sx*(w/2+.16),.62+hh*.94,pz);
+        pb.box(iznikMat(1),.08,hh*.4,.4,sx*(w/2+.43),.62+hh*.55,pz)}}
     /* ==== civilization structural signature: real architecture,
        not a recolor. Each civ's halls are built differently. ==== */
     const roofY=.72+hh;
@@ -2692,16 +2921,50 @@ function makeBuildingMesh(type,civKey,age,teamColor){
         pb.cyl(pbrMat("stone",0xa85f3c,.9),.4,.6,sx*1.5,.3,d/2+.7,9);
         pb.sph(pbrMat("fur",0x4d6b38,.96),.44,sx*1.5,.82,d/2+.7,.85);
         pb.sph(mat(0xc94f3d,.6),.17,sx*1.5,1.12,d/2+.7)}}
-    else if(civKey==="ottoman"){ /* corner domelets + pointed arches + wide eave */
-      pb.box(darkWood,w+.85,.2,d+.85,0,roofY-.14,0);
-      for(const sx of[-1,1]){
-        pb.cyl(W,.64,hh+.9,sx*(w/2+.05),(hh+.9)/2+.3,d/2+.05,11);
-        pb.sph(rMat(civ),.78,sx*(w/2+.05),hh+1.35,d/2+.05,.85);
-        pb.cone(metalMat(0xc9a227,.35),.13,.75,sx*(w/2+.05),hh+2.25,d/2+.05,7)}
-      for(let i=-1;i<=1;i++){const ax=i*w*.3;
-        pb.add(new THREE.TorusGeometry(.46,.08,6,14,Math.PI),
-          pbrMat("stone",0x2e8a7a,.5),ax,.62+hh*.62,d/2+.07,0,0,0,1,1.5,1);
-        pb.box(windowMat,.62,hh*.4,.08,ax,.62+hh*.42,d/2+.05)}}
+    else if(civKey==="ottoman"){
+      const tileRoof=["house","barracks","stable","granary",
+        "lumbercamp","miningcamp"].includes(type);
+      if(tileRoof){
+        /* hımış timber framing over stone ground floor */
+        for(let i=0;i<=4;i++){const bx=-w/2+.3+i*(w-.6)/4;
+          pb.box(darkWood,.18,hh*.62,.14,bx,.62+hh*.66,d/2+.05);
+          pb.box(darkWood,.18,hh*.62,.14,bx,.62+hh*.66,-d/2-.05)}
+        pb.box(darkWood,w+.16,.2,d+.16,0,.62+hh*.36,0);
+        for(const sx of[-1,1]){
+          pb.add(gBox(),darkWood,sx*w*.3,.62+hh*.66,d/2+.05,0,0,sx*.72,
+            .14,hh*.78,.12);
+          pb.add(gBox(),darkWood,sx*w*.3,.62+hh*.66,-d/2-.05,0,0,-sx*.72,
+            .14,hh*.78,.12)}
+        if(type==="house"){ /* cumba: bracketed bay window */
+          pb.box(W,2.1,1.5,.85,0,.62+hh*.68,d/2+.42);
+          pb.box(darkWood,2.3,.18,1.02,0,.62+hh*.68+.82,d/2+.42);
+          for(const bx of[-.72,0,.72]){
+            pb.box(windowMat,.52,.95,.08,bx,.62+hh*.68,d/2+.87);
+            pb.box(darkWood,.08,1.05,.1,bx-.3,.62+hh*.68,d/2+.88);
+            pb.add(gBox(),darkWood,bx,.62+hh*.3,d/2+.34,.78,0,0,.16,1.05,.16)}
+          for(const sx of[-1,1])
+            pb.box(windowMat,.08,.95,.55,sx*1.06,.62+hh*.68,d/2+.42)}
+      }else{
+        /* weight turrets at the front corners, lead domelets */
+        for(const sx of[-1,1]){
+          pb.add(gTaper(.56,.72,10),ottoStone(),sx*(w/2+.08),
+            (hh+1.15)/2+.25,d/2+.08,0,0,0,1,hh+1.15,1);
+          pb.cyl(ottoStoneD(),.7,.28,sx*(w/2+.08),hh+1.5,d/2+.08,10);
+          pb.box(windowMat,.24,.66,.09,sx*(w/2+.08),hh*.72,d/2+.72);
+          ottoDome(pb,sx*(w/2+.08),hh+1.62,d/2+.08,.66,.3)}
+        /* pointed-arch frames aligned with the window row */
+        const nW=Math.max(2,Math.round(w/2.1));
+        for(let i=0;i<nW;i++){const ax=nW===1?0:(i/(nW-1)-.5)*w*.6;
+          if(Math.abs(ax)>.75)
+            pointedArchFrame(pb,ax,.62+hh*.58-.72,d/2+.1,.95,1.35,0);
+          pointedArchFrame(pb,ax,.62+hh*.58-.72,-d/2-.1,.95,1.35,Math.PI)}
+        /* kandil lanterns flanking the portal */
+        for(const sx of[-1,1]){
+          pb.cyl(darkWood,.05,1.1,sx*1.72,.62+hh-.55,d/2+.5,5);
+          pb.sph(new THREE.MeshStandardMaterial({color:0xffc46b,
+            emissive:0xff9a3c,emissiveIntensity:.8,roughness:.4}),
+            .2,sx*1.72,.62+hh-1.28,d/2+.5,1.25);
+          pb.cone(ottoLeadD(),.3,.34,sx*1.72,.62+hh-1.02,d/2+.5,8)}}}
     else if(civKey==="japan"){ /* noren curtain, signboard, bamboo fence, stone lantern */
       for(let i=0;i<3;i++)pb.box(clothMat(civ.accent),.44,.85,.06,
         (i-1)*.47,1.95,d/2+.34);
@@ -2753,11 +3016,12 @@ function makeBuildingMesh(type,civKey,age,teamColor){
           0,roofY+rh*.55+.28,d/2-.26);
         pb.cone(metalMat(0xc9a227,.4),.3,.55,0,roofY+rh*.55+.1,d/2-.26,9);
         pb.add(roofGeo("tile",1.85,.8,.55),rMat(civ),0,roofY+rh*.55+.98,d/2-.5)}}
-    else if(civKey==="ottoman"){ /* half-domes stepping down the sides */
-      for(const sx of[-1,1]){
-        pb.sph(rMat(civ),Math.min(w,d)*.3,sx*w*.34,roofY+.32,0,.78);
-        pb.cone(metalMat(0xc9a227,.35),.12,.7,sx*w*.34,
-          roofY+.32+Math.min(w,d)*.26,0,7)}}
+    else if(civKey==="ottoman"){
+      /* tile panels between windows + cypress pair at the portal */
+      if(w>4.2)for(const sx of[-1,1])
+        tilePanel(pb,sx*w*.42,.62+hh*.5,d/2+.06,.78,1.5,0,sx>0?2:5);
+      if(type!=="house")for(const sx of[-1,1])
+        cypress(pb,sx*(w/2+.95),d/2+.9,3.4)}
     else if(civKey==="japan"){ /* mushiko lattice window + onigawara */
       pb.box(mat(0xf2ead8,.9),1.15,.95,.09,0,.62+hh*.8,d/2+.05);
       for(let i=0;i<5;i++)pb.box(darkWood,.07,.95,.06,
@@ -2772,7 +3036,11 @@ function makeBuildingMesh(type,civKey,age,teamColor){
         pb.add(gBox(),rMat(civ),0,2.02,d/2+2.5,.3,0,0,3,.2,.72);
         pb.cyl(mat(0x2e4a3a,.8),.55,.12,0,1.15,d/2+2.7,14,Math.PI/2)}}
     pb.box(post,w+.2,.2,d+.2,0,.78,0);                  /* sill beam */
-    addRoof(pb,civ,w,d,.72+hh,rh);
+    if(civKey==="ottoman"&&["house","barracks","stable","granary",
+        "lumbercamp","miningcamp"].includes(type))
+      addRoof(pb,Object.assign({},civ,{style:"hip",roof:0x9e5a3c}),
+        w,d,.72+hh,rh);                                /* clay tile roof */
+    else addRoof(pb,civ,w,d,.72+hh,rh);
     addWindows(pb,civ,w,d,.62+hh*.58,Math.max(2,Math.round(w/2.1)));
     addDoor(pb,civ,d,Math.min(2.05,hh*.82));
     if(civ.style==="eave"||civ.style==="hip"){
@@ -2936,10 +3204,9 @@ function makeBuildingMesh(type,civKey,age,teamColor){
       pb.cyl(wood,.08,2.2,-2.7,1.6,1.4,6)}
     props(pb,3.7,3.5)}
   else if(type==="temple"){hall(4.5,4.1,3.1,2.1);
-    if(civ.style==="dome"){pb.cyl(W,.56,6.8,3,3.4,-1.5,10);
-      pb.cyl(T,.72,.5,3,5.6,-1.5,10);
-      pb.cone(rMat(civ),.88,2.3,3,7.9,-1.5,10);
-      addWindow(pb,civ,3,4.6,-.92,0,.9);smoke=null}
+    if(civ.style==="dome"){ottoPortico(pb,4.5,2.85,.35,3);
+      sadirvan(pb,-3.3,2.9,.72);
+      minaret(pb,3.15,-1.6,7.4,1);smoke=null}
     else if(civ.style==="hip"||civ.style==="eave"){
       pb.box(W,2.7,2.3,2.7,0,5.85,0);
       addRoofAt(pb,civ,0,0,3.1,3.1,7,1.7);
@@ -2986,16 +3253,30 @@ function makeBuildingMesh(type,civKey,age,teamColor){
       core.position.set(sx*3.25,.7,3.3);core.scale.setScalar(.58);
       core.castShadow=true;grp.add(core)}
     props(pb,4.7,4.3)}
-  else if(type==="bazaar"){hall(4.7,4.3,2.7,2);
-    for(const sx of[-1,1]){pb.cyl(W,.88,2.7,sx*1.75,1.35,2.3,10);
-      pb.sph(rMat(civ),1.02,sx*1.75,3.15,2.3,.85);
-      pb.cone(metalMat(0xc9a227,.4),.16,.8,sx*1.75,4.25,2.3,7)}
-    for(let i=0;i<4;i++)
-      pb.box(clothMat(i%2?civ.accent:0xf0e6d2),.87,.13,2.3,-1.32+i*.88,2.6,3);
-    const goods=[0xd9a83c,0xc94f3d,0x7d9a4a];
-    goods.forEach((gc,i)=>{pb.cyl(woodMat(0x9a7a4e),.45,.32,-1.1+i*1.1,1.2,3,9);
-      pb.sph(mat(gc,.55),.4,-1.1+i*1.1,1.55,3,.7)});
-    flagH=6.4}
+  else if(type==="bazaar"){hall(4.7,4.3,2.7,1.8);
+    /* bedesten: flanking dome rows over the shop vaults */
+    for(const sx of[-1,1])for(let i=0;i<3;i++)
+      ottoDome(pb,sx*1.85,3.35,-1.45+i*1.45,.78,.3);
+    /* arched shopfronts with striped awnings and goods */
+    const goods=[0xd9a83c,0xc94f3d,0x7d9a4a,0x8a5aa8];
+    for(let i=0;i<3;i++){const ax=(i-1)*1.72;
+      if(i!==1){pointedArchFrame(pb,ax,.25,2.32,1.25,1.9,0);
+        pb.box(mat(0x241a10,.95),1.15,2.15,.14,ax,1.32,2.26);
+        pb.box(windowMat,.95,1.1,.07,ax,1.75,2.34)}
+      for(let k=0;k<4;k++)
+        pb.box(clothMat(k%2?0x1e8a6e:0xf0e6d2),.4,.1,1.5,
+          ax-.62+k*.42,2.78,2.95);
+      pb.box(darkWood,1.75,.12,.12,ax,2.86,3.66);
+      for(const px of[-.8,.8])pb.cyl(wood,.07,2.8,ax+px,1.4,3.62,6);
+      pb.box(woodMat(0x9a7a4e),1.5,.75,.9,ax,.62,3.05);
+      for(let k=0;k<4;k++)
+        pb.sph(mat(goods[(i+k)%4],.55),.24,ax-.5+k*.34,1.18,2.9+(k%2)*.34,.75);
+      for(let k=0;k<3;k++) /* hanging carpets */
+        pb.box(clothMat([0xa8432e,0x274b8f,0x8a6a2e][k]),.42,.95,.06,
+          ax-.55+k*.55,1.95,3.58)}
+    tilePanel(pb,0,3.15,2.3,2.2,.6,0,0);
+    sadirvan(pb,3.55,2.9,.66);
+    flagH=0;props(pb,4.7,4.3)}
   else if(type==="academy"){hall(4.9,4.5,3.2,2.2);
     for(let i=-2;i<=2;i++)pb.cyl(pbrMat("stone",0xe8e0cc,.9),.25,3.2,i*1.18,2.15,2.85,10);
     pb.box(T,5.8,.44,1.15,0,3.95,2.85);
@@ -3120,16 +3401,17 @@ function makeBuildingMesh(type,civKey,age,teamColor){
       core.position.set(sx*3.25,.7,2.9);core.scale.setScalar(.58);
       core.castShadow=true;grp.add(core)}
     props(pb,4.5,4.1)}
-  else if(type==="mosque"){hall(4.7,4.3,2.9,1.7);
-    pb.sph(rMat(civ),1.9,0,4.85,0,.8);
-    pb.cyl(rMat(civ),1.95,.3,0,4.5,0,16);
-    pb.cone(metalMat(0xc9a227,.35),.2,1.15,0,6.75,0,8);
-    pb.cyl(W,.52,7,3,3.5,-1.5,10);
-    pb.cyl(T,.68,.5,3,5.9,-1.5,10);
-    pb.cone(rMat(civ),.84,2.1,3,8.1,-1.5,10);
-    addWindow(pb,civ,3,5,-.95,0,.85);
-    for(let i=-1;i<=1;i++)addWindow(pb,civ,i*1.45,1.95,2.18,0,1);
-    flagH=7.2;props(pb,4.7,4.3)}
+  else if(type==="mosque"){hall(4.7,4.3,2.9,1.9);
+    ottoPortico(pb,4.9,3.05,.35,3);                 /* son cemaat revak */
+    sadirvan(pb,-3.35,3.1,.82);                     /* ablution fountain */
+    minaret(pb,3.25,-1.7,8.6,2);                    /* twin-şerefe minaret */
+    for(const sx of[-1,1]){                         /* mihrab buttresses */
+      pb.box(ottoStone(),.62,3.4,.8,sx*1.7,1.7,-2.5);
+      pb.box(ottoStoneD(),.78,.28,.96,sx*1.7,3.5,-2.5);
+      ottoDome(pb,sx*1.7,3.62,-2.5,.52,.26)}
+    tilePanel(pb,0,2.5,-2.22,1.7,1.1,Math.PI,2);
+    cypress(pb,3.6,3.2,4.2);cypress(pb,-3.7,-2.6,3.8);
+    flagH=0}
   else if(type==="dojo"){pb.box(stone,5.5,.5,5.5,0,.25,0);
     hallAt(pb,civ,0,-.65,4.5,3.7,2.7,2);
     for(const sx of[-1,1]){
@@ -3186,17 +3468,45 @@ function makeBuildingMesh(type,civKey,age,teamColor){
         Math.cos(a)*3.15,3.25,Math.sin(a)*3.15,-a)}
     flagH=5.4}
   else if(type==="caravanserai"){hall(4.7,4.3,2.8,1.9);
-    pb.box(W,2.1,4.6,.7,0,2.3,2.5); /* pishtaq portal */
-    pb.box(pbrMat("stone",0x2e8a7a,.5),2.3,.5,.8,0,4.85,2.5);
-    pb.add(new THREE.TorusGeometry(.72,.13,7,16,Math.PI),
-      pbrMat("stone",0x2e5d8a,.5),0,3.1,2.88,0,0,0,1,1.45,1);
-    pb.box(mat(0x241c14,.95),1.25,2.9,.16,0,1.45,2.88);
+    /* pishtaq: tall portal frame, muqarnas semi-dome, tile spandrels */
+    pb.box(ottoStone(),2.6,5.1,.75,0,2.55,2.55);
+    pb.box(ottoStoneD(),2.95,.34,.95,0,5.24,2.55);
+    for(let i=0;i<8;i++)pb.box(i%2?ottoStone():ottoStoneD(),.32,.24,.8,
+      -1.22+i*.35,4.96,2.6);
+    tilePanel(pb,0,4.45,2.96,2.1,.62,0,1);
+    for(const sx of[-1,1])tilePanel(pb,sx*1.02,2.6,2.96,.56,2.6,0,sx>0?0:3);
+    pb.box(mat(0x1c130b,.95),1.5,3.3,.18,0,1.65,2.9);
+    pointedArchFrame(pb,0,.15,3.02,1.5,3.05,0);
+    for(let ring=0;ring<4;ring++)
+      for(let i=0;i<6-ring;i++)
+        pb.box(ring%2?ottoStoneD():ottoStone(),.27,.22,.24,
+          (i-(5-ring)/2)*.3,3.42+ring*.22,3.0-ring*.06);
+    for(const sx of[-1,1]){
+      pb.box(woodMat(0x4a3421),.68,3.05,.14,sx*.36,1.52,3.0);
+      for(let r2=0;r2<5;r2++)
+        pb.sph(metalMat(0x8a6a2e,.4),.06,sx*.36,.45+r2*.58,3.1);
+      pb.cyl(ottoStone(),.19,4.6,sx*1.48,2.3,2.85,10);
+      pb.box(ottoStoneD(),.42,.3,.42,sx*1.48,4.72,2.85);
+      ottoDome(pb,sx*1.48,4.86,2.85,.4,.22)}
+    /* domed guest cells along both flanks + courtyard arcade hints */
+    for(const sx of[-1,1])for(let i=0;i<3;i++){
+      ottoDome(pb,sx*2.95,2.5,-1.5+i*1.55,.82,.3);
+      pointedArchFrame(pb,sx*2.42,.2,-1.5+i*1.55,1.0,1.8,sx*Math.PI/2)}
+    pb.box(stoneMat(0x9a958a),2.6,.5,.8,2.9,.25,3.1);  /* trough */
+    pb.box(new THREE.MeshStandardMaterial({color:0x4a8a9e,roughness:.15}),
+      2.3,.12,.55,2.9,.52,3.1);
     /* resting camel with saddle packs */
     const cm=pbrMat("fur",0xb08a5c,.9);
     pb.sph(cm,.62,-3.2,1.05,2.2,.9);pb.sph(cm,.5,-3.2,1.62,2.15,.85);
     pb.add(gTaper(.16,.26,8),cm,-3.2,1.75,2.95,.6,0,0,1,1.1,1);
     pb.box(cm,.34,.36,.62,-3.2,2.35,3.35);
     pb.box(clothMat(0xa8432e),.95,.5,.8,-3.2,1.95,2.1);
+    pb.box(clothMat(0x274b8f),.8,.18,.95,-3.2,2.28,2.1);
+    for(const sx of[-1,1]){
+      pb.box(woodMat(0x9a7a4e),.5,.62,.72,-3.2+sx*.62,1.62,2.1);
+      pb.sph(clothMat(0xb8a888),.34,-3.2+sx*.62,2.05,2.1,.8)}
+    pb.cyl(woodMat(0x7a5a36),.5,1.1,3.3,.55,1.2,11);
+    pb.cyl(metalMat(0x4a4a4e,.5),.525,.12,3.3,.9,1.2,11);
     for(const q of[[-3.45,2.65],[-2.95,2.65],[-3.45,1.75],[-2.95,1.75]])
       pb.cyl(cm,.1,.95,q[0],.48,q[1],7);
     props(pb,4.7,4.3)}
@@ -3235,6 +3545,129 @@ function makeBuildingMesh(type,civKey,age,teamColor){
       pb.box(clothMat(i%2?civ.accent:0xf0e6d2),.8,.13,2.35,-1.18+i*.79,2.25,1.55);
     props(pb,4.5,4.5);flagH=4.4}
   else hall(Math.max(3,s*.72),Math.max(3,s*.66),2.5,1.8);
+  /* ---- Ottoman per-building identity, on top of the shared hall ---- */
+  if(civKey==="ottoman"){
+    if(type==="tc"){ /* saray divan hall */
+      ottoPortico(pb,6.6,3.6,.35,4);
+      sadirvan(pb,-4.3,3.4,.9);
+      for(const sx of[-1,1]){cypress(pb,sx*4.6,-2.8,4.6);
+        tilePanel(pb,sx*2.55,2.6,2.78,1.15,1.9,0,sx>0?1:4);
+        pb.box(clothMat(teamColor),.62,1.5,.09,sx*3.05,2.5,3.62);
+        pb.cyl(darkWood,.06,2.1,sx*3.05,3.2,3.62,6)}
+      pb.box(ottoStoneD(),3.2,.5,1.1,4.15,.25,3.3);   /* çeşme wall */
+      pb.box(ottoStone(),3.2,2.3,.5,4.15,1.35,3.65);
+      tilePanel(pb,4.15,1.85,3.93,2.2,1.15,0,0);
+      for(let i=0;i<3;i++)pb.cyl(ottoGold(),.06,.42,3.35+i*.8,.95,3.78,6,1.1);
+      pb.box(new THREE.MeshStandardMaterial({color:0x4a8a9e,roughness:.15}),
+        2.7,.12,.7,4.15,.55,3.3);
+      minaret(pb,-4.15,-3.1,9.4,2);flagH=0;smoke=null}
+    else if(type==="house"){
+      pb.box(ottoStoneD(),4.6,.85,.32,0,.42,2.85);     /* garden wall */
+      pb.box(ottoStone(),4.8,.2,.46,0,.94,2.85);
+      for(let i=0;i<5;i++)pb.box(iznikMat(i),.5,.4,.08,-1.7+i*.85,.55,3.03);
+      pb.box(woodMat(0x5e4028),.95,1.35,.12,0,.68,2.9);
+      pointedArchFrame(pb,0,.05,2.98,1.0,1.25,0);
+      for(const sx of[-1,1]){cypress(pb,sx*2.5,2.5,3.1);
+        pb.cyl(pbrMat("stone",0xa85f3c,.9),.38,.58,sx*1.35,.29,2.35,9);
+        pb.sph(pbrMat("fur",0x4d6b38,.96),.44,sx*1.35,.8,2.35,.85)}
+      for(let i=0;i<4;i++)pb.cyl(barkMat(0x6b5138),.17,1.5,
+        -2.35,.2+i*.34,-1.2,7,0,Math.PI/2)}
+    else if(type==="market"){ /* bedesten backdrop behind the stalls */
+      pb.box(ottoStone(),6.4,3.1,.6,0,1.55,-2.75);
+      pb.box(ottoStoneD(),6.7,.3,.85,0,3.22,-2.75);
+      for(let i=0;i<4;i++){const ax=-2.4+i*1.6;
+        pointedArchFrame(pb,ax,.2,-2.42,1.15,2.0,0);
+        pb.box(mat(0x241a10,.95),1.05,2.2,.12,ax,1.3,-2.46);
+        ottoDome(pb,ax,3.35,-2.75,.82,.3)}
+      tilePanel(pb,0,2.75,-2.4,2.6,.55,0,2);
+      sadirvan(pb,3.6,2.2,.68)}
+    else if(type==="academy"){ /* medrese: domed student cells */
+      ottoPortico(pb,5.1,3.15,.35,3);
+      for(const sx of[-1,1])for(let i=0;i<3;i++){
+        ottoDome(pb,sx*3.15,2.55,-1.55+i*1.6,.85,.3);
+        pointedArchFrame(pb,sx*2.6,.2,-1.55+i*1.6,1.0,1.85,sx*Math.PI/2)}
+      tilePanel(pb,0,3.1,2.32,2.4,.65,0,4);flagH=0}
+    else if(type==="workshop"){ /* tophane cannon foundry */
+      for(let i=0;i<3;i++){ /* cast cannon barrels on trestles */
+        pb.add(gTaper(.17,.26,10),metalMat(0x8a6a2e,.38),
+          -3.3,1.05,-.9+i*1.05,Math.PI/2,0,0,1,2.5,1);
+        pb.box(darkWood,.7,.8,.5,-3.3,.4,-.9+i*1.05)}
+      for(let r2=0;r2<3;r2++)for(let i=0;i<3-r2;i++)  /* cannonball pyramid */
+        pb.sph(metalMat(0x3d3d42,.45),.3,3.25+(i-(2-r2)/2)*.62,
+          .3+r2*.52,2.5);
+      pointedArchFrame(pb,0,.15,2.28,1.7,2.2,0);
+      tilePanel(pb,0,3.25,2.24,2.2,.6,0,1)}
+    else if(type==="barracks"){ /* kışla arcade */
+      for(let i=0;i<4;i++){const ax=-2.25+i*1.5;
+        if(Math.abs(ax)>.8)pointedArchFrame(pb,ax,.2,2.24,1.15,1.95,0)}
+      pb.box(clothMat(teamColor),1.15,1.7,.09,-3.3,2.2,2.3);
+      pb.cyl(darkWood,.07,3.4,-3.3,1.7,2.3,6);
+      for(let i=0;i<3;i++){ /* janissary börk standards */
+        pb.cyl(wood,.06,2.6,3.35,1.3,.2+i*.85,5);
+        pb.cone(clothMat(0xf0e6d2),.24,.85,3.35,2.95,.2+i*.85,8)}}
+    else if(type==="stable"){ /* ahır arched stalls */
+      for(const sx of[-1,1]){
+        pointedArchFrame(pb,sx*1.25,.15,2.24,1.45,2.0,0);
+        pb.box(pbrMat("thatch",0xd9b95c,.95),1.1,.55,.7,sx*1.25,.3,2.75)}
+      pb.box(stoneMat(0x9a958a),3.4,.5,.85,0,.25,3.65);
+      pb.box(new THREE.MeshStandardMaterial({color:0x4a8a9e,roughness:.15}),
+        3.05,.12,.58,0,.52,3.65);
+      tilePanel(pb,0,3.05,2.18,1.9,.55,0,3)}
+    else if(type==="warehouse"){
+      for(const sx of[-1,1])ottoDome(pb,sx*2.55,2.4,1.3,.8,.3);
+      pointedArchFrame(pb,0,.15,1.98,1.8,2.2,0);
+      tilePanel(pb,0,3.15,1.95,2,.55,0,5)}
+    else if(type==="granary"){
+      ottoDome(pb,2.85,2.55,1.3,1.05,.36);
+      tilePanel(pb,0,2.85,1.85,1.7,.5,0,0)}
+    else if(type==="craft"||type==="mint"){
+      ottoPortico(pb,4.7,2.95,.35,3);
+      tilePanel(pb,0,3.2,2.16,2.2,.6,0,type==="mint"?0:2);flagH=0}
+    else if(type==="dock"){
+      for(let i=0;i<3;i++)pointedArchFrame(pb,-2.6+i*1.55,.55,-.28,1.15,1.8,0);
+      tilePanel(pb,-1.35,3.15,-.3,2,.55,0,1);
+      cypress(pb,3.3,-2.6,3.6)}
+    else if(type==="tower"){
+      muqarnasRing(pb,0,6.25,0,1.95,16);
+      for(let i=0;i<8;i++){const a=i/8*6.283;
+        pb.box(iznikMat(i),.55,.5,.1,Math.cos(a)*1.72,5.55,
+          Math.sin(a)*1.72,-a+Math.PI/2);
+        pb.box(windowMat,.2,.85,.09,Math.cos(a)*1.58,4.1,
+          Math.sin(a)*1.58,-a+Math.PI/2)}
+      flagH=0}
+    else if(type==="wall"){
+      for(let i=-2;i<=2;i++){ /* stepped merlons */
+        pb.box(ottoStone(),.52,.5,1.3,i*.72,4.62,0);
+        pb.box(ottoStoneD(),.34,.34,1.3,i*.72,5.02,0)}
+      tilePanel(pb,0,2.9,.72,1.7,.55,0,2)}
+    else if(type==="gate"){
+      pointedArchFrame(pb,0,.1,.78,2.1,3.4,0);
+      tilePanel(pb,0,5.35,.74,2.3,.6,0,0);
+      for(const sx of[-1,1])alem(pb,sx*1.6,6.9,0,.7)}
+    else if(type==="castle"){ /* hisar fortress */
+      for(const sx of[-1,1])for(const sz of[-1,1])
+        alem(pb,sx*3.3,11.15,sz*3.3,.85);
+      for(let i=-3;i<=3;i++){ /* stepped merlons on the curtain */
+        pb.box(ottoStoneD(),.5,.45,.5,i*1.02,7.42,3.42);
+        pb.box(ottoStoneD(),.5,.45,.5,i*1.02,7.42,-3.42)}
+      pointedArchFrame(pb,0,.1,3.56,1.9,2.85,0);
+      tilePanel(pb,0,4.35,3.48,2.4,.7,0,1);
+      sadirvan(pb,-4.6,3.6,.8);cypress(pb,4.7,3.5,4.4);flagH=0}
+    else if(type==="farm"){
+      pb.box(ottoStoneD(),5.6,.34,.55,0,.17,3.05);    /* irrigation channel */
+      pb.box(new THREE.MeshStandardMaterial({color:0x4a8a9e,roughness:.15}),
+        5.3,.1,.34,0,.36,3.05);
+      pb.box(ottoStone(),.9,1.7,.45,-3.1,.85,3.05);   /* çeşme */
+      tilePanel(pb,-3.1,1.25,3.3,.62,.8,0,0);
+      pb.cyl(ottoGold(),.06,.45,-3.1,.72,3.32,6,1.1)}
+    else if(type==="livestock"){
+      pb.box(stoneMat(0x9a958a),3.2,.5,.85,0,.25,3.15);
+      pb.box(new THREE.MeshStandardMaterial({color:0x4a8a9e,roughness:.15}),
+        2.85,.12,.58,0,.52,3.15);
+      ottoDome(pb,-3.1,1.9,-2.2,.95,.3);
+      pb.cyl(ottoStone(),.16,1.9,-3.1,.95,-2.2,9)}
+    else if(type==="temple")flagH=0;
+  }
   /* age embellishments: the town visibly matures age by age —
      II team banners, III stone corner posts, IV gilded lantern,
      V gold finials + second lantern */
@@ -3335,21 +3768,6 @@ function makeScaffold(s){
   const g=pb.build();
   g.traverse(o=>{if(o.isMesh)o.castShadow=false});
   return g}
-function makeLandmark(i){
-  /* small treasure marker only: chest on a stone disc, no ruin
-     buildings taking up land the city needs to grow into */
-  const pb=new PB(),stone=stoneMat(0x98938a),stone2=stoneMat(0x7d786e);
-  const accent=[0xc9a227,0x8a4a3a,0x3d7d8a,0x5d8a7a,0xa8432e,0x7a5a8a][i%6];
-  pb.cyl(stone2,2.1,.34,0,.17,0,11);
-  pb.cyl(stone,1.45,.3,0,.46,0,11);
-  for(let k=0;k<5;k++){const a=k/5*6.283+i;
-    pb.add(gRock(),k%2?stone:stone2,Math.cos(a)*2.5,.32,Math.sin(a)*2.5,0,a,0,.75)}
-  pb.box(woodMat(0x6e5233),1.5,.85,1.05,0,1.03,0,.3);
-  pb.box(woodMat(0x86683f),1.58,.34,1.12,0,1.6,0,.3);
-  pb.box(metalMat(accent,.4),.34,.5,.14,.16,1.28,.56,.3);
-  pb.cyl(woodMat(0x5d4630),.08,3.1,-1.7,1.55,-.6,6);
-  pb.box(clothMat(accent),.72,.5,.08,-1.32,2.75,-.6);
-  return pb.build()}
 /* ---------------- unit models ---------------- */
 function limb(parts){const pb=new PB();parts(pb);return pb.build()}
 /* spoked wheel geometry, shared by carts and siege engines */
@@ -4563,6 +4981,47 @@ function applyCommand(cmd){const s=G.sides[cmd.side];if(!s||!s.alive)return fals
    case "attack":{const t=entById(cmd.targetId);if(!t)return false;
      units.forEach(u=>{u.state="attack";u.order={kind:"attack",targetId:t.id};
        u.path=[];u.scanT=0;u.atkT=null;u.chargeSounded=false});return true}
+   case "buildWall":{ /* free-drag wall line: segments along x1,z1->x2,z2,
+        cost scales with length, invalid segments are skipped */
+     const segs=wallSegments(cmd.x1,cmd.z1,cmd.x2,cmd.z2)
+       .filter(sg=>canPlace(cmd.side,"wall",sg.x,sg.z));
+     if(!segs.length)return false;
+     const per=buildingCost(s,"wall"),cost={};
+     for(const k in per)cost[k]=per[k]*segs.length;
+     if(!canAfford(s,cost)){
+       if(cmd.side===G.localSide)notify("石材不足：整段城牆需 "+costStr(cost),"warn");
+       return false}
+     pay(s,cost);
+     const built=segs.map(sg=>spawnBuilding(cmd.side,"wall",sg.x,sg.z,sg.rot,false));
+     cmd.builtIds=built.map(b=>b.id);
+     const builders=units.filter(u=>u.type==="villager");
+     builders.forEach(u=>{
+       const b=built.slice().sort((a,b2)=>
+         dist2(a.x,a.z,u.x,u.z)-dist2(b2.x,b2.z,u.x,u.z))[0];
+       if(b)assignBuild(u,b)});
+     for(const u of G.units)
+       if(u.side===cmd.side&&u.type==="villager"&&u.state==="idle"&&u.hp>0)
+         nextBuildJob(u);
+     return true}
+   case "gateOnWall":{ /* convert one wall segment into a gate */
+     const w=entById(cmd.buildingId);
+     if(!w||w.type!=="wall"||w.side!==cmd.side||w.hp<=0)return false;
+     const cost=buildingCost(s,"gate");
+     if(!canAfford(s,cost)){
+       if(cmd.side===G.localSide)notify("資源不足："+costStr(cost),"warn");
+       return false}
+     pay(s,cost);
+     const gx=w.x,gz=w.z,grot=w.rot;
+     removeEntity(w);
+     G.buildings.splice(G.buildings.indexOf(w),1);
+     G._bStamp=(G._bStamp||0)+1;
+     const g=spawnBuilding(cmd.side,"gate",gx,gz,grot,false);
+     cmd.builtId=g.id;
+     units.filter(u=>u.type==="villager").forEach(u=>assignBuild(u,g));
+     for(const u of G.units)
+       if(u.side===cmd.side&&u.type==="villager"&&u.state==="idle"&&u.hp>0)
+         nextBuildJob(u);
+     return true}
    case "build":{if(!canPlace(cmd.side,cmd.building,cmd.x,cmd.z))return false;
      const cost=buildingCost(s,cmd.building);if(!canAfford(s,cost))return false;
      pay(s,cost);const b=spawnBuilding(cmd.side,cmd.building,cmd.x,cmd.z,cmd.rot||0,false);
@@ -4879,6 +5338,14 @@ function nextBuildJob(u,excludeId){let best=null,bs=1e18;
     if(score<bs){bs=score;best=b}}
   if(best){assignBuild(u,best);return true}
   return false}
+const WALL_SEG=3.2;
+function wallSegments(x1,z1,x2,z2){
+  const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);
+  const rot=len>.01?Math.atan2(-dz,dx):0;
+  const n=clamp(Math.round(len/WALL_SEG),1,42),segs=[];
+  for(let i=0;i<n;i++){const f=(i+.5)/n;
+    segs.push({x:x1+dx*f,z:z1+dz*f,rot:rot})}
+  return segs}
 function canPlace(sideIdx,type,x,z){const def=BUILDINGS[type],s=G.sides[sideIdx];
   if(s.age<buildingAge(s,type))return false;if(def.civ&&def.civ!==s.civ)return false;
   if(Math.abs(x)>HALF-4||Math.abs(z)>HALF-4)return false;
@@ -4896,7 +5363,9 @@ function canPlace(sideIdx,type,x,z){const def=BUILDINGS[type],s=G.sides[sideIdx]
    if(type!=="dock"&&type!=="navalyard"&&mn<WATER_Y+.12)return false}
   if(type==="tradepost"&&!G.tradeSites.some(t=>t.usedBy<0&&dist2(t.x,t.z,x,z)<64))return false;
   for(const b of G.buildings){if(b.hp<=0)continue;
-    const rr=(def.size+BUILDINGS[b.type].size)/2+.2;
+    const wallPair=(type==="wall"||type==="gate")&&
+      (b.type==="wall"||b.type==="gate");
+    const rr=wallPair?2.85:(def.size+BUILDINGS[b.type].size)/2+.2;
     if(dist2(x,z,b.x,b.z)<rr*rr)return false}
   /* trees, berry bushes, mines and decor never block: the footprint
      clears them on placement (clearFootprint) */
@@ -5033,10 +5502,33 @@ function damage(target,amount,attackerSide,attackerCls,attackerType,hit){
           target.x=nx;target.z=nz}}
     }}
   if(target.kind==="unit"&&target.type==="villager"&&target.hp>0&&
-     target.state!=="move"&&G.time-(target.fleeT||0)>6){target.fleeT=G.time;
-    const tc=G.buildings.find(b=>b.side===target.side&&b.type==="tc"&&b.hp>0);
-    if(tc){setMove(target,tc.x+(Math.random()*2-1)*6,tc.z+(Math.random()*2-1)*6,"move");
-      if(target.side===G.localSide)notify("村民遭受攻擊，正在逃回中央政務廳","attack",target.x,target.z)}}
+     !target.garrisoned&&target.state!=="move"&&target.state!=="attack"){
+    /* self-defense: fight back against a reachable attacker, and
+       nearby fellow villagers join in; only flee from towers /
+       far-off shooters they cannot reach */
+    const atk=hit&&hit.attackerId!=null?entById(hit.attackerId):null;
+    if(atk&&atk.kind==="unit"&&atk.hp>0&&isEnemy(target.side,atk.side)&&
+       dist2(target.x,target.z,atk.x,atk.z)<900){
+      const fight=v=>{v.state="attack";
+        v.order={kind:"attack",targetId:atk.id,auto:true};
+        v.path=[];v.scanT=0;v.atkT=null;v.resumeOrder=null};
+      fight(target);
+      let joined=0;
+      for(const v of G.units){
+        if(joined>=5)break;
+        if(v!==target&&v.type==="villager"&&v.side===target.side&&v.hp>0&&
+           !v.garrisoned&&v.state!=="move"&&v.state!=="attack"&&
+           dist2(v.x,v.z,target.x,target.z)<110){fight(v);joined++}}
+      if(target.side===G.localSide&&G.time-(G.lastVillAlarm||0)>10){
+        G.lastVillAlarm=G.time;
+        notify("村民遭受攻擊，正在反擊"+(joined?"（"+(joined+1)+" 人迎戰）":""),
+          "attack",target.x,target.z)}}
+    else if(G.time-(target.fleeT||0)>6){target.fleeT=G.time;
+      const tc=G.buildings.find(b=>b.side===target.side&&b.type==="tc"&&b.hp>0);
+      if(tc){setMove(target,tc.x+(Math.random()*2-1)*6,
+          tc.z+(Math.random()*2-1)*6,"move");
+        if(target.side===G.localSide)
+          notify("村民遭受遠程攻擊，正在逃回中央政務廳","attack",target.x,target.z)}}}
   if(target.kind==="building"&&target.side===G.localSide&&G.time-(G.lastAlarm||0)>14){
     G.lastAlarm=G.time;notify("你的建築正遭受攻擊！","attack",target.x,target.z);AudioSys.play("alarm")}
   if(target.hp<=0)killEntity(target,attackerSide)}
@@ -5121,7 +5613,7 @@ function fireProjectile(from,target,dmg,side,cls,kind,attackerType){
   G.projectiles.push({x:sx,y:sy,z:sz,sx:sx,sy:sy,sz:sz,tx:tx,ty:ty,tz:tz,
     arc:dist*spec.arc,targetId:target.id,dmg:dmg,side:side,cls:cls,
     kind:kind,speed:spec.speed,t:0,trailT:0,mesh:mesh,
-    atype:attackerType||null,
+    atype:attackerType||null,fromId:from.id!=null?from.id:null,
     splash:(attackerType&&UNITS[attackerType]&&UNITS[attackerType].splash)||
       (kind==="ball"?4:kind==="rock"?4.5:kind==="rocket"?4.6:0)});
   mesh.position.set(sx,sy,sz);
@@ -5156,7 +5648,7 @@ function explodeAt(p){const r=p.splash||4;
     if(d2<(r+ (e.kind==="building"?BUILDINGS[e.type].size/2:0))**2){
       const fall=clamp(1-Math.sqrt(d2)/(r+3),.35,1);
       damage(e,p.dmg*fall,p.side,p.cls,p.atype,
-        {x:p.tx,y:p.ty,z:p.tz,kind:"ball",
+        {x:p.tx,y:p.ty,z:p.tz,kind:"ball",attackerId:p.fromId,
          dx:(e.x-p.tx)/(Math.sqrt(d2)||1),dz:(e.z-p.tz)/(Math.sqrt(d2)||1)})}}}
 function stepProjectiles(dt){for(const p of G.projectiles){
     const t=entById(p.targetId);
@@ -5169,7 +5661,7 @@ function stepProjectiles(dt){for(const p of G.projectiles){
       else if(t&&t.hp>0){
         const hit=impactPoint({x:p.sx,z:p.sz},t);
         damage(t,p.dmg,p.side,p.cls,p.atype,
-          {x:hit.x,y:p.ty,z:hit.z,kind:p.kind,
+          {x:hit.x,y:p.ty,z:hit.z,kind:p.kind,attackerId:p.fromId,
            dx:dx/(d||1),dz:dz/(d||1)});
         if(p.kind==="arrow"||p.kind==="bolt")
           AudioSys.playAt("hit",p.tx,p.tz)}
@@ -5416,11 +5908,11 @@ function doStrike(u,t,tm){const def=UNITS[u.type],wk=tm.wk;
     spawnDust(fx2+nx*6,(u.y||1)+2.4,fz2+nz*6,6,0x5a4a3c,{up:1.8,life:1.5});
     const hit=impactPoint(u,t);
     damage(t,dmg,u.side,def.cls,u.type,
-      {x:hit.x,y:hit.y,z:hit.z,kind:"flame",dx:nx,dz:nz});
+      {x:hit.x,y:hit.y,z:hit.z,kind:"flame",dx:nx,dz:nz,attackerId:u.id});
     for(const e of G.units)if(e!==t&&e.hp>0&&isEnemy(u.side,e.side)&&
       dist2(e.x,e.z,t.x,t.z)<11)
       damage(e,dmg*.45,u.side,def.cls,u.type,
-        {x:e.x,y:(e.y||1)+1.3,z:e.z,kind:"flame",dx:nx,dz:nz});
+        {x:e.x,y:(e.y||1)+1.3,z:e.z,kind:"flame",dx:nx,dz:nz,attackerId:u.id});
   }
   else{ /* melee: blade / spear / lance / ram / bite lands here */
     const reach=def.range+(t.kind==="building"?1.15:1.5);
@@ -5429,7 +5921,7 @@ function doStrike(u,t,tm){const def=UNITS[u.type],wk=tm.wk;
     if(gap>reach)return; /* target slipped away: a visible whiff */
     const hit=impactPoint(u,t);
     damage(t,dmg,u.side,def.cls,u.type,
-      {x:hit.x,y:hit.y,z:hit.z,kind:wk==="ram"?"ram":"melee",
+      {x:hit.x,y:hit.y,z:hit.z,kind:wk==="ram"?"ram":"melee",attackerId:u.id,
        dx:nx,dz:nz,charge:!!u.chargeHit,dir:Math.atan2(nx,nz)});
     if(wk==="dog")AudioSys.playAt("bark",u.x,u.z);
   }
@@ -5445,11 +5937,13 @@ function updateUnit(u,dt){const def=UNITS[u.type],s=G.sides[u.side];
   if(s.mods.regen&&u.hp<u.maxHp&&G.time-u.lastHurt>8)u.hp=Math.min(u.maxHp,u.hp+s.mods.regen*dt);
   let o=u.order;
   /* auto-acquire for military */
-  if(def.cls!=="villager"&&def.cls!=="support"&&(def.cls!=="boat"||def.atk>0)&&
+  if(def.cls!=="support"&&(def.cls!=="boat"||def.atk>0)&&
+     (def.cls!=="villager"||u.state==="attackmove")&&
      (u.state==="idle"||u.state==="hold"||u.state==="attackmove")){
     u.scanT-=dt;
     if(u.scanT<=0){u.scanT=(G.units.length>220?.55:.35)+Math.random()*.18;
-      const aggro=u.state==="hold"||u.stance==="stand"?def.range+3:u.stance==="aggressive"?23:u.stance==="defensive"?11:15;
+      const aggro=def.cls==="villager"?11:
+        u.state==="hold"||u.stance==="stand"?def.range+3:u.stance==="aggressive"?23:u.stance==="defensive"?11:15;
       let best=null,bd=aggro*aggro;
       unitsNear(u.x,u.z,aggro,e=>{if(e.hp<=0||!isEnemy(u.side,e.side))return;
         if(e.id===u.noChaseId&&G.time<(u.noChaseT||0))return;
@@ -5473,11 +5967,9 @@ function updateUnit(u,dt){const def=UNITS[u.type],s=G.sides[u.side];
     u.y=heightAt(u.x,u.z);u.mesh.position.set(u.x,u.y,u.z);
     u.mesh.rotation.z=.92;u.ring.position.set(u.x,u.y+.15,u.z);
     animateUnit(u,dt);return}
-  if(u.type==="explorer"&&u.cd<=0&&G.guardians){
+  if(u.type==="explorer"&&u.cd<=0){
     let gt=null,gd=320;
-    for(const gd2 of G.guardians)if(gd2.alive){
-      const d=dist2(u.x,u.z,gd2.x,gd2.z);if(d<gd){gd=d;gt=gd2}}
-    if(!gt)for(const n of G.nodes)if(n.kind==="deer"&&n.alive&&!n.carcass){
+    for(const n of G.nodes)if(n.kind==="deer"&&n.alive&&!n.carcass){
       const d=dist2(u.x,u.z,n.x,n.z);if(d<gd){gd=d;gt=n}}
     if(gt){u.cd=u.crackCd||5.5;u.atkT=0;u.recoil=1;
       u.rot=Math.atan2(gt.x-u.x,gt.z-u.z);
@@ -5488,12 +5980,8 @@ function updateUnit(u,dt){const def=UNITS[u.type],s=G.sides[u.side];
       spawnSmoke(u.x+Math.sin(u.rot)*1.5,(u.y||1)+2.2,
         u.z+Math.cos(u.rot)*1.5,{scale:1.3,life:1.8,vy:.9,color:0xe8ecea});
       AudioSys.playAt("shot",u.x,u.z);
-      if(gt.kind==="deer"){gt.carcass=true;
-        if(gt.animal)gt.animal.state="dead"}
-      else{gt.hp=(gt.hp||1)-1;
-        if(gt.hp<=0){gt.alive=false;gt.deadT=0;
-          if(u.side===G.localSide)toast("探險家狙擊了寶藏守衛")}
-        else if(u.side===G.localSide)toast("守衛負傷（還需 "+gt.hp+" 槍）")}}}
+      gt.carcass=true;
+      if(gt.animal)gt.animal.state="dead"}}
   switch(u.state){
    case "garrison":u.moving=false;break;
    case "idle":u.moving=false;
@@ -6599,15 +7087,12 @@ function updateFog(){const vis=G.fogVisible,exp=G.fogExplored;vis.fill(0);
       if(n._lastSc!==sc||shake||lean){n._lastSc=sc;
         n.meshes.forEach(mesh=>setInst(mesh,n.idx,n.x,n.y,n.z,
           n.rot+shake+lean,sc))}}}
-  for(const lm of G.landmarks)lm.grp.visible=!!exp[fogIdx(lm.x,lm.z)];
   for(const cp of G.controlPoints){const seen=!!exp[fogIdx(cp.x,cp.z)];
     cp.grp.visible=seen;cp.ring.visible=seen;cp.banner.visible=seen}
   for(const t of G.tradeSites)t.grp.visible=!!exp[fogIdx(t.x,t.z)];
   if(G.allies)for(const al of G.allies){
     const seen=!!exp[fogIdx(al.x,al.z)];
     al.grp.visible=seen;al.banner.visible=seen}
-  if(G.guardians)for(const gd of G.guardians)
-    if(gd.alive)gd.mesh.visible=!!exp[fogIdx(gd.x,gd.z)];
   /* exploration % + Spain rewards */
   let explored=0;for(let i=0;i<exp.length;i++)explored+=exp[i];
   G.exploredPct=explored/exp.length;
@@ -6617,43 +7102,6 @@ function updateFog(){const vis=G.fogVisible,exp=G.fogExplored;vis.fill(0);
     ls.res.food+=Math.round(90*mul);ls.res.gold+=Math.round(110*mul);
     notify("探索獎勵（地圖 "+Math.round(markPct*100)+"%）：食物/黃金","info");
     AudioSys.play("coin")}}
-function checkLandmarks(){const dt=1.2;
-  G.landmarks.forEach((lm,li)=>{if(lm.claimed)return;
-  for(const s of G.sides){
-  if(lm.found[s.idx]||!s.alive)continue;
-  const guarded=G.guardians&&G.guardians.some(g2=>g2.lm===lm&&g2.alive);
-  if(guarded){
-    if(s.idx===G.localSide&&!lm.warned&&
-       G.units.some(u=>u.side===s.idx&&dist2(u.x,u.z,lm.x,lm.z)<340)){
-      lm.warned=true;
-      notify(lm.name+"有寶藏守衛盤踞，派探險家狙擊守衛再取寶藏","warn",lm.x,lm.z)}
-    continue}
-  const claimer=G.units.find(u=>u.side===s.idx&&u.type==="explorer"&&!u.downed&&
-    dist2(u.x,u.z,lm.x,lm.z)<150)||
-    G.units.find(u=>u.side===s.idx&&dist2(u.x,u.z,lm.x,lm.z)<90);
-  if(claimer){lm.claim=lm.claim||{};
-    lm.claim[s.idx]=(lm.claim[s.idx]||0)+dt;
-    spawnFx(lm.x,heightAt(lm.x,lm.z)+2.2,lm.z,4,0xffe3a8);
-    if(s.idx===G.localSide&&lm.claim[s.idx]<=dt)
-      toast("領取寶藏中…（守住 "+Math.ceil(4-lm.claim[s.idx])+" 秒）");
-    if(lm.claim[s.idx]>=4){lm.claimed=true;lm.found[s.idx]=true;
-      const tier=lm.tier||1,mul=s.mods.exploreMul*(claimer.treasureMul||1);
-      const inf=[15,30,60][tier-1];
-      s.res.gold+=Math.round(inf*mul);
-      const kind=li%6;let what="";
-      if(kind===0){const v=Math.round(190*tier*mul);s.res.gold+=v;what="黃金 +"+v}
-      else if(kind===1){const v=Math.round(240*tier*mul);s.res.food+=v;what="食物 +"+v}
-      else if(kind===2){const v=Math.round(200*tier*mul);s.res.wood+=v;what="木材 +"+v}
-      else if(kind===3){const v=Math.round(130*tier*mul);s.res.stone+=v;what="石材 +"+v}
-      else if(kind===4){for(const u of G.units)if(u.side===s.idx&&u.hp>0)
-          u.hp=Math.min(u.maxHp,u.hp+u.maxHp*.35);what="全軍回復 35%"}
-      else{for(let i=0;i<tier+1;i++){const u=spawnUnit(s.idx,"infantry",
-          lm.x+(i-1)*2,lm.z+3);setMove(u,lm.x,lm.z,"attackmove")}
-        what="歸順的戰士 ×"+(tier+1)}
-      if(s.idx===G.localSide){toast("寶藏「"+lm.name+"」："+what+"、黃金 +"+inf);
-        AudioSys.play("coin");notify("取得寶藏「"+lm.name+"」","info",lm.x,lm.z)}
-      else notify("敵方取得了寶藏「"+lm.name+"」","warn",lm.x,lm.z)}}
-  else if(lm.claim)lm.claim[s.idx]=0}})}
 /* ---------------- victory ---------------- */
 function teamStrength(team){return (G.territory[team]||0)*4+
   G.units.filter(u=>u.hp>0&&G.sides[u.side].team===team).length+
@@ -6786,8 +7234,6 @@ function stepSim(dt){if(G.over)return;G.time+=dt;
             AudioSys.play("horn")}}}
       else cp.progress=Math.max(0,cp.progress-dt*.05);
       if(cp.owner>=0)G.territory[cp.owner]=(G.territory[cp.owner]||0)+dt*.55}
-    G.landmarkT=(G.landmarkT||0)+dt;
-    if(G.landmarkT>1.2){G.landmarkT=0;checkLandmarks()}
     for(let i=(G.explorerRespawn||[]).length-1;i>=0;i--){
       const r=G.explorerRespawn[i];
       if(G.time>=r.t){G.explorerRespawn.splice(i,1);
@@ -6930,7 +7376,7 @@ function initGame(opts){opts=opts||{};
      const civ=G.sides[i].civ;
      if(civ==="britain"){ex.sight=34;ex.atkMul=1.15}        /* long sight, marksman */
      else if(civ==="france"){ex.maxHp=640;ex.hp=640;ex.speedMul=1.12}
-     else if(civ==="spain"){ex.crackCd=3.2;ex.treasureMul=1.6} /* conquistador */
+     else if(civ==="spain"){ex.crackCd=3.2} /* conquistador */
      else if(civ==="ottoman"){ex.maxHp=700;ex.hp=700;ex.atkMul=1.2}
      else if(civ==="japan"){ex.speedMul=1.18;ex.healAura=2.2}
      else if(civ==="china"){ex.maxHp=620;ex.hp=620;ex.tpDiscount=.6}}
@@ -7632,9 +8078,17 @@ function unitActions(units){const ids=units.map(u=>u.id);
         buildingId:hurt.id,units:ids});
       else toast("沒有需要修復的建築")}));
   }
-  if(units.some(u=>u.type==="explorer"))
+  if(hasVill&&!hasMil){
+    acts.push(actBtn("攻擊移動","村民迎敵交戰（點敵人直接攻擊）",()=>{
+      G.stance="attackmove";toast("村民攻擊移動：點選目標地點")},
+      {on:G.stance==="attackmove"}));
+    acts.push(actBtn("防禦駐守","原地迎敵反擊",()=>
+      issueCommand({side:G.localSide,type:"hold",units:ids})))}
+  if(units.some(u=>u.type==="explorer")){
+    acts.push(actBtn("探索未知","探險家前往最近未探索區域",()=>
+      exploreOrder(ids)));
     acts.push(actBtn("建造貿易站","探險家前往最近空據點建造（木材 150）",()=>
-      issueCommand({side:G.localSide,type:"buildTP",units:ids})));
+      issueCommand({side:G.localSide,type:"buildTP",units:ids})))}
   if(hasMil){
     acts.push(actBtn("攻擊移動","遇敵自動交戰",()=>{G.stance="attackmove";
       toast("攻擊移動：點選目標地點")},{on:G.stance==="attackmove"}));
@@ -7803,7 +8257,10 @@ addEventListener("pointermove",e=>{
     $("#placeBar").classList.add("hidden")}
   if(barDrag.active&&placing){
     const p=groundPoint(e.clientX,e.clientY-64);
-    placing.x=p.x;placing.z=p.z;updateGhost()}});
+    if(placing.type==="wall")
+      placing.line={x1:p.x-8,z1:p.z,x2:p.x+8,z2:p.z};
+    else{placing.x=p.x;placing.z=p.z}
+    updateGhost()}});
 addEventListener("pointerup",e=>{
   if(!barDrag||e.pointerId!==barDrag.id)return;
   const d=barDrag;barDrag=null;
@@ -7817,7 +8274,11 @@ addEventListener("pointerup",e=>{
       $("#buildPal").classList.add("hidden");
       $("#placeBar").classList.remove("hidden");
       updateGhost();
-      toast("未放置：拖曳調整位置、旋轉方向，按「放置」確認")}}
+      toast(placing.type==="wall"
+        ?"城牆未放置：在地圖上拖曳拉線定起點終點，按「放置」確認"
+        :placing.type==="gate"
+        ?"城門未放置：拖到城牆段上改建，按「放置」確認"
+        :"未放置：拖曳調整位置、旋轉方向，按「放置」確認")}}
   else if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<12){
     startPlacing(d.type);$("#buildPal").classList.add("hidden")}});
 addEventListener("pointercancel",e=>{
@@ -8009,9 +8470,18 @@ function startPlacing(type){cancelPlacing();
   lastBuildType=type;
   placing={type:type,mesh:mesh,foot:foot,x:G.cam.x,z:G.cam.z,rot:0,valid:false,
     cont:true,dragging:false};
+  if(type==="wall"){
+    placing.wallTemplate=mesh;placing.segGhosts=[];
+    worldGroup.remove(mesh); /* template only, clones are shown */
+    placing.mesh=new THREE.Group();worldGroup.add(placing.mesh);
+    placing.line={x1:G.cam.x-8,z1:G.cam.z,x2:G.cam.x+8,z2:G.cam.z};
+    placing.chainFrom=null}
   $("#placeCont").classList.add("on");
   $("#placeBar").classList.remove("hidden");
-  $("#placeName").textContent="放置"+BUILDINGS[type].name+"（未放置：拖曳移動 · 可旋轉）";
+  $("#placeName").textContent=type==="wall"
+    ?"城牆：拖曳拉線定起點與終點，長度方向自由"
+    :type==="gate"?"城門：拖到城牆段上改建，或直接放置"
+    :"放置"+BUILDINGS[type].name+"（未放置：拖曳移動 · 可旋轉）";
   updateGhost()}
 /* snap-to-neighbour: when the ghost nears one of your buildings it locks
    flush against its side (edges touching, axes aligned, same facing) so
@@ -8035,6 +8505,29 @@ function snapPlacing(){
   }else placing.snapped=null;
   return best}
 function updateGhost(){if(!placing)return;
+  if(placing.type==="wall"){updateWallGhost();return}
+  if(placing.type==="gate"){
+    let best=null,bd=16;
+    for(const b of G.buildings){
+      if(b.type!=="wall"||b.side!==G.localSide||b.hp<=0)continue;
+      const d=dist2(placing.x,placing.z,b.x,b.z);
+      if(d<bd){bd=d;best=b}}
+    placing.gateWallId=best?best.id:null;
+    if(best){placing.x=best.x;placing.z=best.z;placing.rot=best.rot}
+    const afford=canAfford(G.sides[G.localSide],
+      buildingCost(G.sides[G.localSide],"gate"));
+    placing.valid=afford&&(best||canPlace(G.localSide,"gate",placing.x,placing.z));
+    const gy=padHeightAt(placing.x,placing.z,BUILDINGS.gate.size);
+    placing.mesh.position.set(placing.x,gy,placing.z);
+    placing.mesh.rotation.y=placing.rot;
+    placing.foot.position.set(placing.x,gy+.18,placing.z);
+    placing.foot.rotation.z=-placing.rot;
+    placing.foot.material.color.set(!placing.valid?0xe05a3c:
+      best?0xffd34d:0x7fd95e);
+    const glabel=best?"城門：加在這段城牆上（改建）":"城門：拖到城牆段上改建，或直接放置";
+    if(placing._label!==glabel){placing._label=glabel;
+      $("#placeName").textContent=glabel}
+    return}
   const snapped=snapPlacing();
   placing.valid=canPlace(G.localSide,placing.type,placing.x,placing.z)&&
     canAfford(G.sides[G.localSide],buildingCost(G.sides[G.localSide],placing.type));
@@ -8049,9 +8542,61 @@ function updateGhost(){if(!placing)return;
     (snapped?"（已吸附對齊）":"（未放置：拖曳移動 · 可旋轉）");
   if(placing._label!==label){placing._label=label;
     $("#placeName").textContent=label}}
+function updateWallGhost(){
+  const L=placing.line,s=G.sides[G.localSide];
+  const segs=wallSegments(L.x1,L.z1,L.x2,L.z2);
+  const per=buildingCost(s,"wall");
+  let validN=0;
+  const segValid=segs.map(sg=>{
+    const ok=canPlace(G.localSide,"wall",sg.x,sg.z);
+    if(ok)validN++;return ok});
+  const cost={};for(const k in per)cost[k]=per[k]*validN;
+  placing.wallSegs=segs;placing.wallValid=validN;placing.wallCost=cost;
+  placing.valid=validN>0&&canAfford(s,cost);
+  placing.x=(L.x1+L.x2)/2;placing.z=(L.z1+L.z2)/2;
+  while(placing.segGhosts.length<segs.length){
+    const g=placing.wallTemplate.clone(true);
+    g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();
+      o.material.transparent=true;o.castShadow=false}});
+    placing.mesh.add(g);placing.segGhosts.push(g)}
+  placing.segGhosts.forEach((g,i)=>{
+    if(i>=segs.length){g.visible=false;return}
+    g.visible=true;
+    const sg=segs[i];
+    g.position.set(sg.x,padHeightAt(sg.x,sg.z,WALL_SEG),sg.z);
+    g.rotation.y=sg.rot;
+    const op=segValid[i]?.62:.22;
+    g.traverse(o=>{if(o.isMesh)o.material.opacity=op})});
+  const len=Math.hypot(L.x2-L.x1,L.z2-L.z1);
+  const my=padHeightAt(placing.x,placing.z,WALL_SEG);
+  placing.foot.position.set(placing.x,my+.18,placing.z);
+  placing.foot.scale.set(Math.max(1,len)/WALL_SEG,.55,1);
+  placing.foot.rotation.z=-segs[0].rot;
+  placing.foot.material.color.set(!placing.valid?0xe05a3c:
+    validN<segs.length?0xffd34d:0x7fd95e);
+  placing.foot.material.opacity=.32;
+  const label="城牆 長度 "+Math.round(len)+" · "+validN+"/"+segs.length+
+    " 段 · "+costStr(cost)+"（拖曳拉線 · 放置確認）";
+  if(placing._label!==label){placing._label=label;
+    $("#placeName").textContent=label}}
+function rotatePlacing(){if(!placing)return;
+  if(placing.type==="wall"){
+    const L=placing.line,mx=(L.x1+L.x2)/2,mz=(L.z1+L.z2)/2;
+    const rotPt=(x,z)=>{const dx=x-mx,dz=z-mz,c=Math.cos(Math.PI/4),
+      sn=Math.sin(Math.PI/4);
+      return{x:mx+dx*c-dz*sn,z:mz+dx*sn+dz*c}};
+    const a=rotPt(L.x1,L.z1),b=rotPt(L.x2,L.z2);
+    L.x1=a.x;L.z1=a.z;L.x2=b.x;L.z2=b.z;
+  }else placing.rot+=Math.PI/4;
+  updateGhost()}
 function confirmPlacing(){if(!placing)return false;
-  if(!placing.valid){toast(canAfford(G.sides[G.localSide],buildingCost(G.sides[G.localSide],placing.type))?
-    "此位置無法建造（水域/重疊/需貿易據點或水邊）":"資源不足");AudioSys.play("error");return false}
+  if(!placing.valid){
+    toast(placing.type==="wall"
+      ?(placing.wallValid?"石材不足：整段城牆需 "+costStr(placing.wallCost)
+        :"這條線沒有可建造的牆段（水域/重疊）")
+      :canAfford(G.sides[G.localSide],buildingCost(G.sides[G.localSide],placing.type))?
+      "此位置無法建造（水域/重疊/需貿易據點或水邊）":"資源不足");
+    AudioSys.play("error");return false}
   const vills=G.selection.map(entById).filter(u=>u&&u.kind==="unit"&&u.type==="villager"&&u.side===G.localSide);
   let builders=vills;
   if(!builders.length){const all=sideUnits(G.localSide)
@@ -8059,10 +8604,24 @@ function confirmPlacing(){if(!placing)return false;
       .sort((a,b)=>dist2(a.x,a.z,placing.x,placing.z)-dist2(b.x,b.z,placing.x,placing.z));
     builders=all.filter(u=>u.state==="idle").slice(0,2);
     if(!builders.length)builders=all.slice(0,2)}
-  const ok=issueCommand({side:G.localSide,type:"build",building:placing.type,
-    x:placing.x,z:placing.z,rot:placing.rot,units:builders.map(u=>u.id)});
+  const ok=placing.type==="wall"
+    ?issueCommand({side:G.localSide,type:"buildWall",
+      x1:placing.line.x1,z1:placing.line.z1,
+      x2:placing.line.x2,z2:placing.line.z2,units:builders.map(u=>u.id)})
+    :placing.type==="gate"&&placing.gateWallId
+    ?issueCommand({side:G.localSide,type:"gateOnWall",
+      buildingId:placing.gateWallId,units:builders.map(u=>u.id)})
+    :issueCommand({side:G.localSide,type:"build",building:placing.type,
+      x:placing.x,z:placing.z,rot:placing.rot,units:builders.map(u=>u.id)});
   if(ok){AudioSys.play("hammer");
-    if(placing.cont&&canAfford(G.sides[G.localSide],
+    if(placing.type==="wall"&&placing.cont&&
+        canAfford(G.sides[G.localSide],buildingCost(G.sides[G.localSide],"wall"))){
+      /* chain: next wall starts where this one ended */
+      placing.chainFrom={x:placing.line.x2,z:placing.line.z2};
+      placing.line={x1:placing.chainFrom.x,z1:placing.chainFrom.z,
+        x2:placing.chainFrom.x,z2:placing.chainFrom.z};
+      updateGhost();toast("城牆已下令建造：從終點繼續拖曳拉下一段，取消結束")}
+    else if(placing.cont&&placing.type!=="wall"&&canAfford(G.sides[G.localSide],
         buildingCost(G.sides[G.localSide],placing.type))){
       updateGhost();toast("連續放置"+BUILDINGS[placing.type].name+"：繼續選擇位置，取消結束")}
     else{if(placing.cont)toast("資源不足，連續放置結束");
@@ -8072,7 +8631,7 @@ function confirmPlacing(){if(!placing)return false;
 function cancelPlacing(){if(!placing)return;
   worldGroup.remove(placing.mesh);worldGroup.remove(placing.foot);
   placing=null;$("#placeBar").classList.add("hidden")}
-$("#placeRot").onclick=()=>{if(placing){placing.rot+=Math.PI/4;updateGhost()}};
+$("#placeRot").onclick=rotatePlacing;
 $("#placeOk").onclick=confirmPlacing;
 $("#placeCancel").onclick=()=>{cancelPlacing();toggleBuildPalette(true)};
 $("#placeCont").onclick=e=>{if(placing){placing.cont=!placing.cont;
@@ -8133,28 +8692,40 @@ glEl.addEventListener("pointerdown",e=>{AudioSys.init();
   dragMoved=false;
   if(placing){placing.dragging=true;
     const p=groundPoint(e.clientX,e.clientY-(e.pointerType==="touch"?56:0));
-    placing.x=p.x;placing.z=p.z;updateGhost();return}
+    if(placing.type==="wall"){
+      const st=placing.chainFrom||p;
+      placing.line={x1:st.x,z1:st.z,x2:p.x,z2:p.z};
+    }else{placing.x=p.x;placing.z=p.z}
+    updateGhost();return}
   clearTimeout(longPressTimer);
   longPressTimer=setTimeout(()=>{if(dragMoved||!dragStart)return;
     /* long press a villager (or with villagers selected): radial job
        menu — slide toward a job, release to assign */
     const sel=G.selection.map(entById).filter(u=>u&&u.kind==="unit"&&u.side===G.localSide);
     const selVills=sel.filter(u=>u.type==="villager");
+    const selExpl=sel.filter(u=>u.type==="explorer");
     const pick=pickEntity(e.clientX,e.clientY);
-    let pressed=pick.ent&&pick.ent.kind==="unit"&&pick.ent.type==="villager"&&
+    let pressed=pick.ent&&pick.ent.kind==="unit"&&
+      (pick.ent.type==="villager"||pick.ent.type==="explorer")&&
       pick.ent.side===G.localSide?pick.ent:null;
-    if(!pressed){/* thumb covers the villager: nearest own villager
-       within 64 screen px of the press point counts */
+    if(!pressed){/* thumb covers the unit: nearest own villager or
+       explorer within 64 screen px of the press point counts */
       let best=64;
-      for(const u of G.units){if(u.type!=="villager"||u.side!==G.localSide||
-          u.hp<=0||u.garrisoned||u.fogVis===false)continue;
+      for(const u of G.units){if((u.type!=="villager"&&u.type!=="explorer")||
+          u.side!==G.localSide||u.hp<=0||u.garrisoned||u.fogVis===false)continue;
         const v=new THREE.Vector3(u.x,u.y+1,u.z).project(camera);
         const d=Math.hypot((v.x*.5+.5)*innerWidth-e.clientX,
           (-v.y*.5+.5)*innerHeight-e.clientY);
         if(d<best){best=d;pressed=u}}}
-    if(pressed&&!selVills.includes(pressed)){
-      selectEntities([pressed.id]);showJobRadial(e.clientX,e.clientY,[pressed])}
-    else if(selVills.length)showJobRadial(e.clientX,e.clientY,selVills);
+    if(pressed&&!sel.includes(pressed)){
+      selectEntities([pressed.id]);
+      if(pressed.type==="explorer")
+        showExplorerRadial(e.clientX,e.clientY,[pressed]);
+      else showJobRadial(e.clientX,e.clientY,[pressed])}
+    else if(selExpl.length&&selExpl.length===sel.length)
+      showExplorerRadial(e.clientX,e.clientY,selExpl);
+    else if(selVills.length&&selVills.length===sel.length)
+      showJobRadial(e.clientX,e.clientY,selVills);
     else if(sel.length)showRadial(e.clientX,e.clientY,sel);
     else{circleMode=true;setInputMode("box");
       toast("圈選模式：拖曳圈選單位")}},380)});
@@ -8181,7 +8752,9 @@ glEl.addEventListener("pointermove",e=>{
     hideRadial()}
   if(placing&&placing.dragging){
     const p=groundPoint(e.clientX,e.clientY-(e.pointerType==="touch"?56:0));
-    placing.x=p.x;placing.z=p.z;updateGhost();return}
+    if(placing.type==="wall"){placing.line.x2=p.x;placing.line.z2=p.z}
+    else{placing.x=p.x;placing.z=p.z}
+    updateGhost();return}
   if(!dragMoved)return;
   if(G.inputMode==="box"||circleMode){
     const box=circleMode?$("#circleSel"):$("#boxSel");
@@ -8209,9 +8782,11 @@ glEl.addEventListener("pointerup",e=>{
   if(radialState){const st=radialState;
     if(st.active>=0){hideRadial();st.items[st.active][2]();AudioSys.play("order")}
     else{st.sticky=true;$("#radial").classList.add("sticky");
-      const c=$("#radialCenter");if(c)c.textContent="點選工作"}
+      const c=$("#radialCenter");if(c)c.textContent="點選指令"}
     return}
-  if(placing){placing.dragging=false;return}
+  if(placing){placing.dragging=false;
+    if(placing.type==="wall")placing.chainFrom=null;
+    return}
   if(wasDrag&&(G.inputMode==="box"||circleMode)){
     $("#boxSel").classList.add("hidden");$("#circleSel").classList.add("hidden");
     const ids=[];
@@ -8349,17 +8924,61 @@ function showJobRadial(cx,cy,vills){
       issueCommand({side:G.localSide,type:"repair",buildingId:b.id,units:ids});
       toast("派往修理"+BUILDINGS[b.type].name)}],
     ["⌂","蓋建築",()=>toggleBuildPalette(true)],
+    ["⚔","攻擊移動",()=>{G.stance="attackmove";
+      toast("村民攻擊移動：點選目標地點（點敵人直接攻擊）")}],
     ["■","停止",()=>issueCommand({side:G.localSide,type:"stop",units:ids})]];
   renderRadial(cx,cy,items,ids.length+" 位村民<br>滑向工作")}
+function exploreOrder(ids){
+  const u=entById(ids[0]);if(!u)return;
+  let best=null,bd=1e18;
+  for(let x=-HALF+8;x<HALF;x+=8)for(let z=-HALF+8;z<HALF;z+=8){
+    if(G.fogExplored[fogIdx(x,z)])continue;
+    const d=dist2(u.x,u.z,x,z);if(d<bd){bd=d;best={x:x,z:z}}}
+  if(!best){toast("地圖已全部探索");return}
+  issueCommand({side:G.localSide,type:"move",units:ids,
+    x:best.x,z:best.z,stance:"attackmove"});
+  toast("探險家前往探索未知區域")}
+function showExplorerRadial(cx,cy,expls){
+  const ids=expls.map(u=>u.id),ex=expls[0];
+  const items=[
+    ["✦","探索未知",()=>exploreOrder(ids)],
+    ["⚔","攻擊移動",()=>{G.stance="attackmove";toast("點選目標地點")}],
+    ["◎","狙擊獵物",()=>{
+      const deer=G.nodes.filter(n=>n.kind==="deer"&&n.alive&&!n.carcass)
+        .sort((a,b)=>dist2(a.x,a.z,ex.x,ex.z)-dist2(b.x,b.z,ex.x,ex.z))[0];
+      if(!deer){toast("附近沒有獵物");return}
+      issueCommand({side:G.localSide,type:"move",units:ids,
+        x:deer.x,z:deer.z,stance:"attackmove"});
+      toast("探險家前往獵場")}],
+    ["⚖","建造貿易站",()=>issueCommand({side:G.localSide,
+      type:"buildTP",units:ids})],
+    ["➤","巡邏",()=>setInputMode("patrol")],
+    ["🛡","防禦駐守",()=>issueCommand({side:G.localSide,type:"hold",units:ids})],
+    ["⌂","回政務廳",()=>{
+      const tc=G.buildings.find(b=>b.side===G.localSide&&b.type==="tc"&&b.hp>0);
+      if(tc)issueCommand({side:G.localSide,type:"move",units:ids,
+        x:tc.x+6,z:tc.z+6,stance:"move"});
+      else toast("沒有中央政務廳")}],
+    ["■","停止",()=>issueCommand({side:G.localSide,type:"stop",units:ids})]];
+  renderRadial(cx,cy,items,"探險家<br>滑向指令")}
 function showRadial(cx,cy,sel){
   const ids=sel.map(u=>u.id);
-  const items=[["食","採集食物",()=>issueCommand({side:G.localSide,type:"gatherRes",res:"food",units:ids})],
-    ["木","採集木材",()=>issueCommand({side:G.localSide,type:"gatherRes",res:"wood",units:ids})],
-    ["金","採集黃金",()=>issueCommand({side:G.localSide,type:"gatherRes",res:"gold",units:ids})],
-    ["石","採集石材",()=>issueCommand({side:G.localSide,type:"gatherRes",res:"stone",units:ids})],
-    ["⌂","建築",()=>toggleBuildPalette(true)],
+  const items=[
     ["⚔","攻擊移動",()=>{G.stance="attackmove";toast("點選目標地點")}],
-    ["🛡","防禦",()=>issueCommand({side:G.localSide,type:"hold",units:ids})],
+    ["➤","巡邏",()=>setInputMode("patrol")],
+    ["🛡","防禦駐守",()=>issueCommand({side:G.localSide,type:"hold",units:ids})],
+    ["▲","主動進攻",()=>issueCommand({side:G.localSide,type:"stance",
+      units:ids,stance:"aggressive"})],
+    ["◆","防禦迎敵",()=>issueCommand({side:G.localSide,type:"stance",
+      units:ids,stance:"defensive"})],
+    ["●","原地不動",()=>issueCommand({side:G.localSide,type:"stance",
+      units:ids,stance:"stand"})],
+    ["⌂","返回集合點",()=>{
+      const tc=G.buildings.find(b=>b.side===G.localSide&&b.type==="tc"&&b.hp>0);
+      const p=tc&&(tc.rally||{x:tc.x+7,z:tc.z+7});
+      if(p)issueCommand({side:G.localSide,type:"move",units:ids,
+        x:p.x,z:p.z,stance:"move"});
+      else toast("沒有中央政務廳")}],
     ["■","停止",()=>issueCommand({side:G.localSide,type:"stop",units:ids})]];
   renderRadial(cx,cy,items,"滑向指令，放開執行")}
 function hideRadial(){radialState=null;const r=$("#radial");r.classList.add("hidden");r.classList.remove("sticky")}
@@ -8396,7 +9015,7 @@ addEventListener("keydown",e=>{if(!G||G.mode!=="playing")return;
   else if(k===" "){e.preventDefault();G.paused=!G.paused;updateTopbar()}
   else if(k==="q")G.cam.yaw+=.35;else if(k==="e")G.cam.yaw-=.35;
   else if(k==="h")goHome();
-  else if(k==="r"&&placing){placing.rot+=Math.PI/4;updateGhost()}
+  else if(k==="r"&&placing)rotatePlacing()
   const pan=7,sin=Math.sin(G.cam.yaw),cos=Math.cos(G.cam.yaw);
   if(k==="w"||k==="arrowup"){G.cam.x-=sin*pan;G.cam.z-=cos*pan}
   if(k==="s"||k==="arrowdown"){G.cam.x+=sin*pan;G.cam.z+=cos*pan}
@@ -8663,7 +9282,9 @@ function hideModal(){$("#modal").classList.add("hidden");$("#modal").innerHTML="
 function showHelp(){showModal('<div class="card"><h2 class="serif">烽火 <span class="logoEn">EMPIRES</span> · 玩法說明</h2>'+
  '<div class="helpGrid">'+
  "<b>目標</b>：採集食物/木材/黃金/石材，建設城鎮、研究科技，歷經初始→城鎮發展→城堡→工業發展→帝國五個時代，擊敗 AI 或線上玩家。<br>"+
- "<b>手機</b>：單指拖曳平移鏡頭、點選單位、點地面移動、點資源採集；雙指縮放/旋轉；「框選」拖曳圈選；長按拖曳圈選；長按開啟環形命令；連點同類型全選。<br>"+
+ "<b>手機</b>：單指拖曳平移鏡頭、點選單位、點地面移動、點資源採集；雙指縮放/旋轉；「框選」拖曳圈選；長按拖曳圈選；長按開啟環形命令（村民工作／探險家專屬／軍隊指令）；連點同類型全選。<br>"+
+ "<b>城牆</b>：選城牆後在地圖上拖曳拉線，自由定起點、終點、長度與方向，費用依段數計算；確認後可從終點接續拉下一段。城門拖到任一牆段上即可改建。<br>"+
+ "<b>村民</b>：可下攻擊移動／點敵人攻擊；被打時會拿起工具反擊，附近村民也會加入迎戰。<br>"+
  "<b>電腦</b>：左鍵選取/框選、右鍵命令、WASD 平移、滾輪縮放、Q/E 旋轉、B 建築、空白暫停。<br>"+
  "<b>經濟</b>：村民採滿自動回中央政務廳/倉儲站/港口卸貨（只有這三處是卸貨點）；農莊、櫻桃果園、畜牧欄持續產食物；住宅提升人口；市場兌換與雇傭傭兵。<br>"+
  "<b>共用建築骨架</b>：中央政務廳、倉儲站、住宅、市場、農莊、畜牧欄、兵營、騎兵營、火炮工坊、工藝學院、哨塔、城牆/城門、要塞、港口、信仰建築、研究院，指令順序跨文明一致；各文明另有專屬建築（莊園住宅與海軍船塢、拓荒驛站、征行修院、戶籍清真寺、神社/果園/武道場/天守要塞、村莊/武學院/城樓要塞）。<br>"+
@@ -8759,7 +9380,6 @@ function serializeGame(){return{v:1,settings:G.settings,seed:G.seed,time:G.time,
     queue:b.queue.map(q=>({kind:q.kind,key:q.key,t:q.t,total:q.total,cost:q.cost,pop:q.pop}))})),
   nodes:G.nodes.map(n=>({amount:n.amount,alive:n.alive})),
   explored:Array.from(G.fogExplored),
-  landmarks:G.landmarks.map(l=>l.found),
   control:G.controlPoints.map(c=>c.owner),
   tradeUsed:G.tradeSites.map(t=>t.usedBy)}}
 function exportSave(){const data=JSON.stringify(serializeGame());
@@ -8797,7 +9417,6 @@ function importSave(data){try{
       const n=nearestNode(u,"food")||nearestNode(u,"wood");
       if(n)assignGather(u,n)}});
   if(save.explored&&save.explored.length===G.fogExplored.length)G.fogExplored.set(save.explored);
-  save.landmarks.forEach((f,i)=>{if(G.landmarks[i])G.landmarks[i].found=f});
   save.control.forEach((owner,i)=>{const cp=G.controlPoints[i];if(!cp)return;
     cp.owner=owner;if(owner>=0){cp.ring.material.color.set(TEAM_COLORS[owner]);
       cp.banner.material.color.set(TEAM_COLORS[owner])}});
@@ -9519,52 +10138,8 @@ function spawnAnimals(){G.animals=[];const rng=mulberry(G.seed^0x77aa);
       x:a.x,z:a.z,alive:true,meshes:[],idx:-1,sc:1,rot:0,
       y:heightAt(a.x,a.z),radius:1.1,grp:a.mesh,animal:a,carcass:false};
     a.node=node;G.nodes.push(node)}
-  /* treasure guardians: wolves circling each landmark */
-  G.guardians=[];
-  for(const lm of G.landmarks){
-    const dBase=Math.min(...G.map.bases.map(b=>Math.hypot(b.x-lm.x,b.z-lm.z)));
-    lm.tier=dBase<58?1:dBase<100?2:3; /* 近基地保底 / 中距離 / 中央爭奪 */
-    lm.claim={};
-    for(let i=0;i<lm.tier+1;i++){
-    const a0=i/3*6.28,wx=lm.x+Math.cos(a0)*5.5,wz=lm.z+Math.sin(a0)*5.5;
-    const w=nearestWalk(wx,wz);
-    const mesh=makeUnitMesh("wardog","spain",0x6e6a60);
-    mesh.scale.setScalar(1.15+lm.tier*.22);mesh.rotation.order="YXZ";
-    mesh.position.set(w.x,heightAt(w.x,w.z),w.z);worldGroup.add(mesh);
-    G.guardians.push({x:w.x,z:w.z,homeX:lm.x,homeZ:lm.z,lm:lm,mesh:mesh,
-      alive:true,hp:lm.tier,maxHp:lm.tier,anim:rng()*9,rot:a0,phase:a0,
-      gaitPhase:rng()*6.28,speed:0})}}}
+}
 function updateAnimals(dt){if(!G.animals)return;
-  if(G.guardians)for(const gd of G.guardians){
-    gd.anim+=dt;
-    if(!gd.alive){gd.deadT=(gd.deadT||0)+dt;
-      gd.mesh.rotation.z=lerp(gd.mesh.rotation.z,1.42,Math.min(1,dt*5));
-      if(gd.deadT>7)gd.mesh.position.y-=dt*.35;
-      if(gd.deadT>10)gd.mesh.visible=false;
-      continue}
-    let prey=null,pd=1e9;
-    for(const u of G.units){if(u.hp<=0||u.garrisoned)continue;
-      const d=dist2(gd.x,gd.z,u.x,u.z);if(d<pd){pd=d;prey=u}}
-    let tx,tz,sp;
-    const homeD=dist2(gd.x,gd.z,gd.homeX,gd.homeZ);
-    if(homeD>484){tx=gd.homeX;tz=gd.homeZ;sp=8.2; /* leash: return + heal */
-      if(homeD<36)gd.hp=gd.maxHp}
-    else if(prey&&pd<110&&!prey.downed){tx=prey.x;tz=prey.z;sp=7.4;
-      if(pd<4.2&&G.isHost)damage(prey,(prey.type==="explorer"?2.6:5.2)*dt,-1,"infantry","wardog")}
-    else{gd.phase+=dt*.32;
-      tx=gd.homeX+Math.cos(gd.phase)*5.5;tz=gd.homeZ+Math.sin(gd.phase)*5.5;
-      sp=2.6}
-    const dx=tx-gd.x,dz=tz-gd.z,d=Math.hypot(dx,dz)||1;
-    if(d>1.4){const nx=gd.x+dx/d*sp*dt,nz=gd.z+dz/d*sp*dt;
-      if(walkable(nx,nz)){gd.x=nx;gd.z=nz}
-      gd.rot=lerpAngle(gd.rot,Math.atan2(dx,dz),Math.min(1,dt*6));
-      gd.speed=sp}else gd.speed=0;
-    gd.mesh.position.set(gd.x,heightAt(gd.x,gd.z)+
-      (gd.speed>5?Math.abs(Math.sin(gd.gaitPhase||0))*.12:0),gd.z);
-    gd.mesh.rotation.y=gd.rot;
-    gd.mesh.rotation.x=terrainPitch(gd.x,gd.z,gd.rot);
-    const gl=gd.mesh.userData.parts&&gd.mesh.userData.parts.horseLegs;
-    if(gl)animalGait(gd,gl,gd.speed,dt,"bound")}
   /* herd centroid for cohesion */
   let dcx=0,dcz=0,dn=0,hcx=0,hcz=0,hn=0;
   for(const a of G.animals){
