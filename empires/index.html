@@ -4623,7 +4623,7 @@ function newSide(idx,civKey,name,team,isAI,diff,startRes){
   const s={idx:idx,civ:civKey,name:name,team:team,isAI:!!isAI,diff:diff||"normal",
     res:{food:Math.round(320*mult),wood:Math.round(260*mult),gold:Math.round(130*mult),
          stone:Math.round(70*mult)},
-    age:1,techs:new Set(),choices:[],pop:0,popCap:0,alive:true,autoVill:true,shrineMode:"auto",
+    age:1,techs:new Set(),choices:[],pop:0,popCap:0,alive:true,autoVill:true,autoAlloc:false,shrineMode:"auto",
     stats:{gathered:0,trained:0,lost:0,built:0,kills:0},
     ai:{t:Math.random()*2,wave:0,attacking:false,lastHurt:-99,planIdx:0,ageAt:0},
     exploreMarks:{},color:TEAM_COLORS[team%4]};
@@ -4921,6 +4921,18 @@ function predictCommand(cmd){
   else if(cmd.type==="gather"){const n=G.nodes.find(n=>n.id===cmd.nodeId);
     if(n){gx=n.x;gz=n.z;state="gather"}}
   else if(cmd.type==="stop"||cmd.type==="hold")state=cmd.type==="hold"?"hold":"idle";
+  else if(cmd.type==="gatherRes"){const u0=cmd.units.map(entById)
+      .find(u=>u&&u.kind==="unit"&&u.side===cmd.side);
+    const farm=cmd.res==="food"?G.buildings.find(b=>b.side===cmd.side&&
+      (b.type==="farm"||b.type==="orchard")&&b.progress>=1&&
+      G.units.filter(x=>x.state==="farm"&&x.order&&x.order.targetId===b.id).length<2):null;
+    const n=!farm&&u0?nearestNode(u0,cmd.res):null;
+    if(farm){gx=farm.x;gz=farm.z;state="farm"}
+    else if(n){gx=n.x;gz=n.z;state="gather"}}
+  else if(cmd.type==="farmWork"||cmd.type==="construct"||cmd.type==="repair"){
+    const b=entById(cmd.buildingId);
+    if(b){gx=b.x;gz=b.z;
+      state=cmd.type==="farmWork"?"farm":cmd.type==="construct"?"build":"repair"}}
   if(state==null)return;
   cmd.units.forEach((id,i)=>{
     const u=entById(id);
@@ -4929,7 +4941,10 @@ function predictCommand(cmd){
         r=(cmd.type==="attack"?2.4:0)+Math.sqrt(i)*1.55;
       u.predX=gx+Math.cos(a)*r;u.predZ=gz+Math.sin(a)*r}
     else{u.predX=u.x;u.predZ=u.z}
-    u.state=state;u.predUntil=now+950})}
+    u.state=state;u.predUntil=now+950;
+    if(cmd.type==="gatherRes")u.jobRes=cmd.res;
+    else if(cmd.type==="farmWork")u.jobRes="food";
+    else if(cmd.type==="stop"||cmd.type==="hold")u.jobRes=null})}
 
 /* id lookup + spatial grid: with hundreds of soldiers, linear scans
    inside every unit update were a quadratic tax on every tick */
@@ -4975,7 +4990,19 @@ function applyCommand(cmd){const s=G.sides[cmd.side];if(!s||!s.alive)return fals
      units.filter(u=>u.type==="villager"||u.type==="boat").forEach((u,i)=>{
        assignGather(u,near[i%Math.max(1,near.length)]||node,cmd.queue)});return true}
    case "gatherRes":units.filter(u=>u.type==="villager").forEach(u=>{
+     if(cmd.res==="food"){const farm=G.buildings.find(b=>b.side===cmd.side&&
+         (b.type==="farm"||b.type==="orchard")&&b.progress>=1&&
+         G.units.filter(x=>x.state==="farm"&&x.order&&x.order.targetId===b.id).length<2);
+       if(farm){assignFarm(u,farm);return}}
      const n=nearestNode(u,cmd.res);if(n)assignGather(u,n,cmd.queue)});return true;
+   case "autoAlloc":{/* per-player switch, executed on the HOST for
+        whichever side sent it: a guest toggling it must move the
+        guest's villagers, not just flip a local flag nobody reads */
+     s.autoAlloc=!!cmd.on;
+     if(s.autoAlloc)for(const u of G.units)
+       if(u.side===cmd.side&&u.type==="villager"&&u.state==="idle"&&
+          u.hp>0&&!u.garrisoned)autoAssignVillager(u);
+     return true}
    case "farmWork":{const b=entById(cmd.buildingId);if(!b)return false;
      units.filter(u=>u.type==="villager").forEach(u=>assignFarm(u,b));return true}
    case "attack":{const t=entById(cmd.targetId);if(!t)return false;
@@ -5985,7 +6012,7 @@ function updateUnit(u,dt){const def=UNITS[u.type],s=G.sides[u.side];
   switch(u.state){
    case "garrison":u.moving=false;break;
    case "idle":u.moving=false;
-     if(u.type==="villager"&&G.autoAlloc&&u.side===G.localSide)autoAssignVillager(u);
+     if(u.type==="villager"&&s.autoAlloc&&!u.garrisoned)autoAssignVillager(u);
      if(u.type==="boat"&&u.carry.amt<25)
        assignGather(u,nearestNode(u,"food")); /* warships hold position;
        a full boat with no dock waits instead of looping gather/idle */
@@ -7317,7 +7344,7 @@ function stepSim(dt){if(G.over)return;G.time+=dt;
         Math.sin(n.graze*4.1)*.5}}
 }
 function autoAssignVillager(u){const s=G.sides[u.side];
-  if(nextBuildJob(u))return; /* foundations first, never idle beside one */
+  if(nextBuildJob(u))return true; /* foundations first, never idle beside one */
   const counts={food:0,wood:0,gold:0,stone:0};
   for(const v of sideUnits(u.side))if(v.type==="villager"){
     if(v.state==="gather"&&v.order){const n=G.nodes.find(n=>n.id===v.order.nodeId);
@@ -7325,13 +7352,25 @@ function autoAssignVillager(u){const s=G.sides[u.side];
     else if(v.state==="farm")counts.food++}
   const want={food:.4,wood:.26,gold:.22,stone:.12};
   const total=Math.max(1,Object.values(counts).reduce((a,b)=>a+b,0));
-  let best="food",bs=-9;
-  for(const r in want){const sc=want[r]-counts[r]/total;if(sc>bs){bs=sc;best=r}}
-  if(best==="food"){const farm=G.buildings.find(b=>b.side===u.side&&
-      (b.type==="farm"||b.type==="orchard")&&b.progress>=1&&
-      G.units.filter(x=>x.state==="farm"&&x.order&&x.order.targetId===b.id).length<2);
-    if(farm){assignFarm(u,farm);return}}
-  const n=nearestNode(u,best);if(n)assignGather(u,n)}
+  /* most-understaffed resource first, but fall through ALL of them:
+     if the best resource has no reachable node left, take the next
+     job instead of retrying the same dead end every tick forever */
+  const order=Object.keys(want)
+    .sort((a,b)=>(want[b]-counts[b]/total)-(want[a]-counts[a]/total));
+  for(const r of order){
+    if(r==="food"){const farm=G.buildings.find(b=>b.side===u.side&&
+        (b.type==="farm"||b.type==="orchard")&&b.progress>=1&&
+        G.units.filter(x=>x.state==="farm"&&x.order&&x.order.targetId===b.id).length<2);
+      if(farm){assignFarm(u,farm);return true}}
+    const n=nearestNode(u,r);
+    if(n){assignGather(u,n);return true}}
+  /* nothing left to gather: repair the most damaged building */
+  const hurt=G.buildings.filter(b=>b.side===u.side&&b.hp>0&&
+      b.progress>=1&&b.hp<b.maxHp)
+    .sort((a,b)=>(a.hp/a.maxHp)-(b.hp/b.maxHp))[0];
+  if(hurt){u.state="repair";u.order={kind:"repair",targetId:hurt.id};
+    u.path=pathTo(u,hurt.x,hurt.z);return true}
+  return false}
 /* ---------------- game init ---------------- */
 const SETTINGS={civ:"china",opponent:"random",diff:"normal",mapType:"river",climate:"temperate",
   victory:"conquest",startRes:"standard",popCap:200,aiCount:1,speed:1,
@@ -7847,8 +7886,8 @@ function goHome(){const tc=G.buildings.find(b=>b.side===G.localSide&&b.type==="t
   if(tc){G.cam.x=tc.x;G.cam.z=tc.z;selectEntities([tc.id])}}
 function workerCounts(sideIdx){const counts={food:0,wood:0,gold:0,stone:0,build:0,repair:0,idle:0,total:0};
   for(const u of sideUnits(sideIdx))if(u.type==="villager"){counts.total++;
-    if(u.state==="gather"&&u.order){const n=G.nodes.find(n=>n.id===u.order.nodeId);
-      if(n)counts[n.res]++}
+    if(u.state==="gather"){const n=u.order?G.nodes.find(n=>n.id===u.order.nodeId):null;
+      const r=n?n.res:u.jobRes;if(r&&counts[r]!=null)counts[r]++}
     else if(u.state==="farm")counts.food++;
     else if(u.state==="build")counts.build++;
     else if(u.state==="repair")counts.repair++;
@@ -8308,13 +8347,12 @@ function renderWorkPanel(){const p=$("#workPanel"),counts=workerCounts(G.localSi
     return list.find(u=>u.state==="idle"&&u!==exclude)||
       list.find(u=>(u.state==="gather"||u.state==="farm")&&u!==exclude)};
   const sendGather=(cand,res)=>{
-    if(res==="food"){const farm=G.buildings.find(b=>b.side===G.localSide&&
-        (b.type==="farm"||b.type==="orchard")&&b.progress>=1&&
-        G.units.filter(x=>x.state==="farm"&&x.order&&x.order.targetId===b.id).length<2);
-      if(farm){assignFarm(cand,farm);return true}}
-    const n=nearestNode(cand,res);if(n){assignGather(cand,n);return true}
-    return false};
-  const release=u=>{u.state="idle";u.order=null;u.path=null};
+    const farm=res==="food"&&G.buildings.some(b=>b.side===G.localSide&&
+      (b.type==="farm"||b.type==="orchard")&&b.progress>=1);
+    if(!farm&&!nearestNode(cand,res))return false;
+    issueCommand({side:G.localSide,type:"gatherRes",res:res,units:[cand.id]});
+    return true};
+  const release=u=>issueCommand({side:G.localSide,type:"stop",units:[u.id]});
   const adjust=(job,delta)=>{
     if(delta>0){
       if(job==="idle"){const cand=vills().find(u=>u.state==="gather"||u.state==="farm")||
@@ -8326,15 +8364,14 @@ function renderWorkPanel(){const p=$("#workPanel"),counts=workerCounts(G.localSi
           .sort((a,b2)=>buildersOf(a)-buildersOf(b2)||a.progress-b2.progress)[0];
         if(!b){toast("沒有施工中的建築");return}
         const cand=pickWorker();if(!cand){toast("沒有可調派的村民");return}
-        assignBuild(cand,b)}
+        issueCommand({side:G.localSide,type:"construct",buildingId:b.id,units:[cand.id]})}
       else if(job==="repair"){
         const b=G.buildings.filter(b=>b.side===G.localSide&&b.hp>0&&
             b.progress>=1&&b.hp<b.maxHp)
           .sort((a,b2)=>(a.hp/a.maxHp)-(b2.hp/b2.maxHp))[0];
         if(!b){toast("沒有需要修理的建築");return}
         const cand=pickWorker();if(!cand){toast("沒有可調派的村民");return}
-        cand.state="repair";cand.order={kind:"repair",targetId:b.id};
-        cand.path=pathTo(cand,b.x,b.z)}
+        issueCommand({side:G.localSide,type:"repair",buildingId:b.id,units:[cand.id]})}
       else{const cand=pickWorker();
         if(!cand){toast("沒有可調派的村民");return}
         if(!sendGather(cand,job))toast("附近沒有"+RESN[job]+"資源")}}
@@ -8352,8 +8389,10 @@ function renderWorkPanel(){const p=$("#workPanel"),counts=workerCounts(G.localSi
     renderWorkPanel()};
   p.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>adjust(b.dataset.inc,1));
   p.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>adjust(b.dataset.dec,-1));
-  $("#autoAllocBtn").onclick=()=>{G.autoAlloc=!G.autoAlloc;
-    toast("自動分配"+(G.autoAlloc?"開啟：閒置村民自動工作":"關閉：保留手動分配"));
+  $("#autoAllocBtn").onclick=()=>{const on=!G.autoAlloc;
+    G.autoAlloc=on; /* optimistic label; host confirms via sides sync */
+    issueCommand({side:G.localSide,type:"autoAlloc",on:on});
+    toast("自動分配"+(on?"開啟：閒置村民自動工作":"關閉：保留手動分配"));
     renderWorkPanel()}}
 /* ---------------- minimap ---------------- */
 let minimapBase=null,minimapBaseKey="";
@@ -9710,6 +9749,10 @@ const UNIT_KEYS=Object.keys(UNITS),BUILD_KEYS=Object.keys(BUILDINGS);
 const STATE_CODES=["idle","move","attackmove","attack","gather","farm",
   "build","repair","hold","garrison","downed"];
 const WK_CODES=["","chop","mine","pick","shear","farm","build","repair"];
+function jobResOf(u){if(u.state==="farm")return"food";
+  if(u.state==="gather"&&u.order){const n=G.nodes.find(n=>n.id===u.order.nodeId);
+    if(n)return n.res}
+  return u.jobRes||null}
 const QUEUE_KINDS=["unit","tech","banner","age"];
 function encodeQueue(b){return b.queue.map(q=>[
   Math.max(0,QUEUE_KINDS.indexOf(q.kind)),q.key,
@@ -9726,13 +9769,15 @@ function decodeQueue(arr){if(!arr)return[];
 function makeSnapshot(){return{t:"snap",time:G.time,
   timeMs:Math.round(G.time*1000),
   units:G.units.map(u=>[u.id,u.type,u.side,Math.round(u.x*10)/10,Math.round(u.z*10)/10,
-    Math.round(u.hp),Math.round(u.rot*100)/100,u.state,u.moving?1:0,u.workKind||""]),
+    Math.round(u.hp),Math.round(u.rot*100)/100,u.state,u.moving?1:0,u.workKind||"",
+    jobResOf(u)||""]),
   buildings:G.buildings.map(b=>[b.id,b.type,b.side,Math.round(b.x*10)/10,Math.round(b.z*10)/10,
     Math.round(b.rot*100)/100,Math.round(b.hp),Math.round(b.progress*100)/100,
     b.queue.length?Math.round((1-b.queue[0].t/b.queue[0].total)*100):-1,
     encodeQueue(b)]),
   sides:G.sides.map(s=>({res:Object.fromEntries(RES.map(r=>[r,Math.floor(s.res[r])])),
     age:s.age,choices:s.choices,alive:s.alive,techs:[...s.techs],
+    autoAlloc:!!s.autoAlloc,
     routeLvl:s.routeLvl||0})),monopoly:G.monopoly||null,
   territory:G.territory,market:G.market,
   control:G.controlPoints.map(c=>c.owner),
@@ -9743,6 +9788,8 @@ function applySidesSync(sides){
   sides.forEach((sd,i)=>{const s=G.sides[i];if(!s)return;
     if(sd.age!==s.age||sd.techs.length!==s.techs.size)selDirty=true;
     s.res=sd.res;s.alive=sd.alive;
+    if(sd.autoAlloc!=null){s.autoAlloc=!!sd.autoAlloc;
+      if(i===G.localSide)G.autoAlloc=s.autoAlloc}
     s.routeLvl=sd.routeLvl||0;
     if(sd.age>s.age){s.choices=sd.choices;
       completeAgeUp(s,sd.choices[sd.choices.length-1])}
@@ -9765,7 +9812,7 @@ function applySnapshot(m){if(!G||G.mode!=="playing")return;
   G.monopoly=m.monopoly||null;
   const byId=new Map(G.units.map(u=>[u.id,u]));
   const seenU=new Set(),seenB=new Set();
-  for(const a of m.units){const[id,type,side,x,z,hp,rot,state,moving,wkind]=a;
+  for(const a of m.units){const[id,type,side,x,z,hp,rot,state,moving,wkind,jobRes]=a;
     seenU.add(id);
     let u=byId.get(id);
     if(!u){u=spawnUnit(side,type,x,z,{id:id,hp:hp,rot:rot});byId.set(id,u)}
@@ -9778,7 +9825,8 @@ function applySnapshot(m){if(!G||G.mode!=="playing")return;
     u.tx=x;u.tz=z;u.hp=hp;
     if(!(u.predUntil&&performance.now()<u.predUntil))u.state=state;
     u.snapMoving=!!moving;u.targetRot=rot;
-    if(wkind)u.workKind=wkind}
+    if(wkind)u.workKind=wkind;
+    if(jobRes!==undefined)u.jobRes=jobRes||null}
   const dead=G.units.filter(u=>!seenU.has(u.id));
   if(dead.length){G.units=G.units.filter(u=>seenU.has(u.id));
     for(const u of dead){
@@ -9833,17 +9881,18 @@ function makeDelta(){
     const x=Math.round(u.x*10),z=Math.round(u.z*10),hp=Math.round(u.hp),
       rot=Math.round(u.rot*50),
       st=Math.max(0,STATE_CODES.indexOf(u.state)),
-      mv=u.moving?1:0,wk=Math.max(0,WK_CODES.indexOf(u.workKind||""));
+      mv=u.moving?1:0,wk=Math.max(0,WK_CODES.indexOf(u.workKind||"")),
+      jr=RES.indexOf(jobResOf(u)||"")+1;
     const prev=D.u.get(u.id);
     if(!prev){fresh.push([u.id,UNIT_KEYS.indexOf(u.type),u.side,
-        x,z,hp,rot,st,mv,wk]);
-      D.u.set(u.id,[x,z,hp,rot,st,mv,wk])}
+        x,z,hp,rot,st,mv,wk,jr]);
+      D.u.set(u.id,[x,z,hp,rot,st,mv,wk,jr])}
     else if(prev[0]!==x||prev[1]!==z||prev[2]!==hp||prev[3]!==rot||
-        prev[4]!==st||prev[5]!==mv||prev[6]!==wk){
-      const posOnly=prev[2]===hp&&prev[4]===st&&prev[5]===mv&&prev[6]===wk;
+        prev[4]!==st||prev[5]!==mv||prev[6]!==wk||prev[7]!==jr){
+      const posOnly=prev[2]===hp&&prev[4]===st&&prev[5]===mv&&prev[6]===wk&&prev[7]===jr;
       if(splitPos&&posOnly&&(u.id+D.tick)%2)continue;
-      changed.push([u.id,x,z,hp,rot,st,mv,wk]);
-      D.u.set(u.id,[x,z,hp,rot,st,mv,wk])}}
+      changed.push([u.id,x,z,hp,rot,st,mv,wk,jr]);
+      D.u.set(u.id,[x,z,hp,rot,st,mv,wk,jr])}}
   const deadU=[];
   for(const id of D.u.keys())if(!aliveU.has(id)){deadU.push(id);D.u.delete(id)}
   if(fresh.length)m.nu=fresh;
@@ -9885,6 +9934,7 @@ function makeDelta(){
     const sides=G.sides.map(s=>({res:Object.fromEntries(
         RES.map(r=>[r,Math.floor(s.res[r])])),
       age:s.age,choices:s.choices,alive:s.alive,techs:[...s.techs],
+      autoAlloc:!!s.autoAlloc,
       routeLvl:s.routeLvl||0}));
     const sidesJson=JSON.stringify(sides);
     if(sidesJson!==D.sides){D.sides=sidesJson;m.sides=sides}
@@ -9960,7 +10010,7 @@ function applyDelta(m){if(!G||G.mode!=="playing")return;
   if("monopoly"in m)G.monopoly=m.monopoly;
   const now=performance.now();
   let sparkBudget=12; /* a big battle must not spawn fx per unit */
-  const setUnit=(u,x,z,hp,rot,st,mv,wk)=>{
+  const setUnit=(u,x,z,hp,rot,st,mv,wk,jr)=>{
     if(hp<u.hp){u.flinch=1;u.lastHurt=G.time;
       if(sparkBudget>0&&dist2(u.x,u.z,G.cam.x,G.cam.z)<8100){
         sparkBudget--;spawnSparks(u.x,(u.y||1)+1.4,u.z,5,0xffc46b)}}
@@ -9968,18 +10018,19 @@ function applyDelta(m){if(!G||G.mode!=="playing")return;
     u.tx=x;u.tz=z;
     if(!(u.predUntil&&now<u.predUntil))u.state=STATE_CODES[st]||"idle";
     u.hp=hp;u.snapMoving=!!mv;u.targetRot=rot;
-    const w=WK_CODES[wk];if(w)u.workKind=w};
+    const w=WK_CODES[wk];if(w)u.workKind=w;
+    if(jr!==undefined)u.jobRes=jr>0?RES[jr-1]:null};
   if(m.nu)for(const a of m.nu){
-    const[id,ti,side,x,z,hp,rot,st,mv,wk]=a;
+    const[id,ti,side,x,z,hp,rot,st,mv,wk,jr]=a;
     let u=entById(id);
     if(!u||u.kind!=="unit")
       u=spawnUnit(side,UNIT_KEYS[ti],x/10,z/10,{id:id,hp:hp,rot:rot/50});
     u.tx=x/10;u.tz=z/10;
-    setUnit(u,x/10,z/10,hp,rot/50,st,mv,wk)}
+    setUnit(u,x/10,z/10,hp,rot/50,st,mv,wk,jr)}
   if(m.u)for(const a of m.u){
-    const[id,x,z,hp,rot,st,mv,wk]=a;
+    const[id,x,z,hp,rot,st,mv,wk,jr]=a;
     const u=entById(id);
-    if(u&&u.kind==="unit")setUnit(u,x/10,z/10,hp,rot/50,st,mv,wk)}
+    if(u&&u.kind==="unit")setUnit(u,x/10,z/10,hp,rot/50,st,mv,wk,jr)}
   if(m.du&&m.du.length){const dead=new Set(m.du);
     const gone=G.units.filter(u=>dead.has(u.id));
     G.units=G.units.filter(u=>!dead.has(u.id));
