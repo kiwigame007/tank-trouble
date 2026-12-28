@@ -719,9 +719,16 @@ const AudioSys={ctx:null,muted:false,bar:0,nextBar:0,intensity:0,_vol:1,
   this.voice(f,this.ctx.currentTime,d,type,(v||.12)*this._vol,
     {slide:slide,decay:.02})},
  noiseAt(t,d,v,fc,ftype,q,verb){const ctx=this.ctx;
-  const len=Math.max(1,ctx.sampleRate*d|0),
-    buf=ctx.createBuffer(1,len,ctx.sampleRate),ch=buf.getChannelData(0);
-  for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/len,.7);
+  /* cached noise buffers: allocating + filling a fresh buffer
+     per clang/shot in a big battle churned the audio thread */
+  this._noiseBufs=this._noiseBufs||{};
+  const bk=Math.round(d*20);
+  let buf=this._noiseBufs[bk];
+  if(!buf){const len=Math.max(1,ctx.sampleRate*d|0);
+    buf=ctx.createBuffer(1,len,ctx.sampleRate);
+    const ch=buf.getChannelData(0);
+    for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/len,.7);
+    this._noiseBufs[bk]=buf}
   const s=ctx.createBufferSource();s.buffer=buf;
   const f=ctx.createBiquadFilter();f.type=ftype||"lowpass";
   f.frequency.value=fc||900;f.Q.value=q||.7;
@@ -1437,17 +1444,34 @@ function heightAt(x,z){const m=G.map;
     const R=m.type==="lake"?24:16.5,t=clamp(1-d/R,0,1);h=lerp(h,-1.85,t*t*(3-2*t))}
   for(const b of m.bases){const d=Math.sqrt(dist2(x,z,b.x,b.z));
     if(d<27)h=lerp(1.35,h,clamp((d-15)/12,0,1))}
-  /* building pads: footprint flattened to pad height, smooth blend out */
-  if(m.flats)for(const p of m.flats){
-    const reach=p.r+p.blend,dx=x-p.x;
-    if(dx>reach||dx<-reach)continue; /* bounding reject: heightAt is
-      called per unit per frame, pads grow with every building */
-    const dz=z-p.z;
-    if(dz>reach||dz<-reach)continue;
-    const d=Math.hypot(dx,dz);
-    if(d<reach){
-      const t=clamp((d-p.r)/p.blend,0,1);
-      h=lerp(p.h,h,t*t*(3-2*t))}}
+  /* building pads: footprint flattened to pad height, smooth blend
+     out. Pads live in a coarse bucket grid: heightAt runs per unit
+     per tick (movement, ground snap, pathing), and scanning every
+     pad ever placed made it O(buildings) on the hottest path. */
+  if(m.flats&&m.flats.length){
+    if(m._flatDirty||!m._flatGrid){
+      m._flatDirty=false;m._flatGrid=new Map();
+      for(const p of m.flats){
+        const reach=p.r+p.blend;
+        const i0=Math.max(0,Math.floor((p.x-reach+96)/16)),
+              i1=Math.min(23,Math.floor((p.x+reach+96)/16)),
+              j0=Math.max(0,Math.floor((p.z-reach+96)/16)),
+              j1=Math.min(23,Math.floor((p.z+reach+96)/16));
+        for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
+          const k=i+j*32;let a=m._flatGrid.get(k);
+          if(!a){a=[];m._flatGrid.set(k,a)}a.push(p)}}}
+    const ci=clamp(Math.floor((x+96)/16),0,23),
+          cj=clamp(Math.floor((z+96)/16),0,23);
+    const pads=m._flatGrid.get(ci+cj*32);
+    if(pads)for(const p of pads){
+      const reach=p.r+p.blend,dx=x-p.x;
+      if(dx>reach||dx<-reach)continue;
+      const dz=z-p.z;
+      if(dz>reach||dz<-reach)continue;
+      const d=Math.hypot(dx,dz);
+      if(d<reach){
+        const t=clamp((d-p.r)/p.blend,0,1);
+        h=lerp(p.h,h,t*t*(3-2*t))}}}
   return h}
 /* height a building pad would settle at: mean of footprint samples, so a
    hill under one corner is cut and a dip under another is filled */
@@ -1461,6 +1485,7 @@ function flattenForBuilding(x,z,size){
   const old=m.flats.find(p=>dist2(p.x,p.z,x,z)<1);
   if(old){old.h=h;old.r=Math.max(old.r,r)}
   else m.flats.push({x:x,z:z,r:r,blend:blend,h:h});
+  m._flatDirty=true;
   /* push the flattened heights into the terrain mesh around the pad */
   if(m.terrainPos&&m.hRaw){const pos=m.terrainPos,reach=r+blend+2.5;
     for(let i=0;i<pos.count;i++){
@@ -1494,17 +1519,21 @@ function nearestWalk(x,z,boat){if(walkable(x,z,boat))return{x:x,z:z};
    melee rings a building outside its walls instead of clipping in.
    ================================================================ */
 const OPEN_GROUND={farm:1,orchard:1,dock:1,navalyard:1};
-function unitRadius(u){const d=UNITS[u.type];if(!d)return .9;
+function unitRadius(u){if(u._r!=null)return u._r;
+  const d=UNITS[u.type];if(!d)return .9;
   const c=d.cls;
   return c==="cavalry"?.92:c==="siege"?1.15:c==="cart"?.9:u.type==="villager"?.5:.58}
-function solidFor(b,side){if(!b||b.hp<=0||OPEN_GROUND[b.type])return false;
+function solidFor(b,side){
+  if(!b||b.hp<=0||(b._open!=null?b._open:OPEN_GROUND[b.type]))return false;
   if(b.type==="gate"&&side!=null&&G.sides[side]&&G.sides[b.side]&&
      G.sides[side].team===G.sides[b.side].team)return false;
   return true}
 /* distance from point to the building's rotated square footprint,
    plus the closest point on it (for push-out direction) */
 function footInfo(b,x,z){const half=BUILDINGS[b.type].size/2;
-  const dx=x-b.x,dz=z-b.z,cs=Math.cos(-(b.rot||0)),sn=Math.sin(-(b.rot||0));
+  const dx=x-b.x,dz=z-b.z;
+  const cs=b._cs!=null?b._cs:Math.cos(-(b.rot||0)),
+        sn=b._sn!=null?b._sn:Math.sin(-(b.rot||0));
   const lx=dx*cs-dz*sn,lz=dx*sn+dz*cs;
   const cx=clamp(lx,-half,half),cz=clamp(lz,-half,half);
   const cs2=Math.cos(b.rot||0),sn2=Math.sin(b.rot||0);
@@ -1516,10 +1545,45 @@ function footInfo(b,x,z){const half=BUILDINGS[b.type].size/2;
   let nlx=0,nlz=0,pen;
   if(ex<ez){nlx=lx>=0?1:-1;pen=ex}else{nlz=lz>=0?1:-1;pen=ez}
   return{d:-pen,x:wx,z:wz,nx:nlx*cs2-nlz*sn2,nz:nlx*sn2+nlz*cs2,inside:true}}
-function footDist(b,x,z){return footInfo(b,x,z).d}
+function footDist(b,x,z){ /* footInfo math, no object allocation:
+     this runs per collision query and per besieger per tick */
+  const half=BUILDINGS[b.type].size/2;
+  const dx=x-b.x,dz=z-b.z;
+  const cs=b._cs!=null?b._cs:Math.cos(-(b.rot||0)),
+        sn=b._sn!=null?b._sn:Math.sin(-(b.rot||0));
+  const lx=dx*cs-dz*sn,lz=dx*sn+dz*cs;
+  const cx=clamp(lx,-half,half),cz=clamp(lz,-half,half);
+  const ox=lx-cx,oz=lz-cz,d2=ox*ox+oz*oz;
+  if(d2>.00000001)return Math.sqrt(d2);
+  return -Math.min(half-Math.abs(lx),half-Math.abs(lz))}
+/* building bucket grid, rebuilt only when the building set changes
+   (_bStamp): collision queries run per moving unit per tick, and
+   scanning every building made movement O(units x buildings) —
+   the core of the big-battle freeze. Each building is inserted
+   into every cell its footprint (+margin) touches, so a point
+   query only tests the handful of buildings that can reach it. */
+let _bGrid=null,_bGridFor=null,_bGridStamp=-1;
+const _noBuildings=[];
+function buildingsNearPt(x,z){
+  if(!G||!G.buildings)return _noBuildings;
+  if(_bGridFor!==G||_bGridStamp!==(G._bStamp||0)){
+    _bGridFor=G;_bGridStamp=G._bStamp||0;_bGrid=new Map();
+    for(const b of G.buildings){
+      const rr=BUILDINGS[b.type].size*.78+6.2; /* covers splash reach too */
+      const i0=clamp(Math.floor((b.x-rr+96)/14),0,23),
+            i1=clamp(Math.floor((b.x+rr+96)/14),0,23),
+            j0=clamp(Math.floor((b.z-rr+96)/14),0,23),
+            j1=clamp(Math.floor((b.z+rr+96)/14),0,23);
+      for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
+        const k=i+j*32;let a=_bGrid.get(k);
+        if(!a){a=[];_bGrid.set(k,a)}a.push(b)}}}
+  const ci=clamp(Math.floor((x+96)/14),0,23),
+        cj=clamp(Math.floor((z+96)/14),0,23);
+  return _bGrid.get(ci+cj*32)||_noBuildings}
 /* is (x,z) free for a land unit of `side` with body radius r? */
 function blockedAt(x,z,side,r,ignore){if(!G||!G.buildings)return false;
-  for(const b of G.buildings){if(b===ignore||!solidFor(b,side))continue;
+  for(const b of buildingsNearPt(x,z)){
+    if(b===ignore||!solidFor(b,side))continue;
     const rr=BUILDINGS[b.type].size*.78+r;
     if(dist2(x,z,b.x,b.z)>rr*rr)continue;
     if(footDist(b,x,z)<r)return b}
@@ -1527,7 +1591,7 @@ function blockedAt(x,z,side,r,ignore){if(!G||!G.buildings)return false;
 /* push a point out of every footprint it overlaps; returns fixed pt */
 function pushOutOfBuildings(x,z,side,r){
   for(let pass=0;pass<3;pass++){let moved=false;
-    for(const b of G.buildings){if(!solidFor(b,side))continue;
+    for(const b of buildingsNearPt(x,z)){if(!solidFor(b,side))continue;
       const rr=BUILDINGS[b.type].size*.78+r+.4;
       if(dist2(x,z,b.x,b.z)>rr*rr)continue;
       const f=footInfo(b,x,z);
@@ -4465,8 +4529,8 @@ let _lodCursor=0;
 function updateUnitLOD(rawDt){
   if(!G||!G.units.length)return;
   const n=G.units.length,cam=G.cam;
-  const lodDist=QUALITY==="low"?30:n>300?36:n>200?46:n>120?58:76;
-  const shadowDist=QUALITY==="low"?0:n>260?30:n>160?44:60;
+  const lodDist=QUALITY==="low"?28:n>340?27:n>260?32:n>200?42:n>120?58:76;
+  const shadowDist=QUALITY==="low"?0:n>340?20:n>260?27:n>160?44:60;
   const slice=Math.max(28,Math.ceil(n/5));
   for(let k=0;k<slice;k++){
     const u=G.units[_lodCursor++%n];if(!u)continue;
@@ -4702,12 +4766,16 @@ function buildingCost(s,type){const c=Object.assign({},BUILDINGS[type].cost);
 function sideUnits(si){return G.units.filter(u=>u.side===si&&u.hp>0)}
 function sideBuildings(si){return G.buildings.filter(b=>b.side===si&&b.hp>0)}
 function isEnemy(a,b){return G.sides[a].team!==G.sides[b].team}
-function recalcPop(){for(const s of G.sides){
-  s.pop=G.units.filter(u=>u.side===s.idx&&u.hp>0).reduce((a,u)=>a+(UNITS[u.type]?UNITS[u.type].pop:1),0);
-  for(const b of G.buildings)if(b.side===s.idx)for(const q of b.queue)s.pop+=q.pop||0;
-  let cap=s.mods.popBonus;
-  for(const b of G.buildings)if(b.side===s.idx&&b.hp>0&&b.progress>=1)cap+=BUILDINGS[b.type].pop||0;
-  s.popCap=Math.min(G.settings.popCap,cap)}}
+function recalcPop(){ /* one pass, no per-side filter allocations;
+     called on train/complete and once per tick when deaths dirtied it */
+  for(const s of G.sides){s.pop=0;s._cap=s.mods.popBonus}
+  for(const u of G.units)if(u.hp>0){
+    const s=G.sides[u.side];if(s)s.pop+=UNITS[u.type]?UNITS[u.type].pop:1}
+  for(const b of G.buildings){const s=G.sides[b.side];if(!s)continue;
+    for(const q of b.queue)s.pop+=q.pop||0;
+    if(b.hp>0&&b.progress>=1)s._cap+=BUILDINGS[b.type].pop||0}
+  for(const s of G.sides)s.popCap=Math.min(G.settings.popCap,s._cap);
+  if(G)G._popDirty=false}
 /* rings + hp bars */
 const ringGeo=new THREE.RingGeometry(.82,1,26);
 const _ringMats={};
@@ -4726,9 +4794,10 @@ function makeHpBar(w){const grp=new THREE.Group();
   const fg=new THREE.Mesh(_hpGeo[w][1],new THREE.MeshBasicMaterial({color:0x7fd95e,depthTest:false}));
   fg.position.z=.01;grp.add(bg);grp.add(fg);grp.renderOrder=99;bg.renderOrder=98;fg.renderOrder=99;
   grp.visible=false;grp.userData={fg:fg,w:w-.06};return grp}
+const _whiteCol=new THREE.Color(0xffffff);
 function updateHpBar(e,y){const bar=e.hpBar;if(!bar)return;
   const hurtAgo=G.time-(e.lastHurt==null?-99:e.lastHurt);
-  const show=e.hp<e.maxHp||G.selection.includes(e.id)||hurtAgo<3.5;
+  const show=e.hp<e.maxHp||selHas(e.id)||hurtAgo<3.5;
   bar.visible=show&&(e.mesh.visible||(e.lodMesh&&e.lodMesh.visible));if(!show)return;
   bar.position.set(e.x,(e.y||0)+y,e.z);bar.quaternion.copy(camera.quaternion);
   /* fresh damage flashes the bar bigger and white-hot, then settles */
@@ -4737,7 +4806,7 @@ function updateHpBar(e,y){const bar=e.hpBar;if(!bar)return;
   const f=clamp(e.hp/e.maxHp,0,1),fg=bar.userData.fg;
   fg.scale.x=Math.max(.001,f);fg.position.x=-(bar.userData.w*(1-f))/2;
   fg.material.color.set(f>.5?0x7fd95e:f>.25?0xe8c766:0xe05a3c);
-  if(flash>.05)fg.material.color.lerp(new THREE.Color(0xffffff),flash*.75)}
+  if(flash>.05)fg.material.color.lerp(_whiteCol,flash*.75)}
 /* ---------------- spawning ---------------- */
 /* visible age trim on people: II team sash, III steel epaulettes,
    IV gold epaulettes + hat band, V gold crest plume */
@@ -4784,7 +4853,8 @@ function spawnUnit(sideIdx,type,x,z,opts){opts=opts||{};
     tpl:tpl,lodActive:false,lodMesh:null,shadowOn:false,fogVis:true,vx:0,vz:0,
     phase:((opts.id||0)*.61803)%1,workRate:.88+(((opts.id||1)*37)%25)/100,
     workPhase:Math.random()*7,stride:Math.random()*6.28,speedNow:0,workKind:null};
-  mesh.rotation.y=u.rot;G.units.push(u);s.stats.trained++;
+  u._r=unitRadius(u);
+  mesh.rotation.y=u.rot;G.units.push(u);registerEnt(u);s.stats.trained++;
   u.ageTrim=ageTrimCached(type,s.age,s.color);
   if(u.ageTrim)mesh.add(u.ageTrim);
   return u}
@@ -4843,7 +4913,9 @@ function spawnBuilding(sideIdx,type,x,z,rot,instant,opts){opts=opts||{};
     hp:opts.hp||(instant?maxHp:Math.round(maxHp*.15)),maxHp:maxHp,progress:instant?1:(opts.progress||0),
     queue:opts.queue||[],rally:opts.rally||null,mesh:mesh,scaffold:scaffold,ring:ring,hpBar:hpBar,
     cd:0,scanT:Math.random()*.4,autoT:0,cartT:0,lastHurt:-99,dead:false,smokeT:Math.random()};
-  G.buildings.push(b);
+  b._cs=Math.cos(-(b.rot||0));b._sn=Math.sin(-(b.rot||0));
+  b._open=!!OPEN_GROUND[b.type];
+  G.buildings.push(b);registerEnt(b);
   if(G.isHost&&G.units)for(const u of G.units){
     if(u.hp<=0||u.garrisoned||UNITS[u.type].cls==="boat")continue;
     if(dist2(u.x,u.z,x,z)>Math.pow(def.size/2+7,2))continue;
@@ -4870,7 +4942,7 @@ function onBuildingComplete(b,silent){const s=G.sides[b.side];
   if(b.type==="tradepost"){const site=G.tradeSites.find(t=>dist2(t.x,t.z,b.x,b.z)<30);
     if(site)site.usedBy=b.side}
   if(b.type==="tc"&&!b.rally)b.rally={x:b.x+7,z:b.z+7}
-  if(G.selection&&G.selection.includes(b.id))selDirty=true}
+  if(G.selection&&selHas(b.id))selDirty=true}
 function removeEntity(e){worldGroup.remove(e.mesh);if(e.ring)worldGroup.remove(e.ring);
   if(e.lodMesh)worldGroup.remove(e.lodMesh);
   if(e.hpBar)worldGroup.remove(e.hpBar);if(e.scaffold)worldGroup.remove(e.scaffold)}
@@ -4918,7 +4990,7 @@ function predictCommand(cmd){
     gx=p.x;gz=p.z;state=cmd.stance==="attackmove"?"attackmove":"move"}
   else if(cmd.type==="attack"){const t=entById(cmd.targetId);
     if(t){gx=t.x;gz=t.z;state="attack"}}
-  else if(cmd.type==="gather"){const n=G.nodes.find(n=>n.id===cmd.nodeId);
+  else if(cmd.type==="gather"){const n=nodeById(cmd.nodeId);
     if(n){gx=n.x;gz=n.z;state="gather"}}
   else if(cmd.type==="stop"||cmd.type==="hold")state=cmd.type==="hold"?"hold":"idle";
   else if(cmd.type==="gatherRes"){const u0=cmd.units.map(entById)
@@ -4948,15 +5020,45 @@ function predictCommand(cmd){
 
 /* id lookup + spatial grid: with hundreds of soldiers, linear scans
    inside every unit update were a quadratic tax on every tick */
-let _entMap=null,_entKey="";
+/* incremental id index: the old version rebuilt a Map of every
+   unit+building whenever the counts changed, so during a massacre
+   each kill invalidated the index and the next lookup (projectile,
+   attacker, delta) paid a full O(n) rebuild — dozens per tick.
+   Spawn/kill now register/unregister in O(1); the size check is a
+   self-healing net if any path forgets. */
+let _entMap=null,_entFor=null;
+function registerEnt(e){
+  if(_entFor!==G){_entFor=G;_entMap=new Map()}
+  _entMap.set(e.id,e)}
+function unregisterEnt(e){if(_entMap&&_entFor===G)_entMap.delete(e.id)}
 function entById(id){
-  const key=G.units.length+"|"+G.buildings.length+"|"+_id;
-  if(_entKey!==key){_entKey=key;_entMap=new Map();
+  if(!G||!G.units)return null;
+  if(_entFor!==G||!_entMap||
+     _entMap.size!==G.units.length+G.buildings.length){
+    _entFor=G;_entMap=new Map();
     for(const u of G.units)_entMap.set(u.id,u);
     for(const b of G.buildings)_entMap.set(b.id,b)}
   return _entMap.get(id)||null}
+/* selection membership as a Set keyed by array identity (selection
+   is always reassigned, never mutated): hp bars + fog tested
+   selection.includes(id) per entity per frame — box-selecting a
+   200-man army made that 400x200 comparisons every frame */
+/* resource-node id map: gather state looked its node up with a
+   linear find over every tree/mine/bush, per villager, per tick */
+function nodeById(id){
+  if(!G||!G.nodes)return null;
+  if(G._nodeMapFor!==G.nodes){G._nodeMapFor=G.nodes;
+    G._nodeMap=new Map(G.nodes.map(n=>[n.id,n]))}
+  return G._nodeMap.get(id)||null}
+let _selSet=null,_selSrc=null;
+function selHas(id){
+  if(_selSrc!==G.selection){_selSrc=G.selection;
+    _selSet=new Set(G.selection)}
+  return _selSet.has(id)}
 const UG_CELL=8;let _ug=new Map();
-function buildUnitGrid(){_ug.clear();
+function buildUnitGrid(){
+  for(const a of _ug.values())a.length=0; /* reuse buckets: no
+     fresh arrays for every cell on every tick */
   for(const u of G.units){if(u.hp<=0||u.garrisoned)continue;
     const k=((u.x+96)/UG_CELL|0)+((u.z+96)/UG_CELL|0)*64;
     let a=_ug.get(k);if(!a){a=[];_ug.set(k,a)}a.push(u)}}
@@ -4983,7 +5085,7 @@ function applyCommand(cmd){const s=G.sides[cmd.side];if(!s||!s.alive)return fals
      const p=u.route.shift();setMove(u,p.x,p.z,"attackmove")});return true;
    case "stop":units.forEach(u=>{u.state="idle";u.order=null;u.path=[];u.patrol=null;u.route=null;u.queueOrders=[]});return true;
    case "hold":units.forEach(u=>{u.state="hold";u.order=null;u.path=[]});return true;
-   case "gather":{const node=G.nodes.find(n=>n.id===cmd.nodeId);
+   case "gather":{const node=nodeById(cmd.nodeId);
      if(!node)return false;
      const near=G.nodes.filter(n=>n.alive&&n.amount>0&&n.kind===node.kind&&dist2(n.x,n.z,node.x,node.z)<260)
        .sort((a,b)=>dist2(a.x,a.z,node.x,node.z)-dist2(b.x,b.z,node.x,node.z));
@@ -5006,8 +5108,12 @@ function applyCommand(cmd){const s=G.sides[cmd.side];if(!s||!s.alive)return fals
    case "farmWork":{const b=entById(cmd.buildingId);if(!b)return false;
      units.filter(u=>u.type==="villager").forEach(u=>assignFarm(u,b));return true}
    case "attack":{const t=entById(cmd.targetId);if(!t)return false;
-     units.forEach(u=>{u.state="attack";u.order={kind:"attack",targetId:t.id};
-       u.path=[];u.scanT=0;u.atkT=null;u.chargeSounded=false});return true}
+     /* interim straight-line path now, real route staggered over
+        the next second: 200 simultaneous A* plans in the tap
+        handler froze the phone before the army even moved */
+     units.forEach((u,i)=>{u.state="attack";u.order={kind:"attack",targetId:t.id};
+       u.path=[{x:t.x,z:t.z}];u.scanT=(i%24)*.045;u._repathAt=0;
+       u.atkT=null;u.chargeSounded=false});return true}
    case "buildWall":{ /* free-drag wall line: segments along x1,z1->x2,z2,
         cost scales with length, invalid segments are skipped */
      const segs=wallSegments(cmd.x1,cmd.z1,cmd.x2,cmd.z2)
@@ -5039,7 +5145,7 @@ function applyCommand(cmd){const s=G.sides[cmd.side];if(!s||!s.alive)return fals
        return false}
      pay(s,cost);
      const gx=w.x,gz=w.z,grot=w.rot;
-     removeEntity(w);
+     removeEntity(w);unregisterEnt(w);
      G.buildings.splice(G.buildings.indexOf(w),1);
      G._bStamp=(G._bStamp||0)+1;
      const g=spawnBuilding(cmd.side,"gate",gx,gz,grot,false);
@@ -5130,9 +5236,10 @@ const PG_CELL=2,PG_N=88,PG_ORG=-88;
 function pointBlocked(x,z,side,r){
   if(Math.abs(x)>HALF-2||Math.abs(z)>HALF-2)return true;
   if(onBridge(x,z))return Math.abs(z)>2.55;
+  const h=heightAt(x,z);
+  if(h<=WATER_Y+.22)return true;
   if(G.map.type==="river"&&Math.abs(x)<13&&Math.abs(z)>2.55&&
-     Math.abs(z)<4.8&&heightAt(x,z)<WATER_Y+1.1)return true; /* parapet */
-  if(!walkable(x,z))return true;
+     Math.abs(z)<4.8&&h<WATER_Y+1.1)return true; /* parapet */
   return !!blockedAt(x,z,side,r==null?.55:r)}
 /* nearest point a unit can actually stand on: not in water, not in a
    footprint, not on a parapet. Every destination, spawn and rescue
@@ -5154,19 +5261,30 @@ function validPoint(x,z,side,r,boat){
 function clearanceScore(x,z,side,r){
   let sc=heightAt(x,z)-(WATER_Y+.22);
   if(onBridge(x,z))sc=Math.max(sc,2.55-Math.abs(z));
-  if(G&&G.buildings)for(const b of G.buildings){
+  if(G&&G.buildings)for(const b of buildingsNearPt(x,z)){
     if(!solidFor(b,side))continue;
     const rr=BUILDINGS[b.type].size*.78+r+2;
     if(dist2(x,z,b.x,b.z)>rr*rr)continue;
     sc=Math.min(sc,footDist(b,x,z)-r)}
   return Math.min(sc,2)}
 function losClear(x1,z1,x2,z2,side,r){
-  const d=Math.hypot(x2-x1,z2-z1),steps=Math.max(1,Math.ceil(d/1.05));
+  /* sample the cached blocked grid (water, footprints, bridge
+     parapets already baked in) instead of pointBlocked per step:
+     pointBlocked ran heightAt + a building scan per sample, and
+     string-pull smoothing calls this O(nodes^2) times per path —
+     a 200-man attack order turned into millions of those checks
+     in a single tap. moveUnit still enforces exact body collision
+     while walking, so grid-resolution sight is enough here. */
+  const cells=pathGrid();
+  const d=Math.hypot(x2-x1,z2-z1),steps=Math.max(1,Math.ceil(d/1.0));
   for(let i=1;i<steps;i++){const f=i/steps;
-    if(pointBlocked(x1+(x2-x1)*f,z1+(z2-z1)*f,side,r))return false}
+    const x=x1+(x2-x1)*f,z=z1+(z2-z1)*f;
+    if(Math.abs(x)>HALF-2||Math.abs(z)>HALF-2)return false;
+    const ci=clamp(Math.floor((x-PG_ORG)/PG_CELL),0,PG_N-1),
+          cj=clamp(Math.floor((z-PG_ORG)/PG_CELL),0,PG_N-1);
+    if(cells[cj*PG_N+ci])return false}
   return true}
-function pathGrid(){const key=G.buildings.length+"|"+
-    G.buildings.reduce((a,b)=>a+b.id,0);
+function pathGrid(){const key=G.buildings.length+"|"+(G._bStamp||0);
   if(G._pg&&G._pg.key===key)return G._pg.cells;
   const cells=new Uint8Array(PG_N*PG_N);
   for(let j=0;j<PG_N;j++)for(let i=0;i<PG_N;i++){
@@ -5249,8 +5367,7 @@ function astarPath(sx,sz,tx,tz,cellsArg){
   rev.reverse();
   return rev.map(n=>({x:PG_ORG+(n%PG_N+.5)*PG_CELL,
                       z:PG_ORG+(((n/PG_N)|0)+.5)*PG_CELL}))}
-function boatGrid(){const key=G.buildings.length+"|"+
-    G.buildings.reduce((a,b)=>a+b.id,0);
+function boatGrid(){const key=G.buildings.length+"|"+(G._bStamp||0);
   if(G._bg&&G._bg.key===key)return G._bg.cells;
   const cells=new Uint8Array(PG_N*PG_N);
   for(let j=0;j<PG_N;j++)for(let i=0;i<PG_N;i++){
@@ -5265,6 +5382,12 @@ function losClearBoat(x1,z1,x2,z2){
 function pathLeg(u,sx,sz,tx,tz,out){
   const r=unitRadius(u);
   if(losClear(sx,sz,tx,tz,u.side,r)){out.push({x:tx,z:tz});return}
+  if(G._pathBudget!=null){
+    if(G._pathBudget<=0){
+      u._pathDeferred=true;
+      u._repathAt=G.time+.3+Math.random()*.6;
+      out.push({x:tx,z:tz});return}
+    G._pathBudget--}
   const raw=astarPath(sx,sz,tx,tz);
   if(!raw){out.push({x:tx,z:tz});return}
   /* drop grid nodes this body cannot stand on (cavalry / siege are
@@ -5272,11 +5395,13 @@ function pathLeg(u,sx,sz,tx,tz,out){
   const nodes=raw.filter(n=>!pointBlocked(n.x,n.z,u.side,r))
     .concat([{x:tx,z:tz}]);
   /* string-pull smoothing over the grid path */
-  let ax=sx,az=sz,i=0;
+  let ax=sx,az=sz,i=0,checks=0;
   while(i<nodes.length){
     let far=i;
-    for(let k=nodes.length-1;k>i;k--)
-      if(losClear(ax,az,nodes[k].x,nodes[k].z,u.side,r)){far=k;break}
+    const kMax=Math.min(nodes.length-1,i+42);
+    for(let k=kMax;k>i;k--){
+      if(++checks>64)break;
+      if(losClear(ax,az,nodes[k].x,nodes[k].z,u.side,r)){far=k;break}}
     out.push(nodes[far]);ax=nodes[far].x;az=nodes[far].z;i=far+1}}
 const _pathCache=new Map();
 function pathTo(u,x,z,fresh){
@@ -5284,15 +5409,17 @@ function pathTo(u,x,z,fresh){
   const boatCls=UNITS[u.type]&&UNITS[u.type].cls==="boat";
   if(fresh||boatCls)return pathToRaw(u,x,z);
   const key=u.side+"|"+(unitRadius(u)>.8?1:0)+"|"+
-    Math.round(u.x/4)+","+Math.round(u.z/4)+"|"+
-    Math.round(x/2)+","+Math.round(z/2)+"|"+
+    Math.round(u.x/5)+","+Math.round(u.z/5)+"|"+
+    Math.round(x/2.5)+","+Math.round(z/2.5)+"|"+
     G.buildings.length+"_"+(G._bStamp||0);
   const hit=_pathCache.get(key);
-  if(hit&&G.time-hit.t<3)return hit.pts.map(q=>({x:q.x,z:q.z}));
+  if(hit&&G.time-hit.t<4)return hit.pts.slice();
   const pts=pathToRaw(u,x,z);
-  if(_pathCache.size>700)_pathCache.clear();
+  if(_pathCache.size>900){let n=0;
+    for(const k of _pathCache.keys()){if(++n>320)break;
+      _pathCache.delete(k)}}
   _pathCache.set(key,{t:G.time,pts:pts});
-  return pts.map(q=>({x:q.x,z:q.z}))}
+  return pts.slice()}
 function pathToRaw(u,x,z){
   if(!G.buildings)return[{x:x,z:z}];
   const boat=UNITS[u.type]&&UNITS[u.type].cls==="boat";
@@ -5358,10 +5485,16 @@ function buildersOf(b){let n=0;
     if(v.state==="build"&&v.order&&v.order.targetId===b.id)n++;
   return n}
 function nextBuildJob(u,excludeId){let best=null,bs=1e18;
+  /* builder counts in one pass (buildersOf per candidate was
+     O(buildings x units) every time a villager looked for work) */
+  const counts=new Map();
+  for(const v of G.units)
+    if(v.state==="build"&&v.order)
+      counts.set(v.order.targetId,(counts.get(v.order.targetId)||0)+1);
   for(const b of G.buildings){
     if(b.side!==u.side||b.hp<=0||b.progress>=1||b.id===excludeId)continue;
     /* every foundation gets hands first, then nearest wins */
-    const score=buildersOf(b)*4000+Math.sqrt(dist2(u.x,u.z,b.x,b.z));
+    const score=(counts.get(b.id)||0)*4000+Math.sqrt(dist2(u.x,u.z,b.x,b.z));
     if(score<bs){bs=score;best=b}}
   if(best){assignBuild(u,best);return true}
   return false}
@@ -5513,7 +5646,8 @@ function damage(target,amount,attackerSide,attackerCls,attackerType,hit){
       else if(hit.kind!=="ball")AudioSys.playAt(big?"thud":"hit",hit.x,hit.z);
     }else{
       target.flinch=1;target.flinchDir=hit.dir||0;
-      const armored=["heavyInf","heavyCav"].includes(UNITS[target.type].tag);
+      const ttag2=UNITS[target.type].tag;
+      const armored=ttag2==="heavyInf"||ttag2==="heavyCav";
       spawnSparks(hit.x,hit.y,hit.z,armored?9:5,
         armored?0xffe9a8:0xffc46b);
       spawnFx(hit.x,hit.y,hit.z,4,0xc94f3d,{sp:2.2,up:2.2,life:.5,grav:7});
@@ -5521,7 +5655,8 @@ function damage(target,amount,attackerSide,attackerCls,attackerType,hit){
         AudioSys.playAt(armored?"clang":"hit",hit.x,hit.z);
       /* melee shoves light troops a step back */
       if(hit.kind==="melee"&&hit.dx!=null&&
-         !["siege","cavalry"].includes(UNITS[target.type].cls)&&
+         UNITS[target.type].cls!=="siege"&&
+         UNITS[target.type].cls!=="cavalry"&&
          target.type!=="wardog"){
         const kb=hit.charge?.55:.2;
         const nx=target.x+hit.dx*kb,nz=target.z+hit.dz*kb;
@@ -5541,11 +5676,15 @@ function damage(target,amount,attackerSide,attackerCls,attackerType,hit){
         v.path=[];v.scanT=0;v.atkT=null;v.resumeOrder=null};
       fight(target);
       let joined=0;
-      for(const v of G.units){
-        if(joined>=5)break;
-        if(v!==target&&v.type==="villager"&&v.side===target.side&&v.hp>0&&
-           !v.garrisoned&&v.state!=="move"&&v.state!=="attack"&&
-           dist2(v.x,v.z,target.x,target.z)<110){fight(v);joined++}}
+      /* neighbours via the spatial grid, and only re-scan for
+         joiners once a second per victim: splash damage on a
+         villager blob used to run a full-army scan per hit */
+      if(G.time-(target._joinT||0)>1){target._joinT=G.time;
+        unitsNear(target.x,target.z,11,v=>{
+          if(joined>=5)return true;
+          if(v!==target&&v.type==="villager"&&v.side===target.side&&v.hp>0&&
+             !v.garrisoned&&v.state!=="move"&&v.state!=="attack"&&
+             dist2(v.x,v.z,target.x,target.z)<110){fight(v);joined++}})}
       if(target.side===G.localSide&&G.time-(G.lastVillAlarm||0)>10){
         G.lastVillAlarm=G.time;
         notify("村民遭受攻擊，正在反擊"+(joined?"（"+(joined+1)+" 人迎戰）":""),
@@ -5575,26 +5714,36 @@ function killEntity(e,attackerSide){if(e.dead)return;
     if(e.ring)worldGroup.remove(e.ring);
     if(e.hpBar)worldGroup.remove(e.hpBar);
     addCorpse(e);
-    G.units=G.units.filter(u=>u!==e);G.selection=G.selection.filter(id=>id!==e.id)}
+    /* splice, not filter: a massacre used to allocate a fresh
+       400-entry array (and selection array) for every single death */
+    const ui=G.units.indexOf(e);if(ui>=0)G.units.splice(ui,1);
+    unregisterEnt(e);
+    if(selHas(e.id))G.selection=G.selection.filter(id=>id!==e.id)}
   else{/* collapse: dust wall, debris fountain, ground shudder */
     spawnDust(e.x,e.y+2.2,e.z,26,0xa89880,{sp:4.4,up:2.6,life:2.1,jit:2.2});
     spawnFx(e.x,e.y+2.6,e.z,30,0xb08a52,{sp:5.4,up:6.4,life:.95,grav:10,jit:1.6});
     spawnSparks(e.x,e.y+2,e.z,14,0xffb45e);
     AudioSys.playAt("boom",e.x,e.z);
-    spawnRuin(e);removeEntity(e);G.buildings=G.buildings.filter(b=>b!==e);
-    G.selection=G.selection.filter(id=>id!==e.id);
+    spawnRuin(e);removeEntity(e);
+    const bi=G.buildings.indexOf(e);if(bi>=0)G.buildings.splice(bi,1);
+    unregisterEnt(e);G._bStamp=(G._bStamp||0)+1;
+    if(selHas(e.id))G.selection=G.selection.filter(id=>id!==e.id);
     if(e.type==="tradepost"){const site=G.tradeSites.find(t=>dist2(t.x,t.z,e.x,e.z)<30);
       if(site)site.usedBy=-1}
     if(e.side===G.localSide)notify(BUILDINGS[e.type].name+" 被摧毀了","warn");
     if(e.type==="tc"&&!G.buildings.some(b=>b.side===e.side&&b.type==="tc"&&b.hp>0))
       eliminateSide(e.side)}
-  recalcPop()}
+  G._popDirty=true /* flushed once per tick in stepSim, not per death */}
 function eliminateSide(idx){const s=G.sides[idx];if(!s.alive)return;s.alive=false;
   notify(s.name+"（"+CIVS[s.civ].name+"）已被消滅","age");
   for(const u of G.units.filter(u=>u.side===idx)){u.state="idle";u.order=null}
   checkVictory()}
 function unitAtk(u){const def=UNITS[u.type],s=G.sides[u.side];let a=def.atk*s.mods.unitAtk;
-  if(u.type!=="general"&&G.units.some(g=>g.type==="general"&&g.side===u.side&&g.hp>0&&dist2(g.x,g.z,u.x,u.z)<260))a*=1.15;
+  /* general aura from a list refreshed twice a second in stepSim;
+     the old units.some() scanned the whole army on every strike */
+  if(u.type!=="general"&&G._generals)
+    for(const g of G._generals)
+      if(g.side===u.side&&dist2(g.x,g.z,u.x,u.z)<260){a*=1.15;break}
   if(def.cls==="infantry")a*=s.mods.infAtk;if(def.cls==="cavalry")a*=s.mods.cavAtk;
   if(def.cls==="ranged")a*=s.mods.rangedAtk;if(def.cls==="siege")a*=s.mods.siegeAtk;
   return a}
@@ -5616,9 +5765,28 @@ function projectileMesh(kind){const grp=new THREE.Group();const pb=new PB();
     pb.box(clothMat(0xc94f3d),.03,.3,.34,0,0,-L/2+.1);
     pb.box(clothMat(0xf0e6d2),.3,.03,.34,0,0,-L/2+.1)}
   grp.add(pb.build(false));return grp}
+const _projPool={},_projObjPool=[];
+const PROJ_SPEC={arrow:{speed:37,arc:.16},bolt:{speed:44,arc:.07},
+  bullet:{speed:68,arc:.012},ball:{speed:27,arc:.3},
+  rock:{speed:23,arc:.52},rocket:{speed:31,arc:.34}};
 function fireProjectile(from,target,dmg,side,cls,kind,attackerType){
   kind=kind||"arrow";
-  const mesh=projectileMesh(kind);worldGroup.add(mesh);
+  /* cap live projectiles: past this, resolve instantly rather
+     than piling more meshes into the scene */
+  if(G.projectiles.length>320){
+    if(target&&target.hp>0&&!kind.match(/ball|rock|rocket/))
+      damage(target,dmg,side,cls,attackerType,
+        {x:target.x,y:(target.y||1)+1.3,z:target.z,kind:kind,
+         attackerId:from.id!=null?from.id:null});
+    return}
+  /* pooled meshes: projectileMesh() merges fresh BufferGeometry
+     per shot and death only removed it from the scene without
+     dispose() — a long ranged battle leaked GPU buffers until
+     the tab died (white screen). Reuse by kind instead. */
+  const pool=_projPool[kind]||(_projPool[kind]=[]);
+  let mesh=pool.pop();
+  if(!mesh){mesh=projectileMesh(kind);worldGroup.add(mesh)}
+  mesh.visible=true;
   /* muzzle point: shoulder height for troops, barrel for guns,
      parapet for defensive buildings (from.y already absolute) */
   const isUnit=from.kind==="unit";
@@ -5633,16 +5801,17 @@ function fireProjectile(from,target,dmg,side,cls,kind,attackerType){
     tx=f.x;tz=f.z;ty=target.y+2.1}
   else ty=(target.y||groundY(target.x,target.z))+1.3;
   const dist=Math.hypot(tx-sx,tz-sz);
-  const spec={arrow:{speed:37,arc:.16},bolt:{speed:44,arc:.07},
-    bullet:{speed:68,arc:.012},ball:{speed:27,arc:.3},
-    rock:{speed:23,arc:.52},rocket:{speed:31,arc:.34}}[kind]||
-    {speed:34,arc:.13};
-  G.projectiles.push({x:sx,y:sy,z:sz,sx:sx,sy:sy,sz:sz,tx:tx,ty:ty,tz:tz,
-    arc:dist*spec.arc,targetId:target.id,dmg:dmg,side:side,cls:cls,
-    kind:kind,speed:spec.speed,t:0,trailT:0,mesh:mesh,
-    atype:attackerType||null,fromId:from.id!=null?from.id:null,
-    splash:(attackerType&&UNITS[attackerType]&&UNITS[attackerType].splash)||
-      (kind==="ball"?4:kind==="rock"?4.5:kind==="rocket"?4.6:0)});
+  const spec=PROJ_SPEC[kind]||PROJ_SPEC.arrow;
+  const pr=_projObjPool.pop()||{};
+  pr.x=sx;pr.y=sy;pr.z=sz;pr.sx=sx;pr.sy=sy;pr.sz=sz;
+  pr.tx=tx;pr.ty=ty;pr.tz=tz;pr.arc=dist*spec.arc;
+  pr.targetId=target.id;pr.dmg=dmg;pr.side=side;pr.cls=cls;
+  pr.kind=kind;pr.speed=spec.speed;pr.t=0;pr.trailT=0;pr.mesh=mesh;
+  pr.atype=attackerType||null;pr.fromId=from.id!=null?from.id:null;
+  pr.dead=false;
+  pr.splash=(attackerType&&UNITS[attackerType]&&UNITS[attackerType].splash)||
+    (kind==="ball"?4:kind==="rock"?4.5:kind==="rocket"?4.6:0);
+  G.projectiles.push(pr);
   mesh.position.set(sx,sy,sz);
   const nx=(tx-sx)/(dist||1),nz=(tz-sz)/(dist||1);
   if(kind==="bullet"){
@@ -5669,21 +5838,32 @@ function explodeAt(p){const r=p.splash||4;
   spawnDust(p.tx,p.ty+.6,p.tz,12,0x9a8a72,{sp:3.6,up:2.2,life:1.7,jit:1.2});
   spawnSmoke(p.tx,p.ty+1,p.tz,{scale:3.2,life:2.8,vy:2.2,color:0x8d9296});
   AudioSys.playAt("boom",p.tx,p.tz);
-  for(const e of G.units.concat(G.buildings)){
-    if(e.hp<=0||!isEnemy(p.side,e.side))continue;
+  /* splash victims via the spatial grid (was: concat + scan of
+     every unit and building per shell, allocating each time);
+     collect first because damage() can remove units */
+  const victims=[];
+  unitsNear(p.tx,p.tz,r+2,e=>{
+    if(e.hp<=0||!isEnemy(p.side,e.side))return;
     const d2=dist2(e.x,e.z,p.tx,p.tz);
-    if(d2<(r+ (e.kind==="building"?BUILDINGS[e.type].size/2:0))**2){
-      const fall=clamp(1-Math.sqrt(d2)/(r+3),.35,1);
-      damage(e,p.dmg*fall,p.side,p.cls,p.atype,
-        {x:p.tx,y:p.ty,z:p.tz,kind:"ball",attackerId:p.fromId,
-         dx:(e.x-p.tx)/(Math.sqrt(d2)||1),dz:(e.z-p.tz)/(Math.sqrt(d2)||1)})}}}
+    if(d2<r*r)victims.push([e,d2])});
+  for(const e of buildingsNearPt(p.tx,p.tz)){
+    if(e.hp<=0||!isEnemy(p.side,e.side))continue;
+    const d2=dist2(e.x,e.z,p.tx,p.tz),rr=r+BUILDINGS[e.type].size/2;
+    if(d2<rr*rr)victims.push([e,d2])}
+  for(const [e,d2] of victims){
+    if(e.hp<=0)continue;
+    const fall=clamp(1-Math.sqrt(d2)/(r+3),.35,1);
+    damage(e,p.dmg*fall,p.side,p.cls,p.atype,
+      {x:p.tx,y:p.ty,z:p.tz,kind:"ball",attackerId:p.fromId,
+       dx:(e.x-p.tx)/(Math.sqrt(d2)||1),dz:(e.z-p.tz)/(Math.sqrt(d2)||1)})}}
 function stepProjectiles(dt){for(const p of G.projectiles){
     const t=entById(p.targetId);
     if(t&&t.hp>0&&t.kind==="unit"){p.tx=t.x;p.tz=t.z;
       p.ty=(t.y||groundY(t.x,t.z))+1.3}
     const dx=p.tx-p.x,dy=p.ty-p.y,dz=p.tz-p.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz);
     const step=p.speed*dt;
-    if(d<Math.max(1.05,step)){p.dead=true;worldGroup.remove(p.mesh);
+    if(d<Math.max(1.05,step)){p.dead=true;p.mesh.visible=false;
+      (_projPool[p.kind]||(_projPool[p.kind]=[])).push(p.mesh);
       if(p.splash)explodeAt(p);
       else if(t&&t.hp>0){
         const hit=impactPoint({x:p.sx,z:p.sz},t);
@@ -5698,6 +5878,8 @@ function stepProjectiles(dt){for(const p of G.projectiles){
     const prog=clamp(1-Math.hypot(p.tx-p.x,p.tz-p.z)/total,0,1);
     p.y=lerp(p.sy,p.ty,prog)+Math.sin(prog*Math.PI)*p.arc;
     p.mesh.position.set(p.x,p.y,p.z);
+    p._n=(p._n||0)+1;
+    if(p._n%2===0&&p.kind!=="rock")continue;
     /* orient along the arc tangent, not just at the target */
     const ahead=Math.min(1,prog+.045);
     const ax=lerp(p.sx,p.tx,ahead),az=lerp(p.sz,p.tz,ahead);
@@ -5713,29 +5895,52 @@ function stepProjectiles(dt){for(const p of G.projectiles){
         spawnDust(p.x,p.y,p.z,1,0xb8bcb8,{sp:.3,up:.5,life:.9})}
       else if(p.kind==="bullet")spawnFx(p.x,p.y,p.z,1,0xffe9a8,
         {sp:.06,up:.05,life:.14,grav:0})}}
-  G.projectiles=G.projectiles.filter(p=>!p.dead)}
+  let pw=0;for(let i=0;i<G.projectiles.length;i++){
+    const p=G.projectiles[i];
+    if(p.dead){if(_projObjPool.length<340)_projObjPool.push(p)}
+    else G.projectiles[pw++]=p}
+  G.projectiles.length=pw}
 /* particles: bright sparks/debris in G.fx, soft smoke/dust puffs in
    G.fxBig (larger, slower, buoyant). opt: {sp,up,life,grav,big,
    dx,dz,dirSp} — dx/dz aim a cone (muzzle blast, flame, trail) */
+const _fxPool=[];
 function spawnFx(x,y,z,n,color,opt){opt=opt||{};
   const list=opt.big?(G.fxBig=G.fxBig||[]):G.fx;
-  if(G.units&&G.units.length>240)n=Math.max(1,Math.ceil(n/2));
-  if(list.length>900)list.splice(0,list.length-700);
+  const nu=G.units?G.units.length:0;
+  if(nu>240)n=Math.max(1,Math.ceil(n/2));
+  if(nu>340)n=Math.max(1,Math.ceil(n/2));
+  /* saturated: drop new particles. The old splice(0,...) shifted
+     ~900 entries on EVERY hit once the list filled — in a big
+     battle that was hundreds of array shifts per second. Far-away
+     small fx nobody can see are skipped entirely in a huge fight. */
+  if(list.length>(nu>300?(opt.big?420:540):(opt.big?680:880)))return;
+  if(nu>220&&G.cam&&dist2(x,z,G.cam.x,G.cam.z)>14400)return;
   const sp=opt.sp==null?3.4:opt.sp,up=opt.up==null?3.2:opt.up;
   for(let i=0;i<n;i++){
     const a=Math.random()*6.283,r=Math.random()*sp;
-    list.push({x:x+(Math.random()*2-1)*(opt.jit||0),
-      y:y+(Math.random()*2-1)*(opt.jit||0)*.6,
-      z:z+(Math.random()*2-1)*(opt.jit||0),
-      vx:Math.cos(a)*r+(opt.dx||0)*(opt.dirSp||0)*(0.55+Math.random()*.7),
-      vy:up*(0.35+Math.random()*.9),
-      vz:Math.sin(a)*r+(opt.dz||0)*(opt.dirSp||0)*(0.55+Math.random()*.7),
-      life:(opt.life||.85)*(.65+Math.random()*.7),t:0,color:color,
-      grav:opt.grav==null?5.5:opt.grav,drag:opt.drag||0})}}
-function spawnDust(x,y,z,n,color,opt){spawnFx(x,y,z,n,color,
-  Object.assign({big:true,sp:1.5,up:1.1,life:1.15,grav:-.35,drag:1.6,jit:.5},opt||{}))}
-function spawnSparks(x,y,z,n,color,opt){spawnFx(x,y,z,n,color,
-  Object.assign({sp:4.6,up:3.4,life:.42,grav:8.5,jit:.15},opt||{}))}
+    const p=_fxPool.pop()||{};
+    p.x=x+(Math.random()*2-1)*(opt.jit||0);
+    p.y=y+(Math.random()*2-1)*(opt.jit||0)*.6;
+    p.z=z+(Math.random()*2-1)*(opt.jit||0);
+    p.vx=Math.cos(a)*r+(opt.dx||0)*(opt.dirSp||0)*(0.55+Math.random()*.7);
+    p.vy=up*(0.35+Math.random()*.9);
+    p.vz=Math.sin(a)*r+(opt.dz||0)*(opt.dirSp||0)*(0.55+Math.random()*.7);
+    p.life=(opt.life||.85)*(.65+Math.random()*.7);p.t=0;p.color=color;
+    p.grav=opt.grav==null?5.5:opt.grav;p.drag=opt.drag||0;
+    list.push(p)}}
+function spawnDust(x,y,z,n,color,opt){opt=opt||{};opt.big=true;
+  if(opt.sp==null)opt.sp=1.5;if(opt.up==null)opt.up=1.1;
+  if(opt.life==null)opt.life=1.15;if(opt.grav==null)opt.grav=-.35;
+  if(opt.drag==null)opt.drag=1.6;if(opt.jit==null)opt.jit=.5;
+  spawnFx(x,y,z,n,color,opt)}
+function spawnSparks(x,y,z,n,color,opt){opt=opt||{};
+  if(opt.sp==null)opt.sp=4.6;if(opt.up==null)opt.up=3.4;
+  if(opt.life==null)opt.life=.42;if(opt.grav==null)opt.grav=8.5;
+  if(opt.jit==null)opt.jit=.15;
+  spawnFx(x,y,z,n,color,opt)}
+function fastFreeAt(u,x,z){
+  return (u.y||0)>WATER_Y+1.1&&!onBridge(x,z)&&
+    buildingsNearPt(x,z).length===0}
 function moveUnit(u,tx,tz,dt,arrive){const def=UNITS[u.type],s=G.sides[u.side];
   const dx=tx-u.x,dz=tz-u.z,d=Math.sqrt(dx*dx+dz*dz);
   if(d<(arrive||.7)){u.moving=false;return true}
@@ -5744,6 +5949,14 @@ function moveUnit(u,tx,tz,dt,arrive){const def=UNITS[u.type],s=G.sides[u.side];
     (u.chargeBoost&&G.time<u.chargeBoost?1.18:1);
   const boat=def.cls==="boat",r=boat?0:unitRadius(u);
   const stepLen=Math.min(sp*dt,d);
+  /* open-ground fast path first: most of a marching army is
+     nowhere near a building or water */
+  if(!boat&&fastFreeAt(u,u.x+dx/d*stepLen,u.z+dz/d*stepLen)){
+    u.x+=dx/d*stepLen;u.z+=dz/d*stepLen;
+    u.moving=true;u.speedNow=sp;
+    const targetRot=Math.atan2(dx/d,dz/d);let dr=targetRot-u.rot;
+    while(dr>Math.PI)dr-=6.283;while(dr<-Math.PI)dr+=6.283;
+    u.rot+=dr*Math.min(1,dt*9);return false}
   /* if the unit somehow stands on invalid ground (building placed
      over it, pushed into shallows, spawned in a wall) any step that
      improves its clearance is allowed, so it walks itself out
@@ -5779,7 +5992,9 @@ function followPath(u,dt,arrive){
   if(!u.path||!u.path.length){u.moving=false;u._fpBest=null;return true}
   const p=u.path[0];
   if(moveUnit(u,p.x,p.z,dt,u.path.length>1?1.6:(arrive||.8))){
-    u.path.shift();u._fpBest=null;u._fpT=0;u._fpTry=0;
+    u.path.shift();
+    if(u._sufFor===u.path&&u._suf)u._suf.shift();
+    u._fpBest=null;u._fpT=0;u._fpTry=0;
     if(!u.path.length)u.moving=false;
     return u.path.length===0}
   /* progress-based stuck detection: sliding along a wall or
@@ -5787,21 +6002,30 @@ function followPath(u,dt,arrive){
      alone never noticed. If the remaining route length does not
      shrink, replan; after repeated failures give up cleanly so the
      state machine moves on instead of jittering forever. */
-  let remain=Math.hypot(p.x-u.x,p.z-u.z);
-  for(let i=1;i<u.path.length;i++)
-    remain+=Math.hypot(u.path[i].x-u.path[i-1].x,u.path[i].z-u.path[i-1].z);
+  if(u._sufFor!==u.path){u._sufFor=u.path;
+    const suf=new Array(u.path.length).fill(0);
+    for(let i=u.path.length-2;i>=0;i--)
+      suf[i]=suf[i+1]+Math.hypot(u.path[i+1].x-u.path[i].x,
+        u.path[i+1].z-u.path[i].z);
+    u._suf=suf}
+  const remain=Math.hypot(p.x-u.x,p.z-u.z)+(u._suf[0]||0);
   if(u._fpBest==null||remain<u._fpBest-1.0){
     u._fpBest=remain;u._fpT=0}
   else{
     u._fpT=(u._fpT||0)+dt;
-    if(u._fpT>1.25&&remain>Math.max(.95,Math.min((arrive||.8)+.45,2.2))){/* not arrive+.45: a boat stopped
+    /* per-unit jitter: a jammed back rank must not all replan on
+       the same tick — that synchronized A* burst was a freeze */
+    if(u._fpT>1.25+(u.id%7)*.24&&remain>Math.max(.95,Math.min((arrive||.8)+.45,2.2))){/* not arrive+.45: a boat stopped
        3.5 from a fish node (arrive 3.6) sat inside that threshold
        forever, never replanning */
       u._fpT=0;u._fpBest=null;u._fpTry=(u._fpTry||0)+1;
       if(u._fpTry>=4){u._fpTry=0;u.path=[];u.moving=false;
-        u.gaveUp=(u.gaveUp||0)+1;return true}
+        u.gaveUp=(u.gaveUp||0)+1;
+        u._repathAt=G.time+1.6+Math.random()*2.2;return true}
       const dest=u.path[u.path.length-1];
-      const fresh=pathTo(u,dest.x,dest.z,true);
+      /* cached route from a nearby start bucket is fine; only the
+         last attempt pays for a fresh uncached plan */
+      const fresh=pathTo(u,dest.x,dest.z,u._fpTry>=3);
       if(u._fpTry>=2&&fresh.length){
         /* sidestep out of the jam / pocket, then take the route;
            second sidestep tries the other side */
@@ -5823,19 +6047,20 @@ function repathCurrent(u){
   else if(o.kind==="gather"){
     if(o.phase==="toDrop"){const d=entById(o.dropId)||nearestDropoff(u);
       u.path=d?pathTo(u,d.x,d.z):[]}
-    else{const n=G.nodes.find(n2=>n2.id===o.nodeId);
+    else{const n=nodeById(o.nodeId);
       u.path=n?pathTo(u,n.x,n.z):[]}}
   else if(o.kind==="build"||o.kind==="repair"){o.needPath=true;u.path=[]}
   else if(o.kind==="attack"){u.path=[];u.scanT=0}
   else if(o.kind==="farm"){const b=entById(o.targetId);
     u.path=b?pathTo(u,b.x,b.z):[]}
   else u.path=[]}
-function setTool(u,kind){if(!u.parts.tools)return;
+function setTool(u,kind){if(!u.parts.tools||u._toolKind===kind)return;
+  u._toolKind=kind;
   for(const k in u.parts.tools)u.parts.tools[k].visible=(k===kind)}
 function nextQueued(u){if(u.queueOrders&&u.queueOrders.length){
   const q=u.queueOrders.shift();
   if(q.kind==="move")setMove(u,q.x,q.z,q.stance);
-  else if(q.kind==="gather"){const n=G.nodes.find(n=>n.id===q.nodeId);
+  else if(q.kind==="gather"){const n=nodeById(q.nodeId);
     if(n&&n.alive)assignGather(u,n);else u.state="idle"}
   return true}return false}
 const WORK_DUR={chop:1.15,mine:1.05,pick:1.3,shear:.9,farm:1.5,build:.82,repair:.9};
@@ -5854,7 +6079,11 @@ function advanceWork(u,dt,kind){u.workKind=kind;
    and recovery. Damage, sound and impact fx all land on the strike
    frame — never at swing start — so you can see who hit whom.
    ================================================================ */
+const _wkCache={};
 function weaponKind(u){const t=u.type;
+  if(_wkCache[t])return _wkCache[t];
+  const wk=weaponKindRaw(t);_wkCache[t]=wk;return wk}
+function weaponKindRaw(t){
   if(t==="ram")return "ram";
   if(t==="firecart")return "flame";
   if(t==="catapult")return "catapult";
@@ -5867,42 +6096,65 @@ function weaponKind(u){const t=u.type;
   if(["lancer","lancero"].includes(t))return "lance";
   if(["spearman","ashigaru"].includes(t))return "spear";
   return "slash"}
-function atkTiming(u){const def=UNITS[u.type],wk=weaponKind(u);
-  const cd=def.cd||(wk==="ram"?1.7:1.05);
-  const T={slash:{strike:.3,dur:.64},spear:{strike:.34,dur:.68},
-    lance:{strike:.26,dur:.6},dog:{strike:.22,dur:.5},
-    ram:{strike:.5,dur:1.0},bow:{strike:.44,dur:.85},
-    xbow:{strike:.17,dur:.36},gun:{strike:.36,dur:1.55},
-    cannon:{strike:.42,dur:1.7},catapult:{strike:.55,dur:1.5},
-    flame:{strike:.34,dur:1.25}}[wk];
-  return{wk:wk,cd:cd,strike:T.strike,dur:Math.min(T.dur,Math.max(.4,cd))}}
+const ATK_TIMING={slash:{strike:.3,dur:.64},spear:{strike:.34,dur:.68},
+  lance:{strike:.26,dur:.6},dog:{strike:.22,dur:.5},
+  ram:{strike:.5,dur:1.0},bow:{strike:.44,dur:.85},
+  xbow:{strike:.17,dur:.36},gun:{strike:.36,dur:1.55},
+  cannon:{strike:.42,dur:1.7},catapult:{strike:.55,dur:1.5},
+  flame:{strike:.34,dur:1.25}};
+const _atkCache={};
+function atkTiming(u){
+  let tm=_atkCache[u.type];
+  if(tm)return tm;
+  const def=UNITS[u.type],wk=weaponKind(u);
+  const cd=def.cd||(wk==="ram"?1.7:1.05),T=ATK_TIMING[wk];
+  tm={wk:wk,cd:cd,strike:T.strike,dur:Math.min(T.dur,Math.max(.4,cd))};
+  _atkCache[u.type]=tm;return tm}
 /* claim a stand-off slot around a building so besiegers ring the
    walls spread out instead of stacking on one spot / clipping in */
 function claimSlot(u,t,gap){const o=u.order;
-  if(o.slotFor!==t.id){o.slotFor=t.id;o.slotA=null;o.slotT=0}
+  if(o.slotFor!==t.id){o.slotFor=t.id;o.slotA=null;o.slotT=0;o.slotPt=null}
   const half=BUILDINGS[t.type].size/2;
   const spacing=clamp(2.1/(half+gap+.6),.16,.55);
   if(o.slotA==null){
+    /* taken angles from besiegers actually near the building —
+       was 26 candidates x full-army scan per attacker claiming */
+    if(G.time-(t._slotCacheT||-9)>.5){t._slotCacheT=G.time;t._slotTaken=[];
+      unitsNear(t.x,t.z,half+gap+7,v=>{
+        if(v.hp>0&&v.order&&v.order.kind==="attack"&&
+           v.order.targetId===t.id&&v.order.slotA!=null)
+          t._slotTaken.push(v.order.slotA)})}
+    const taken=t._slotTaken;
     let a=Math.atan2(u.z-t.z,u.x-t.x);
     for(let k=0;k<26;k++){
       const cand=a+(k%2?1:-1)*Math.ceil(k/2)*spacing;
       const candPt=ringPoint(t,cand,gap);
       let free=!pointBlocked(candPt.x,candPt.z,u.side,unitRadius(u));
-      for(const v of G.units){if(v===u||v.hp<=0||!v.order)continue;
-        if(v.order.kind==="attack"&&v.order.targetId===t.id&&
-           v.order.slotA!=null){
-          let da=Math.abs(v.order.slotA-cand)%6.283;
-          if(da>3.141)da=6.283-da;
-          if(da<spacing*.82){free=false;break}}}
+      if(free)for(const ta of taken){
+        let da=Math.abs(ta-cand)%6.283;
+        if(da>3.141)da=6.283-da;
+        if(da<spacing*.82){free=false;break}}
       if(free){a=cand;break}}
-    o.slotA=a}
-  const sp=ringPoint(t,o.slotA,gap);
-  return pointBlocked(sp.x,sp.z,u.side,unitRadius(u))
-    ?validPoint(sp.x,sp.z,u.side,unitRadius(u)+.04):sp}
-function faceToward(u,x,z,dt){const want=Math.atan2(x-u.x,z-u.z);
-  let dr=want-u.rot;
+    o.slotA=a;o.slotPt=null;
+    if(t._slotTaken)t._slotTaken.push(a)}
+  /* stand point is fixed while the slot is: recomputing ringPoint +
+     pointBlocked + validPoint for every besieger every tick was
+     pure waste; refresh at most every 2s in case the ground changed */
+  if(!o.slotPt||G.time-(o.slotPtT||0)>2){
+    o.slotPtT=G.time;
+    const sp=ringPoint(t,o.slotA,gap);
+    o.slotPt=pointBlocked(sp.x,sp.z,u.side,unitRadius(u))
+      ?validPoint(sp.x,sp.z,u.side,unitRadius(u)+.04):sp}
+  return o.slotPt}
+function faceToward(u,x,z,dt){
+  /* desired angle refreshed every 3rd call (target moves little
+     in 2 ticks); rotation smoothing still runs every call */
+  u._faceN=(u._faceN||0)+1;
+  if(u._faceWant==null||u._faceN%3===0)
+    u._faceWant=Math.atan2(x-u.x,z-u.z);
+  let dr=u._faceWant-u.rot;
   while(dr>Math.PI)dr-=6.283;while(dr<-Math.PI)dr+=6.283;
-  u.rot+=dr*Math.min(1,(dt||.033)*10)}
+  if(Math.abs(dr)>.001)u.rot+=dr*Math.min(1,(dt||.033)*10)}
 /* the strike frame: projectile leaves / blade lands, with feedback */
 function doStrike(u,t,tm){const def=UNITS[u.type],wk=tm.wk;
   faceToward(u,t.x,t.z,.1);
@@ -5936,8 +6188,10 @@ function doStrike(u,t,tm){const def=UNITS[u.type],wk=tm.wk;
     const hit=impactPoint(u,t);
     damage(t,dmg,u.side,def.cls,u.type,
       {x:hit.x,y:hit.y,z:hit.z,kind:"flame",dx:nx,dz:nz,attackerId:u.id});
-    for(const e of G.units)if(e!==t&&e.hp>0&&isEnemy(u.side,e.side)&&
-      dist2(e.x,e.z,t.x,t.z)<11)
+    const splash=[];
+    unitsNear(t.x,t.z,4,e=>{if(e!==t&&e.hp>0&&isEnemy(u.side,e.side)&&
+      dist2(e.x,e.z,t.x,t.z)<11)splash.push(e)});
+    for(const e of splash)if(e.hp>0)
       damage(e,dmg*.45,u.side,def.cls,u.type,
         {x:e.x,y:(e.y||1)+1.3,z:e.z,kind:"flame",dx:nx,dz:nz,attackerId:u.id});
   }
@@ -5968,19 +6222,25 @@ function updateUnit(u,dt){const def=UNITS[u.type],s=G.sides[u.side];
      (def.cls!=="villager"||u.state==="attackmove")&&
      (u.state==="idle"||u.state==="hold"||u.state==="attackmove")){
     u.scanT-=dt;
-    if(u.scanT<=0){u.scanT=(G.units.length>220?.55:.35)+Math.random()*.18;
+    if(u.scanT<=0){const nu=G.units.length;
+      u.scanT=(nu>320?.8:nu>220?.55:.35)+Math.random()*.2;
       const aggro=def.cls==="villager"?11:
         u.state==="hold"||u.stance==="stand"?def.range+3:u.stance==="aggressive"?23:u.stance==="defensive"?11:15;
-      let best=null,bd=aggro*aggro;
-      unitsNear(u.x,u.z,aggro,e=>{if(e.hp<=0||!isEnemy(u.side,e.side))return;
+      let best=null,bd=aggro*aggro,visits=0;
+      unitsNear(u.x,u.z,aggro,e=>{
+        if(++visits>110)return true; /* dense blob: enough */
+        if(e.hp<=0||!isEnemy(u.side,e.side))return;
         if(e.id===u.noChaseId&&G.time<(u.noChaseT||0))return;
-        const d=dist2(u.x,u.z,e.x,e.z);if(d<bd){bd=d;best=e}});
-      if(!best&&u.state==="attackmove")for(const e of G.buildings){
+        const d=dist2(u.x,u.z,e.x,e.z);if(d<bd){bd=d;best=e;
+          if(bd<7)return true}}); /* point-blank: stop scanning */
+      if(!best&&u.state==="attackmove")for(const e of buildingsNearPt(u.x,u.z)){
         if(e.hp<=0||!isEnemy(u.side,e.side))continue;
         const d=dist2(u.x,u.z,e.x,e.z);if(d<bd){bd=d;best=e}}
       if(best){u.resumeOrder=u.state==="attackmove"?o:null;
         u.state="attack";u.order={kind:"attack",targetId:best.id,auto:true};
-        u.path=[];u.scanT=0;u.atkT=null;o=u.order}}}
+        /* interim direct path; staggered real route (see attack cmd) */
+        u.path=[{x:best.x,z:best.z}];u.scanT=(u.id%20)*.04;
+        u.atkT=null;o=u.order}}}
   if(u.downed){u.downedT-=dt;
     const rescuer=unitsNear(u.x,u.z,6,v=>v!==u&&v.side===u.side&&v.hp>0&&
       dist2(v.x,v.z,u.x,u.z)<36);
@@ -6012,13 +6272,21 @@ function updateUnit(u,dt){const def=UNITS[u.type],s=G.sides[u.side];
   switch(u.state){
    case "garrison":u.moving=false;break;
    case "idle":u.moving=false;
-     if(u.type==="villager"&&s.autoAlloc&&!u.garrisoned)autoAssignVillager(u);
+     if(u.type==="villager"&&s.autoAlloc&&!u.garrisoned&&
+        G.time>=(u._autoRetryAt||0)){
+       /* a villager with genuinely nothing to do must not rerun the
+          full job search (buildings x units + nearest-node scans)
+          every tick; success still assigns instantly */
+       if(!autoAssignVillager(u))
+         u._autoRetryAt=G.time+.8+Math.random()*.7}
      if(u.type==="boat"&&u.carry.amt<25)
        assignGather(u,nearestNode(u,"food")); /* warships hold position;
        a full boat with no dock waits instead of looping gather/idle */
      break;
    case "hold":u.moving=false;break;
    case "move":case "attackmove":
+     if(u._pathDeferred&&G.time>=(u._repathAt||0)&&o){
+       u._pathDeferred=false;u.path=pathTo(u,o.x,o.z)}
      if(followPath(u,dt,.9)){u.moving=false;
        if(u.patrol){const p=u.patrol;const toB=dist2(u.x,u.z,p.x2,p.z2)<dist2(u.x,u.z,p.x1,p.z1);
          setMove(u,toB?p.x1:p.x2,toB?p.z1:p.z2,"attackmove");
@@ -6027,7 +6295,7 @@ function updateUnit(u,dt){const def=UNITS[u.type],s=G.sides[u.side];
          const r=u.route;u.route=r}
        else{u.state="idle";u.order=null;nextQueued(u)}}break;
    case "gather":{if(!o){u.state="idle";break}
-     const node=G.nodes.find(n=>n.id===o.nodeId);
+     const node=nodeById(o.nodeId);
      if(o.phase==="toNode"){
        if(!node||!node.alive||node.amount<=0){
          const alt=node?nearestNode(u,node.res):null;
@@ -6053,9 +6321,13 @@ function updateUnit(u,dt){const def=UNITS[u.type],s=G.sides[u.side];
          o.phase="toNode";u.path=pathTo(u,node.x,node.z);break}
        u.moving=false;u.workT+=dt;faceToward(u,node.x,node.z,dt);
        const cap=u.type==="boat"?26:14;
-       const campType=node.res==="food"?"granary":node.res==="wood"?"lumbercamp":"miningcamp";
-       const campBonus=G.buildings.some(b=>b.side===u.side&&b.type===campType&&
-         b.progress>=1&&dist2(b.x,b.z,node.x,node.z)<420)?1.15:1;
+       /* camp bonus rechecked every 2s, not a building scan per
+          villager per tick */
+       if(G.time-(o.campT||0)>2){o.campT=G.time;
+         const campType=node.res==="food"?"granary":node.res==="wood"?"lumbercamp":"miningcamp";
+         o.campBonus=G.buildings.some(b=>b.side===u.side&&b.type===campType&&
+           b.progress>=1&&dist2(b.x,b.z,node.x,node.z)<420)?1.15:1}
+       const campBonus=o.campBonus||1;
        if(node.kind==="deer"&&!node.carcass){node.carcass=true;
          if(node.animal)node.animal.state="dead";
          spawnFx(node.x,node.y+1.2,node.z,7,0xc94f6d);
@@ -6210,7 +6482,8 @@ function updateUnit(u,dt){const def=UNITS[u.type],s=G.sides[u.side];
      let stand=null,inRange=false;
      if(t.kind==="building"){
        const wantGap=ranged?def.range*.8:Math.max(.95,def.range*.52);
-       stand=claimSlot(u,t,wantGap);
+       stand=(o.slotPt&&o.slotFor===t.id&&G.time-(o.slotPtT||0)<=2)
+         ?o.slotPt:claimSlot(u,t,wantGap);
        const slotD=Math.sqrt(dist2(u.x,u.z,stand.x,stand.z));
        o.slotT=(o.slotT||0)+dt;
        inRange=ranged?gap<=def.range&&gap>=def.range*.34
@@ -6232,13 +6505,21 @@ function updateUnit(u,dt){const def=UNITS[u.type],s=G.sides[u.side];
          :{x:t.x,z:t.z};
        const destMoved=!o.pathDest||
          dist2(dest.x,dest.z,o.pathDest.x,o.pathDest.z)>10;
-       if(!u.path.length||(u.scanT<=0&&destMoved)){
+       /* a jammed unit that gave up replanning waits out its
+          cooldown standing in the press instead of paying for a
+          fresh A* every tick (path empty used to repath instantly) */
+       if(G.time>=(u._repathAt||0)&&
+          (!u.path.length||(u.scanT<=0&&destMoved)||u._pathDeferred)){
+         u._pathDeferred=false;
          u.path=pathTo(u,dest.x,dest.z);
          o.pathDest={x:dest.x,z:dest.z};
-         u.scanT=(G.units.length>220?1.5:.8)+Math.random()*.6}
+         const nu=G.units.length;
+         u.scanT=(nu>320?1.7:nu>220?1.25:.8)+Math.random()*.7}
        u.scanT-=dt;
        const ax0=u.x,az0=u.z;
-       followPath(u,dt,t.kind==="building"?.5:def.range*.55);
+       if(u.path.length)
+         followPath(u,dt,t.kind==="building"?.5:def.range*.55);
+       else u.moving=false;
        /* closing but making no ground (target behind a wall / river):
           pick a new stand slot, or drop an auto-acquired target and
           let the scanner choose a reachable one */
@@ -6255,7 +6536,8 @@ function updateUnit(u,dt){const def=UNITS[u.type],s=G.sides[u.side];
        u.moving=false;u.speedNow=lerp(u.speedNow||0,0,Math.min(1,dt*8));
        faceToward(u,t.x,t.z,dt);
        if(u.cd<=0&&u.atkT==null){
-         u.cd=tm.cd;u.atkT=0;u.struck=false;u.atkAlt=!u.atkAlt;
+         u.cd=tm.cd*(0.92+Math.random()*.16);
+         u.atkT=0;u.struck=false;u.atkAlt=!u.atkAlt;
          /* first blow after a gallop hits like a charge */
          u.chargeHit=0;
          if(def.cls==="cavalry"&&!ranged&&(u.wasFast||0)>7.4)
@@ -6293,23 +6575,54 @@ function updateUnit(u,dt){const def=UNITS[u.type],s=G.sides[u.side];
   else if(disp>dt*1.1&&(u.state==="idle"||u.state==="hold"))u.moving=true;
   if(!["gather","farm","build","repair"].includes(u.state))u.workKind=null;
   if(u.state!=="build"&&u.state!=="repair")u.atSite=false;
-  u.y=def.cls==="boat"?WATER_Y+.12+Math.sin(u.anim*1.4)*.07:groundY(u.x,u.z);
-  u.mesh.position.set(u.x,u.y,u.z);u.mesh.rotation.y=u.rot;
+  if(def.cls==="boat")u.y=WATER_Y+.12+Math.sin(u.anim*1.4)*.07;
+  else if(u._yx==null||Math.abs(u.x-u._yx)>.35||
+          Math.abs(u.z-u._yz)>.35||u._yStamp!==(G._bStamp||0)){
+    u.y=groundY(u.x,u.z);u._yx=u.x;u._yz=u.z;u._yStamp=G._bStamp||0}
+  u.mesh.position.set(u.x,u.y,u.z);
+  if(u._meshRot!==u.rot){u._meshRot=u.rot;u.mesh.rotation.y=u.rot}
   u.ring.position.set(u.x,u.y+.15,u.z);
   animateUnit(u,dt)}
+const _seg=(x,a,b)=>clamp((x-a)/(b-a),0,1);
+const _eOut=x=>1-(1-x)*(1-x),_eIn=x=>x*x;
 function animateUnit(u,dt){const p=u.parts;if(!p)return;
   const def=UNITS[u.type];
   if(u.lodActive){ /* far unit: stride phase only, LOD mesh bobs */
     if(u.moving)u.stride=(u.stride||0)+(u._disp!=null?u._disp*1.95:dt*9);
     return}
+  /* pose animation is the single biggest CPU cost in a huge
+     battle (hundreds of units x ~15 part rotations x 30Hz, each
+     rotation recomputing a quaternion). In a big fight, pose at
+     half rate (far units third rate) with dt/displacement
+     accumulated, so stride and swing timing stay exact — at
+     melee-blob scale nobody can see 15Hz vs 30Hz limbs, but the
+     phone stops melting. Small fights keep full-rate animation. */
+  const nu=G&&G.units?G.units.length:0;
+  if(nu<=240&&G&&G.cam&&dist2(u.x,u.z,G.cam.x,G.cam.z)>8100&&
+     (frameNo+u.id)%3!==0){
+    u._animDt=(u._animDt||0)+dt;
+    u._animDisp=(u._animDisp||0)+(u._disp||0);
+    return} /* animation LOD for far units (small fights) */
+  u._animDt=(u._animDt||0)+dt;
+  u._animDisp=(u._animDisp||0)+(u._disp||0);
+  if(nu>240){
+    const d2=G.cam?dist2(u.x,u.z,G.cam.x,G.cam.z):0;
+    const interval=d2>8100?3:nu>420?3:nu>340?2:d2>2025?2:1;
+    if(interval>1){
+      u._animN=(u._animN||0)+1;
+      if(u._animN%interval!==0){
+        if(u.moving)u.stride=(u.stride||0)+u._animDisp*1.95,
+          u._animDisp=0;
+        return}}}
+  dt=u._animDt;u._animDt=0;
+  const animDisp=u._animDisp;u._animDisp=0;
   if(def.cls==="boat"){ /* hull rides the same waves the shader draws */
     const wt=waterUni?waterUni.uTime.value:0;
     u.mesh.position.y=u.y+waveHeight(u.x,u.z,wt)*.85;
     u.mesh.rotation.x=Math.sin(wt*1.1+u.id)*.035+
       (u.moving?Math.sin(u.anim*2.2)*.02:0);
     if(p.sail)p.sail.rotation.z=Math.sin(wt*.8+u.id*2)*.03}
-  if(G&&G.cam&&dist2(u.x,u.z,G.cam.x,G.cam.z)>8100&&(frameNo+u.id)%3!==0)
-    return; /* animation LOD for far units */
+
   u.recoil=Math.max(0,(u.recoil||0)-dt*4.5);
   let dr=u.rot-(u.prevRot==null?u.rot:u.prevRot);
   while(dr>Math.PI)dr-=6.283;while(dr<-Math.PI)dr+=6.283;
@@ -6321,20 +6634,18 @@ function animateUnit(u,dt){const p=u.parts;if(!p)return;
     ((u.state==="build"||u.state==="repair")&&u.atSite));
   const carrying=u.carry&&u.carry.amt>2&&(u.state==="gather"||u.moving);
   const kind=u.workKind||"chop";
-  const speed=u.moving?(u._disp!=null&&dt>0
-    ?clamp(u._disp/dt,0,13):(u.speedNow||def.speed)):0;
+  const speed=u.moving?(dt>0
+    ?clamp(animDisp/dt,0,13):(u.speedNow||def.speed)):0;
   /* stride phase advances with actual ground covered: feet plant,
      no skating when slowed, pushed or sliding along a wall */
-  if(u.moving)u.stride=(u.stride||0)+
-    (u._disp!=null?u._disp*1.95:dt*(2.1+speed*1.62));
+  if(u.moving)u.stride=(u.stride||0)+animDisp*1.95;
   const st=u.stride||0,sw=Math.sin(st);
   /* ---- target pose ---- */
   let armL=.06,armR=-.06,foreL=-.32,foreR=-.32,armLz=.1,armRz=-.1,
       legL=0,legR=0,shinL=.06,shinR=.06,pitch=.03,yaw=u.twist,roll=0,
       bob=Math.sin(u.anim*1.7+u.id*2)*.02,headP=0,
       headY=Math.sin(u.anim*.55+u.id)*.35;
-  const seg=(x,a,b)=>clamp((x-a)/(b-a),0,1);
-  const eOut=x=>1-(1-x)*(1-x),eIn=x=>x*x;
+  const seg=_seg,eOut=_eOut,eIn=_eIn;
   if(u.moving){
     const amp=carrying?.46:.62,run=clamp(speed/9,0,1);
     legL=-sw*amp;legR=sw*amp;
@@ -6536,11 +6847,13 @@ function animateUnit(u,dt){const p=u.parts;if(!p)return;
   const pose=u.pose||(u.pose={armL:0,armR:0,foreL:-.3,foreR:-.3,armLz:.1,
     armRz:-.1,legL:0,legR:0,shinL:.06,shinR:.06,pitch:0,yaw:0,roll:0,bob:0});
   const k=Math.min(1,dt*(u.moving?26:working||u.atkT!=null?34:13));
-  const L=(key,v)=>pose[key]=lerp(pose[key],v,k);
-  L("armL",armL);L("armR",armR);L("foreL",foreL);L("foreR",foreR);
-  L("armLz",armLz);L("armRz",armRz);L("legL",legL);L("legR",legR);
-  L("shinL",shinL);L("shinR",shinR);L("pitch",pitch);L("yaw",yaw);
-  L("roll",roll);L("bob",bob);
+  pose.armL=lerp(pose.armL,armL,k);pose.armR=lerp(pose.armR,armR,k);
+  pose.foreL=lerp(pose.foreL,foreL,k);pose.foreR=lerp(pose.foreR,foreR,k);
+  pose.armLz=lerp(pose.armLz,armLz,k);pose.armRz=lerp(pose.armRz,armRz,k);
+  pose.legL=lerp(pose.legL,legL,k);pose.legR=lerp(pose.legR,legR,k);
+  pose.shinL=lerp(pose.shinL,shinL,k);pose.shinR=lerp(pose.shinR,shinR,k);
+  pose.pitch=lerp(pose.pitch,pitch,k);pose.yaw=lerp(pose.yaw,yaw,k);
+  pose.roll=lerp(pose.roll,roll,k);pose.bob=lerp(pose.bob,bob,k);
   if(p.arm){ /* catapult arm: winched down, released at the strike */
     const ap=u._atkP,sf2=u._atkSf||.37;
     const target=ap==null||ap<0?.85:
@@ -6770,19 +7083,29 @@ function updateBuilding(b,dt){const s=G.sides[b.side],def=BUILDINGS[b.type];
   if(b.progress<1)return;
   /* production queue */
   if(b.queue.length){const q=b.queue[0];
-    const craftN=Math.min(3,G.buildings.filter(x=>x.side===b.side&&x.type==="craft"&&x.progress>=1&&x.hp>0).length);
+    if(G.time-(G._craftT||0)>.5){G._craftT=G.time;G._craftN={};
+      for(const x of G.buildings)
+        if(x.type==="craft"&&x.progress>=1&&x.hp>0)
+          G._craftN[x.side]=(G._craftN[x.side]||0)+1}
+    const craftN=Math.min(3,(G._craftN&&G._craftN[b.side])||0);
     q.t-=dt*(1+.12*craftN+(b.type==="dojo"?.12:0));
     if(q.t<=0){b.queue.shift();completeQueueItem(b,q)}}
   /* defense */
   if(def.atk){b.cd-=dt;b.scanT-=dt;
-    if(b.scanT<=0){b.scanT=.4;let best=null,bd=def.range*def.range;
-      for(const e of G.units)if(e.hp>0&&isEnemy(b.side,e.side)){
-        const d=dist2(b.x,b.z,e.x,e.z);if(d<bd){bd=d;best=e}}
-      b.defTarget=best?best.id:null}
+    if(b.scanT<=0){b.scanT=.34+Math.random()*.2;
+      let best=null,bd=def.range*def.range,visits=0;
+      unitsNear(b.x,b.z,def.range,e=>{
+        if(++visits>140)return true;
+        if(e.hp<=0||!isEnemy(b.side,e.side))return;
+        const d=dist2(b.x,b.z,e.x,e.z);if(d<bd){bd=d;best=e}});
+      b.defTarget=best?best.id:null;
+      if(b.type==="tc"){let gar=0;
+        for(const u of G.units)if(u.side===b.side&&u.garrisoned)gar++;
+        b._gar=gar}}
     const t=b.defTarget?entById(b.defTarget):null;
     if(t&&t.hp>0&&b.cd<=0&&dist2(b.x,b.z,t.x,t.z)<=def.range*def.range){
-      const gar=b.type==="tc"?G.units.filter(u=>u.side===b.side&&u.garrisoned).length:0;
-      b.cd=1.6/(1+Math.min(8,gar)*.12);
+      const gar=b.type==="tc"?(b._gar||0):0;
+      b.cd=1.6/(1+Math.min(8,gar)*.12)*(0.9+Math.random()*.2);
       fireProjectile({x:b.x,y:b.y+5.4,z:b.z},t,
         def.atk*s.mods.defAtk*(1+Math.min(8,gar)*.14),b.side,"ranged","arrow")}}
   if(b.type==="tc"&&s.autoTrainVill&&s.civ!=="ottoman"&&!b.queue.length&&
@@ -6790,7 +7113,7 @@ function updateBuilding(b,dt){const s=G.sides[b.side],def=BUILDINGS[b.type];
     trainItem({side:s.idx,buildingId:b.id,item:"villager"});
   /* ottoman auto villagers */
   if(b.type==="tc"&&s.civ==="ottoman"&&s.autoVill&&s.alive){
-    b.autoT+=dt;recalcPop();
+    b.autoT+=dt;if(G._popDirty)recalcPop();
     if(b.autoT>=s.mods.autoVillTime&&s.pop<s.popCap){b.autoT=0;
       const v=spawnUnit(b.side,"villager",b.x+5,b.z+5);
       sendToRally(b,v);
@@ -6858,7 +7181,7 @@ function completeQueueItem(b,q){const s=G.sides[b.side];
   recalcPop()}
 function sendToRally(b,u){if(!b.rally)return;
   if(u.type==="villager"&&b.rally.nodeId){
-    const n=G.nodes.find(n=>n.id===b.rally.nodeId);
+    const n=nodeById(b.rally.nodeId);
     if(n&&n.alive){assignGather(u,n);return}}
   if(u.type==="villager"){const fb=G.buildings.find(x=>x.side===u.side&&
       (x.type==="farm"||x.type==="orchard")&&x.progress>=1&&
@@ -6896,11 +7219,11 @@ function aiTick(s,dt){const d=DIFFS[s.diff],ai=s.ai;ai.t-=dt;if(ai.t>0)return;
   const weights={food:s.age<3?.36:.3,wood:.24,gold:s.age<2?.22:.26,stone:.18};
   const counts={food:0,wood:0,gold:0,stone:0,other:0};
   for(const v of vills){if(v.state==="gather"&&v.order){
-      const n=G.nodes.find(n=>n.id===v.order.nodeId);counts[n?n.res:"other"]++}
+      const n=nodeById(v.order.nodeId);counts[n?n.res:"other"]++}
     else if(v.state==="farm")counts.food++;else counts.other++}
   for(const v of vills){
     if(v.state==="build"||v.state==="repair")continue;
-    const cur=v.state==="gather"&&v.order?(G.nodes.find(n=>n.id===v.order.nodeId)||{}).res:
+    const cur=v.state==="gather"&&v.order?(nodeById(v.order.nodeId)||{}).res:
       v.state==="farm"?"food":null;
     let need=null,needScore=.07;
     for(const r in weights){const want=weights[r]*vills.length;
@@ -7043,11 +7366,18 @@ function aiTick(s,dt){const d=DIFFS[s.diff],ai=s.ai;ai.t-=dt;if(ai.t>0)return;
 function fogIdx(x,z){const cx=clamp(Math.floor((x+HALF)/MAP*FOGN),0,FOGN-1),
   cz=clamp(Math.floor((z+HALF)/MAP*FOGN),0,FOGN-1);return cz*FOGN+cx}
 function updateFog(){const vis=G.fogVisible,exp=G.fogExplored;vis.fill(0);
+  /* row-span fills: per-cell marking was ~4200 iterations per
+     sight source — a 200-man army spiked ~850k checks every fog
+     update. Same circle, native fill per row. */
   const mark=(x,z,r)=>{const cell=MAP/FOGN,cr=Math.ceil(r/cell);
     const cx=Math.floor((x+HALF)/cell),cz=Math.floor((z+HALF)/cell);
-    for(let j=-cr;j<=cr;j++)for(let i=-cr;i<=cr;i++){
-      const gx=cx+i,gz=cz+j;if(gx<0||gz<0||gx>=FOGN||gz>=FOGN)continue;
-      if(i*i+j*j<=cr*cr){vis[gz*FOGN+gx]=1;exp[gz*FOGN+gx]=1}}};
+    for(let j=-cr;j<=cr;j++){const gz=cz+j;
+      if(gz<0||gz>=FOGN)continue;
+      const hw=Math.floor(Math.sqrt(cr*cr-j*j));
+      const x0=Math.max(0,cx-hw),x1=Math.min(FOGN,cx+hw+1);
+      if(x1<=x0)continue;
+      vis.fill(1,gz*FOGN+x0,gz*FOGN+x1);
+      exp.fill(1,gz*FOGN+x0,gz*FOGN+x1)}};
   /* sight sources: your whole team shares vision (allies included) */
   const myTeam=G.sides[G.localSide].team;
   for(const u of G.units)if(G.sides[u.side].team===myTeam&&u.hp>0)
@@ -7078,7 +7408,7 @@ function updateFog(){const vis=G.fogVisible,exp=G.fogExplored;vis.fill(0);
   for(const u of G.units){const mine=G.sides[u.side].team===G.sides[G.localSide].team;
     const v=mine||vis[fogIdx(u.x,u.z)];
     u.fogVis=!!v;applyUnitVis(u);
-    u.ring.visible=v&&!u.garrisoned&&G.selection.includes(u.id);
+    u.ring.visible=v&&!u.garrisoned&&selHas(u.id);
     if(u.hpBar&&!v)u.hpBar.visible=false}
   for(const b of G.buildings){const mine=G.sides[b.side].team===G.sides[G.localSide].team;
     /* enemy buildings are remembered only once actually scouted: a new
@@ -7086,7 +7416,7 @@ function updateFog(){const vis=G.fogVisible,exp=G.fogExplored;vis.fill(0);
        until your sight reaches it, then shows dimmed from memory */
     if(vis[fogIdx(b.x,b.z)])b.fogSeen=true;
     const v=mine||(b.fogSeen&&exp[fogIdx(b.x,b.z)]);
-    b.mesh.visible=v;b.ring.visible=v&&G.selection.includes(b.id);
+    b.mesh.visible=v;b.ring.visible=v&&selHas(b.id);
     if(b.scaffold)b.scaffold.visible=v;
     if(b.hpBar&&!v)b.hpBar.visible=false}
   for(const c of G.carts)c.mesh.visible=G.sides[c.side].team===G.sides[G.localSide].team||vis[fogIdx(c.x,c.z)];
@@ -7152,15 +7482,25 @@ function endGame(team){if(G.winner!=null)return;G.winner=team;G.over=true;
   AudioSys.play(won?"horn":"alarm");showEndScreen(won)}
 /* ---------------- main sim step ---------------- */
 function stepSim(dt){if(G.over)return;G.time+=dt;
+  /* expensive A* legs allowed this tick; overflow units walk a
+     straight interim line and replan a beat later instead of
+     100 plans landing in one frame */
+  G._pathBudget=G.units.length>320?7:14;
   buildUnitGrid();
-  for(const s of G.sides){if(!s.alive)continue;
-    s.res.gold+=s.mods.goldTrickle*dt;
-    for(const u of G.units)if(u.side===s.idx&&u.type==="explorer"&&u.healAura&&u.hp>0)
-      unitsNear(u.x,u.z,12,v=>{if(v.side===s.idx&&v.hp>0&&v.hp<v.maxHp&&
-        dist2(v.x,v.z,u.x,u.z)<130)v.hp=Math.min(v.maxHp,v.hp+u.healAura*dt)});
-    const villages=G.buildings.filter(b=>b.side===s.idx&&b.type==="village"&&b.progress>=1&&b.hp>0).length;
-    if(villages)s.res.gold+=villages*(s.techs.has("papermoney")?.3:.15)*dt;
-    for(const b of G.buildings){if(b.side!==s.idx||b.progress<1||b.hp<=0)continue;
+  if(G.time-(G._genT||-9)>.5){G._genT=G.time;G._generals=[];
+    for(const u of G.units)
+      if(u.type==="general"&&u.hp>0)G._generals.push(u)}
+  /* income/aura in single passes: the old per-side loops scanned
+     every unit and building once per player per tick (4x tax) */
+  for(const s of G.sides)if(s.alive)s.res.gold+=s.mods.goldTrickle*dt;
+  for(const u of G.units)if(u.type==="explorer"&&u.healAura&&u.hp>0&&
+      G.sides[u.side].alive)
+    unitsNear(u.x,u.z,12,v=>{if(v.side===u.side&&v.hp>0&&v.hp<v.maxHp&&
+      dist2(v.x,v.z,u.x,u.z)<130)v.hp=Math.min(v.maxHp,v.hp+u.healAura*dt)});
+  {const villages={};
+   for(const b of G.buildings){const s=G.sides[b.side];
+     if(!s||!s.alive||b.progress<1||b.hp<=0)continue;
+     if(b.type==="village")villages[b.side]=(villages[b.side]||0)+1;
       if(b.type==="temple")s.res.gold+=.27*dt;
       else if(b.type==="plaza"){s.res.gold+=.36*dt;
         unitsNear(b.x,b.z,15,u=>{if(u.side===s.idx&&u.hp>0&&u.hp<u.maxHp&&
@@ -7181,7 +7521,9 @@ function stepSim(dt){if(G.over)return;G.time+=dt;
       else if(b.type==="teahouse"){s.res.gold+=.3*dt;
         unitsNear(b.x,b.z,15,u=>{if(u.side===s.idx&&u.hp>0&&u.hp<u.maxHp&&
           dist2(u.x,u.z,b.x,b.z)<220)u.hp=Math.min(u.maxHp,u.hp+1.8*dt)})}}
-    if(s.isAI&&G.isHost)aiTick(s,dt)}
+   for(const k in villages){const s=G.sides[k];
+     s.res.gold+=villages[k]*(s.techs.has("papermoney")?.3:.15)*dt}}
+  for(const s of G.sides)if(s.alive&&s.isAI&&G.isHost)aiTick(s,dt);
   if(G.isHost){
     for(const b of [...G.buildings])updateBuilding(b,dt);
     for(const u of [...G.units])if(u.hp>0)updateUnit(u,dt);
@@ -7189,17 +7531,33 @@ function stepSim(dt){if(G.over)return;G.time+=dt;
        inside a footprint or stacked inside another soldier */
     G.sepT=(G.sepT||0)+dt;
     if(G.sepT>.1){G.sepT=0;const us=G.units;
-      const sepGrid=new Map(),SEP=2.6;
+      const sepGrid=G._sepGrid||(G._sepGrid=new Map()),SEP=2.6;
+      for(const a of sepGrid.values())a.length=0;
       us.forEach((u,i)=>{u._sepIdx=i;
         if(u.type==="boat"||u.garrisoned||u.hp<=0)return;
+        /* push-free if no footprint is within push reach and the
+           ground is safely above water: one bucket scan here
+           replaces pointBlocked on every overlapping pair */
+        if((u.y||0)>WATER_Y+.6&&!onBridge(u.x,u.z)){
+          let clear=1e9;
+          for(const b of buildingsNearPt(u.x,u.z)){
+            if(!solidFor(b,u.side))continue;
+            const d=footDist(b,u.x,u.z);if(d<clear)clear=d}
+          u._pushFree=clear>unitRadius(u)+.45;
+        }else u._pushFree=false;
         const k=((u.x+96)/SEP|0)+((u.z+96)/SEP|0)*128;
         let arr=sepGrid.get(k);if(!arr){arr=[];sepGrid.set(k,arr)}arr.push(u)});
       for(const a of us){
         if(a.type==="boat"||a.garrisoned||a.hp<=0)continue;
         const ci=(a.x+96)/SEP|0,cj=(a.z+96)/SEP|0;
-        for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){
+        let examined=0;
+        for(let dj=-1;dj<=1&&examined<=72;dj++)
+        for(let di=-1;di<=1&&examined<=72;di++){
         const arr=sepGrid.get(ci+di+(cj+dj)*128);if(!arr)continue;
         for(const b of arr){
+        /* ultra-dense blob: cap examined neighbours per unit per
+           pass; the next pass 100ms later picks up the rest */
+        if(++examined>72)break;
         if(b._sepIdx<=a._sepIdx)continue;
         if(a.garrisoned||b.garrisoned||a.hp<=0||b.hp<=0)continue;
         let dx=b.x-a.x,dz=b.z-a.z;const d2=dx*dx+dz*dz;
@@ -7219,48 +7577,59 @@ function stepSim(dt){if(G.over)return;G.time+=dt;
           const push=Math.min((want-d)*.22,.16);
           const px=dx/d*push,pz=dz/d*push;
           if((a._pushDisp||0)<.3&&
-             !pointBlocked(a.x-px,a.z-pz,a.side,unitRadius(a))){
+             (a._pushFree||!pointBlocked(a.x-px,a.z-pz,a.side,unitRadius(a)))){
             a.x-=px;a.z-=pz;a._pushDisp=(a._pushDisp||0)+push}
           if((b._pushDisp||0)<.3&&
-             !pointBlocked(b.x+px,b.z+pz,b.side,unitRadius(b))){
+             (b._pushFree||!pointBlocked(b.x+px,b.z+pz,b.side,unitRadius(b)))){
             b.x+=px;b.z+=pz;b._pushDisp=(b._pushDisp||0)+push}}}}}
       /* rescue: nobody stays inside a footprint or in the water.
          Snap to the nearest standable point and replan the order. */
       for(const u of us){if(u.type==="boat"||u.garrisoned||u.hp<=0)continue;
-        if(pointBlocked(u.x,u.z,u.side,unitRadius(u))){
+        /* unchanged position + unchanged building set = still
+           standable; only recheck units that actually moved */
+        if(u._resX===u.x&&u._resZ===u.z&&
+           u._resStamp===(G._bStamp||0))continue;
+        u._resX=u.x;u._resZ=u.z;u._resStamp=G._bStamp||0;
+        if(!u._pushFree&&pointBlocked(u.x,u.z,u.side,unitRadius(u))){
           const w=validPoint(u.x,u.z,u.side,unitRadius(u)+.05);
-          u.x=w.x;u.z=w.z;repathCurrent(u);
+          u.x=w.x;u.z=w.z;u._resX=w.x;u._resZ=w.z;repathCurrent(u);
           u.mesh.position.set(u.x,groundY(u.x,u.z),u.z);
           u.ring.position.set(u.x,groundY(u.x,u.z)+.15,u.z)}
         if(onBridge(u.x,u.z))u.z=clamp(u.z,-2.5,2.5)}}
     stepProjectiles(dt);updateCarts(dt);
+    G._nodeT=(G._nodeT||0)+dt;
+    if(G._nodeT>=.5){const ndt=G._nodeT;G._nodeT=0;
     for(const n of G.nodes){ /* berry bushes and felled trees regrow */
       if(n.alive){if(n.grow!=null&&n.grow<1)
           n.amount=Math.max(n.amount,Math.round((n.full||130)*n.grow));
         continue}
       if(n.regrowT==null||n.falling)continue;
-      n.regrowT-=dt;
+      n.regrowT-=ndt;
       if(n.regrowT<=0){
         const blocked=G.buildings.some(b=>b.hp>0&&
           dist2(b.x,b.z,n.x,n.z)<Math.pow(BUILDINGS[b.type].size/2+2.2,2));
         if(blocked){n.regrowT=30;continue}
         reviveNode(n,n.kind==="tree"?30:Math.round((n.full||260)*.45));
-        spawnFx(n.x,n.y+1.2,n.z,6,0x8fce6a)}}
-    /* control points */
+        spawnFx(n.x,n.y+1.2,n.z,6,0x8fce6a)}}}
+    /* control points + ally settlements at 4Hz: progress/income
+       rates are identical with accumulated dt, the unitsNear
+       scans are not needed 30 times a second */
+    G._cpT=(G._cpT||0)+dt;
+    if(G._cpT>=.25){const cdt=G._cpT;G._cpT=0;
     for(const cp of G.controlPoints){
       const counts={};
       unitsNear(cp.x,cp.z,9,u=>{if(u.hp>0&&u.type!=="villager"&&dist2(u.x,u.z,cp.x,cp.z)<81)
         counts[G.sides[u.side].team]=(counts[G.sides[u.side].team]||0)+1});
       const teams=Object.keys(counts);
       if(teams.length===1){const t=+teams[0];
-        if(cp.owner!==t){cp.progress+=dt*counts[t]*.14;
+        if(cp.owner!==t){cp.progress+=cdt*counts[t]*.14;
           if(cp.progress>=1){cp.owner=t;cp.progress=0;
             cp.ring.material.color.set(TEAM_COLORS[t]);cp.banner.material.color.set(TEAM_COLORS[t]);
             G.sides.filter(x=>x.team===t).forEach(x=>x.res.gold+=60);
             notify("領土據點被"+(t===G.sides[G.localSide].team?"我方":"敵方")+"佔領","info",cp.x,cp.z);
             AudioSys.play("horn")}}}
-      else cp.progress=Math.max(0,cp.progress-dt*.05);
-      if(cp.owner>=0)G.territory[cp.owner]=(G.territory[cp.owner]||0)+dt*.55}
+      else cp.progress=Math.max(0,cp.progress-cdt*.05);
+      if(cp.owner>=0)G.territory[cp.owner]=(G.territory[cp.owner]||0)+cdt*.55}
     for(let i=(G.explorerRespawn||[]).length-1;i>=0;i--){
       const r=G.explorerRespawn[i];
       if(G.time>=r.t){G.explorerRespawn.splice(i,1);
@@ -7270,7 +7639,7 @@ function stepSim(dt){if(G.over)return;G.time+=dt;
     /* market prices drift and react to trades */
     if(G.market)for(const r of["food","wood","stone"]){
       const target=1+Math.sin(G.time*.011+r.length*2.3)*.22;
-      G.market[r]=clamp(G.market[r]+(target-G.market[r])*dt*.012,.55,1.8)}
+      G.market[r]=clamp(G.market[r]+(target-G.market[r])*cdt*.012,.55,1.8)}
     /* neutral ally settlements: hold the ground, gain gold + healing */
     if(G.allies)for(const al of G.allies){
       const counts={};
@@ -7279,13 +7648,13 @@ function stepSim(dt){if(G.over)return;G.time+=dt;
         counts[G.sides[u.side].team]=(counts[G.sides[u.side].team]||0)+1});
       const teams=Object.keys(counts);
       if(teams.length===1){const t=+teams[0];
-        if(al.owner!==t){al.progress+=dt*counts[t]*.1;
+        if(al.owner!==t){al.progress+=cdt*counts[t]*.1;
           if(al.progress>=1){al.owner=t;al.progress=0;
             al.banner.material.color.set(TEAM_COLORS[t]);
             notify(al.name+(t===G.sides[G.localSide].team?"與我方結盟":"被敵方拉攏"),"info",al.x,al.z);
             AudioSys.play("horn")}}}
-      else al.progress=Math.max(0,al.progress-dt*.04);
-      if(al.owner>=0){al.spawnT-=dt;
+      else al.progress=Math.max(0,al.progress-cdt*.04);
+      if(al.owner>=0){al.spawnT-=cdt;
         if(al.spawnT<=0){al.spawnT=95;
           const sd0=G.sides.find(x=>x.team===al.owner&&x.alive);
           if(sd0){recalcPop();
@@ -7294,14 +7663,19 @@ function stepSim(dt){if(G.over)return;G.time+=dt;
               setMove(u,al.x,al.z,"attackmove");
               if(sd0.idx===G.localSide)toast(al.name+"派來盟友單位")}}}
         for(const sd of G.sides)if(sd.team===al.owner&&sd.alive){
-        sd.res.gold+=.27*dt;
-        sd.res[al.bonus]+=.32*dt;
+        sd.res.gold+=.27*cdt;
+        sd.res[al.bonus]+=.32*cdt;
         unitsNear(al.x,al.z,13,u=>{if(u.side===sd.idx&&u.hp>0&&u.hp<u.maxHp&&
-          dist2(u.x,u.z,al.x,al.z)<150)u.hp=Math.min(u.maxHp,u.hp+2.4*dt)})}}}
+          dist2(u.x,u.z,al.x,al.z)<150)u.hp=Math.min(u.maxHp,u.hp+2.4*cdt)})}}}}
     G.victoryT=(G.victoryT||0)+dt;
     if(G.victoryT>1){G.victoryT=0;checkVictory()}
+    if(G._popDirty)recalcPop();
   }
-  /* sheep graze / wander / startle (visual, all clients) */
+  /* sheep graze / wander / startle (visual, all clients);
+     half rate with accumulated dt when the army is huge */
+  G._sheepT=(G._sheepT||0)+dt;
+  if(G.units.length>240&&G._sheepT<1/15)return;
+  dt=G._sheepT;G._sheepT=0;
   const gatheredNodes=new Set();
   for(const u of G.units)if(u.type==="villager"&&u.order&&
     u.order.phase==="gathering")gatheredNodes.add(u.order.nodeId);
@@ -7345,11 +7719,13 @@ function stepSim(dt){if(G.over)return;G.time+=dt;
 }
 function autoAssignVillager(u){const s=G.sides[u.side];
   if(nextBuildJob(u))return true; /* foundations first, never idle beside one */
-  const counts={food:0,wood:0,gold:0,stone:0};
-  for(const v of sideUnits(u.side))if(v.type==="villager"){
-    if(v.state==="gather"&&v.order){const n=G.nodes.find(n=>n.id===v.order.nodeId);
+  const counts={food:0,wood:0,gold:0,stone:0},farmWorkers=new Map();
+  for(const v of G.units)if(v.side===u.side&&v.type==="villager"){
+    if(v.state==="gather"&&v.order){const n=nodeById(v.order.nodeId);
       if(n)counts[n.res]++}
-    else if(v.state==="farm")counts.food++}
+    else if(v.state==="farm"){counts.food++;
+      if(v.order)farmWorkers.set(v.order.targetId,
+        (farmWorkers.get(v.order.targetId)||0)+1)}}
   const want={food:.4,wood:.26,gold:.22,stone:.12};
   const total=Math.max(1,Object.values(counts).reduce((a,b)=>a+b,0));
   /* most-understaffed resource first, but fall through ALL of them:
@@ -7360,7 +7736,7 @@ function autoAssignVillager(u){const s=G.sides[u.side];
   for(const r of order){
     if(r==="food"){const farm=G.buildings.find(b=>b.side===u.side&&
         (b.type==="farm"||b.type==="orchard")&&b.progress>=1&&
-        G.units.filter(x=>x.state==="farm"&&x.order&&x.order.targetId===b.id).length<2);
+        (farmWorkers.get(b.id)||0)<2);
       if(farm){assignFarm(u,farm);return true}}
     const n=nearestNode(u,r);
     if(n){assignGather(u,n);return true}}
@@ -7499,11 +7875,19 @@ function stepFxList(list,dt,pos,col,cap,fade){let n=0;const c=new THREE.Color();
       col[n*3]=c.r;col[n*3+1]=c.g;col[n*3+2]=c.b;n++}}
   return n}
 function updateFx(dt){
-  G.fx=G.fx.filter(p=>p.t<=p.life);
+  let w=0;for(let i=0;i<G.fx.length;i++){
+    const p=G.fx[i];
+    if(p.t<=p.life)G.fx[w++]=p;
+    else if(_fxPool.length<1400)_fxPool.push(p)}
+  G.fx.length=w;
   const n=stepFxList(G.fx,dt,fxPos,fxCol,900,false);
   fxGeo.setDrawRange(0,n);
   fxGeo.attributes.position.needsUpdate=true;fxGeo.attributes.color.needsUpdate=true;
-  if(G.fxBig){G.fxBig=G.fxBig.filter(p=>p.t<=p.life);
+  if(G.fxBig){let w2=0;for(let i=0;i<G.fxBig.length;i++){
+      const p=G.fxBig[i];
+      if(p.t<=p.life)G.fxBig[w2++]=p;
+      else if(_fxPool.length<1400)_fxPool.push(p)}
+    G.fxBig.length=w2;
     const m=stepFxList(G.fxBig,dt,fxBigPos,fxBigCol,700,true);
     fxBigGeo.setDrawRange(0,m);
     fxBigGeo.attributes.position.needsUpdate=true;
@@ -7551,7 +7935,10 @@ function frame(now){requestAnimationFrame(frame);
         swayUniform.value=now*.001;renderer.render(scene,camera)}
       return}
     const dt=G.paused||G.over?0:rawDt*G.speed;
-    if(dt>0){acc+=dt;const step=1/30;let guard=0;
+    if(dt>0){acc+=dt;
+      const nu=G.units.length;
+      const step=nu>420?1/15:nu>300?1/20:1/30;
+      let guard=0;
       while(acc>=step&&guard++<3){stepSim(step);acc-=step}
       if(acc>=step)acc=0; /* drop backlog: never spiral */
       if(!G.isHost)clientInterpolate(rawDt);
@@ -7708,8 +8095,11 @@ function frame(now){requestAnimationFrame(frame);
         b.mesh.rotation.z=(Math.random()*2-1)*s2*.05;
         if(b.shake===0){b.mesh.position.set(b.x,b.y,b.z);b.mesh.rotation.z=0}}
       updateHpBar(b,BUILDINGS[b.type].size*.95+2.4)}
+    /* hurt bars are 2 draw calls each: in a huge battle only the
+       ones near the view centre earn them */
+    const hpBarR2=G.units.length>300?4096:G.units.length>200?7225:25600;
     for(const u of G.units)
-      if(dist2(u.x,u.z,cam.x,cam.z)<25600)
+      if(dist2(u.x,u.z,cam.x,cam.z)<hpBarR2)
         updateHpBar(u,UNITS[u.type].cls==="cavalry"?4.6:3.1);
       else if(u.hpBar)u.hpBar.visible=false;
     if(G.corpses&&G.corpses.length){
@@ -7886,7 +8276,7 @@ function goHome(){const tc=G.buildings.find(b=>b.side===G.localSide&&b.type==="t
   if(tc){G.cam.x=tc.x;G.cam.z=tc.z;selectEntities([tc.id])}}
 function workerCounts(sideIdx){const counts={food:0,wood:0,gold:0,stone:0,build:0,repair:0,idle:0,total:0};
   for(const u of sideUnits(sideIdx))if(u.type==="villager"){counts.total++;
-    if(u.state==="gather"){const n=u.order?G.nodes.find(n=>n.id===u.order.nodeId):null;
+    if(u.state==="gather"){const n=u.order?nodeById(u.order.nodeId):null;
       const r=n?n.res:u.jobRes;if(r&&counts[r]!=null)counts[r]++}
     else if(u.state==="farm")counts.food++;
     else if(u.state==="build")counts.build++;
@@ -8004,9 +8394,9 @@ function selectEntities(ids){G.selection=ids.filter(id=>entById(id));
   try{if(G.selection.some(id=>{const e=entById(id);
       return e&&e.kind==="building"&&e.side===G.localSide})&&
     typeof panelState!=="undefined"&&panelState<2)setPanelState(2)}catch(err){}
-  for(const u of G.units)u.ring.visible=G.selection.includes(u.id)&&
+  for(const u of G.units)u.ring.visible=selHas(u.id)&&
     u.fogVis!==false&&!u.garrisoned;
-  for(const b of G.buildings)b.ring.visible=G.selection.includes(b.id)&&b.mesh.visible;
+  for(const b of G.buildings)b.ring.visible=selHas(b.id)&&b.mesh.visible;
   selDirty=true;renderSelection();AudioSys.play("select")}
 function stateText(u){const o=u.order;
   if(u.state==="idle")return "閒置";
@@ -8017,7 +8407,7 @@ function stateText(u){const o=u.order;
   if(u.state==="build")return "建造中";
   if(u.state==="repair")return "修理中";
   if(u.state==="farm")return "耕作中（攜帶 "+Math.floor(u.carry.amt)+" 食物）";
-  if(u.state==="gather"){const n=o&&G.nodes.find(n=>n.id===o.nodeId);
+  if(u.state==="gather"){const n=o&&nodeById(o.nodeId);
     return (o&&o.phase==="toDrop"?"搬運回倉庫":"採集"+(n?RESN[n.res]:""))+
       "（攜帶 "+Math.floor(u.carry.amt)+"）"}
   return u.state}
@@ -8084,7 +8474,7 @@ function renderSelection(){selDirty=false;if(!G||!G.sides)return;
         "共 "+units.length+" 個單位 · "+(()=>{
           const dist={};units.forEach(u=>{
             const k=u.state==="gather"&&u.order?
-              "採集"+RESN[(G.nodes.find(n=>n.id===u.order.nodeId)||{}).res||"food"]:
+              "採集"+RESN[(nodeById(u.order.nodeId)||{}).res||"food"]:
               u.state==="farm"?"耕作":u.state==="build"?"建造":
               u.state==="repair"?"修復":u.state==="idle"?"閒置":"行動中";
             dist[k]=(dist[k]||0)+1});
@@ -8383,7 +8773,7 @@ function renderWorkPanel(){const p=$("#workPanel"),counts=workerCounts(G.localSi
         const cand=vills().find(u=>u.state===job);
         if(cand)release(cand)}
       else{const cand=vills().find(u=>(u.state==="gather"&&u.order&&
-          (G.nodes.find(n=>n.id===u.order.nodeId)||{}).res===job)||
+          (nodeById(u.order.nodeId)||{}).res===job)||
           (job==="food"&&u.state==="farm"));
         if(cand)release(cand)}}
     renderWorkPanel()};
@@ -8445,12 +8835,15 @@ function drawMinimap(){const cv=$("#minimap");if(!cv||!G.sides)return;
        !G.fogExplored[(j+1)*FOGN+i]&&!G.fogExplored[(j+1)*FOGN+i+1])
       g.fillRect(i*cell,j*cell,cell*2+1,cell*2+1)}
   /* layer 4: unit dots above the fog (own team always, enemy when seen) */
+  const dotRect=G.units.length>180;
   for(const u of G.units){
     const mine=G.sides[u.side].team===myTeam;
     if(!mine&&u.fogVis===false)continue;
     g.fillStyle=TEAM_CSS[G.sides[u.side].team];
-    g.beginPath();g.arc(px(u.x),pz(u.z),u.type==="villager"?2.6:3.4,0,6.283);
-    g.fill();g.strokeStyle="rgba(255,255,255,.75)";g.lineWidth=1;g.stroke()}
+    if(dotRect){const sz=u.type==="villager"?4:5.4;
+      g.fillRect(px(u.x)-sz/2,pz(u.z)-sz/2,sz,sz)}
+    else{g.beginPath();g.arc(px(u.x),pz(u.z),u.type==="villager"?2.6:3.4,0,6.283);
+      g.fill();g.strokeStyle="rgba(255,255,255,.75)";g.lineWidth=1;g.stroke()}}
   for(const p of G.pings||[]){const age=G.time-p.t;if(age>6)continue;
     g.strokeStyle="#ffe27a";g.lineWidth=3;
     g.beginPath();g.arc(px(p.x),pz(p.z),6+age*5,0,6.283);g.stroke()}
@@ -9448,7 +9841,7 @@ function importSave(data){try{
       {id:ud.id,hp:ud.hp,rot:ud.rot});u.carry=ud.carry||{res:null,amt:0};
     if(ud.state==="hold")u.state="hold";
     else if(ud.state==="gather"&&ud.nodeId!=null){
-      const n=G.nodes[ud.nodeId]&&G.nodes.find(n=>n.id===ud.nodeId);
+      const n=G.nodes[ud.nodeId]&&nodeById(ud.nodeId);
       if(n&&n.alive)assignGather(u,n)}
     else if(ud.state==="farm"&&ud.targetId!=null){
       const b=entById(ud.targetId);if(b)assignFarm(u,b)}
@@ -9750,7 +10143,7 @@ const STATE_CODES=["idle","move","attackmove","attack","gather","farm",
   "build","repair","hold","garrison","downed"];
 const WK_CODES=["","chop","mine","pick","shear","farm","build","repair"];
 function jobResOf(u){if(u.state==="farm")return"food";
-  if(u.state==="gather"&&u.order){const n=G.nodes.find(n=>n.id===u.order.nodeId);
+  if(u.state==="gather"&&u.order){const n=nodeById(u.order.nodeId);
     if(n)return n.res}
   return u.jobRes||null}
 const QUEUE_KINDS=["unit","tech","banner","age"];
@@ -9829,6 +10222,7 @@ function applySnapshot(m){if(!G||G.mode!=="playing")return;
     if(jobRes!==undefined)u.jobRes=jobRes||null}
   const dead=G.units.filter(u=>!seenU.has(u.id));
   if(dead.length){G.units=G.units.filter(u=>seenU.has(u.id));
+    dead.forEach(u=>unregisterEnt(u));
     for(const u of dead){
       if(u.ring)worldGroup.remove(u.ring);
       if(u.hpBar)worldGroup.remove(u.hpBar);
@@ -9848,7 +10242,8 @@ function applySnapshot(m){if(!G||G.mode!=="playing")return;
     b.progress=progress;if(progress<1)b.mesh.scale.y=.12+.88*progress}
   const deadB=G.buildings.filter(b=>!seenB.has(b.id));
   if(deadB.length){G.buildings=G.buildings.filter(b=>seenB.has(b.id));
-    deadB.forEach(b=>removeEntity(b))}
+    G._bStamp=(G._bStamp||0)+1;
+    deadB.forEach(b=>{unregisterEnt(b);removeEntity(b)})}
   applySidesSync(m.sides);
   applyControlSync(m.control);
   if(m.nodes)m.nodes.forEach((amt,i)=>{
@@ -10034,6 +10429,7 @@ function applyDelta(m){if(!G||G.mode!=="playing")return;
   if(m.du&&m.du.length){const dead=new Set(m.du);
     const gone=G.units.filter(u=>dead.has(u.id));
     G.units=G.units.filter(u=>!dead.has(u.id));
+    gone.forEach(u=>unregisterEnt(u));
     for(const u of gone){
       if(u.ring)worldGroup.remove(u.ring);
       if(u.hpBar)worldGroup.remove(u.hpBar);
@@ -10048,7 +10444,7 @@ function applyDelta(m){if(!G||G.mode!=="playing")return;
     b.hp=hp;b.progress=prog/100;
     if(queue)b.queue=decodeQueue(queue);
     if(prog<100)b.mesh.scale.y=.12+.88*b.progress;
-    if(G.selection.includes(id))selDirty=true}
+    if(selHas(id))selDirty=true}
   if(m.b)for(const a of m.b){
     const[id,hp,prog,qpct,queue]=a;const b=entById(id);
     if(!b||b.kind!=="building")continue;
@@ -10056,7 +10452,7 @@ function applyDelta(m){if(!G||G.mode!=="playing")return;
     else if(b.queue.length&&qpct>=0){ /* drift-correct local timer */
       const hostT2=b.queue[0].total*(1-qpct/100);
       if(Math.abs(b.queue[0].t-hostT2)>.4)b.queue[0].t=Math.max(.01,hostT2)}
-    if(G.selection.includes(id))selDirty=true;
+    if(selHas(id))selDirty=true;
     if(hp<b.hp){b.shake=Math.min(1,(b.shake||0)+.7);b.lastHurt=G.time;
       spawnDust(b.x,b.y+2.4,b.z,5,0xa89880,{sp:2.4,up:1.6,jit:1.4})}
     b.hp=hp;
@@ -10067,7 +10463,8 @@ function applyDelta(m){if(!G||G.mode!=="playing")return;
   if(m.db&&m.db.length){const dead=new Set(m.db);
     const gone=G.buildings.filter(b=>dead.has(b.id));
     G.buildings=G.buildings.filter(b=>!dead.has(b.id));
-    gone.forEach(b=>removeEntity(b))}
+    G._bStamp=(G._bStamp||0)+1;
+    gone.forEach(b=>{unregisterEnt(b);removeEntity(b)})}
   if(m.nodes)for(const[i,amt]of m.nodes){
     const n=G.nodes[i];if(n)applyNodeAmt(n,amt)}
   if(m.sides)applySidesSync(m.sides);
