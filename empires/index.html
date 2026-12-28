@@ -78,12 +78,6 @@ button.on{outline:2px solid var(--gold2);outline-offset:-2px}
   line-height:1.35;color:var(--gold2);background:rgba(13,20,21,.88);
   border:1px solid rgba(201,162,39,.6);border-radius:50%;pointer-events:none;padding:4px}
 #circleSel{position:fixed;border:2px dashed var(--gold2);border-radius:50%;background:rgba(232,199,102,.10);z-index:20;pointer-events:none}
-#chatBox{position:fixed;left:8px;bottom:calc(104px + var(--safe-b));z-index:34;width:min(340px,72vw);
-  background:rgba(12,18,19,.82);border:1px solid rgba(201,162,39,.45);border-radius:9px;padding:7px 9px;font-size:12.5px}
-#chatLog{max-height:96px;overflow:auto;line-height:1.55;margin-bottom:6px}
-#chatRow{display:flex;gap:5px}#chatRow input{flex:1;min-height:36px;border-radius:6px;border:1px solid #57665e;
-  background:#10181a;color:var(--parch);padding:4px 9px;font-size:13px;min-width:0}
-.quickRow{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px}.quickRow button{min-height:30px;font-size:11.5px;padding:2px 8px}
 /* ---------- bottom-left selection panel ---------- */
 #selPanel{width:min(330px,44vw);background:var(--panel);border:1px solid rgba(201,162,39,.55);
   border-radius:9px;padding:8px 10px;box-shadow:0 8px 28px rgba(0,0,0,.5)}
@@ -246,7 +240,6 @@ h1.logo{margin:0;font-size:clamp(38px,7vw,72px);letter-spacing:.14em;font-weight
   .act{flex:1 1 22%;min-width:0;padding:5px 2px 4px}
   .act b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .act small{font-size:9.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #chatBox{bottom:calc(190px + var(--safe-b));width:min(300px,78vw)}
   #buildPal{bottom:0}
   #placeBar{flex-wrap:wrap;justify-content:center;max-width:96vw;bottom:calc(10px + var(--safe-b))}
 }
@@ -313,7 +306,6 @@ h1.logo{margin:0;font-size:clamp(38px,7vw,72px);letter-spacing:.14em;font-weight
   #cmdPanel{padding:5px;max-height:26vh}
   .act{min-height:46px}
   #workPanel{top:150px;left:66px}
-    #chatBox{bottom:calc(176px + var(--safe-b))}
 }
 @media (orientation:landscape) and (max-height:500px){
   #leftRail{flex-direction:column;width:50px;top:48px}
@@ -395,7 +387,6 @@ h1.logo{margin:0;font-size:clamp(38px,7vw,72px);letter-spacing:.14em;font-weight
     <button id="placeCancel">取消</button>
   </div>
   <div id="radial" class="hidden"></div>
-  <div id="chatBox" class="hidden"></div>
   <div id="boxSel" class="hidden"></div>
   <div id="circleSel" class="hidden"></div>
 </div>
@@ -6695,7 +6686,6 @@ function initGame(opts){opts=opts||{};
   dayT=.34; /* every match starts in bright morning */
   updateFog();updateTopbar();renderSelection();updateObjective();
   $("#menu").classList.add("hidden");$("#hud").classList.remove("hidden");
-  $("#chatBox").classList.toggle("hidden",!G.online);
   notify("對局開始：發展你的文明","info");
   toast(CIVS[G.sides[G.localSide].civ].name+" · "+AGES[1].name);
 }
@@ -8579,7 +8569,7 @@ const Net={client:null,room:null,pid:"p"+Math.random().toString(36).slice(2,9),
     showModal('<div class="card"><h2 class="serif">連線前告知</h2>'+
      '<div class="helpGrid">四人連線透過公開 MQTT 中繼站 '+
      "<b>wss://mqtt1.webduino.io/mqtt</b> 傳送資料，房主為權威模擬端。<br>"+
-     "連線後將傳送：<b>你的玩家名稱、房號、文明選擇、遊戲指令與聊天訊息</b>。"+
+     "連線後將傳送：<b>你的玩家名稱、房號、文明選擇、遊戲指令</b>。"+
      "知道房號的人可能觀察到這些資料，請勿使用真實姓名或敏感資訊。<br>"+
      "未同意則不會建立任何連線。</div>"+
      '<div class="row"><button class="gold" id="consentYes">同意並連線</button>'+
@@ -8659,9 +8649,6 @@ const Net={client:null,room:null,pid:"p"+Math.random().toString(36).slice(2,9),
         seat.pid=null;seat.name="";seat.ready=false}}
       if(this.isHost){this.broadcastLobby();if(!this.started)this.showLobby()}
       return}
-    if(m.t==="chat"){if(m.scope==="team"&&G&&G.sides&&
-        m.team!==G.sides[G.localSide].team)return;
-      this.addChat(m.name,m.msg,m.scope);return}
     if(m.t==="ping"){G.pings=G.pings||[];G.pings.push({x:m.x,z:m.z,t:G.time});
       spawnFx(m.x,heightAt(m.x,m.z)+2,m.z,16,0xffe27a);
       notify(m.name+" 標記了地圖位置","info");return}
@@ -8705,7 +8692,7 @@ const Net={client:null,room:null,pid:"p"+Math.random().toString(36).slice(2,9),
     const begin=()=>{initGame({seats:m.seatDefs,localSide:localSide,seed:m.seed,
         settings:m.settings,mode:m.mode==="ffa"?"ffa":m.mode,
         online:true,isHost:this.isHost});
-      buildLeftRail();buildChatUI();
+      buildLeftRail();
       if(this.isHost){clearInterval(this.snapTimer);
         this.snapTimer=setInterval(()=>this.sendSnapshot(),650)}
       else if(m.snap)setTimeout(()=>applySnapshot(m.snap),60);
@@ -8717,13 +8704,6 @@ const Net={client:null,room:null,pid:"p"+Math.random().toString(36).slice(2,9),
       else toast("對局即將開始 "+count+"…")},800)}},
   sendSnapshot(){if(!this.isHost||!G||G.mode!=="playing")return;
     this.send(makeSnapshot())},
-  addChat(name,msg,scope){const log=$("#chatLog");
-    const line=document.createElement("div");
-    line.textContent=(scope==="team"?"[隊伍] ":"")+name+"："+msg;
-    if(log){log.appendChild(line);log.scrollTop=log.scrollHeight}
-    const lobbyLog=$("#lobbyChatLog");
-    if(lobbyLog){const l2=line.cloneNode(true);lobbyLog.appendChild(l2);
-      lobbyLog.scrollTop=lobbyLog.scrollHeight}},
   showLobby(){const n=this.activeSeats();
     const mySeat=this.seats.find(s=>s.pid===this.pid);
     const modeNames={"1v1":"1v1 對戰","ffa":"四人混戰","2v2":"2v2 組隊","coop":"合作對 AI"};
@@ -8754,9 +8734,6 @@ const Net={client:null,room:null,pid:"p"+Math.random().toString(36).slice(2,9),
      (this.isHost?'<div style="color:var(--mut);font-size:12.5px;margin-top:10px">地圖 '+MAPTYPES[SETTINGS.mapType].name+
        " · "+CLIMATES[SETTINGS.climate].name+" · 速度 "+SETTINGS.speed+"× · 人口 "+SETTINGS.popCap+
        " · 勝利 "+SETTINGS.victory+"（於主選單調整）</div>":"")+
-     '<div id="lobbyChatLog" style="max-height:84px;overflow:auto;font-size:12.5px;margin-top:10px;line-height:1.55"></div>'+
-     '<div id="chatRow" style="margin-top:6px"><input id="lobbyChatIn" placeholder="聊天訊息" maxlength="80">'+
-     '<button id="lobbyChatSend">送出</button></div>'+
      '<div class="row">'+
      (this.isHost?'<button class="gold" id="lobbyStart">開始對局</button>':
        '<div style="text-align:center;color:var(--mut)">等待房主開始…</div>')+
@@ -8777,32 +8754,9 @@ const Net={client:null,room:null,pid:"p"+Math.random().toString(36).slice(2,9),
       const s=this.seats[+b.dataset.ai];s.ai=!s.ai;
       if(s.ai)s.civ=Object.keys(CIVS)[Math.floor(Math.random()*6)];
       this.broadcastLobby();this.showLobby()});
-    const sendChat=()=>{const inp=$("#lobbyChatIn");if(!inp.value.trim())return;
-      this.send({t:"chat",name:this.name,msg:inp.value.trim(),scope:"all",team:0});
-      this.addChat(this.name,inp.value.trim(),"all");inp.value=""};
-    $("#lobbyChatSend").onclick=sendChat;
-    $("#lobbyChatIn").onkeydown=e=>{if(e.key==="Enter")sendChat()};
     const startBtn=$("#lobbyStart");if(startBtn)startBtn.onclick=()=>this.startGame();
     $("#lobbyLeave").onclick=()=>{this.leave();hideModal()}}
 };
-function buildChatUI(){const box=$("#chatBox");box.classList.remove("hidden");
-  box.innerHTML='<div class="quickRow">'+
-    ["進攻！","防守！","需要支援","發展經濟","好打！"].map(q=>
-      '<button data-quick="'+q+'">'+q+"</button>").join("")+"</div>"+
-    '<div id="chatLog"></div><div id="chatRow">'+
-    '<button id="chatScope">全體</button>'+
-    '<input id="chatIn" placeholder="聊天（Enter 送出）" maxlength="80">'+
-    '<button id="chatSend">送出</button></div>';
-  let scope="all";
-  $("#chatScope").onclick=e=>{scope=scope==="all"?"team":"all";
-    e.target.textContent=scope==="all"?"全體":"隊伍"};
-  const send=msg=>{if(!msg)return;
-    Net.send({t:"chat",name:Net.name,msg:msg,scope:scope,
-      team:G.sides[G.localSide].team});
-    Net.addChat(Net.name,msg,scope)};
-  $("#chatSend").onclick=()=>{send($("#chatIn").value.trim());$("#chatIn").value=""};
-  $("#chatIn").onkeydown=e=>{if(e.key==="Enter"){$("#chatSend").click();e.stopPropagation()}};
-  box.querySelectorAll("[data-quick]").forEach(b=>b.onclick=()=>send(b.dataset.quick))}
 /* snapshot sync */
 function makeSnapshot(){return{t:"snap",time:G.time,
   units:G.units.map(u=>[u.id,u.type,u.side,Math.round(u.x*10)/10,Math.round(u.z*10)/10,
