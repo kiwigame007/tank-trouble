@@ -460,7 +460,7 @@ h1.logo{margin:0;font-size:clamp(38px,7vw,72px);letter-spacing:.14em;font-weight
       <button id="loadBtn" style="margin-top:20px;padding:13px 20px">讀取存檔</button>
       <button id="helpBtn" style="margin-top:20px;padding:13px 20px">玩法說明</button>
     </div>
-    <p class="note">手機：單指點選單位、點地面移動、點資源採集；雙指縮放與旋轉視角；「框選」模式可拖曳圈選部隊。電腦：左鍵選取、拖曳框選、右鍵命令、滾輪縮放、WASD／畫面邊緣平移。四人線上多人於上方「建立房間」進入，房主權威同步、支援斷線重進。</p>
+    <p class="note">手機：單指點選單位、點地面移動、點資源採集；雙指縮放與旋轉視角；「框選」模式可拖曳圈選部隊。電腦：左鍵選取、拖曳框選、右鍵命令、滾輪縮放、WASD／畫面邊緣平移；中鍵拖曳／右鍵拖曳／Alt＋左鍵拖曳或 Q／E 旋轉視角，中鍵點一下或 N 回正北方。四人線上多人於上方「建立房間」進入，房主權威同步、支援斷線重進。</p>
   </div>
 </div>
 
@@ -972,6 +972,7 @@ const SOFTWARE_GL=(()=>{try{const gl=renderer.getContext();
   const name=ext?String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)):"";
   return /swiftshader|llvmpipe|software/i.test(name)}catch(e){return false}})();
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true; /* frame() flags alternate frames: halving shadow cost while panning */
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;
 $("#gl").appendChild(renderer.domElement);
@@ -4572,13 +4573,38 @@ function lodGeoFor(u){
     list.push(g)});
   t.lodGeo=list.length?
     (THREE.BufferGeometryUtils.mergeGeometries(list,false)||list[0]):null;
+  if(t.lodGeo)t.lodGeo.computeBoundingSphere(); /* never frustum-culled by stale bounds */
   list.forEach(g=>{if(g!==t.lodGeo)g.dispose()});
   return t.lodGeo}
 function applyUnitVis(u){
   const v=u.fogVis!==false&&!u.garrisoned;
-  u.mesh.visible=v&&!u.lodActive;
-  if(u.lodMesh)u.lodMesh.visible=v&&!!u.lodActive;
+  /* invariant: a unit in sight always shows exactly one body —
+     if the LOD mesh is missing the full mesh shows instead of
+     the unit going invisible */
+  const useLod=!!(u.lodActive&&u.lodMesh);
+  u.mesh.visible=v&&!useLod;
+  if(u.lodMesh){u.lodMesh.visible=v&&useLod;
+    if(useLod)u.lodMesh.position.set(u.x,u.y||0,u.z)}
   if(u.ring&&!v)u.ring.visible=false}
+/* an enemy that just hurt your team is revealed for a few seconds:
+   long-range siege/longbow outrange the 16-unit sight radius and
+   used to shell bases from inside the fog, fully invisible */
+function revealEntity(e){if(!e||!G)return;e.revealUntil=G.time+4.5;
+  if(e.kind==="unit"){if(!e.garrisoned){e.fogVis=true;applyUnitVis(e)}}
+  else{e.fogSeen=true;e.mesh.visible=true;
+    if(e.scaffold)e.scaffold.visible=true}}
+let _revealWinT=-9,_revealBudget=0;
+function revealAttackerNear(x,z,victimSide){
+  if(G.time-_revealWinT>.25){_revealWinT=G.time;_revealBudget=6}
+  if(_revealBudget<=0)return;_revealBudget--;
+  let best=null,bd=36*36;
+  for(const u of G.units){
+    if(u.hp<=0||u.garrisoned||!isEnemy(victimSide,u.side))continue;
+    const d=dist2(u.x,u.z,x,z);if(d<bd){bd=d;best=u}}
+  for(const b of G.buildings){
+    if(b.hp<=0||!BUILDINGS[b.type].atk||!isEnemy(victimSide,b.side))continue;
+    const d=dist2(b.x,b.z,x,z);if(d<bd){bd=d;best=b}}
+  revealEntity(best)}
 let _lodCursor=0;
 function updateUnitLOD(rawDt){
   if(!G||!G.units.length)return;
@@ -4603,7 +4629,7 @@ function updateUnitLOD(rawDt){
       u.mesh.traverse(o=>{if(o.isMesh)o.castShadow=wantShadow})}}
   /* LOD units still march: bob + lean from the stride phase */
   for(const u of G.units){
-    if(!u.lodActive||!u.lodMesh||!u.lodMesh.visible)continue;
+    if(!u.lodActive||!u.lodMesh)continue; /* track position even in fog: no stale-spot pop-in */
     const bob=u.moving?Math.abs(Math.cos(u.stride||0))*.1:0;
     u.lodMesh.position.set(u.x,(u.y||0)+bob,u.z);
     u.lodMesh.rotation.y=u.rot;
@@ -4909,6 +4935,10 @@ function spawnUnit(sideIdx,type,x,z,opts){opts=opts||{};
     workPhase:Math.random()*7,stride:Math.random()*6.28,speedNow:0,workKind:null};
   u._r=unitRadius(u);
   mesh.rotation.y=u.rot;G.units.push(u);registerEnt(u);s.stats.trained++;
+  if(G.fogVisible&&G.sides[G.localSide])
+    u.fogVis=G.sides[sideIdx].team===G.sides[G.localSide].team||
+      !!G.fogVisible[fogIdx(u.x,u.z)];
+  applyUnitVis(u);
   u.ageTrim=ageTrimCached(type,s.age,s.color);
   if(u.ageTrim)mesh.add(u.ageTrim);
   return u}
@@ -5224,9 +5254,11 @@ function applyCommand(cmd){const s=G.sides[cmd.side];if(!s||!s.alive)return fals
        u.path=pathTo(u,b.x,b.z)});return true}
    case "train":return trainItem(cmd);
    case "cancelQueue":{const b=entById(cmd.buildingId);if(!b||!b.queue[cmd.index])return false;
-     const q=b.queue.splice(cmd.index,1)[0];refund(s,q.cost);recalcPop();return true}
+     const q=b.queue.splice(cmd.index,1)[0];refund(s,q.cost);recalcPop();
+     if(cmd.side===G.localSide)selDirty=true;return true}
    case "queueFront":{const b=entById(cmd.buildingId);if(!b||!b.queue[cmd.index])return false;
-     b.queue.unshift(b.queue.splice(cmd.index,1)[0]);return true}
+     b.queue.unshift(b.queue.splice(cmd.index,1)[0]);
+     if(cmd.side===G.localSide)selDirty=true;return true}
    case "rally":{const b=entById(cmd.buildingId);if(!b)return false;
      b.rally={x:cmd.x,z:cmd.z,nodeId:cmd.nodeId||null};return true}
    case "market":return marketAction(s,cmd.action);
@@ -5611,6 +5643,7 @@ function trainItem(cmd){const s=G.sides[cmd.side],b=entById(cmd.buildingId);
     if(!canAfford(s,cost)){if(cmd.side===G.localSide)notify("資源不足："+costStr(cost),"warn");break}
     pay(s,cost);item.t=time/s.mods.train;item.total=item.t;item.cost=cost;item.pop=popNeed;
     b.queue.push(item);queued++}
+  if(queued&&cmd.side===G.localSide)selDirty=true;
   return queued>0}
 function startAgeUp(s,choice){if(s.age>=5)return false;
   const next=AGES[s.age+1];
@@ -5626,6 +5659,7 @@ function startAgeUp(s,choice){if(s.age>=5)return false;
     notify("人口不足：此方向需預留 "+grantPop+" 人口","warn");return false}
   pay(s,next.cost);
   tc.queue.push({kind:"age",key:choice,t:next.time,total:next.time,cost:next.cost,pop:grantPop});
+  if(s.idx===G.localSide)selDirty=true;
   return true}
 function completeAgeUp(s,choice){s.age++;s.choices.push(choice);recomputeMods(s);recalcPop();
   selDirty=true;
@@ -5687,6 +5721,12 @@ function damage(target,amount,attackerSide,attackerCls,attackerType,hit){
     else if(atag==="antiArtillery")mul=1.2;
     else if(attackerCls==="ranged")mul=.4}
   target.hp-=amount*mul;target.lastHurt=G.time;G.lastCombat=G.time;
+  if(attackerSide!=null&&G.sides[attackerSide]&&
+     G.sides[target.side].team===G.sides[G.localSide].team&&
+     isEnemy(target.side,attackerSide)){
+    const atk=hit&&hit.attackerId!=null?entById(hit.attackerId):null;
+    if(atk&&atk.hp>0)revealEntity(atk);
+    else revealAttackerNear(target.x,target.z,target.side)}
   /* ---- hit feedback at the actual impact point ---- */
   if(hit&&hit.x!=null){
     const big=amount*mul>34;
@@ -5785,8 +5825,16 @@ function killEntity(e,attackerSide){if(e.dead)return;
     if(e.type==="tradepost"){const site=G.tradeSites.find(t=>dist2(t.x,t.z,e.x,e.z)<30);
       if(site)site.usedBy=-1}
     if(e.side===G.localSide)notify(BUILDINGS[e.type].name+" 被摧毀了","warn");
-    if(e.type==="tc"&&!G.buildings.some(b=>b.side===e.side&&b.type==="tc"&&b.hp>0))
-      eliminateSide(e.side)}
+    if(e.type==="tc"){ /* garrisoned villagers pour out, never stranded invisible */
+      let gi=0;
+      for(const u of G.units)if(u.side===e.side&&u.garrisoned){
+        u.garrisoned=false;u.state="idle";u.order=null;u.path=[];
+        const a=gi++*2.4;
+        const w=validPoint(e.x+Math.cos(a)*6.2,e.z+Math.sin(a)*6.2,
+          u.side,unitRadius(u)+.05);
+        u.x=w.x;u.z=w.z;applyUnitVis(u)}
+      if(!G.buildings.some(b=>b.side===e.side&&b.type==="tc"&&b.hp>0))
+        eliminateSide(e.side)}}
   G._popDirty=true /* flushed once per tick in stepSim, not per death */}
 function eliminateSide(idx){const s=G.sides[idx];if(!s.alive)return;s.alive=false;
   notify(s.name+"（"+CIVS[s.civ].name+"）已被消滅","age");
@@ -7217,6 +7265,7 @@ function updateCarts(dt){for(const c of G.carts){c.anim+=dt*2;
   for(const c of G.carts)if(c.dead)worldGroup.remove(c.mesh);
   G.carts=G.carts.filter(c=>!c.dead)}
 function completeQueueItem(b,q){const s=G.sides[b.side];
+  if(b.side===G.localSide)selDirty=true; /* panel shows the next item at once */
   if(q.kind==="age"){completeAgeUp(s,q.key);return}
   if(q.kind==="tech"){s.techs.add(q.key);recomputeMods(s);recalcPop();
     const t=TECHS.find(x=>x.k===q.key);
@@ -7436,6 +7485,9 @@ function updateFog(){const vis=G.fogVisible,exp=G.fogExplored;vis.fill(0);
   const myTeam=G.sides[G.localSide].team;
   for(const u of G.units)if(G.sides[u.side].team===myTeam&&u.hp>0)
     mark(u.x,u.z,16);
+  for(const u of G.units)
+    if(u.revealUntil&&G.time<u.revealUntil&&G.sides[u.side].team!==myTeam)
+      mark(u.x,u.z,4); /* ground around a revealed attacker reads as explored */
   for(const b of G.buildings)
     if(G.sides[b.side].team===myTeam&&b.hp>0&&b.progress>=1)
       mark(b.x,b.z,BUILDINGS[b.type].sight||15);
@@ -7445,6 +7497,9 @@ function updateFog(){const vis=G.fogVisible,exp=G.fogExplored;vis.fill(0);
   /* soft edge: blur the explored mask into a gradient band so the
      reveal boundary is a smooth circle, never pixel steps. Interior
      stays fully clear, far unexplored stays fully opaque grey. */
+  let expSum=0;for(let i=0;i<exp.length;i++)expSum+=exp[i];
+  const expChanged=expSum!==G._expSum;G._expSum=expSum;
+  if(expChanged){
   if(!G._fogTmp||G._fogTmp.length!==exp.length){G._fogTmp=new Float32Array(exp.length);G._fogTmp2=new Float32Array(exp.length)}
   const ft=G._fogTmp,ft2=G._fogTmp2,R=4;
   for(let j=0;j<FOGN;j++){let acc=0;const row=j*FOGN;
@@ -7457,10 +7512,10 @@ function updateFog(){const vis=G.fogVisible,exp=G.fogExplored;vis.fill(0);
       acc+=ft[clamp(j+R+1,0,FOGN-1)*FOGN+i]-ft[clamp(j-R,0,FOGN-1)*FOGN+i]}}
   for(let i=0;i<vis.length;i++)
     fogData[i]=Math.round(clamp(ft2[i],0,1)*255);
-  fogTex.needsUpdate=true;
+  fogTex.needsUpdate=true}
   /* entity visibility */
   for(const u of G.units){const mine=G.sides[u.side].team===G.sides[G.localSide].team;
-    const v=mine||vis[fogIdx(u.x,u.z)];
+    const v=mine||vis[fogIdx(u.x,u.z)]||(u.revealUntil&&G.time<u.revealUntil);
     u.fogVis=!!v;applyUnitVis(u);
     u.ring.visible=v&&!u.garrisoned&&selHas(u.id);
     if(u.hpBar&&!v)u.hpBar.visible=false}
@@ -7469,7 +7524,8 @@ function updateFog(){const vis=G.fogVisible,exp=G.fogExplored;vis.fill(0);
        building raised in explored-but-unwatched ground stays hidden
        until your sight reaches it, then shows dimmed from memory */
     if(vis[fogIdx(b.x,b.z)])b.fogSeen=true;
-    const v=mine||(b.fogSeen&&exp[fogIdx(b.x,b.z)]);
+    const v=mine||(b.fogSeen&&exp[fogIdx(b.x,b.z)])||
+      (b.revealUntil&&G.time<b.revealUntil);
     b.mesh.visible=v;b.ring.visible=v&&selHas(b.id);
     if(b.scaffold)b.scaffold.visible=v;
     if(b.hpBar&&!v)b.hpBar.visible=false}
@@ -7820,7 +7876,7 @@ function initGame(opts){opts=opts||{};
     over:false,winner:null,units:[],buildings:[],nodes:[],projectiles:[],fx:[],carts:[],
     selection:[],territory:{},localSide:opts.localSide||0,isHost:opts.isHost!==false,
     online:!!opts.online,autoAlloc:false,stance:"attackmove",queueMode:false,
-    exploredPct:0,cam:{x:0,z:0,dist:62,yaw:.6},notifications:[],unread:0,
+    exploredPct:0,cam:{x:0,z:0,dist:62,yaw:0,pitch:.94},notifications:[],unread:0,
     map:{seed:seed,type:settings.mapType,climate:settings.climate,
       noise:makeNoise(mulberry(seed^0x51f7)),meander:5+rng()*5,
       lakeX:settings.mapType==="lake"?0:0,lakeZ:settings.mapType==="lake"?0:58,
@@ -7853,7 +7909,7 @@ function initGame(opts){opts=opts||{};
   G.market={food:1,wood:1,stone:1};G.explorerRespawn=[];
   recalcPop();
   const lb=G.map.bases[G.localSide];
-  G.cam.x=lb.x;G.cam.z=lb.z;G.cam.dist=58;G.cam.yaw=lb.x<0?.65:-2.49;
+  G.cam.x=lb.x;G.cam.z=lb.z;G.cam.dist=58;G.cam.yaw=0;G.cam.pitch=.94; /* default: face map top (north) on every seat */
   buildLeftRail();
   /* no pre-explored bubble: only what your town and units can see is
      revealed; the rest of the map starts black */
@@ -7877,17 +7933,18 @@ function startSingle(){AudioSys.init();
   AudioSys.play("horn")}
 /* ---------------- camera / render loop ---------------- */
 let _lastWinW=0,_lastWinH=0;
-function resize(){const w=innerWidth,h=innerHeight;
+function resize(force){const w=innerWidth,h=innerHeight;
+  if(!force&&w===_lastWinW&&h===_lastWinH)return;
   renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
-  if(w!==_lastWinW||h!==_lastWinH){_lastWinW=w;_lastWinH=h;
-    try{fitSideMenus();drawMinimap()}catch(err){}}}
+  _lastWinW=w;_lastWinH=h;
+  try{fitSideMenus();drawMinimap()}catch(err){}}
 addEventListener("resize",resize);
 addEventListener("orientationchange",()=>setTimeout(resize,60));
 if(window.visualViewport)visualViewport.addEventListener("resize",resize);
 let _basePR=1,_dynScale=1;
 function applyQuality(q){QUALITY=q;
   const dpr=devicePixelRatio||1;
-  _basePR=q==="low"?1:q==="medium"?Math.min(dpr,1.4):q==="high"?Math.min(dpr,1.9):Math.min(dpr,2.4);
+  _basePR=q==="low"?1:q==="medium"?Math.min(dpr,1.4):q==="high"?Math.min(dpr,1.5):Math.min(dpr,1.9);
   renderer.setPixelRatio(_basePR*_dynScale);
   const sh=q==="low"?0:q==="medium"?1024:q==="high"?2048:4096;
   sun.castShadow=sh>0;
@@ -7904,7 +7961,8 @@ function applyQuality(q){QUALITY=q;
     if(m&&m.userData&&m.userData.cards)m.castShadow=(q==="high"||q==="ultra")});
   if(G&&G.leaves&&G.leaves.points)G.leaves.points.visible=q!=="low";
   if(waterUni)waterUni.uDetail.value=q==="low"?0:1;
-  resize()}
+  renderer.shadowMap.needsUpdate=true;
+  resize(true)}
 let lastT=performance.now(),acc=0,uiT=0,fogT=0,mapT=0,dayT=.32,frameNo=0,nightT=0;
 const fxGeo=new THREE.BufferGeometry();
 const fxPos=new Float32Array(900*3),fxCol=new Float32Array(900*3);
@@ -7953,6 +8011,9 @@ function updateFx(dt){
     fxBigGeo.attributes.position.needsUpdate=true;
     fxBigGeo.attributes.color.needsUpdate=true}}
 let frameEma=16,qualityCheckT=0;
+const _atmo={top:new THREE.Color(),hor:new THREE.Color(),
+  warm:new THREE.Color(0xf2a65e),nightSky:new THREE.Color(0x54708e),
+  nightHor:new THREE.Color(0x7d92a8),white:new THREE.Color(0xffffff)};
 /* desktop input state: held keys (smooth pan/rotate) + edge pan */
 const keysDown=new Set();let mouseEdge=null;
 let idleCycle=0;
@@ -7966,10 +8027,10 @@ function frame(now){requestAnimationFrame(frame);
     /* dynamic resolution first: cheapest GPU relief, recovers alone */
     if(inGame&&frameEma>34&&_dynScale>.55){
       _dynScale=Math.max(.55,_dynScale-.14);
-      renderer.setPixelRatio(_basePR*_dynScale);resize()}
-    else if(frameEma<17&&_dynScale<1){
+      renderer.setPixelRatio(_basePR*_dynScale);resize(true)}
+    else if(frameEma<14.5&&_dynScale<1){
       _dynScale=Math.min(1,_dynScale+.09);
-      renderer.setPixelRatio(_basePR*_dynScale);resize()}
+      renderer.setPixelRatio(_basePR*_dynScale);resize(true)}
     /* a huge army caps the shadow map before it can choke the GPU */
     if(inGame&&G.units.length>280&&sun.shadow.mapSize.x>1024){
       sun.shadow.mapSize.set(1024,1024);
@@ -7995,7 +8056,8 @@ function frame(now){requestAnimationFrame(frame);
         if(scene.fog){scene.fog.color.set(cl.fog);
           scene.fog.near=120;scene.fog.far=320}
         animateAmbient(rawDt);updateAnimals(rawDt);updateWeather(rawDt);
-        swayUniform.value=now*.001;renderer.render(scene,camera)}
+        swayUniform.value=now*.001;renderer.shadowMap.needsUpdate=true;
+        renderer.render(scene,camera)}
       return}
     const dt=G.paused||G.over?0:rawDt*G.speed;
     if(dt>0){acc+=dt;
@@ -8015,10 +8077,13 @@ function frame(now){requestAnimationFrame(frame);
       if(keysDown.has("s")||keysDown.has("arrowdown"))mz+=1;
       if(keysDown.has("a")||keysDown.has("arrowleft"))mx-=1;
       if(keysDown.has("d")||keysDown.has("arrowright"))mx+=1;
-      if(mouseEdge&&mouseEdge.onGl){
-        const m=9;
-        if(mouseEdge.x<=m)mx-=1;else if(mouseEdge.x>=innerWidth-m)mx+=1;
-        if(mouseEdge.y<=m)mz-=1;else if(mouseEdge.y>=innerHeight-m)mz+=1}
+      if(mouseEdge){
+        const m=9,ex=mouseEdge.x,ey=mouseEdge.y;
+        /* on the canvas within 9px, or hard against the window edge
+           even over HUD chrome (bottom bar sits on the bottom edge) */
+        if(mouseEdge.onGl||ex<=3||ey<=3||ex>=innerWidth-3||ey>=innerHeight-3){
+          if(ex<=m)mx-=1;else if(ex>=innerWidth-m)mx+=1;
+          if(ey<=m)mz-=1;else if(ey>=innerHeight-m)mz+=1}}
       if(mx||mz){const sp=cam0.dist*.85*rawDt/Math.max(1,Math.hypot(mx,mz));
         cam0.x+=(mx*cos0+mz*sin0)*sp;
         cam0.z+=(-mx*sin0+mz*cos0)*sp}
@@ -8026,7 +8091,7 @@ function frame(now){requestAnimationFrame(frame);
       if(keysDown.has("e"))cam0.yaw-=rawDt*1.5}
     const cam=G.cam;cam.x=clamp(cam.x,-HALF+10,HALF-10);cam.z=clamp(cam.z,-HALF+10,HALF-10);
     cam.dist=clamp(cam.dist,24,128);
-    const pitch=.94; /* ~54 deg */
+    const pitch=clamp(cam.pitch==null?.94:cam.pitch,.5,1.28); /* default ~54 deg, mouse-drag adjustable */
     camera.position.set(cam.x+Math.sin(cam.yaw)*Math.cos(pitch)*cam.dist,
       Math.sin(pitch)*cam.dist+heightAt(clamp(cam.x,-HALF,HALF),clamp(cam.z,-HALF,HALF)),
       cam.z+Math.cos(cam.yaw)*Math.cos(pitch)*cam.dist);
@@ -8044,9 +8109,8 @@ function frame(now){requestAnimationFrame(frame);
     const az=Math.cos(sunAng)*.9+.55;            /* sun azimuth sweep */
     DAY.sunDir.set(Math.cos(az),Math.max(.48,sunEl*.85+.25),Math.sin(az)*.8).normalize();
     const clim=CLIMATES[G.map.climate];
-    const cTop=new THREE.Color(clim.sky),cHor=new THREE.Color(clim.fog);
-    const warm=new THREE.Color(0xf2a65e),nightSky=new THREE.Color(0x54708e),
-          nightHor=new THREE.Color(0x7d92a8);
+    const cTop=_atmo.top.set(clim.sky),cHor=_atmo.hor.set(clim.fog);
+    const warm=_atmo.warm,nightSky=_atmo.nightSky,nightHor=_atmo.nightHor;
     cTop.lerp(nightSky,nightF*.55).lerp(warm,duskF*.34);
     cHor.lerp(nightHor,nightF*.5).lerp(warm,duskF*.55);
     skyUni.top.value.copy(cTop);
@@ -8063,7 +8127,7 @@ function frame(now){requestAnimationFrame(frame);
     sun.color.set(0xfff2dc).lerp(warm,duskF*.75);
     if(nightF>.6)sun.color.set(0xa9c2e8);        /* moonlight */
     hemi.intensity=lerp(.98,1.14,dayF);
-    hemi.color.copy(cTop).lerp(new THREE.Color(0xffffff),.45);
+    hemi.color.copy(cTop).lerp(_atmo.white,.45);
     hemi.groundColor.set(clim.grass).multiplyScalar(lerp(.85,1.0,dayF));
     fill.intensity=lerp(.3,.38,dayF);
     windowMat.emissiveIntensity=lerp(2.1,.32,dayF);
@@ -8194,10 +8258,12 @@ function frame(now){requestAnimationFrame(frame);
     updateFx(rawDt);
     /* placement ghost follows camera target if not dragging */
     if(placing&&!placing.dragging)updateGhost();
-    fogT-=rawDt;if(fogT<=0){fogT=.7;updateFog()}
-    uiT-=rawDt;if(uiT<=0){uiT=.3;updateTopbar();updateIdleBtn();updateProdBar();
+    fogT-=rawDt;if(fogT<=0){fogT=.35;updateFog()} /* enemy entering sight shows within .35s, not .7s */
+    refreshQueueUI();updateProdBar(); /* queue UI never lags a tick */
+    uiT-=rawDt;if(uiT<=0){uiT=.3;updateTopbar();updateIdleBtn();
       if(selDirty)renderSelection()}
     mapT-=rawDt;if(mapT<=0){mapT=.25;drawMinimap()}
+    if(frameNo%2===0)renderer.shadowMap.needsUpdate=true;
     renderer.render(scene,camera);
   }catch(err){showError(err)}}
 function initSmokePool(){G.smokePool=[];
@@ -8380,18 +8446,33 @@ function showResDetail(r){const p=$("#resDetail"),s=G.sides[G.localSide];
 function updateIdleBtn(){const el=$("#idleBadge");if(!el||!G.sides)return;
   const idle=sideUnits(G.localSide).filter(u=>u.type==="villager"&&u.state==="idle").length;
   el.textContent=idle;el.style.display=idle?"block":"none"}
+let _prodSig=null;
+function queueItemName(s,q){
+  return q.kind==="age"?(AGES[s.age+1]||AGES[5]).name:
+    q.kind==="tech"?(TECHS.find(t=>t.k===q.key)||{}).name:
+    q.kind==="banner"?(BANNERS.find(x=>x.k===q.key)||{}).name:
+    (UNITS[q.key]||{}).name}
 function updateProdBar(){const bar=$("#prodBar");if(!G.sides)return;
-  const items=[];
+  const s=G.sides[G.localSide],items=[];
   for(const b of G.buildings)if(b.side===G.localSide&&b.queue.length){
     const q=b.queue[0];
-    const name=q.kind==="age"?(AGES[G.sides[G.localSide].age+1]||AGES[5]).name:
-      q.kind==="tech"?(TECHS.find(t=>t.k===q.key)||{}).name:
-      q.kind==="banner"?(BANNERS.find(x=>x.k===q.key)||{}).name:(UNITS[q.key]||{}).name;
-    items.push({b:b,name:name,pct:Math.round((1-q.t/q.total)*100),n:b.queue.length})}
-  bar.innerHTML=items.slice(0,6).map((it,i)=>'<button data-i="'+i+'">'+
-    BUILDINGS[it.b.type].name+"："+it.name+" "+it.pct+"%"+(it.n>1?"（+"+(it.n-1)+"）":"")+"</button>").join("");
-  bar.querySelectorAll("button").forEach((btn,i)=>btn.onclick=()=>{
-    const b=items[i].b;closeHudPanels();G.cam.x=b.x;G.cam.z=b.z;selectEntities([b.id])})}
+    items.push({b:b,name:queueItemName(s,q),
+      pct:clamp(Math.round((1-q.t/q.total)*100),0,100),n:b.queue.length})}
+  const shown=items.slice(0,6);
+  const label=it=>BUILDINGS[it.b.type].name+"："+it.name+" "+it.pct+"%"+
+    (it.n>1?"（+"+(it.n-1)+"）":"");
+  /* rebuild only when the list composition changes; progress %
+     updates in place so buttons never vanish under a tap */
+  const sig=shown.map(it=>it.b.id+":"+it.name+":"+it.n).join("|");
+  if(sig!==_prodSig){_prodSig=sig;
+    bar.innerHTML=shown.map((it,i)=>'<button data-i="'+i+'">'+
+      label(it)+"</button>").join("");
+    bar.querySelectorAll("button").forEach((btn,i)=>btn.onclick=()=>{
+      const b=shown[i].b;closeHudPanels();G.cam.x=b.x;G.cam.z=b.z;
+      selectEntities([b.id])})}
+  else bar.querySelectorAll("button").forEach((btn,i)=>{
+    if(shown[i]&&btn.textContent!==label(shown[i]))
+      btn.textContent=label(shown[i])})}
 function buildLeftRail(){const rail=$("#leftRail");
   /* resident tools only; system functions live in the top-right ☰ menu */
   rail.innerHTML=
@@ -8540,6 +8621,36 @@ function stateText(u){const o=u.order;
 function actBtn(label,sub,fn,opts){opts=opts||{};
   return{label:label,sub:sub||"",fn:fn,disabled:opts.disabled,on:opts.on,q:opts.q,
     group:opts.group||null}}
+/* live production panel: progress bar + status move every frame,
+   completion / next item / cancel re-render the list the same
+   frame — on host, client, desktop and phone alike. The list
+   itself is only rebuilt when its composition changes, so queue
+   buttons are never replaced under the player's finger. */
+let _queueSig="";
+function refreshQueueUI(){
+  if(!G||!G.sides||G.mode!=="playing")return;
+  const sel=G.selection.length===1?entById(G.selection[0]):null;
+  const b=sel&&sel.kind==="building"&&sel.side===G.localSide?sel:null;
+  if(!b){_queueSig="";return}
+  const sig=b.id+"|"+(b.progress<1?"c":"")+"|"+
+    b.queue.map(q=>q.kind+":"+q.key).join(",");
+  if(sig!==_queueSig){_queueSig=sig;renderSelection();return}
+  const s=G.sides[G.localSide],q=b.queue[0];
+  const hpI=document.querySelector("#selPanel .hpbar i");
+  if(hpI)hpI.style.width=clamp(b.hp/b.maxHp*100,0,100)+"%";
+  const st=document.querySelector("#bldTitle span");
+  if(b.progress<1){
+    if(st){const txt="施工中 "+Math.floor(b.progress*100)+"%";
+      if(st.textContent!==txt)st.textContent=txt}
+    return}
+  if(!q)return;
+  const pct=clamp(Math.round((1-q.t/q.total)*100),0,100);
+  const barI=document.querySelector("#queueRow .qitem .bar i");
+  if(barI)barI.style.width=pct+"%";
+  if(st){const txt="生產中："+queueItemName(s,q)+" "+pct+"% · 剩 "+
+      Math.max(0,Math.ceil(q.t))+" 秒"+
+      (b.queue.length>1?"（佇列 "+b.queue.length+"）":"");
+    if(st.textContent!==txt)st.textContent=txt}}
 function renderSelection(){selDirty=false;if(!G||!G.sides)return;
   const panel=$("#selPanel"),cmd=$("#cmdPanel");
   const sel=G.selection.map(entById).filter(Boolean);
@@ -8947,13 +9058,15 @@ function renderWorkPanel(){const p=$("#workPanel"),counts=workerCounts(G.localSi
     toast("自動分配"+(on?"開啟：閒置村民自動工作":"關閉：保留手動分配"));
     renderWorkPanel()}}
 /* ---------------- minimap ---------------- */
-let minimapBase=null,minimapBaseKey="";
+let minimapBase=null,minimapBaseKey="",minimapFog=null,minimapFogKey="";
 function drawMinimap(){const cv=$("#minimap");if(!cv||!G.sides)return;
   const g=cv.getContext("2d"),W=cv.width,cl=CLIMATES[G.map.climate];
   const px=x=>(x+HALF)/MAP*W,pz=z=>(z+HALF)/MAP*W;
   const myTeam=G.sides[G.localSide].team;
-  /* layer 1: terrain base (bright enough to read, varied per cell) */
-  const key=G.seed+"|"+G.map.type+"|"+G.map.climate+"|"+W;
+  /* layer 1: terrain base + resource nodes, cached offscreen —
+     repainting thousands of cells 4x/s hitched camera panning */
+  let nodeSig=0;for(const n of G.nodes)if(n.alive&&n.kind!=="fish")nodeSig++;
+  const key=G.seed+"|"+G.map.type+"|"+G.map.climate+"|"+W+"|"+nodeSig;
   if(minimapBaseKey!==key){minimapBaseKey=key;
     minimapBase=document.createElement("canvas");
     minimapBase.width=W;minimapBase.height=W;
@@ -8969,13 +9082,13 @@ function drawMinimap(){const cv=$("#minimap");if(!cv||!G.sides)return;
       else if(h>4.6)col=v>.5?"#93a468":"#84975c";
       else col=["#6f9a4e","#7aa656","#659148","#82ac5c"][Math.floor(v*4)%4];
       bg.fillStyle=col;
-      bg.fillRect(i*cell,j*cell,cell+1,cell+1)}}
+      bg.fillRect(i*cell,j*cell,cell+1,cell+1)}
+    for(const n of G.nodes)if(n.alive&&n.kind!=="fish"){
+      bg.fillStyle=n.res==="wood"?"#2f6b3a":n.res==="gold"?"#e8c766":
+        n.res==="stone"?"#cfccc2":"#e05a7a";
+      bg.fillRect(px(n.x)-2,pz(n.z)-2,4,4)}}
   g.drawImage(minimapBase,0,0);
-  /* layer 2: resources + buildings (fog will cover the unexplored) */
-  for(const n of G.nodes)if(n.alive&&n.kind!=="fish"){
-    g.fillStyle=n.res==="wood"?"#2f6b3a":n.res==="gold"?"#e8c766":
-      n.res==="stone"?"#cfccc2":"#e05a7a";
-    g.fillRect(px(n.x)-2,pz(n.z)-2,4,4)}
+  /* layer 2: control points + buildings (fog will cover the unexplored) */
   for(const cp of G.controlPoints){
     g.fillStyle=cp.owner>=0?TEAM_CSS[cp.owner]:"#e8c766";
     g.beginPath();g.arc(px(cp.x),pz(cp.z),6,0,6.283);g.fill();
@@ -8989,13 +9102,19 @@ function drawMinimap(){const cv=$("#minimap");if(!cv||!G.sides)return;
     g.strokeStyle="rgba(0,0,0,.45)";g.lineWidth=1;
     g.strokeRect(px(b.x)-sz/2,pz(b.z)-sz/2,sz,sz)}
   /* layer 3: fog — unexplored is solid mid-grey, never black.
-     One explored dataset (G.fogExplored) drives main view + minimap. */
-  const cell=W/FOGN;
-  g.fillStyle="#7d8383";
-  for(let j=0;j<FOGN;j+=2)for(let i=0;i<FOGN;i+=2){
-    if(!G.fogExplored[j*FOGN+i]&&!G.fogExplored[j*FOGN+i+1]&&
-       !G.fogExplored[(j+1)*FOGN+i]&&!G.fogExplored[(j+1)*FOGN+i+1])
-      g.fillRect(i*cell,j*cell,cell*2+1,cell*2+1)}
+     One explored dataset (G.fogExplored) drives main view + minimap.
+     Cached: only rebuilt when the explored mask actually grows. */
+  const fogKey=G.seed+"|"+W+"|"+(G._expSum==null?-1:G._expSum);
+  if(minimapFogKey!==fogKey){minimapFogKey=fogKey;
+    if(!minimapFog)minimapFog=document.createElement("canvas");
+    minimapFog.width=W;minimapFog.height=W;
+    const fg=minimapFog.getContext("2d"),cell=W/FOGN;
+    fg.fillStyle="#7d8383";
+    for(let j=0;j<FOGN;j+=2)for(let i=0;i<FOGN;i+=2){
+      if(!G.fogExplored[j*FOGN+i]&&!G.fogExplored[j*FOGN+i+1]&&
+         !G.fogExplored[(j+1)*FOGN+i]&&!G.fogExplored[(j+1)*FOGN+i+1])
+        fg.fillRect(i*cell,j*cell,cell*2+1,cell*2+1)}}
+  g.drawImage(minimapFog,0,0);
   /* layer 4: unit dots above the fog (own team always, enemy when seen) */
   const dotRect=G.units.length>180;
   for(const u of G.units){
@@ -9076,7 +9195,7 @@ function startPlacing(type){cancelPlacing();
   $("#placeName").textContent=type==="wall"
     ?"城牆：拖曳拉線定起點與終點，長度方向自由"
     :type==="gate"?"城門：拖到城牆段上改建，或直接放置"
-    :"放置"+BUILDINGS[type].name+"（未放置：拖曳移動 · 可旋轉）";
+    :"放置"+BUILDINGS[type].name+"（未放置：拖曳移動 · 滾輪/R 旋轉方向）";
   updateGhost()}
 /* snap-to-neighbour: when the ghost nears one of your buildings it locks
    flush against its side (edges touching, axes aligned, same facing) so
@@ -9134,7 +9253,7 @@ function updateGhost(){if(!placing)return;
     snapped?0xffd34d:0x7fd95e);
   placing.foot.material.opacity=snapped?.55:.35;
   const label="放置"+BUILDINGS[placing.type].name+
-    (snapped?"（已吸附對齊）":"（未放置：拖曳移動 · 可旋轉）");
+    (snapped?"（已吸附對齊 · 滾輪/R 旋轉）":"（未放置：拖曳移動 · 滾輪/R 旋轉方向）");
   if(placing._label!==label){placing._label=label;
     $("#placeName").textContent=label}}
 function updateWallGhost(){
@@ -9174,15 +9293,16 @@ function updateWallGhost(){
     " 段 · "+costStr(cost)+"（拖曳拉線 · 放置確認）";
   if(placing._label!==label){placing._label=label;
     $("#placeName").textContent=label}}
-function rotatePlacing(){if(!placing)return;
+function rotatePlacing(dir,step){if(!placing)return;
+  const ang=(dir||1)*(step||Math.PI/4);
   if(placing.type==="wall"){
     const L=placing.line,mx=(L.x1+L.x2)/2,mz=(L.z1+L.z2)/2;
-    const rotPt=(x,z)=>{const dx=x-mx,dz=z-mz,c=Math.cos(Math.PI/4),
-      sn=Math.sin(Math.PI/4);
+    const rotPt=(x,z)=>{const dx=x-mx,dz=z-mz,c=Math.cos(ang),
+      sn=Math.sin(ang);
       return{x:mx+dx*c-dz*sn,z:mz+dx*sn+dz*c}};
     const a=rotPt(L.x1,L.z1),b=rotPt(L.x2,L.z2);
     L.x1=a.x;L.z1=a.z;L.x2=b.x;L.z2=b.z;
-  }else placing.rot+=Math.PI/4;
+  }else placing.rot+=ang;
   updateGhost()}
 function confirmPlacing(){if(!placing)return false;
   if(!placing.valid){
@@ -9276,6 +9396,7 @@ document.addEventListener("pointerdown",e=>{
   if(radialState&&radialState.sticky)hideRadial()});
 /* pointer handling */
 const pointers=new Map();let dragStart=null,dragMoved=false,lastTap={t:0,x:0,y:0,id:null};
+let rotateDrag=null; /* desktop mouse-rotate: middle-drag, right-drag, Alt+left-drag */
 let pinch=null,longPressTimer=null,circleMode=false;
 const glEl=renderer.domElement;
 /* desktop: left-drag on the map is a selection box (touch drag pans) */
@@ -9287,6 +9408,7 @@ addEventListener("pointermove",e=>{if(e.pointerType==="mouse")
 document.addEventListener("mouseleave",()=>mouseEdge=null);
 addEventListener("blur",()=>{keysDown.clear();mouseEdge=null});
 glEl.addEventListener("contextmenu",e=>e.preventDefault());
+glEl.addEventListener("mousedown",e=>{if(e.button===1)e.preventDefault()}); /* no autoscroll */
 glEl.addEventListener("pointerdown",e=>{AudioSys.init();
   if(!G||G.mode!=="playing")return;
   try{glEl.setPointerCapture(e.pointerId)}catch(e){}
@@ -9301,6 +9423,13 @@ glEl.addEventListener("pointerdown",e=>{AudioSys.init();
   dragMoved=false;
   if(placing&&e.pointerType==="mouse"&&e.button===2){
     cancelPlacing();toggleBuildPalette(true);dragStart=null;return}
+  if(e.pointerType==="mouse"&&(e.button===1||
+     (!placing&&(e.button===2||(e.button===0&&e.altKey))))){
+    /* rotate drag; right/Alt-left only engage past the click threshold
+       so a plain right-click still issues its command */
+    rotateDrag={id:e.pointerId,button:e.button,x:e.clientX,y:e.clientY,
+      sx:e.clientX,sy:e.clientY,active:e.button===1,moved:false};
+    if(e.button===1){e.preventDefault();dragStart=null;return}}
   if(placing){placing.dragging=true;
     const p=groundPoint(e.clientX,e.clientY-(e.pointerType==="touch"?56:0));
     if(placing.type==="wall"){
@@ -9361,6 +9490,18 @@ glEl.addEventListener("pointermove",e=>{
     const cx=(pts[0].x+pts[1].x)/2,cy=(pts[0].y+pts[1].y)/2;
     panCamera(cx-pinch.cx,cy-pinch.cy);
     pinch={d:d,ang:ang,cx:cx,cy:cy};return}
+  if(rotateDrag&&e.pointerId===rotateDrag.id){
+    const rdx=e.clientX-rotateDrag.x,rdy=e.clientY-rotateDrag.y;
+    rotateDrag.x=e.clientX;rotateDrag.y=e.clientY;
+    if(!rotateDrag.active&&
+       Math.hypot(e.clientX-rotateDrag.sx,e.clientY-rotateDrag.sy)>6)
+      rotateDrag.active=true;
+    if(rotateDrag.active){rotateDrag.moved=true;dragMoved=true;
+      clearTimeout(longPressTimer);hideRadial();
+      G.cam.yaw-=rdx*.0052; /* drag right = look right */
+      G.cam.pitch=clamp((G.cam.pitch==null?.94:G.cam.pitch)-rdy*.0035,.5,1.28);
+      return}
+    if(rotateDrag.button===1)return}
   if(!dragStart)return;
   const dx=e.clientX-dragStart.x,dy=e.clientY-dragStart.y;
   if(radialState){updateRadial(e.clientX,e.clientY);return}
@@ -9391,6 +9532,14 @@ function panCamera(dx,dy){/* grab-the-map: scene content moves WITH the finger.
   G.cam.z-=(-dx*sin+dy*cos)*scale*1.6}
 glEl.addEventListener("pointerup",e=>{
   pointers.delete(e.pointerId);clearTimeout(longPressTimer);
+  if(rotateDrag&&e.pointerId===rotateDrag.id){const rd=rotateDrag;rotateDrag=null;
+    if(rd.button===1){
+      if(!rd.moved&&G&&G.mode==="playing"){
+        G.cam.yaw=0;G.cam.pitch=.94;toast("視角回正北方")}
+      return}
+    if(rd.active){ /* was a rotate, not a click: swallow it */
+      dragStart=null;dragMoved=false;
+      $("#boxSel").classList.add("hidden");return}}
   if(pointers.size<2)pinch=null;
   if(!G||G.mode!=="playing"||!dragStart)return;
   const wasDrag=dragMoved,button=dragStart.button;
@@ -9430,11 +9579,20 @@ glEl.addEventListener("pointerup",e=>{
     isMouse?"mouse":"touch",e.shiftKey);
   lastTap={t:now,x:e.clientX,y:e.clientY}});
 glEl.addEventListener("pointercancel",e=>{pointers.delete(e.pointerId);
-  dragStart=null;pinch=null;circleMode=false;hideRadial();
+  dragStart=null;pinch=null;circleMode=false;rotateDrag=null;hideRadial();
   $("#boxSel").classList.add("hidden");$("#circleSel").classList.add("hidden")});
 glEl.addEventListener("wheel",e=>{if(!G||G.mode!=="playing")return;
   e.preventDefault();
   const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?400:1);
+  if(placing){ /* desktop: wheel rotates the preview building
+       (15 deg per notch, Shift = 5 deg fine), zoom resumes after */
+    placing._wheelAcc=(placing._wheelAcc||0)+dy;
+    const notch=40;
+    while(Math.abs(placing._wheelAcc)>=notch){
+      const dir=placing._wheelAcc>0?-1:1; /* wheel down = clockwise from above */
+      placing._wheelAcc-=Math.sign(placing._wheelAcc)*notch;
+      rotatePlacing(dir,e.shiftKey?Math.PI/36:Math.PI/12)}
+    return}
   const old=G.cam.dist;
   const nd=clamp(old*Math.exp(clamp(dy,-240,240)*.0013),24,128);
   if(nd===old)return;
@@ -9659,12 +9817,18 @@ $("#minimap").addEventListener("pointermove",e=>{
 const minimapEnd=()=>{minimapDrag=false};
 $("#minimap").addEventListener("pointerup",minimapEnd);
 $("#minimap").addEventListener("pointercancel",minimapEnd);
+const CODEKEY={KeyW:"w",KeyA:"a",KeyS:"s",KeyD:"d",KeyQ:"q",KeyE:"e",
+  KeyB:"b",KeyH:"h",KeyR:"r",KeyF:"f",KeyX:"x",KeyG:"g",KeyP:"p",KeyN:"n",
+  Space:" ",ArrowUp:"arrowup",ArrowDown:"arrowdown",
+  ArrowLeft:"arrowleft",ArrowRight:"arrowright"};
 addEventListener("keydown",e=>{
   const t=e.target;
   if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||
      t.isContentEditable))return;
   if(!G||G.mode!=="playing")return;
-  const k=e.key.toLowerCase();
+  /* e.code first: a Chinese IME can turn e.key into "Process" and
+     silently eat WASD/QE camera keys */
+  const k=CODEKEY[e.code]||e.key.toLowerCase();
   if(["w","a","s","d","q","e","arrowup","arrowdown","arrowleft","arrowright"]
      .includes(k)){keysDown.add(k);e.preventDefault();return}
   if(e.repeat)return;
@@ -9685,6 +9849,7 @@ addEventListener("keydown",e=>{
   if(k==="b")toggleBuildPalette();
   else if(k===" "){e.preventDefault();G.paused=!G.paused;updateTopbar()}
   else if(k==="h")goHome();
+  else if(k==="n"){G.cam.yaw=0;G.cam.pitch=.94;toast("視角回正北方")}
   else if(k==="r"&&placing)rotatePlacing();
   else if(k==="enter"&&placing)confirmPlacing();
   else if(k==="f"){G.stance="attackmove";
@@ -9703,7 +9868,7 @@ addEventListener("keydown",e=>{
     else toast("沒有閒置村民")}
   else if(k==="="||k==="+")G.cam.dist=clamp(G.cam.dist*.85,24,128);
   else if(k==="-"||k==="_")G.cam.dist=clamp(G.cam.dist*1.18,24,128)});
-addEventListener("keyup",e=>keysDown.delete(e.key.toLowerCase()));
+addEventListener("keyup",e=>keysDown.delete(CODEKEY[e.code]||e.key.toLowerCase()));
 /* ---------------- menu / preview ---------------- */
 function civEmblem(civKey){const c=CIVS[civKey];
   const shapes={britain:'<path d="M20 4 L34 9 V24 C34 34 27 40 20 44 C13 40 6 34 6 24 V9 Z" fill="'+c.css+'"/><path d="M20 6 V42 M8 18 H32" stroke="#f0e6d2" stroke-width="5"/>',
@@ -9931,7 +10096,7 @@ function buildPreview(){if(G&&G.mode==="playing"&&$("#menu").classList.contains(
   G={mode:"menu",settings:Object.assign({},SETTINGS),seed:seed,time:0,speed:1,paused:false,
     over:false,winner:null,units:[],buildings:[],nodes:[],projectiles:[],fx:[],carts:[],
     selection:[],territory:{},localSide:0,isHost:true,online:false,
-    cam:{x:0,z:0,dist:58,yaw:.6},notifications:[],unread:0,exploredPct:1,
+    cam:{x:0,z:0,dist:58,yaw:0,pitch:.94},notifications:[],unread:0,exploredPct:1,
     map:{seed:seed,type:SETTINGS.mapType==="random"?"river":SETTINGS.mapType,climate:SETTINGS.climate,
       noise:makeNoise(mulberry(seed^0x51f7)),meander:7,lakeX:0,lakeZ:58,
       bases:basesFor("1v1",SETTINGS.mapType)}};
@@ -10477,8 +10642,12 @@ function applySnapshot(m){if(!G||G.mode!=="playing")return;
     /* feed the interpolation buffer like a delta: a healing
        snapshot must never stall or snap moving units */
     pushSample(u,hostT,x,z,rot,moving?1:0);
-    u.tx=x;u.tz=z;u.hp=hp;
+    u.tx=x;u.tz=z;
+    if(hp<u.hp&&G.sides[u.side].team===G.sides[G.localSide].team)
+      revealAttackerNear(u.x,u.z,u.side);
+    u.hp=hp;
     if(!(u.predUntil&&performance.now()<u.predUntil))u.state=state;
+    u.garrisoned=u.state==="garrison";applyUnitVis(u);
     u.snapMoving=!!moving;u.targetRot=rot;
     if(wkind)u.workKind=wkind;
     if(jobRes!==undefined)u.jobRes=jobRes||null}
@@ -10497,7 +10666,9 @@ function applySnapshot(m){if(!G||G.mode!=="playing")return;
     if(!b)b=spawnBuilding(side,type,x,z,rot,progress>=1,
       {id:id,hp:hp,progress:progress});
     if(hp<b.hp){b.shake=Math.min(1,(b.shake||0)+.7);b.lastHurt=G.time;
-      spawnDust(b.x,b.y+2.4,b.z,5,0xa89880,{sp:2.4,up:1.6,jit:1.4})}
+      spawnDust(b.x,b.y+2.4,b.z,5,0xa89880,{sp:2.4,up:1.6,jit:1.4});
+      if(G.sides[b.side].team===G.sides[G.localSide].team)
+        revealAttackerNear(b.x,b.z,b.side)}
     b.hp=hp;
     if(queue)b.queue=decodeQueue(queue);
     if(progress>=1&&b.progress<1)onBuildingComplete(b,true);
@@ -10674,20 +10845,28 @@ function applyDelta(m){if(!G||G.mode!=="playing")return;
     pushSample(u,hostT,x,z,rot,mv?1:0);
     u.tx=x;u.tz=z;
     if(!(u.predUntil&&now<u.predUntil))u.state=STATE_CODES[st]||"idle";
+    u.garrisoned=u.state==="garrison";applyUnitVis(u);
+    if(hp<u.hp&&G.sides[u.side].team===G.sides[G.localSide].team)
+      revealAttackerNear(u.x,u.z,u.side);
     u.hp=hp;u.snapMoving=!!mv;u.targetRot=rot;
     const w=WK_CODES[wk];if(w)u.workKind=w;
     if(jr!==undefined)u.jobRes=jr>0?RES[jr-1]:null};
   if(m.nu)for(const a of m.nu){
     const[id,ti,side,x,z,hp,rot,st,mv,wk,jr]=a;
     let u=entById(id);
-    if(!u||u.kind!=="unit")
+    if((!u||u.kind!=="unit")&&UNIT_KEYS[ti])
       u=spawnUnit(side,UNIT_KEYS[ti],x/10,z/10,{id:id,hp:hp,rot:rot/50});
+    if(!u||u.kind!=="unit")continue;
     u.tx=x/10;u.tz=z/10;
     setUnit(u,x/10,z/10,hp,rot/50,st,mv,wk,jr)}
   if(m.u)for(const a of m.u){
     const[id,x,z,hp,rot,st,mv,wk,jr]=a;
     const u=entById(id);
-    if(u&&u.kind==="unit")setUnit(u,x/10,z/10,hp,rot/50,st,mv,wk,jr)}
+    if(u&&u.kind==="unit")setUnit(u,x/10,z/10,hp,rot/50,st,mv,wk,jr);
+    else if(now-(NetClock.lastResync||0)>2500){
+      /* fresh-spawn packet was lost: without a resync this unit
+         would fight invisibly for the rest of the match */
+      NetClock.lastResync=now;Net.send({t:"resync"})}}
   if(m.du&&m.du.length){const dead=new Set(m.du);
     const gone=G.units.filter(u=>dead.has(u.id));
     G.units=G.units.filter(u=>!dead.has(u.id));
@@ -10700,23 +10879,29 @@ function applyDelta(m){if(!G||G.mode!=="playing")return;
   if(m.nb)for(const a of m.nb){
     const[id,ti,side,x,z,rot,hp,prog,qpct,queue]=a;
     let b=entById(id);
-    if(!b||b.kind!=="building")
+    if((!b||b.kind!=="building")&&BUILD_KEYS[ti])
       b=spawnBuilding(side,BUILD_KEYS[ti],x/10,z/10,rot/50,prog>=100,
         {id:id,hp:hp,progress:prog/100});
+    if(!b||b.kind!=="building")continue;
     b.hp=hp;b.progress=prog/100;
     if(queue)b.queue=decodeQueue(queue);
     if(prog<100)b.mesh.scale.y=.12+.88*b.progress;
     if(selHas(id))selDirty=true}
   if(m.b)for(const a of m.b){
     const[id,hp,prog,qpct,queue]=a;const b=entById(id);
-    if(!b||b.kind!=="building")continue;
+    if(!b||b.kind!=="building"){
+      if(now-(NetClock.lastResync||0)>2500){
+        NetClock.lastResync=now;Net.send({t:"resync"})}
+      continue}
     if(queue)b.queue=decodeQueue(queue);
     else if(b.queue.length&&qpct>=0){ /* drift-correct local timer */
       const hostT2=b.queue[0].total*(1-qpct/100);
       if(Math.abs(b.queue[0].t-hostT2)>.4)b.queue[0].t=Math.max(.01,hostT2)}
     if(selHas(id))selDirty=true;
     if(hp<b.hp){b.shake=Math.min(1,(b.shake||0)+.7);b.lastHurt=G.time;
-      spawnDust(b.x,b.y+2.4,b.z,5,0xa89880,{sp:2.4,up:1.6,jit:1.4})}
+      spawnDust(b.x,b.y+2.4,b.z,5,0xa89880,{sp:2.4,up:1.6,jit:1.4});
+      if(G.sides[b.side].team===G.sides[G.localSide].team)
+        revealAttackerNear(b.x,b.z,b.side)}
     b.hp=hp;
     if(prog>=100&&b.progress<1)onBuildingComplete(b,true);
     b.progress=prog/100;
