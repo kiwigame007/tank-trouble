@@ -122,6 +122,11 @@ button.on{outline:2px solid var(--gold2);outline-offset:-2px}
 #buildClose{position:absolute;right:5px;top:5px;width:32px;min-height:32px;padding:0}
 #placeBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(102px + var(--safe-b));z-index:36;display:flex;gap:8px;align-items:center;
   background:var(--panel2);border:1px solid var(--gold);border-radius:10px;padding:8px 10px;font-size:13px}
+/* one panel at a time: any open panel (建築條/人民管理/選單/玩家資訊/
+   資源詳情/放射選單/展開地圖/放置列) replaces the bottom selection
+   panel instead of stacking with it; closing restores it as-is */
+#hud.panel-open #bottomBar{visibility:hidden}
+#hud.placing-open #placeBar{bottom:calc(10px + var(--safe-b))}
 #boxSel{position:fixed;border:1.5px solid var(--gold2);background:rgba(232,199,102,.14);z-index:20;pointer-events:none}
 /* work allocation */
 #workPanel{position:fixed;left:84px;top:118px;z-index:29;width:196px;background:var(--panel);border:1px solid rgba(201,162,39,.5);border-radius:9px;padding:8px 10px;font-size:12.5px}
@@ -7845,6 +7850,7 @@ function initGame(opts){opts=opts||{};
   fogUniforms.uFogOn.value=1;
   dayT=.34; /* every match starts in bright morning */
   updateFog();updateTopbar();renderSelection();updateObjective();
+  closeHudPanels(); /* no panel from a previous match carries over */
   $("#menu").classList.add("hidden");$("#hud").classList.remove("hidden");
   notify("對局開始：發展你的文明","info");
   toast(CIVS[G.sides[G.localSide].civ].name+" · "+AGES[1].name);
@@ -8313,7 +8319,7 @@ function updateTopbar(){if(!G||!G.sides)return;const s=G.sides[G.localSide];
     '<button class="tbtn" id="pauseBtn" title="暫停">'+(G.paused?"▶":"❚❚")+"</button>"+
     '<button class="tbtn" id="speedBtn" title="'+(G.online?"多人速度已鎖定":"遊戲速度")+'"'+
       (G.online?' style="opacity:.55"':"")+">"+G.speed+"×</button>"+
-    '<button class="tbtn" id="menuBtn" title="選單">☰</button>';
+    '<button class="tbtn'+($("#moreMenu").classList.contains("hidden")?"":" on")+'" id="menuBtn" title="選單">☰</button>';
   document.querySelectorAll("#topbar .res[data-res]").forEach(el=>
     el.onclick=()=>showResDetail(el.dataset.res));
   $("#homeBtn").onclick=goHome;
@@ -8340,7 +8346,7 @@ function updateObjective(){if(!G||!G.sides)return;const s=G.sides[G.localSide];
   if(idle>0&&G.time>20)txt+="　·　閒置村民 "+idle;
   $("#objective").textContent=txt}
 function goHome(){const tc=G.buildings.find(b=>b.side===G.localSide&&b.type==="tc"&&b.hp>0);
-  if(tc){G.cam.x=tc.x;G.cam.z=tc.z;selectEntities([tc.id])}}
+  if(tc){closeHudPanels();G.cam.x=tc.x;G.cam.z=tc.z;selectEntities([tc.id])}}
 function workerCounts(sideIdx){const counts={food:0,wood:0,gold:0,stone:0,build:0,repair:0,idle:0,total:0};
   for(const u of sideUnits(sideIdx))if(u.type==="villager"){counts.total++;
     if(u.state==="gather"){const n=u.order?nodeById(u.order.nodeId):null;
@@ -8351,8 +8357,10 @@ function workerCounts(sideIdx){const counts={food:0,wood:0,gold:0,stone:0,build:
     else if(u.state==="idle")counts.idle++}
   return counts}
 function showResDetail(r){const p=$("#resDetail"),s=G.sides[G.localSide];
-  if(!p.classList.contains("hidden")&&p.dataset.res===r){p.classList.add("hidden");return}
-  p.dataset.res=r;p.classList.remove("hidden");
+  if(!p.classList.contains("hidden")&&p.dataset.res===r){
+    p.classList.add("hidden");syncPanelChrome();return}
+  closeHudPanels("#resDetail");
+  p.dataset.res=r;p.classList.remove("hidden");syncPanelChrome();
   const counts=workerCounts(G.localSide);
   const rate={food:11,wood:10,gold:8.5,stone:8.5};
   p.innerHTML="<b style='color:var(--gold2)'>"+RESN[r]+"</b><br>庫存："+Math.floor(s.res[r])+
@@ -8373,7 +8381,7 @@ function updateProdBar(){const bar=$("#prodBar");if(!G.sides)return;
   bar.innerHTML=items.slice(0,6).map((it,i)=>'<button data-i="'+i+'">'+
     BUILDINGS[it.b.type].name+"："+it.name+" "+it.pct+"%"+(it.n>1?"（+"+(it.n-1)+"）":"")+"</button>").join("");
   bar.querySelectorAll("button").forEach((btn,i)=>btn.onclick=()=>{
-    const b=items[i].b;G.cam.x=b.x;G.cam.z=b.z;selectEntities([b.id])})}
+    const b=items[i].b;closeHudPanels();G.cam.x=b.x;G.cam.z=b.z;selectEntities([b.id])})}
 function buildLeftRail(){const rail=$("#leftRail");
   /* resident tools only; system functions live in the top-right ☰ menu */
   rail.innerHTML=
@@ -8381,20 +8389,52 @@ function buildLeftRail(){const rail=$("#leftRail");
     '<button id="railWork"><b>⚒</b>人民<span id="idleBadge">0</span></button>'+
     '<button id="railBox"><b>▦</b>框選</button>'+
     '<button id="railArmy"><b>⚔</b>全軍</button>';
-  $("#railBuild").onclick=()=>{hideSideMenus();toggleBuildPalette()};
-  $("#railWork").onclick=()=>{hideSideMenus();toggleWorkPanel()};
+  $("#railBuild").onclick=()=>toggleBuildPalette();
+  $("#railWork").onclick=()=>toggleWorkPanel();
   $("#railBox").onclick=()=>setInputMode(G.inputMode==="box"?"camera":"box");
   $("#railArmy").onclick=()=>{const army=sideUnits(G.localSide)
       .filter(u=>u.type!=="villager"&&u.type!=="boat");
-    if(army.length){selectEntities(army.map(u=>u.id));
+    if(army.length){closeHudPanels();selectEntities(army.map(u=>u.id));
       G.cam.x=army[0].x;G.cam.z=army[0].z}else toast("尚無軍隊")};
   updateIdleBtn()}
+/* ---- mutually exclusive HUD panels ----
+   建築條 / 人民管理 / ☰選單 / 玩家資訊 / 資源詳情 / 放射選單 / 展開地圖 /
+   放置列 / 輸入模式（框選・巡邏・集結…）同時只開一個：
+   開任一個，先關掉其他全部，介面不再重複堆疊。 */
+const HUD_PANELS=["#buildPal","#workPanel","#moreMenu","#notifyPanel","#resDetail"];
+function syncPanelChrome(){
+  const buildOpen=!$("#buildPal").classList.contains("hidden");
+  const placingOpen=!$("#placeBar").classList.contains("hidden");
+  const hud=$("#hud");
+  const anyOpen=placingOpen||HUD_PANELS.some(sel=>
+      !$(sel).classList.contains("hidden"))||
+    !$("#radial").classList.contains("hidden")||
+    $("#mapWrap").classList.contains("expanded");
+  hud.classList.toggle("panel-open",anyOpen);
+  hud.classList.toggle("placing-open",placingOpen);
+  const rb=$("#railBuild"),rw=$("#railWork");
+  if(rb)rb.classList.toggle("on",buildOpen);
+  if(rw)rw.classList.toggle("on",!$("#workPanel").classList.contains("hidden"))}
+function closeHudPanels(except,keepMode){
+  const keep=Array.isArray(except)?except:[except];
+  for(const sel of HUD_PANELS)
+    if(!keep.includes(sel))$(sel).classList.add("hidden");
+  if(!keep.includes("#radial")){try{if(radialState)hideRadial()}catch(err){}}
+  if(!keep.includes("#mapWrap"))$("#mapWrap").classList.remove("expanded");
+  if(!keep.includes("#placeBar")){
+    try{if(placing)cancelPlacing()}catch(err){}
+    $("#placeBar").classList.add("hidden")}
+  if(!keepMode&&G&&G.inputMode&&G.inputMode!=="camera")setInputMode("camera");
+  syncPanelChrome()}
 function hideSideMenus(){
-  $("#moreMenu").classList.add("hidden")}
+  $("#moreMenu").classList.add("hidden");
+  $("#notifyPanel").classList.add("hidden");
+  $("#resDetail").classList.add("hidden");syncPanelChrome()}
 function toggleMoreMenu(){const m=$("#moreMenu");
   const open=m.classList.contains("hidden");
+  if(open)closeHudPanels("#moreMenu");
   m.classList.toggle("hidden",!open);
-  if(!open)return;
+  if(!open){syncPanelChrome();return}
   const idle=sideUnits(G.localSide)
     .filter(u=>u.type==="villager"&&u.state==="idle").length;
   m.innerHTML="<h4>人民與單位</h4><div class='mrow'>"+
@@ -8434,9 +8474,12 @@ function toggleMoreMenu(){const m=$("#moreMenu");
   $("#mSound").onclick=()=>{AudioSys.init();AudioSys.muted=!AudioSys.muted;
     updateTopbar();toggleMoreMenu();toggleMoreMenu()};
   $("#mMenu").onclick=()=>{close();showPauseMenu()};
-  fitSideMenus()}
+  fitSideMenus();syncPanelChrome()}
 function showPlayers(){const p=$("#notifyPanel");
-  p.classList.remove("hidden");
+  if(!p.classList.contains("hidden")){
+    p.classList.add("hidden");syncPanelChrome();return}
+  closeHudPanels("#notifyPanel");
+  p.classList.remove("hidden");syncPanelChrome();
   p.innerHTML="<b style='color:var(--gold2)'>玩家</b>"+G.sides.map(s=>
     "<div><span style='display:inline-block;width:11px;height:11px;border-radius:50%;"+
     "background:"+TEAM_CSS[s.team]+";margin-right:7px'></span>"+
@@ -8446,7 +8489,8 @@ function updatePlayerDots(){const el=$("#playerDots");
   if(!el||!G.sides)return;
   el.innerHTML=G.sides.map(s=>'<i class="'+(s.alive?"":"dead")+
     '" style="background:'+TEAM_CSS[s.team]+'"></i>').join("")}
-function setInputMode(m){G.inputMode=m;
+function setInputMode(m){if(m!=="camera")closeHudPanels(null,true);
+  G.inputMode=m;
   $("#railBox").classList.toggle("on",m==="box");
   const hint=$("#modeHint");
   if(m==="box"){hint.textContent="框選模式：拖曳圈選單位（再按一次框選回到鏡頭模式）";
@@ -8704,8 +8748,10 @@ const BUILD_CATS=[
    "hacienda","bazaar","navalyard","frontier","mission","mosque","mint","vineyard","bullring","caravanserai","teahouse","bank"]]];
 let buildCat="基礎";
 function toggleBuildPalette(forceOpen){const p=$("#buildPal");
-  if(!p.classList.contains("hidden")&&!forceOpen){p.classList.add("hidden");return}
-  p.classList.remove("hidden");renderBuildPalette()}
+  if(!p.classList.contains("hidden")&&!forceOpen){
+    p.classList.add("hidden");syncPanelChrome();return}
+  closeHudPanels("#buildPal");
+  p.classList.remove("hidden");renderBuildPalette();syncPanelChrome()}
 let buildScroll=0,lastBuildType=null;
 function renderBuildPalette(){const p=$("#buildPal"),s=G.sides[G.localSide];
   const oldRow=$("#buildRow");
@@ -8725,7 +8771,7 @@ function renderBuildPalette(){const p=$("#buildPal"),s=G.sides[G.localSide];
         '<span class="cost">'+(locked?AGES[buildingAge(s,t)].name+"解鎖":
           costStr(cost))+"</span></button>"}).join("")}
   p.innerHTML=html+'</div><button id="buildClose">✕</button>';
-  $("#buildClose").onclick=()=>p.classList.add("hidden");
+  $("#buildClose").onclick=()=>{p.classList.add("hidden");syncPanelChrome()};
   const row=$("#buildRow");
   row.scrollLeft=buildScroll; /* keep the strip where the player left it */
   requestAnimationFrame(()=>{row.scrollLeft=buildScroll});
@@ -8750,7 +8796,7 @@ addEventListener("pointermove",e=>{
   if(!barDrag||e.pointerId!==barDrag.id)return;
   if(!barDrag.active&&e.clientY<barDrag.y0-26){
     barDrag.active=true;startPlacing(barDrag.type);
-    $("#placeBar").classList.add("hidden")}
+    $("#placeBar").classList.add("hidden");syncPanelChrome()}
   if(barDrag.active&&placing){
     const p=groundPoint(e.clientX,e.clientY-(e.pointerType==="mouse"?0:64));
     if(placing.type==="wall")
@@ -8768,7 +8814,7 @@ addEventListener("pointerup",e=>{
          cancel, hide the strip so the ghost and map are clear */
       placing.dragging=false;
       $("#buildPal").classList.add("hidden");
-      $("#placeBar").classList.remove("hidden");
+      $("#placeBar").classList.remove("hidden");syncPanelChrome();
       updateGhost();
       toast(placing.type==="wall"
         ?"城牆未放置：在地圖上拖曳拉線定起點終點，按「放置」確認"
@@ -8776,14 +8822,16 @@ addEventListener("pointerup",e=>{
         ?"城門未放置：拖到城牆段上改建，按「放置」確認"
         :"未放置：拖曳調整位置、旋轉方向，按「放置」確認")}}
   else if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<12){
-    startPlacing(d.type);$("#buildPal").classList.add("hidden")}});
+    startPlacing(d.type);$("#buildPal").classList.add("hidden");syncPanelChrome()}});
 addEventListener("pointercancel",e=>{
   if(barDrag&&e.pointerId===barDrag.id){
     if(barDrag.active)cancelPlacing();barDrag=null}});
 /* ---------------- villager management / work allocation ---------------- */
 function toggleWorkPanel(){const p=$("#workPanel");
-  if(!p.classList.contains("hidden")){p.classList.add("hidden");return}
-  renderWorkPanel();p.classList.remove("hidden");fitSideMenus()}
+  if(!p.classList.contains("hidden")){
+    p.classList.add("hidden");syncPanelChrome();return}
+  closeHudPanels("#workPanel");
+  renderWorkPanel();p.classList.remove("hidden");fitSideMenus();syncPanelChrome()}
 function renderWorkPanel(){const p=$("#workPanel"),counts=workerCounts(G.localSide);
   const s=G.sides[G.localSide];recalcPop();
   const jobs=[["food","食物"],["wood","木材"],["gold","黃金"],["stone","石材"],
@@ -8958,6 +9006,7 @@ function pickEntity(cx,cy){const p=groundPoint(cx,cy);
   return{ent:null,node:node,point:p}}
 let placing=null;
 function startPlacing(type){cancelPlacing();
+  closeHudPanels(["#buildPal","#placeBar"]); /* placing replaces every other panel */
   const s=G.sides[G.localSide];
   const mesh=makeBuildingMesh(type,s.civ,s.age,s.color);
   mesh.traverse(o=>{if(o.isMesh){o.material=o.material.clone();
@@ -8976,7 +9025,7 @@ function startPlacing(type){cancelPlacing();
     placing.line={x1:G.cam.x-8,z1:G.cam.z,x2:G.cam.x+8,z2:G.cam.z};
     placing.chainFrom=null}
   $("#placeCont").classList.add("on");
-  $("#placeBar").classList.remove("hidden");
+  $("#placeBar").classList.remove("hidden");syncPanelChrome();
   $("#placeName").textContent=type==="wall"
     ?"城牆：拖曳拉線定起點與終點，長度方向自由"
     :type==="gate"?"城門：拖到城牆段上改建，或直接放置"
@@ -9129,7 +9178,7 @@ function confirmPlacing(){if(!placing)return false;
   return ok}
 function cancelPlacing(){if(!placing)return;
   worldGroup.remove(placing.mesh);worldGroup.remove(placing.foot);
-  placing=null;$("#placeBar").classList.add("hidden")}
+  placing=null;$("#placeBar").classList.add("hidden");syncPanelChrome()}
 $("#placeRot").onclick=rotatePlacing;
 $("#placeOk").onclick=confirmPlacing;
 $("#placeCancel").onclick=()=>{cancelPlacing();toggleBuildPalette(true)};
@@ -9165,14 +9214,19 @@ function setPanelState(n){panelState=clamp(n,0,2);
  tg.onclick=()=>{if(swiped){swiped=false;return}
    setPanelState(panelState===2?1:panelState===1?0:2)}}
 /* minimap expand + player dots */
-$("#mapExpand").onclick=e=>{e.stopPropagation();
-  $("#mapWrap").classList.toggle("expanded");drawMinimap()};
-$("#minimap").addEventListener("dblclick",()=>{
-  $("#mapWrap").classList.toggle("expanded");drawMinimap()});
+function toggleMapExpand(){const w=$("#mapWrap");
+  if(!w.classList.contains("expanded"))closeHudPanels("#mapWrap");
+  w.classList.toggle("expanded");drawMinimap();syncPanelChrome()}
+$("#mapExpand").onclick=e=>{e.stopPropagation();toggleMapExpand()};
+$("#minimap").addEventListener("dblclick",toggleMapExpand);
 $("#playerDots").onclick=()=>{if(G&&G.sides)showPlayers()};
-/* tap outside closes the side menus */
+/* tap outside closes the info popups (☰選單/玩家資訊/資源詳情) and a
+   sticky radial; 建築條/人民管理 are tools — they close when another
+   panel opens, not when the player pans the map */
 document.addEventListener("pointerdown",e=>{
-  if(!e.target.closest("#moreMenu,#leftRail,#menuBtn,#radial")){hideSideMenus();if(radialState&&radialState.sticky)hideRadial()}});
+  if(e.target.closest("#moreMenu,#leftRail,#menuBtn,#radial,#notifyPanel,#resDetail,#playerDots,.res[data-res]"))return;
+  hideSideMenus();
+  if(radialState&&radialState.sticky)hideRadial()});
 /* pointer handling */
 const pointers=new Map();let dragStart=null,dragMoved=false,lastTap={t:0,x:0,y:0,id:null};
 let pinch=null,longPressTimer=null,circleMode=false;
@@ -9419,6 +9473,7 @@ function handleTap(cx,cy,isCommand,doubleTap,pointerType,shiftKey){
   selectEntities([])}
 let radialState=null;
 function renderRadial(cx,cy,items,centerText){const r=$("#radial");
+  closeHudPanels("#radial");
   cx=clamp(cx,128,Math.max(128,innerWidth-128));
   cy=clamp(cy,150,Math.max(150,innerHeight-140));
   r.classList.remove("hidden");r.classList.remove("sticky");
@@ -9431,7 +9486,7 @@ function renderRadial(cx,cy,items,centerText){const r=$("#radial");
     '<div id="radialCenter">'+centerText+"</div>";
   r.querySelectorAll("[data-r]").forEach(btn=>{
     btn.onclick=ev=>{ev.stopPropagation();
-      const it=items[+btn.dataset.r];hideRadial();it[2]();AudioSys.play("order")}})}
+      const it=items[+btn.dataset.r];hideRadial();it[2]();AudioSys.play("order")}});syncPanelChrome()}
 function updateRadial(x,y){const st=radialState;if(!st)return;
   const dx=x-st.cx,dy=y-st.cy;
   let active=-1;
@@ -9526,7 +9581,7 @@ function showRadial(cx,cy,sel){
       else toast("沒有中央政務廳")}],
     ["■","停止",()=>issueCommand({side:G.localSide,type:"stop",units:ids})]];
   renderRadial(cx,cy,items,"滑向指令，放開執行")}
-function hideRadial(){radialState=null;const r=$("#radial");r.classList.add("hidden");r.classList.remove("sticky")}
+function hideRadial(){radialState=null;const r=$("#radial");r.classList.add("hidden");r.classList.remove("sticky");syncPanelChrome()}
 function sendPing(x,z){G.pings=G.pings||[];G.pings.push({x:x,z:z,t:G.time});
   spawnFx(x,heightAt(x,z)+2,z,16,0xffe27a);AudioSys.play("done");
   if(G.online)Net.send({t:"ping",x:x,z:z,name:G.sides[G.localSide].name,
@@ -9564,8 +9619,7 @@ addEventListener("keydown",e=>{
   const modalOpen=!$("#modal").classList.contains("hidden");
   if(k==="escape"){
     if(modalOpen){hideModal();return}
-    cancelPlacing();setInputMode("camera");hideSideMenus();hideRadial();
-    $("#buildPal").classList.add("hidden");$("#workPanel").classList.add("hidden");
+    cancelPlacing();setInputMode("camera");closeHudPanels();
     return}
   if(modalOpen)return;
   const selIds=G.selection.filter(id=>{const en=entById(id);
@@ -9573,7 +9627,7 @@ addEventListener("keydown",e=>{
   if((e.ctrlKey||e.metaKey)&&k==="a"){e.preventDefault();
     const army=sideUnits(G.localSide)
       .filter(u=>u.type!=="villager"&&u.type!=="boat");
-    if(army.length){selectEntities(army.map(u=>u.id));
+    if(army.length){closeHudPanels();selectEntities(army.map(u=>u.id));
       toast("全軍已選取（"+army.length+"）")}else toast("尚無軍隊");
     return}
   if(k==="b")toggleBuildPalette();
@@ -9592,7 +9646,7 @@ addEventListener("keydown",e=>{
     const idle=sideUnits(G.localSide)
       .filter(u=>u.type==="villager"&&u.state==="idle"&&u.hp>0);
     if(idle.length){const u=idle[idleCycle++%idle.length];
-      selectEntities([u.id]);G.cam.x=u.x;G.cam.z=u.z;
+      closeHudPanels();selectEntities([u.id]);G.cam.x=u.x;G.cam.z=u.z;
       toast("閒置村民 "+idle.length+" 人")}
     else toast("沒有閒置村民")}
   else if(k==="="||k==="+")G.cam.dist=clamp(G.cam.dist*.85,24,128);
@@ -9854,7 +9908,7 @@ function buildPreview(){if(G&&G.mode==="playing"&&$("#menu").classList.contains(
   renderer.setPixelRatio(1);sun.castShadow=false;
 }
 /* ---------------- modals ---------------- */
-function showModal(html){const m=$("#modal");m.innerHTML=html;m.classList.remove("hidden")}
+function showModal(html){closeHudPanels();const m=$("#modal");m.innerHTML=html;m.classList.remove("hidden")}
 function hideModal(){$("#modal").classList.add("hidden");$("#modal").innerHTML=""}
 function showHelp(){showModal('<div class="card"><h2 class="serif">烽火 <span class="logoEn">EMPIRES</span> · 玩法說明</h2>'+
  '<div class="helpGrid">'+
