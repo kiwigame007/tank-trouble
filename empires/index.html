@@ -344,6 +344,45 @@ h1.logo{margin:0;font-size:clamp(38px,7vw,72px);letter-spacing:.14em;font-weight
   #prodBar{top:calc(98px + env(safe-area-inset-top,0px));left:6px;max-width:56vw}
   #leftRail{top:calc(100px + env(safe-area-inset-top,0px))}
 }
+/* ===== desktop wide screen: roomier HUD, hover feedback ===== */
+@media (min-width:1024px){
+  #topbar{height:44px;padding:4px 14px;gap:6px}
+  #topbar .res{font-size:15px;padding:3px 8px}
+  #topbar .res svg{width:18px;height:18px}
+  #ageBox b{font-size:14px}#ageBox span{font-size:12px}
+  #topbar .tbtn{width:40px;height:36px;min-height:36px;font-size:16px}
+  #objective{top:52px;font-size:13.5px;padding:5px 18px}
+  #toast{top:92px}
+  #prodBar{top:92px;left:14px;max-width:40vw}
+  #leftRail{left:14px;top:132px;width:64px;gap:7px}
+  #leftRail button{width:64px;min-height:56px;font-size:12px}
+  #leftRail #idleBtn{width:64px}
+  #workPanel{left:92px;top:132px;width:224px}
+  #mapWrap{left:auto;right:14px;bottom:176px}
+  #minimap{width:176px;height:176px}
+  #mapWrap.expanded #minimap{width:min(46vw,420px);height:min(46vw,420px)}
+  #bottomBar{left:14px;right:14px;bottom:14px;gap:10px}
+  #selPanel{width:372px;padding:10px 13px}
+  #cmdPanel{padding:9px 11px;min-height:88px}
+  .act{min-width:78px;flex:1 1 78px;font-size:13px}
+  #buildPal{padding:8px 48px 8px 10px}
+  .bcard{flex-basis:94px;min-height:88px}
+  .bcard .bicon{font-size:31px}
+  .bcard b{font-size:13px}
+  .menuInner{max-width:1320px;padding:30px 34px 36px}
+  #civGrid{max-width:1080px;gap:12px}
+  #civDetail{max-width:1080px}
+  .setGrid{grid-template-columns:repeat(auto-fill,minmax(248px,1fr));max-width:1080px}
+  .card{max-width:640px}
+  #moreMenu{top:56px;right:14px;width:280px}
+  #notifyPanel{top:96px;right:14px}
+  #resDetail{top:56px;left:14px}
+}
+@media (hover:hover) and (pointer:fine){
+  button:hover{border-color:var(--gold2);filter:brightness(1.14)}
+  .civ:hover{border-color:var(--gold2)}
+  #gl canvas{cursor:default}
+}
 </style>
 </head>
 <body>
@@ -406,7 +445,7 @@ h1.logo{margin:0;font-size:clamp(38px,7vw,72px);letter-spacing:.14em;font-weight
       <button id="loadBtn" style="margin-top:20px;padding:13px 20px">讀取存檔</button>
       <button id="helpBtn" style="margin-top:20px;padding:13px 20px">玩法說明</button>
     </div>
-    <p class="note">手機橫向體驗最佳，直式亦可遊玩。單指點選單位、點地面移動、點資源採集；雙指縮放與旋轉視角；「框選」模式可拖曳圈選部隊。四人線上多人於上方「建立房間」進入，房主權威同步、支援斷線重進。</p>
+    <p class="note">手機：單指點選單位、點地面移動、點資源採集；雙指縮放與旋轉視角；「框選」模式可拖曳圈選部隊。電腦：左鍵選取、拖曳框選、右鍵命令、滾輪縮放、WASD／畫面邊緣平移。四人線上多人於上方「建立房間」進入，房主權威同步、支援斷線重進。</p>
   </div>
 </div>
 
@@ -7821,9 +7860,14 @@ function startSingle(){AudioSys.init();
   initGame({seats:seats,localSide:0,settings:Object.assign({},SETTINGS)});
   AudioSys.play("horn")}
 /* ---------------- camera / render loop ---------------- */
+let _lastWinW=0,_lastWinH=0;
 function resize(){const w=innerWidth,h=innerHeight;
-  renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+  renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
+  if(w!==_lastWinW||h!==_lastWinH){_lastWinW=w;_lastWinH=h;
+    try{fitSideMenus();drawMinimap()}catch(err){}}}
 addEventListener("resize",resize);
+addEventListener("orientationchange",()=>setTimeout(resize,60));
+if(window.visualViewport)visualViewport.addEventListener("resize",resize);
 let _basePR=1,_dynScale=1;
 function applyQuality(q){QUALITY=q;
   const dpr=devicePixelRatio||1;
@@ -7893,6 +7937,9 @@ function updateFx(dt){
     fxBigGeo.attributes.position.needsUpdate=true;
     fxBigGeo.attributes.color.needsUpdate=true}}
 let frameEma=16,qualityCheckT=0;
+/* desktop input state: held keys (smooth pan/rotate) + edge pan */
+const keysDown=new Set();let mouseEdge=null;
+let idleCycle=0;
 function frame(now){requestAnimationFrame(frame);
   const rawDt=Math.min(.1,(now-lastT)/1000);lastT=now;
   /* auto quality: sustained slow frames step rendering down a tier so
@@ -7943,7 +7990,24 @@ function frame(now){requestAnimationFrame(frame);
       if(acc>=step)acc=0; /* drop backlog: never spiral */
       if(!G.isHost)clientInterpolate(rawDt);
       AudioSys.music(rawDt)}
-    /* camera */
+    /* camera: held-key pan/rotate + mouse edge pan (desktop) */
+    if((keysDown.size||mouseEdge)&&
+       $("#modal").classList.contains("hidden")){
+      const cam0=G.cam,sin0=Math.sin(cam0.yaw),cos0=Math.cos(cam0.yaw);
+      let mx=0,mz=0;
+      if(keysDown.has("w")||keysDown.has("arrowup"))mz-=1;
+      if(keysDown.has("s")||keysDown.has("arrowdown"))mz+=1;
+      if(keysDown.has("a")||keysDown.has("arrowleft"))mx-=1;
+      if(keysDown.has("d")||keysDown.has("arrowright"))mx+=1;
+      if(mouseEdge&&mouseEdge.onGl){
+        const m=9;
+        if(mouseEdge.x<=m)mx-=1;else if(mouseEdge.x>=innerWidth-m)mx+=1;
+        if(mouseEdge.y<=m)mz-=1;else if(mouseEdge.y>=innerHeight-m)mz+=1}
+      if(mx||mz){const sp=cam0.dist*.85*rawDt/Math.max(1,Math.hypot(mx,mz));
+        cam0.x+=(mx*cos0+mz*sin0)*sp;
+        cam0.z+=(-mx*sin0+mz*cos0)*sp}
+      if(keysDown.has("q"))cam0.yaw+=rawDt*1.5;
+      if(keysDown.has("e"))cam0.yaw-=rawDt*1.5}
     const cam=G.cam;cam.x=clamp(cam.x,-HALF+10,HALF-10);cam.z=clamp(cam.z,-HALF+10,HALF-10);
     cam.dist=clamp(cam.dist,24,128);
     const pitch=.94; /* ~54 deg */
@@ -8247,13 +8311,16 @@ function updateTopbar(){if(!G||!G.sides)return;const s=G.sides[G.localSide];
     '<div id="ageBox"><b>'+AGES[s.age].name+" "+roman(s.age)+"/V</b><span>"+fmtTime(G.time)+"</span></div>"+
     '<button class="tbtn" id="homeBtn" title="回主城">⌂</button>'+
     '<button class="tbtn" id="pauseBtn" title="暫停">'+(G.paused?"▶":"❚❚")+"</button>"+
-    '<button class="tbtn" id="speedBtn" title="遊戲速度">'+G.speed+"×</button>"+
+    '<button class="tbtn" id="speedBtn" title="'+(G.online?"多人速度已鎖定":"遊戲速度")+'"'+
+      (G.online?' style="opacity:.55"':"")+">"+G.speed+"×</button>"+
     '<button class="tbtn" id="menuBtn" title="選單">☰</button>';
   document.querySelectorAll("#topbar .res[data-res]").forEach(el=>
     el.onclick=()=>showResDetail(el.dataset.res));
   $("#homeBtn").onclick=goHome;
   $("#pauseBtn").onclick=()=>{G.paused=!G.paused;updateTopbar()};
-  $("#speedBtn").onclick=()=>{G.speed=G.speed>=3?1:G.speed+1;updateTopbar();
+  $("#speedBtn").onclick=()=>{if(G.online){
+      toast("多人對局速度已鎖定（房主於房間設定 "+G.speed+"×）");return}
+    G.speed=G.speed>=3?1:G.speed+1;updateTopbar();
     toast("遊戲速度 "+G.speed+"×")};
   $("#menuBtn").onclick=toggleMoreMenu;
   updatePlayerDots();
@@ -8685,7 +8752,7 @@ addEventListener("pointermove",e=>{
     barDrag.active=true;startPlacing(barDrag.type);
     $("#placeBar").classList.add("hidden")}
   if(barDrag.active&&placing){
-    const p=groundPoint(e.clientX,e.clientY-64);
+    const p=groundPoint(e.clientX,e.clientY-(e.pointerType==="mouse"?0:64));
     if(placing.type==="wall")
       placing.line={x1:p.x-8,z1:p.z,x2:p.x+8,z2:p.z};
     else{placing.x=p.x;placing.z=p.z}
@@ -9110,6 +9177,14 @@ document.addEventListener("pointerdown",e=>{
 const pointers=new Map();let dragStart=null,dragMoved=false,lastTap={t:0,x:0,y:0,id:null};
 let pinch=null,longPressTimer=null,circleMode=false;
 const glEl=renderer.domElement;
+/* desktop: left-drag on the map is a selection box (touch drag pans) */
+function mouseBoxDrag(){return !!(dragStart&&dragStart.pointerType==="mouse"&&
+  dragStart.button===0&&!placing&&
+  (!G.inputMode||G.inputMode==="camera"||G.inputMode==="box"))}
+addEventListener("pointermove",e=>{if(e.pointerType==="mouse")
+  mouseEdge={x:e.clientX,y:e.clientY,onGl:e.target===glEl}});
+document.addEventListener("mouseleave",()=>mouseEdge=null);
+addEventListener("blur",()=>{keysDown.clear();mouseEdge=null});
 glEl.addEventListener("contextmenu",e=>e.preventDefault());
 glEl.addEventListener("pointerdown",e=>{AudioSys.init();
   if(!G||G.mode!=="playing")return;
@@ -9120,8 +9195,11 @@ glEl.addEventListener("pointerdown",e=>{AudioSys.init();
       ang:Math.atan2(pts[1].y-pts[0].y,pts[1].x-pts[0].x),
       cx:(pts[0].x+pts[1].x)/2,cy:(pts[0].y+pts[1].y)/2};
     dragStart=null;clearTimeout(longPressTimer);return}
-  dragStart={x:e.clientX,y:e.clientY,button:e.button,t:performance.now()};
+  dragStart={x:e.clientX,y:e.clientY,button:e.button,t:performance.now(),
+    pointerType:e.pointerType,shiftKey:e.shiftKey};
   dragMoved=false;
+  if(placing&&e.pointerType==="mouse"&&e.button===2){
+    cancelPlacing();toggleBuildPalette(true);dragStart=null;return}
   if(placing){placing.dragging=true;
     const p=groundPoint(e.clientX,e.clientY-(e.pointerType==="touch"?56:0));
     if(placing.type==="wall"){
@@ -9130,6 +9208,7 @@ glEl.addEventListener("pointerdown",e=>{AudioSys.init();
     }else{placing.x=p.x;placing.z=p.z}
     updateGhost();return}
   clearTimeout(longPressTimer);
+  if(e.pointerType==="mouse")return; /* radial menu is touch-only */
   longPressTimer=setTimeout(()=>{if(dragMoved||!dragStart)return;
     /* long press a villager (or with villagers selected): radial job
        menu — slide toward a job, release to assign */
@@ -9162,6 +9241,10 @@ glEl.addEventListener("pointerdown",e=>{AudioSys.init();
     else{circleMode=true;setInputMode("box");
       toast("圈選模式：拖曳圈選單位")}},380)});
 glEl.addEventListener("pointermove",e=>{
+  if(e.pointerType==="mouse"&&G&&G.mode==="playing"&&placing&&
+     placing.type!=="wall"&&!placing.dragging){
+    const p=groundPoint(e.clientX,e.clientY);
+    placing.x=p.x;placing.z=p.z;updateGhost()}
   if(!G||G.mode!=="playing"||!pointers.has(e.pointerId))return;
   const prev=pointers.get(e.pointerId);
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -9180,15 +9263,15 @@ glEl.addEventListener("pointermove",e=>{
   if(!dragStart)return;
   const dx=e.clientX-dragStart.x,dy=e.clientY-dragStart.y;
   if(radialState){updateRadial(e.clientX,e.clientY);return}
-  if(Math.hypot(dx,dy)>18){dragMoved=true;clearTimeout(longPressTimer);
-    hideRadial()}
+  if(Math.hypot(dx,dy)>(dragStart.pointerType==="mouse"?6:18)){
+    dragMoved=true;clearTimeout(longPressTimer);hideRadial()}
   if(placing&&placing.dragging){
     const p=groundPoint(e.clientX,e.clientY-(e.pointerType==="touch"?56:0));
     if(placing.type==="wall"){placing.line.x2=p.x;placing.line.z2=p.z}
     else{placing.x=p.x;placing.z=p.z}
     updateGhost();return}
   if(!dragMoved)return;
-  if(G.inputMode==="box"||circleMode){
+  if(G.inputMode==="box"||circleMode||mouseBoxDrag()){
     const box=circleMode?$("#circleSel"):$("#boxSel");
     box.classList.remove("hidden");
     if(circleMode){const r=Math.hypot(dx,dy);
@@ -9210,7 +9293,11 @@ glEl.addEventListener("pointerup",e=>{
   if(pointers.size<2)pinch=null;
   if(!G||G.mode!=="playing"||!dragStart)return;
   const wasDrag=dragMoved,button=dragStart.button;
-  const sx=dragStart.x,sy=dragStart.y;dragStart=null;
+  const sx=dragStart.x,sy=dragStart.y;
+  const boxDrag=G.inputMode==="box"||circleMode||mouseBoxDrag();
+  const mouseLeft=dragStart.pointerType==="mouse"&&button===0;
+  const isMouse=dragStart.pointerType==="mouse";
+  dragStart=null;
   if(radialState){const st=radialState;
     if(st.active>=0){hideRadial();st.items[st.active][2]();AudioSys.play("order")}
     else{st.sticky=true;$("#radial").classList.add("sticky");
@@ -9218,8 +9305,9 @@ glEl.addEventListener("pointerup",e=>{
     return}
   if(placing){placing.dragging=false;
     if(placing.type==="wall")placing.chainFrom=null;
+    else if(mouseLeft&&!wasDrag)confirmPlacing();
     return}
-  if(wasDrag&&(G.inputMode==="box"||circleMode)){
+  if(wasDrag&&boxDrag){
     $("#boxSel").classList.add("hidden");$("#circleSel").classList.add("hidden");
     const ids=[];
     for(const u of G.units){if(u.side!==G.localSide||u.fogVis===false||u.garrisoned)continue;
@@ -9229,20 +9317,31 @@ glEl.addEventListener("pointerup",e=>{
         px>=Math.min(sx,e.clientX)&&px<=Math.max(sx,e.clientX)&&
         py>=Math.min(sy,e.clientY)&&py<=Math.max(sy,e.clientY);
       if(inside)ids.push(u.id)}
-    if(ids.length)selectEntities(ids);
+    if(ids.length)selectEntities(e.shiftKey&&isMouse?
+      [...new Set(G.selection.concat(ids))]:ids);
+    else if(isMouse&&!e.shiftKey)selectEntities([]);
     circleMode=false;setInputMode("camera");return}
   if(wasDrag)return;
   /* tap */
   const now=performance.now();
   const doubleTap=now-lastTap.t<380&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<44;
-  handleTap(e.clientX,e.clientY,button===2,doubleTap);
+  handleTap(e.clientX,e.clientY,button===2,doubleTap,
+    isMouse?"mouse":"touch",e.shiftKey);
   lastTap={t:now,x:e.clientX,y:e.clientY}});
 glEl.addEventListener("pointercancel",e=>{pointers.delete(e.pointerId);
   dragStart=null;pinch=null;circleMode=false;hideRadial();
   $("#boxSel").classList.add("hidden");$("#circleSel").classList.add("hidden")});
 glEl.addEventListener("wheel",e=>{if(!G||G.mode!=="playing")return;
-  e.preventDefault();G.cam.dist=clamp(G.cam.dist*(e.deltaY>0?1.12:.89),24,128)},{passive:false});
-function handleTap(cx,cy,isCommand,doubleTap){
+  e.preventDefault();
+  const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?400:1);
+  const old=G.cam.dist;
+  const nd=clamp(old*Math.exp(clamp(dy,-240,240)*.0013),24,128);
+  if(nd===old)return;
+  /* zoom toward the ground point under the cursor */
+  const p=groundPoint(e.clientX,e.clientY),r=nd/old;
+  G.cam.x+=(p.x-G.cam.x)*(1-r);G.cam.z+=(p.z-G.cam.z)*(1-r);
+  G.cam.dist=nd},{passive:false});
+function handleTap(cx,cy,isCommand,doubleTap,pointerType,shiftKey){
   hideRadial();
   const pick=pickEntity(cx,cy),p=pick.point;
   if(G.inputMode==="ping"){sendPing(p.x,p.z);setInputMode("camera");return}
@@ -9265,7 +9364,17 @@ function handleTap(cx,cy,isCommand,doubleTap){
       G.routePoints=[];setInputMode("camera");AudioSys.play("order")}
     return}
   const selUnits=G.selection.map(entById).filter(u=>u&&u.kind==="unit"&&u.side===G.localSide);
-  const commandMode=isCommand||selUnits.length>0;
+  /* desktop RTS: left click only selects, right click commands;
+     touch tap keeps the one-finger select-or-command behaviour */
+  const mouseLeft=pointerType==="mouse"&&!isCommand;
+  if(isCommand&&!selUnits.length){
+    const b=G.selection.map(entById).find(en=>en&&en.kind==="building"&&
+      en.side===G.localSide);
+    if(b){issueCommand({side:G.localSide,type:"rally",buildingId:b.id,
+        x:p.x,z:p.z,nodeId:pick.node?pick.node.id:null});
+      toast(pick.node?"集結點設於資源區：新村民自動採集":"集結點已設定");
+      spawnFx(p.x,heightAt(p.x,p.z)+1,p.z,8,0xe8c766);return}}
+  const commandMode=isCommand||(!mouseLeft&&selUnits.length>0);
   /* command: enemy / resource / farm / repair / move */
   if(commandMode&&selUnits.length){
     if(pick.ent&&isEnemy(G.localSide,pick.ent.side)){
@@ -9274,7 +9383,7 @@ function handleTap(cx,cy,isCommand,doubleTap){
       spawnFx(pick.ent.x,(pick.ent.y||1)+2,pick.ent.z,8,0xe05a3c);return}
     if(pick.node&&selUnits.some(u=>u.type==="villager"||u.type==="boat")){
       issueCommand({side:G.localSide,type:"gather",units:selUnits.map(u=>u.id),
-        nodeId:pick.node.id,queue:G.queueMode});AudioSys.play("order");
+        nodeId:pick.node.id,queue:G.queueMode||!!shiftKey});AudioSys.play("order");
       spawnFx(pick.node.x,pick.node.y+1.6,pick.node.z,8,0x7fd95e);return}
     if(pick.ent&&pick.ent.kind==="building"&&pick.ent.side===G.localSide){
       if((pick.ent.type==="farm"||pick.ent.type==="orchard")&&
@@ -9291,11 +9400,15 @@ function handleTap(cx,cy,isCommand,doubleTap){
           AudioSys.play("order");return}}}
     if(isCommand||!pick.ent||pick.ent.side!==G.localSide){
       issueCommand({side:G.localSide,type:"move",units:selUnits.map(u=>u.id),
-        x:p.x,z:p.z,stance:G.stance,queue:G.queueMode});
+        x:p.x,z:p.z,stance:G.stance,queue:G.queueMode||!!shiftKey});
       AudioSys.play("order");
       spawnFx(p.x,heightAt(p.x,p.z)+.8,p.z,7,0xe8c766);return}}
   /* select */
   if(pick.ent){
+    if(mouseLeft&&shiftKey&&pick.ent.side===G.localSide){
+      const cur=G.selection.slice(),i=cur.indexOf(pick.ent.id);
+      if(i>=0)cur.splice(i,1);else cur.push(pick.ent.id);
+      selectEntities(cur);return}
     if(doubleTap&&pick.ent.kind==="unit"&&pick.ent.side===G.localSide){
       const same=sideUnits(G.localSide).filter(u=>u.type===pick.ent.type&&
         dist2(u.x,u.z,G.cam.x,G.cam.z)<G.cam.dist*G.cam.dist*1.4);
@@ -9439,20 +9552,52 @@ $("#minimap").addEventListener("pointermove",e=>{
 const minimapEnd=()=>{minimapDrag=false};
 $("#minimap").addEventListener("pointerup",minimapEnd);
 $("#minimap").addEventListener("pointercancel",minimapEnd);
-addEventListener("keydown",e=>{if(!G||G.mode!=="playing")return;
+addEventListener("keydown",e=>{
+  const t=e.target;
+  if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||
+     t.isContentEditable))return;
+  if(!G||G.mode!=="playing")return;
   const k=e.key.toLowerCase();
-  if(k==="escape"){cancelPlacing();setInputMode("camera");
-    $("#buildPal").classList.add("hidden");$("#workPanel").classList.add("hidden")}
-  else if(k==="b")toggleBuildPalette();
+  if(["w","a","s","d","q","e","arrowup","arrowdown","arrowleft","arrowright"]
+     .includes(k)){keysDown.add(k);e.preventDefault();return}
+  if(e.repeat)return;
+  const modalOpen=!$("#modal").classList.contains("hidden");
+  if(k==="escape"){
+    if(modalOpen){hideModal();return}
+    cancelPlacing();setInputMode("camera");hideSideMenus();hideRadial();
+    $("#buildPal").classList.add("hidden");$("#workPanel").classList.add("hidden");
+    return}
+  if(modalOpen)return;
+  const selIds=G.selection.filter(id=>{const en=entById(id);
+    return en&&en.kind==="unit"&&en.side===G.localSide});
+  if((e.ctrlKey||e.metaKey)&&k==="a"){e.preventDefault();
+    const army=sideUnits(G.localSide)
+      .filter(u=>u.type!=="villager"&&u.type!=="boat");
+    if(army.length){selectEntities(army.map(u=>u.id));
+      toast("全軍已選取（"+army.length+"）")}else toast("尚無軍隊");
+    return}
+  if(k==="b")toggleBuildPalette();
   else if(k===" "){e.preventDefault();G.paused=!G.paused;updateTopbar()}
-  else if(k==="q")G.cam.yaw+=.35;else if(k==="e")G.cam.yaw-=.35;
   else if(k==="h")goHome();
-  else if(k==="r"&&placing)rotatePlacing()
-  const pan=7,sin=Math.sin(G.cam.yaw),cos=Math.cos(G.cam.yaw);
-  if(k==="w"||k==="arrowup"){G.cam.x-=sin*pan;G.cam.z-=cos*pan}
-  if(k==="s"||k==="arrowdown"){G.cam.x+=sin*pan;G.cam.z+=cos*pan}
-  if(k==="a"||k==="arrowleft"){G.cam.x-=cos*pan;G.cam.z+=sin*pan}
-  if(k==="d"||k==="arrowright"){G.cam.x+=cos*pan;G.cam.z-=sin*pan}});
+  else if(k==="r"&&placing)rotatePlacing();
+  else if(k==="enter"&&placing)confirmPlacing();
+  else if(k==="f"){G.stance="attackmove";
+    toast("攻擊移動：右鍵點目標地點（遇敵自動交戰）")}
+  else if(k==="x"&&selIds.length)
+    issueCommand({side:G.localSide,type:"stop",units:selIds});
+  else if(k==="g"&&selIds.length)
+    issueCommand({side:G.localSide,type:"hold",units:selIds});
+  else if(k==="p"&&selIds.length)setInputMode("patrol");
+  else if(k==="."||k==="。"){
+    const idle=sideUnits(G.localSide)
+      .filter(u=>u.type==="villager"&&u.state==="idle"&&u.hp>0);
+    if(idle.length){const u=idle[idleCycle++%idle.length];
+      selectEntities([u.id]);G.cam.x=u.x;G.cam.z=u.z;
+      toast("閒置村民 "+idle.length+" 人")}
+    else toast("沒有閒置村民")}
+  else if(k==="="||k==="+")G.cam.dist=clamp(G.cam.dist*.85,24,128);
+  else if(k==="-"||k==="_")G.cam.dist=clamp(G.cam.dist*1.18,24,128)});
+addEventListener("keyup",e=>keysDown.delete(e.key.toLowerCase()));
 /* ---------------- menu / preview ---------------- */
 function civEmblem(civKey){const c=CIVS[civKey];
   const shapes={britain:'<path d="M20 4 L34 9 V24 C34 34 27 40 20 44 C13 40 6 34 6 24 V9 Z" fill="'+c.css+'"/><path d="M20 6 V42 M8 18 H32" stroke="#f0e6d2" stroke-width="5"/>',
@@ -9717,7 +9862,7 @@ function showHelp(){showModal('<div class="card"><h2 class="serif">烽火 <span 
  "<b>手機</b>：單指拖曳平移鏡頭、點選單位、點地面移動、點資源採集；雙指縮放/旋轉；「框選」拖曳圈選；長按拖曳圈選；長按開啟環形命令（村民工作／探險家專屬／軍隊指令）；連點同類型全選。<br>"+
  "<b>城牆</b>：選城牆後在地圖上拖曳拉線，自由定起點、終點、長度與方向，費用依段數計算；確認後可從終點接續拉下一段。城門拖到任一牆段上即可改建。<br>"+
  "<b>村民</b>：可下攻擊移動／點敵人攻擊；被打時會拿起工具反擊，附近村民也會加入迎戰。<br>"+
- "<b>電腦</b>：左鍵選取/框選、右鍵命令、WASD 平移、滾輪縮放、Q/E 旋轉、B 建築、空白暫停。<br>"+
+ "<b>電腦</b>：左鍵選取、左鍵拖曳框選（Shift 加選）、右鍵命令（移動/攻擊/採集/修理，選建築右鍵設集結點，Shift+右鍵排隊）、中鍵拖曳／WASD／方向鍵／畫面邊緣平移、滾輪朝游標縮放、Q/E 旋轉、雙擊同類型全選。快捷鍵：B 建築、H 回基地、F 攻擊移動、X 停止、G 駐守、P 巡邏、. 閒置村民、Ctrl+A 全軍、R 旋轉建築、Enter 確認放置、右鍵取消放置、空白暫停、Esc 取消。<br>"+
  "<b>經濟</b>：村民採滿自動回中央政務廳/倉儲站/港口卸貨（只有這三處是卸貨點）；農莊、櫻桃果園、畜牧欄持續產食物；住宅提升人口；市場兌換與雇傭傭兵。<br>"+
  "<b>共用建築骨架</b>：中央政務廳、倉儲站、住宅、市場、農莊、畜牧欄、兵營、騎兵營、火炮工坊、工藝學院、哨塔、城牆/城門、要塞、港口、信仰建築、研究院，指令順序跨文明一致；各文明另有專屬建築（莊園住宅與海軍船塢、拓荒驛站、征行修院、戶籍清真寺、神社/果園/武道場/天守要塞、村莊/武學院/城樓要塞）。<br>"+
  "<b>克制標籤</b>：重步克騎、輕步克重步與輕騎、重騎克輕步與火炮、輕騎克重騎與火炮、火炮克集團與建築、反炮克火炮與船、攻城克建築；選取單位可看強弱。<br>"+
@@ -10086,6 +10231,13 @@ const Net={client:null,room:null,pid:"p"+Math.random().toString(36).slice(2,9),
        Object.keys(modeNames).map(k=>'<button data-mode="'+k+'" class="'+
          (this.mode===k?"on":"")+'">'+modeNames[k]+"</button>").join("")+"</div>":
        '<div style="margin:10px 0">模式：<b>'+modeNames[this.mode]+"</b></div>")+
+     '<div class="secT" style="margin:12px 0 6px">遊戲速度</div>'+
+     (this.isHost?'<div class="seg" id="speedSeg">'+
+       [1,2,3].map(v=>'<button data-speed="'+v+'" class="'+
+         (SETTINGS.speed===v?"on":"")+'">'+v+"×</button>").join("")+"</div>"+
+       '<div style="color:var(--mut);font-size:12px;margin-top:5px">只有房主可調整，開始對局後鎖定</div>':
+       '<div style="margin:2px 0 4px"><b>'+SETTINGS.speed+'×</b> '+
+       '<span style="color:var(--mut);font-size:12.5px">由房主設定，開始對局後鎖定</span></div>')+
      '<div style="margin-top:12px;display:flex;flex-direction:column;gap:7px">'+
      this.seats.slice(0,n).map((s,i)=>{
        const mine=s.pid===this.pid;
@@ -10103,7 +10255,7 @@ const Net={client:null,room:null,pid:"p"+Math.random().toString(36).slice(2,9),
         (this.isHost&&!s.pid?'<button data-ai="'+i+'" class="'+(s.ai?"on":"")+'">AI 補位 '+(s.ai?"開":"關")+"</button>":"")+
         "</div>"}).join("")+"</div>"+
      (this.isHost?'<div style="color:var(--mut);font-size:12.5px;margin-top:10px">地圖 '+MAPTYPES[SETTINGS.mapType].name+
-       " · "+CLIMATES[SETTINGS.climate].name+" · 速度 "+SETTINGS.speed+"× · 人口 "+SETTINGS.popCap+
+       " · "+CLIMATES[SETTINGS.climate].name+" · 人口 "+SETTINGS.popCap+
        " · 勝利 "+SETTINGS.victory+"（於主選單調整）</div>":"")+
      '<div class="row">'+
      (this.isHost?'<button class="gold" id="lobbyStart">開始對局</button>':
@@ -10111,6 +10263,10 @@ const Net={client:null,room:null,pid:"p"+Math.random().toString(36).slice(2,9),
      '<button id="lobbyLeave">離開房間</button></div></div>');
     document.querySelectorAll("#modeSeg button").forEach(b=>b.onclick=()=>{
       this.mode=b.dataset.mode;this.applyModeTeams();
+      this.broadcastLobby();this.showLobby()});
+    document.querySelectorAll("#speedSeg button").forEach(b=>b.onclick=()=>{
+      if(!this.isHost||this.started)return;
+      SETTINGS.speed=+b.dataset.speed;
       this.broadcastLobby();this.showLobby()});
     const civSel=document.querySelector("[data-civsel]");
     if(civSel)civSel.onchange=()=>{if(this.isHost){mySeat.civ=civSel.value;
