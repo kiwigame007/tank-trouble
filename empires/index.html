@@ -54,6 +54,16 @@ button.on{outline:2px solid var(--gold2);outline-offset:-2px}
 #bottomBar>*{pointer-events:auto}
 #cmdPanel{flex:1;background:var(--panel);border:1px solid rgba(201,162,39,.55);border-radius:9px;padding:7px 8px;min-height:74px}
 #cmdPanel .cmdGrid{display:flex;flex-wrap:wrap;gap:5px}
+/* dedicated building interface: tapping a building opens this panel
+   directly — title bar + grouped 生產/研究/交易/指令 sections */
+#bldTitle{position:sticky;top:-1px;z-index:2;display:flex;align-items:center;gap:8px;
+  padding:2px 2px 6px;margin-bottom:2px;background:rgba(14,22,23,.96);
+  border-bottom:1px solid rgba(201,162,39,.45)}
+#bldTitle b{font-size:15px;color:var(--gold2)}
+#bldTitle span{font-size:11.5px;color:var(--mut)}
+.cmdGroup{margin-top:5px}
+.cmdGroup:first-of-type{margin-top:0}
+.cmdGroup h5{margin:0 2px 4px;font-size:11px;letter-spacing:.18em;color:var(--gold2);font-weight:700}
 #notifyPanel{position:fixed;right:8px;top:212px;z-index:39;width:min(320px,86vw);background:var(--panel2);
   border:1px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.7;max-height:52vh;overflow:auto}
 #resDetail{position:fixed;left:8px;top:48px;z-index:39;background:var(--panel2);border:1px solid var(--gold);
@@ -8502,9 +8512,14 @@ function setInputMode(m){if(m!=="camera")closeHudPanels(null,true);
   else hint.classList.add("hidden")}
 /* ---------------- selection & command panel ---------------- */
 function selectEntities(ids){G.selection=ids.filter(id=>entById(id));
-  try{if(G.selection.some(id=>{const e=entById(id);
-      return e&&e.kind==="building"&&e.side===G.localSide})&&
-    typeof panelState!=="undefined"&&panelState<2)setPanelState(2)}catch(err){}
+  /* selecting anything replaces every other HUD panel, so the
+     selection interface is what the player actually sees — tapping
+     a building (兵營/市政廳/…) opens its own panel immediately,
+     fully expanded, never hidden behind 建築條/人民管理/選單 */
+  try{if(G.selection.length&&!placing)closeHudPanels();
+    if(G.selection.some(id=>{const e=entById(id);
+        return e&&e.kind==="building"})&&
+      typeof panelState!=="undefined"&&panelState<2)setPanelState(2)}catch(err){}
   for(const u of G.units)u.ring.visible=selHas(u.id)&&
     u.fogVis!==false&&!u.garrisoned;
   for(const b of G.buildings)b.ring.visible=selHas(b.id)&&b.mesh.visible;
@@ -8523,12 +8538,13 @@ function stateText(u){const o=u.order;
       "（攜帶 "+Math.floor(u.carry.amt)+"）"}
   return u.state}
 function actBtn(label,sub,fn,opts){opts=opts||{};
-  return{label:label,sub:sub||"",fn:fn,disabled:opts.disabled,on:opts.on,q:opts.q}}
+  return{label:label,sub:sub||"",fn:fn,disabled:opts.disabled,on:opts.on,q:opts.q,
+    group:opts.group||null}}
 function renderSelection(){selDirty=false;if(!G||!G.sides)return;
   const panel=$("#selPanel"),cmd=$("#cmdPanel");
   const sel=G.selection.map(entById).filter(Boolean);
   const s=G.sides[G.localSide];
-  let acts=[];
+  let acts=[],bld=null;
   if(!sel.length){
     panel.innerHTML='<div id="selHead"><div id="selIcon">♜</div><div>'+
       '<div id="selName">'+CIVS[s.civ].name+"文明</div>"+
@@ -8544,6 +8560,7 @@ function renderSelection(){selDirty=false;if(!G||!G.sides)return;
         ()=>showAgeUp(),{disabled:s.age>=5})];
   }else if(sel.length===1&&sel[0].kind==="building"){
     const b=sel[0],def=BUILDINGS[b.type],mine=b.side===G.localSide;
+    if(mine)bld={b:b,def:def};
     panel.innerHTML='<div id="selHead"><div id="selIcon">'+def.icon+"</div><div>"+
       '<div id="selName">'+def.name+(mine?"":"（"+esc(G.sides[b.side].name)+"）")+"</div>"+
       '<div id="selSub">'+def.desc+"<br>生命 "+Math.ceil(b.hp)+" / "+b.maxHp+
@@ -8594,9 +8611,27 @@ function renderSelection(){selDirty=false;if(!G||!G.sides)return;
       '<div class="hpbar"><i style="width:'+clamp(hpSum/hpMax*100,0,100)+'%"></i></div></div></div>';
     if(units.length&&units[0].side===G.localSide)acts=unitActions(units);
   }
-  cmd.innerHTML='<div class="cmdGrid">'+acts.map((a,i)=>
-    '<button class="act'+(a.on?" on":"")+'" data-act="'+i+'"'+(a.disabled?" disabled":"")+">"+
-    (a.q?'<span class="q">'+a.q+"</span>":"")+"<b>"+a.label+"</b><small>"+a.sub+"</small></button>").join("")+"</div>";
+  const actHtml=(a,i)=>'<button class="act'+(a.on?" on":"")+'" data-act="'+i+'"'+
+    (a.disabled?" disabled":"")+">"+(a.q?'<span class="q">'+a.q+"</span>":"")+
+    "<b>"+a.label+"</b><small>"+a.sub+"</small></button>";
+  if(bld&&acts.length){
+    /* the building's own interface: title + status, then grouped
+       sections with production first — no extra tap to reach it */
+    const b=bld.b,q0=b.queue[0];
+    const qName=q0?(q0.kind==="age"?(AGES[s.age+1]||AGES[5]).name:
+      q0.kind==="tech"?(TECHS.find(t=>t.k===q0.key)||{}).name:
+      q0.kind==="banner"?(BANNERS.find(x=>x.k===q0.key)||{}).name:
+      (UNITS[q0.key]||{}).name):null;
+    const status=b.progress<1?"施工中 "+Math.floor(b.progress*100)+"%":
+      q0?"生產中："+qName+(b.queue.length>1?"（佇列 "+b.queue.length+"）":""):"就緒";
+    cmd.innerHTML='<div id="bldTitle"><b>'+bld.def.icon+" "+bld.def.name+
+      "</b><span>"+status+"</span></div>"+
+      ["生產","研究","交易","指令"].map(g=>{
+        const items=acts.map((a,i)=>[a,i]).filter(x=>(x[0].group||"指令")===g);
+        return items.length?'<div class="cmdGroup"><h5>'+g+
+          '</h5><div class="cmdGrid">'+
+          items.map(x=>actHtml(x[0],x[1])).join("")+"</div></div>":""}).join("");
+  }else cmd.innerHTML='<div class="cmdGrid">'+acts.map(actHtml).join("")+"</div>";
   cmd.querySelectorAll("[data-act]").forEach(btn=>btn.onclick=()=>{
     AudioSys.init();acts[+btn.dataset.act].fn();selDirty=true});
 }
@@ -8661,11 +8696,12 @@ function buildingActions(b){const s=G.sides[G.localSide],acts=[];
   const under=b.progress<1;
   const trainCount=G.trainCount||1;
   const countLabel=trainCount>=99?"最大":"×"+trainCount;
-  const addTrain=(item,name,icon,cost,sub,disabled)=>{
+  const addTrain=(item,name,icon,cost,sub,disabled,group)=>{
     acts.push(actBtn(icon+" "+name,(sub||"")+" "+costStr(cost),()=>{
       const ok=issueCommand({side:G.localSide,type:"train",buildingId:b.id,item:item,
         count:trainCount>=99?10:trainCount});
-      if(ok)AudioSys.play("click")},{disabled:disabled||under}))};
+      if(ok)AudioSys.play("click")},
+      {disabled:disabled||under,group:group||"生產"}))};
   /* units trainable here */
   for(const t in UNITS){const def=UNITS[t];
     if(def.from!==b.type&&!(t==="healer"&&["temple","mission"].includes(b.type)))continue;
@@ -8680,9 +8716,9 @@ function buildingActions(b){const s=G.sides[G.localSide],acts=[];
     for(const r of["food","wood","stone"]){
       const price=(G.market&&G.market[r])||1;
       acts.push(actBtn("出售"+RESN[r],"100 → 黃金 "+Math.round(72*s.mods.marketRate*price)+"（市價 "+Math.round(price*100)+"%）",()=>
-        {if(!issueCommand({side:G.localSide,type:"market",action:"sell:"+r}))toast(RESN[r]+"不足")}));
+        {if(!issueCommand({side:G.localSide,type:"market",action:"sell:"+r}))toast(RESN[r]+"不足")},{group:"交易"}));
       acts.push(actBtn("購買"+RESN[r],"黃金 100 → "+Math.round(88*s.mods.marketRate/price),()=>
-        {if(!issueCommand({side:G.localSide,type:"market",action:"buy:"+r}))toast("黃金不足")}))}}
+        {if(!issueCommand({side:G.localSide,type:"market",action:"buy:"+r}))toast("黃金不足")},{group:"交易"}))}}
   /* techs here */
   for(const t of TECHS){if(t.from!==b.type)continue;
     if(t.civ&&t.civ!==s.civ)continue;
@@ -8691,11 +8727,13 @@ function buildingActions(b){const s=G.sides[G.localSide],acts=[];
     addTrain("tech:"+t.k,t.name,t.icon,t.cost,
       s.age<t.age?AGES[t.age].name+"解鎖":
       t.req&&!s.techs.has(t.req)?"需要先研究 "+(TECHS.find(x=>x.k===t.req)||{}).name:
-      t.excl&&s.techs.has(t.excl)?"已選擇互斥路線":t.desc,locked)}
-  /* quick production count */
-  if(acts.length)acts.push(actBtn("生產數量 "+countLabel,"1 / 5 / 10 / 最大",()=>{
-    G.trainCount=trainCount===1?5:trainCount===5?10:trainCount===10?99:1;
-    toast("快速生產數量："+(G.trainCount>=99?"最大":"×"+G.trainCount))}));
+      t.excl&&s.techs.has(t.excl)?"已選擇互斥路線":t.desc,locked,"研究")}
+  /* quick production count sits with the production buttons */
+  if(acts.some(a=>a.group==="生產"))
+    acts.push(actBtn("生產數量 "+countLabel,"1 / 5 / 10 / 最大",()=>{
+      G.trainCount=trainCount===1?5:trainCount===5?10:trainCount===10?99:1;
+      toast("快速生產數量："+(G.trainCount>=99?"最大":"×"+G.trainCount))},
+      {group:"生產"}));
   /* civ mechanics */
   if(b.type==="tc")acts.push(actBtn(s.bell?"解除警鐘":"警鐘駐軍",
     s.bell?"村民離開政務廳回到工作":"附近村民躲入政務廳，防禦射擊增強",()=>{
@@ -8718,7 +8756,7 @@ function buildingActions(b){const s=G.sides[G.localSide],acts=[];
   if(b.type==="tc"&&s.age<5){const next=AGES[s.age+1];
     acts.push(actBtn("升級至"+next.name,
       roman(s.age)+" → "+roman(s.age+1)+"｜"+costStr(next.cost)+"｜"+next.time+"秒",
-      ()=>showAgeUp()))}
+      ()=>showAgeUp(),{group:"生產"}))}
   if(b.type==="tradepost"){const lvl=s.routeLvl||0;
     if(lvl<2)acts.push(actBtn("升級路線："+["驛道→商路","商路→鐵路"][lvl],
       lvl===0?"木220 金120：商隊更快、收益 +50%":"木380 金320 石120：收益再 +50%",
@@ -8726,7 +8764,16 @@ function buildingActions(b){const s=G.sides[G.localSide],acts=[];
     if(s.age>=4&&!G.monopoly)acts.push(actBtn("貿易壟斷（金 1000）",
       "工業時代起：控制過半據點，付費後守 5 分鐘獲勝",()=>
       issueCommand({side:G.localSide,type:"monopoly"})))}
-  acts.push(actBtn("設定集結點","點地面或資源區",()=>{G.rallyBuilding=b.id;setInputMode("rally")}));
+  if(b.type==="farm"||b.type==="orchard")
+    acts.push(actBtn("派村民耕作","閒置村民前往耕作",()=>{
+      const idle=sideUnits(G.localSide)
+        .filter(u=>u.type==="villager"&&u.state==="idle");
+      if(idle.length)issueCommand({side:G.localSide,type:"farmWork",
+        units:idle.map(u=>u.id),buildingId:b.id});
+      else toast("沒有閒置村民")},{group:"生產"}));
+  /* rally point only where units actually come out */
+  if(acts.some(a=>a.group==="生產"))
+    acts.push(actBtn("設定集結點","點地面或資源區",()=>{G.rallyBuilding=b.id;setInputMode("rally")}));
   if(b.queue.length)acts.push(actBtn("停止生產","取消全部佇列並退款",()=>{
     for(let i=b.queue.length-1;i>=0;i--)
       issueCommand({side:G.localSide,type:"cancelQueue",buildingId:b.id,index:i});
@@ -9428,6 +9475,11 @@ function handleTap(cx,cy,isCommand,doubleTap,pointerType,shiftKey){
         x:p.x,z:p.z,nodeId:pick.node?pick.node.id:null});
       toast(pick.node?"集結點設於資源區：新村民自動採集":"集結點已設定");
       spawnFx(p.x,heightAt(p.x,p.z)+1,p.z,8,0xe8c766);return}}
+  /* tap your own building = open that building's interface right
+     away, even with units selected (desktop right-click still
+     commands villagers to repair / work the farm) */
+  if(!isCommand&&!shiftKey&&pick.ent&&pick.ent.kind==="building"&&
+     pick.ent.side===G.localSide){selectEntities([pick.ent.id]);return}
   const commandMode=isCommand||(!mouseLeft&&selUnits.length>0);
   /* command: enemy / resource / farm / repair / move */
   if(commandMode&&selUnits.length){
