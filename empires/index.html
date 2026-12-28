@@ -1439,8 +1439,13 @@ function heightAt(x,z){const m=G.map;
     if(d<27)h=lerp(1.35,h,clamp((d-15)/12,0,1))}
   /* building pads: footprint flattened to pad height, smooth blend out */
   if(m.flats)for(const p of m.flats){
-    const d=Math.hypot(x-p.x,z-p.z);
-    if(d<p.r+p.blend){
+    const reach=p.r+p.blend,dx=x-p.x;
+    if(dx>reach||dx<-reach)continue; /* bounding reject: heightAt is
+      called per unit per frame, pads grow with every building */
+    const dz=z-p.z;
+    if(dz>reach||dz<-reach)continue;
+    const d=Math.hypot(dx,dz);
+    if(d<reach){
       const t=clamp((d-p.r)/p.blend,0,1);
       h=lerp(p.h,h,t*t*(3-2*t))}}
   return h}
@@ -6824,12 +6829,14 @@ function stepSim(dt){if(G.over)return;G.time+=dt;
     if(G.victoryT>1){G.victoryT=0;checkVictory()}
   }
   /* sheep graze / wander / startle (visual, all clients) */
+  const gatheredNodes=new Set();
+  for(const u of G.units)if(u.type==="villager"&&u.order&&
+    u.order.phase==="gathering")gatheredNodes.add(u.order.nodeId);
   for(const n of G.sheep){if(!n.alive)continue;n.graze+=dt;
     if(n.state==null){n.state="graze";n.t=Math.random()*5;n.rot=Math.random()*6.28;
       n.speed=0;n.gaitPhase=Math.random()*6.28;n.headP=.6}
     n.t-=dt;
-    const gathered=G.units.some(u=>u.type==="villager"&&u.order&&
-      u.order.nodeId===n.id&&u.order.phase==="gathering");
+    const gathered=gatheredNodes.has(n.id);
     let threat=null,td=1e9;
     unitsNear(n.x,n.z,10,u=>{if(u.type==="villager")return;
       const d=dist2(n.x,n.z,u.x,u.z);if(d<td){td=d;threat=u}});
@@ -7782,9 +7789,12 @@ function renderBuildPalette(){const p=$("#buildPal"),s=G.sides[G.localSide];
         toast(BUILDINGS[type].name+" 需"+AGES[buildingAge(s2,type)].name+"解鎖");
         barDrag=null;return}
       barDrag={type:type,id:e.pointerId,x0:e.clientX,y0:e.clientY,active:false}})})}
-/* drag a building card from the bottom strip onto the map:
-   ghost preview (green/red) follows above the finger, release places.
-   A plain tap falls back to classic placing with rotate/confirm bar. */
+/* drag a building card from the bottom strip onto the map: the
+   ghost (green/red) follows above the finger, and releasing only
+   drops it into UNPLACED preview — nothing is built yet. The
+   player can then drag it around the map, rotate it, and press
+   放置 to confirm or 取消 to abort. A plain tap enters the same
+   preview directly. */
 let barDrag=null;
 addEventListener("pointermove",e=>{
   if(!barDrag||e.pointerId!==barDrag.id)return;
@@ -7798,12 +7808,16 @@ addEventListener("pointerup",e=>{
   if(!barDrag||e.pointerId!==barDrag.id)return;
   const d=barDrag;barDrag=null;
   if(d.active){
-    if(e.clientY>innerHeight-110)cancelPlacing(); /* dragged back to strip */
-    else if(confirmPlacing()){
-      /* continuous placing is on by default: ghost of the same
-         building stays ready, strip keeps scroll + selection */
-      $("#placeBar").classList.remove("hidden");renderBuildPalette()}
-    else{cancelPlacing();renderBuildPalette()}}
+    if(e.clientY>innerHeight-110){cancelPlacing(); /* dragged back to strip */
+      renderBuildPalette()}
+    else{
+      /* unplaced preview at the drop point: show rotate/confirm/
+         cancel, hide the strip so the ghost and map are clear */
+      placing.dragging=false;
+      $("#buildPal").classList.add("hidden");
+      $("#placeBar").classList.remove("hidden");
+      updateGhost();
+      toast("未放置：拖曳調整位置、旋轉方向，按「放置」確認")}}
   else if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<12){
     startPlacing(d.type);$("#buildPal").classList.add("hidden")}});
 addEventListener("pointercancel",e=>{
@@ -7997,7 +8011,7 @@ function startPlacing(type){cancelPlacing();
     cont:true,dragging:false};
   $("#placeCont").classList.add("on");
   $("#placeBar").classList.remove("hidden");
-  $("#placeName").textContent="放置"+BUILDINGS[type].name+"（拖曳移動位置）";
+  $("#placeName").textContent="放置"+BUILDINGS[type].name+"（未放置：拖曳移動 · 可旋轉）";
   updateGhost()}
 /* snap-to-neighbour: when the ghost nears one of your buildings it locks
    flush against its side (edges touching, axes aligned, same facing) so
@@ -8032,7 +8046,7 @@ function updateGhost(){if(!placing)return;
     snapped?0xffd34d:0x7fd95e);
   placing.foot.material.opacity=snapped?.55:.35;
   const label="放置"+BUILDINGS[placing.type].name+
-    (snapped?"（已吸附對齊）":"（拖曳移動位置）");
+    (snapped?"（已吸附對齊）":"（未放置：拖曳移動 · 可旋轉）");
   if(placing._label!==label){placing._label=label;
     $("#placeName").textContent=label}}
 function confirmPlacing(){if(!placing)return false;
@@ -8117,7 +8131,8 @@ glEl.addEventListener("pointerdown",e=>{AudioSys.init();
     dragStart=null;clearTimeout(longPressTimer);return}
   dragStart={x:e.clientX,y:e.clientY,button:e.button,t:performance.now()};
   dragMoved=false;
-  if(placing){placing.dragging=true;const p=groundPoint(e.clientX,e.clientY);
+  if(placing){placing.dragging=true;
+    const p=groundPoint(e.clientX,e.clientY-(e.pointerType==="touch"?56:0));
     placing.x=p.x;placing.z=p.z;updateGhost();return}
   clearTimeout(longPressTimer);
   longPressTimer=setTimeout(()=>{if(dragMoved||!dragStart)return;
@@ -8164,7 +8179,8 @@ glEl.addEventListener("pointermove",e=>{
   if(radialState){updateRadial(e.clientX,e.clientY);return}
   if(Math.hypot(dx,dy)>18){dragMoved=true;clearTimeout(longPressTimer);
     hideRadial()}
-  if(placing&&placing.dragging){const p=groundPoint(e.clientX,e.clientY);
+  if(placing&&placing.dragging){
+    const p=groundPoint(e.clientX,e.clientY-(e.pointerType==="touch"?56:0));
     placing.x=p.x;placing.z=p.z;updateGhost();return}
   if(!dragMoved)return;
   if(G.inputMode==="box"||circleMode){
@@ -8809,8 +8825,9 @@ class MqttClient{
     this.ws.onclose=()=>{this.connected=false;clearInterval(this.pingTimer);
       this.onStatus&&this.onStatus("closed")};
     this.ws.onerror=()=>{this.onStatus&&this.onStatus("error")}}
-  feed(data){const buf=new Uint8Array(this.buf.length+data.length);
-    buf.set(this.buf);buf.set(data,this.buf.length);this.buf=buf;
+  feed(data){if(this.buf.length){const buf=new Uint8Array(this.buf.length+data.length);
+      buf.set(this.buf);buf.set(data,this.buf.length);this.buf=buf}
+    else this.buf=data; /* whole packet usually: no copy at all */
     while(this.buf.length>=2){let len=0,mult=1,idx=1;
       while(idx<this.buf.length){const d=this.buf[idx++];len+=(d&127)*mult;
         if(!(d&128))break;mult*=128}
@@ -8829,8 +8846,18 @@ class MqttClient{
   subscribe(topic){if(!this.ws||this.ws.readyState!==1)return;
     this.ws.send(mqttPacket(0x82,[0,1,...mqttEncodeStr(topic),0]))}
   publish(topic,payload){if(!this.ws||this.ws.readyState!==1)return;
-    const body=[...mqttEncodeStr(topic),...new TextEncoder().encode(payload)];
-    this.ws.send(mqttPacket(0x30,body))}
+    /* build the frame in one typed array: spreading a multi-KB payload
+       into a JS array (old path) hitched the host every delta tick */
+    const tb=new TextEncoder().encode(topic),
+      pb=new TextEncoder().encode(payload);
+    let len=2+tb.length+pb.length,head=1;
+    for(let l=len;l>=128;l>>=7)head++;
+    const out=new Uint8Array(head+len);out[0]=0x30;
+    let i=1;for(let l=len;;l>>=7){const d=l&127;
+      out[i++]=l>=128?d|128:d;if(l<128)break}
+    out[i++]=(tb.length>>8)&255;out[i++]=tb.length&255;
+    out.set(tb,i);out.set(pb,i+tb.length);
+    this.ws.send(out)}
   close(){clearInterval(this.pingTimer);if(this.ws)this.ws.close()}}
 /* ---------------- online multiplayer (host-authoritative) ---------------- */
 const Net={client:null,room:null,pid:"p"+Math.random().toString(36).slice(2,9),
@@ -8966,6 +8993,8 @@ const Net={client:null,room:null,pid:"p"+Math.random().toString(36).slice(2,9),
       seatDefs:seatDefs,mode:this.mode};
     this.send(msg);this.beginGame(msg)},
   beginGame(m,isResume){hideModal();this.started=true;this.seatDefs=m.seatDefs;
+    NetClock.offsetMin=null;NetClock.jitter=60;NetClock.delay=210;
+    NetClock.lastSeq=-1;
     this.gameMode=m.mode;
     const myIdx=m.seatDefs.findIndex(sd=>sd.pid===this.pid);
     const localSide=myIdx>=0?myIdx:0;
@@ -8979,9 +9008,12 @@ const Net={client:null,room:null,pid:"p"+Math.random().toString(36).slice(2,9),
         let snapTick=0;
         this.snapTimer=setInterval(()=>{
           if(!G||G.mode!=="playing")return;
-          /* delta every 150ms; full snapshot every ~4s heals drift */
-          if(++snapTick>=27){snapTick=0;this.sendSnapshot()}
-          else this.send(makeDelta())},150)}
+          /* delta every 100ms; full snapshot every ~12s heals drift.
+             The old 4s full snapshot was a periodic hitch on BOTH
+             phones (stringify+encode on host, parse+apply on client)
+             and reset client velocity, so armies visibly stalled. */
+          if(++snapTick>=120){snapTick=0;this.sendSnapshot()}
+          else this.send(makeDelta())},100)}
       else if(m.snap)setTimeout(()=>applySnapshot(m.snap),60);
       this.pingTimer2=setInterval(()=>{if(this.connected&&!this.isHost)
         this.send({t:"pingReq",ts:performance.now()})},2000)};
@@ -9049,10 +9081,11 @@ const Net={client:null,room:null,pid:"p"+Math.random().toString(36).slice(2,9),
    Snapshot sync, low-latency edition. The old design shipped the
    FULL world (every unit, building and resource node) every 650ms:
    clients played more than a second behind the host. Now the host
-   sends a compact delta every 150ms (only what changed, integer
-   quantized), a full snapshot every 4s to heal drift, and clients
-   extrapolate with per-unit velocity + predict their own orders
-   the instant they are issued.
+   sends a compact delta every 100ms (only what changed, integer
+   quantized, host-timestamped), a full snapshot every 12s to heal
+   drift, and clients render units from a snapshot interpolation
+   buffer on the host timeline + predict their own orders the
+   instant they are issued.
    ================================================================ */
 const UNIT_KEYS=Object.keys(UNITS),BUILD_KEYS=Object.keys(BUILDINGS);
 const STATE_CODES=["idle","move","attackmove","attack","gather","farm",
@@ -9072,6 +9105,7 @@ function decodeQueue(arr){if(!arr)return[];
     return{kind:kind,key:key,total:total,
       t:Math.max(.01,total*(1-pct/100)),pop:a[3]||0,cost:{}}})}
 function makeSnapshot(){return{t:"snap",time:G.time,
+  timeMs:Math.round(G.time*1000),
   units:G.units.map(u=>[u.id,u.type,u.side,Math.round(u.x*10)/10,Math.round(u.z*10)/10,
     Math.round(u.hp),Math.round(u.rot*100)/100,u.state,u.moving?1:0,u.workKind||""]),
   buildings:G.buildings.map(b=>[b.id,b.type,b.side,Math.round(b.x*10)/10,Math.round(b.z*10)/10,
@@ -9106,6 +9140,9 @@ function applyNodeAmt(n,amt){
   else n.amount=amt}
 function applySnapshot(m){if(!G||G.mode!=="playing")return;
   G.time=m.time;G.territory=m.territory||{};if(m.market)G.market=m.market;
+  const hostT=m.timeMs!=null?m.timeMs:Math.round(m.time*1000);
+  netClockSync(hostT,null);
+  let sparkBudget=12;
   G.monopoly=m.monopoly||null;
   const byId=new Map(G.units.map(u=>[u.id,u]));
   const seenU=new Set(),seenB=new Set();
@@ -9114,9 +9151,14 @@ function applySnapshot(m){if(!G||G.mode!=="playing")return;
     let u=byId.get(id);
     if(!u){u=spawnUnit(side,type,x,z,{id:id,hp:hp,rot:rot});byId.set(id,u)}
     if(hp<u.hp){u.flinch=1;u.lastHurt=G.time;
-      spawnSparks(u.x,(u.y||1)+1.4,u.z,6,0xffc46b)}
-    u.tx=x;u.tz=z;u.vx=0;u.vz=0;u.hp=hp;u.state=state;
-    u.snapMoving=!!moving;u.targetRot=rot;u.predUntil=0;
+      if(sparkBudget>0&&dist2(u.x,u.z,G.cam.x,G.cam.z)<8100){
+        sparkBudget--;spawnSparks(u.x,(u.y||1)+1.4,u.z,6,0xffc46b)}}
+    /* feed the interpolation buffer like a delta: a healing
+       snapshot must never stall or snap moving units */
+    pushSample(u,hostT,x,z,rot,moving?1:0);
+    u.tx=x;u.tz=z;u.hp=hp;
+    if(!(u.predUntil&&performance.now()<u.predUntil))u.state=state;
+    u.snapMoving=!!moving;u.targetRot=rot;
     if(wkind)u.workKind=wkind}
   const dead=G.units.filter(u=>!seenU.has(u.id));
   if(dead.length){G.units=G.units.filter(u=>seenU.has(u.id));
@@ -9158,10 +9200,15 @@ function makeDelta(){
   const D=_deltaState,now=performance.now();
   D.tick=(D.tick||0)+1;
   /* huge armies: position-only updates alternate ticks by id parity
-     (extrapolation covers the extra 150ms); hp/state always ship */
-  const splitPos=G.units.length>240;
+     (the client interpolation buffer covers the extra 100ms);
+     hp/state always ship */
+  const splitPos=G.units.length>320;
   const dt=Math.max(.05,(now-D.t)/1000);D.t=now;
-  const m={t:"snapD",time:Math.round(G.time*10)/10,dt:Math.round(dt*100)/100};
+  /* host sim timestamp at ms precision: the client renders on the
+     host timeline, so arrival jitter never reaches unit motion */
+  const m={t:"snapD",time:Math.round(G.time*1000)/1000,
+    timeMs:Math.round(G.time*1000),seq:D.tick,
+    dt:Math.round(dt*100)/100};
   const aliveU=new Set(),changed=[],fresh=[];
   for(const u of G.units){aliveU.add(u.id);
     const x=Math.round(u.x*10),z=Math.round(u.z*10),hp=Math.round(u.hp),
@@ -9187,15 +9234,18 @@ function makeDelta(){
   for(const b of G.buildings){aliveB.add(b.id);
     const hp=Math.round(b.hp),prog=Math.round(b.progress*100),
       q=b.queue.length?Math.round((1-b.queue[0].t/b.queue[0].total)*100):-1,
-      queue=encodeQueue(b),queueJson=JSON.stringify(queue);
+      /* queue composition signature only: the client advances queue
+         timers locally, so the full queue ships only when its
+         contents actually change, not on every progress tick */
+      qSig=b.queue.map(x=>x.kind+":"+x.key).join(",");
     const prev=D.b.get(b.id);
     if(!prev){freshB.push([b.id,BUILD_KEYS.indexOf(b.type),b.side,
         Math.round(b.x*10),Math.round(b.z*10),Math.round(b.rot*50),
-        hp,prog,q,queue]);
-      D.b.set(b.id,[hp,prog,q,queueJson])}
-    else if(prev[0]!==hp||prev[1]!==prog||prev[2]!==q||prev[3]!==queueJson){
-      changedB.push([b.id,hp,prog,q,prev[3]!==queueJson?queue:null]);
-      D.b.set(b.id,[hp,prog,q,queueJson])}}
+        hp,prog,q,encodeQueue(b)]);
+      D.b.set(b.id,[hp,prog,q,qSig])}
+    else if(prev[0]!==hp||prev[1]!==prog||prev[2]!==q||prev[3]!==qSig){
+      changedB.push([b.id,hp,prog,q,prev[3]!==qSig?encodeQueue(b):null]);
+      D.b.set(b.id,[hp,prog,q,qSig])}}
   const deadB=[];
   for(const id of D.b.keys())if(!aliveB.has(id)){deadB.push(id);D.b.delete(id)}
   if(freshB.length)m.nb=freshB;
@@ -9209,35 +9259,95 @@ function makeDelta(){
       if(nodeAmts[i]!==D.nodes[i])cn.push([i,nodeAmts[i]]);
     if(cn.length)m.nodes=cn;
     D.nodes=nodeAmts}
-  const sides=G.sides.map(s=>({res:Object.fromEntries(
-      RES.map(r=>[r,Math.floor(s.res[r])])),
-    age:s.age,choices:s.choices,alive:s.alive,techs:[...s.techs],
-    routeLvl:s.routeLvl||0}));
-  const sidesJson=JSON.stringify(sides);
-  if(sidesJson!==D.sides){D.sides=sidesJson;m.sides=sides}
+  /* resources/territory/market change constantly but nobody reads
+     them at 10Hz: ship at ~3Hz, keep delta packets small and the
+     host main thread free for simulation + rendering */
+  if(D.tick%3===0){
+    const sides=G.sides.map(s=>({res:Object.fromEntries(
+        RES.map(r=>[r,Math.floor(s.res[r])])),
+      age:s.age,choices:s.choices,alive:s.alive,techs:[...s.techs],
+      routeLvl:s.routeLvl||0}));
+    const sidesJson=JSON.stringify(sides);
+    if(sidesJson!==D.sides){D.sides=sidesJson;m.sides=sides}
+    const miscJson=JSON.stringify([G.territory,G.market,G.monopoly||null]);
+    if(miscJson!==D.misc){D.misc=miscJson;
+      m.territory=G.territory;m.market=G.market;m.monopoly=G.monopoly||null}}
   const control=G.controlPoints.map(c=>c.owner);
   const controlJson=control.join(",");
   if(controlJson!==D.control){D.control=controlJson;m.control=control}
-  const miscJson=JSON.stringify([G.territory,G.market,G.monopoly||null]);
-  if(miscJson!==D.misc){D.misc=miscJson;
-    m.territory=G.territory;m.market=G.market;m.monopoly=G.monopoly||null}
   return m}
+/* ---- client render clock + snapshot interpolation buffer ----
+   Root cause of the online stutter: the old client chased each
+   delta target with exponential smoothing (k=1-exp(-dt*11)).
+   Between 150ms packets the rendered speed decayed to ~19% of
+   its post-packet peak, so every unit pulsed fast-slow-fast at
+   packet rate — worse whenever the relay jittered or bunched
+   packets. Now each unit keeps timestamped host samples and is
+   rendered at a fixed delay on the HOST timeline, linearly
+   interpolated between samples: constant speed between packets,
+   arrival jitter absorbed by the buffer, brief stalls covered
+   by capped extrapolation that eases to a stop. */
+const NetClock={offsetMin:null,jitter:60,delay:210,lastSeq:-1,lastResync:0};
+function netClockSync(hostMs,seq){
+  if(hostMs==null)return;
+  const now=performance.now(),offset=now-hostMs;
+  if(NetClock.offsetMin==null||offset<NetClock.offsetMin)
+    NetClock.offsetMin=offset; /* fastest packet = truest clock */
+  else NetClock.offsetMin+=(offset-NetClock.offsetMin)*.004;
+  const extra=Math.max(0,offset-NetClock.offsetMin);
+  NetClock.jitter=NetClock.jitter*.92+extra*.08;
+  NetClock.delay=clamp(150+NetClock.jitter*1.1,170,420);
+  if(seq!=null){
+    if(NetClock.lastSeq>=0&&seq>NetClock.lastSeq+3&&
+        now-NetClock.lastResync>4000){
+      NetClock.lastResync=now;Net.send({t:"resync"})}
+    NetClock.lastSeq=Math.max(NetClock.lastSeq,seq)}}
+function netRenderTime(){return NetClock.offsetMin==null?null:
+  performance.now()-NetClock.offsetMin-NetClock.delay}
+function pushSample(u,t,x,z,rot,mv){
+  const buf=u.buf||(u.buf=[]),last=buf[buf.length-1];
+  if(last&&t<=last[0]){
+    if(t===last[0]){last[1]=x;last[2]=z;last[3]=rot;last[4]=mv}
+    return}
+  if(last&&Math.hypot(x-last[1],z-last[2])>17){
+    buf.length=0;u.x=x;u.z=z;u.blendX=0;u.blendZ=0} /* teleport: snap */
+  buf.push([t,x,z,rot,mv]);
+  if(buf.length>14)buf.splice(0,buf.length-14)}
+function sampleAt(u,rt){
+  const buf=u.buf;if(!buf||!buf.length)return null;
+  if(rt<=buf[0][0])return buf[0];
+  const last=buf[buf.length-1];
+  if(rt>=last[0]){
+    if(!last[4]||buf.length<2)return last;
+    const prev=buf[buf.length-2],span=last[0]-prev[0];
+    if(span<=0)return last;
+    const vx=(last[1]-prev[1])/span,vz=(last[2]-prev[2])/span;
+    if(vx*vx+vz*vz>.0004)return last; /* >20 u/s: not real motion */
+    const eff=280*(1-Math.exp(-(rt-last[0])/280));
+    return[last[0],last[1]+vx*eff,last[2]+vz*eff,last[3],last[4]]}
+  for(let i=buf.length-1;i>0;i--){const a=buf[i-1],b=buf[i];
+    if(rt>=a[0]&&rt<=b[0]){
+      const f=(rt-a[0])/Math.max(1,b[0]-a[0]);
+      let dr=b[3]-a[3];
+      while(dr>Math.PI)dr-=6.283;while(dr<-Math.PI)dr+=6.283;
+      return[rt,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,a[3]+dr*f,b[4]]}}
+  return last}
 function applyDelta(m){if(!G||G.mode!=="playing")return;
   G.time=m.time;
+  const hostT=m.timeMs!=null?m.timeMs:Math.round(m.time*1000);
+  netClockSync(hostT,m.seq);
   if(m.territory)G.territory=m.territory;
   if(m.market)G.market=m.market;
   if("monopoly"in m)G.monopoly=m.monopoly;
-  const now=performance.now(),dtSnap=m.dt||.15;
+  const now=performance.now();
+  let sparkBudget=12; /* a big battle must not spawn fx per unit */
   const setUnit=(u,x,z,hp,rot,st,mv,wk)=>{
     if(hp<u.hp){u.flinch=1;u.lastHurt=G.time;
-      spawnSparks(u.x,(u.y||1)+1.4,u.z,5,0xffc46b)}
-    /* velocity from successive host positions, for extrapolation */
-    if(u.tx!=null&&dtSnap>0){
-      const nvx=(x-u.tx)/dtSnap,nvz=(z-u.tz)/dtSnap;
-      if(Math.abs(nvx)<16&&Math.abs(nvz)<16){
-        u.vx=(u.vx||0)*.45+nvx*.55;u.vz=(u.vz||0)*.45+nvz*.55}}
-    if(!(u.predUntil&&now<u.predUntil)){
-      u.tx=x;u.tz=z;u.state=STATE_CODES[st]||"idle"}
+      if(sparkBudget>0&&dist2(u.x,u.z,G.cam.x,G.cam.z)<8100){
+        sparkBudget--;spawnSparks(u.x,(u.y||1)+1.4,u.z,5,0xffc46b)}}
+    pushSample(u,hostT,x,z,rot,mv?1:0);
+    u.tx=x;u.tz=z;
+    if(!(u.predUntil&&now<u.predUntil))u.state=STATE_CODES[st]||"idle";
     u.hp=hp;u.snapMoving=!!mv;u.targetRot=rot;
     const w=WK_CODES[wk];if(w)u.workKind=w};
   if(m.nu)for(const a of m.nu){
@@ -9273,6 +9383,9 @@ function applyDelta(m){if(!G||G.mode!=="playing")return;
     const[id,hp,prog,qpct,queue]=a;const b=entById(id);
     if(!b||b.kind!=="building")continue;
     if(queue)b.queue=decodeQueue(queue);
+    else if(b.queue.length&&qpct>=0){ /* drift-correct local timer */
+      const hostT2=b.queue[0].total*(1-qpct/100);
+      if(Math.abs(b.queue[0].t-hostT2)>.4)b.queue[0].t=Math.max(.01,hostT2)}
     if(G.selection.includes(id))selDirty=true;
     if(hp<b.hp){b.shake=Math.min(1,(b.shake||0)+.7);b.lastHurt=G.time;
       spawnDust(b.x,b.y+2.4,b.z,5,0xa89880,{sp:2.4,up:1.6,jit:1.4})}
@@ -9291,34 +9404,47 @@ function applyDelta(m){if(!G||G.mode!=="playing")return;
   if(m.control)applyControlSync(m.control);
   if(m.nu||m.du||m.nb||m.db){recalcPop();selDirty=true}}
 function clientInterpolate(dt){
-  const now=performance.now();
-  /* lead the host position by half the round trip + one delta tick
-     so remote armies render where they are, not where they were */
-  const lead=clamp((Net.pingMs||140)/2000+.09,.06,.42);
+  const now=performance.now(),rt=netRenderTime();
+  /* production queues + construction progress advance locally
+     between host updates, so bars move smoothly at frame rate
+     instead of stepping at packet rate */
+  for(const b of G.buildings){
+    if(b.queue&&b.queue.length){
+      const q=b.queue[0];q.t=Math.max(.01,q.t-dt)}
+    if(b.progress<1&&b.hp>0){
+      b.progress=Math.min(.999,b.progress+dt/(BUILDINGS[b.type].time||30));
+      b.mesh.scale.y=.12+.88*b.progress}}
   for(const u of G.units){
-    if(u.tx==null)continue;
-    let gx,gz;
+    if(u.tx==null&&!u.buf)continue;
+    const px=u.x,pz=u.z;
     if(u.predUntil&&now<u.predUntil){
-      gx=u.predX;gz=u.predZ;
-      const dx=gx-u.x,dz=gz-u.z,d=Math.hypot(dx,dz);
+      /* own orders obey instantly (client prediction) */
+      u._predActive=true;
+      const dx=u.predX-u.x,dz=u.predZ-u.z,d=Math.hypot(dx,dz);
       const sp=(UNITS[u.type].speed||6)*1.02;
       if(d>.25){const step=Math.min(d,sp*dt);
-        u.x+=dx/d*step;u.z+=dz/d*step;u._disp=step;u.moving=true;
+        u.x+=dx/d*step;u.z+=dz/d*step;
         u.rot=lerpAngle(u.rot,Math.atan2(dx,dz),Math.min(1,dt*10))}
-      else{u._disp=0;u.moving=false}
     }else{
-      gx=u.tx+(u.snapMoving?(u.vx||0)*lead:0);
-      gz=u.tz+(u.snapMoving?(u.vz||0)*lead:0);
-      const dx=gx-u.x,dz=gz-u.z,d=Math.hypot(dx,dz);
-      if(d>17){u.x=gx;u.z=gz;u._disp=0}
-      else{const k=1-Math.exp(-dt*11);
-        u.x+=dx*k;u.z+=dz*k;u._disp=d*k}
-      u.moving=d>.16||(u.snapMoving&&d>.04);
-      if(u.targetRot!=null)u.rot=lerpAngle(u.rot,u.targetRot,
-        Math.min(1,dt*10));
+      const s=rt!=null?sampleAt(u,rt):null;
+      if(s){
+        if(u._predActive){u._predActive=false;
+          /* hand back to the host timeline without a snap: keep
+             the prediction error as an offset that decays away */
+          u.blendX=px-s[1];u.blendZ=pz-s[2];
+          if(Math.hypot(u.blendX,u.blendZ)>6){u.blendX=0;u.blendZ=0}}
+        const decay=Math.exp(-dt*4.5);
+        u.blendX=(u.blendX||0)*decay;u.blendZ=(u.blendZ||0)*decay;
+        u.x=s[1]+u.blendX;u.z=s[2]+u.blendZ;u.rot=s[3];
+        /* prune samples the render clock has passed */
+        const buf=u.buf;
+        while(buf.length>2&&buf[1][0]<rt-120)buf.shift();
+      }else if(u.tx!=null){u.x=u.tx;u.z=u.tz}
     }
-    u.anim+=dt*(u.moving?1.3+(u.speedNow||6)*.15:1);
-    u.speedNow=u.moving?Math.min(13,(u._disp||0)/Math.max(dt,.001)):0;
+    u._disp=Math.hypot(u.x-px,u.z-pz);
+    u.speedNow=Math.min(13,u._disp/Math.max(dt,.001));
+    u.moving=u.speedNow>.55;
+    u.anim+=dt*(u.moving?1.3+u.speedNow*.15:1);
     if(!u.moving&&["gather","farm","build","repair"].includes(u.state)&&u.workKind)
       advanceWork(u,dt,u.workKind);
     /* local swing cycle so remote battles animate too */
@@ -9327,7 +9453,11 @@ function clientInterpolate(dt){
       u.atkT=u.atkT==null?Math.random()*tm.cd*.5:u.atkT+dt;
       if(u.atkT>=tm.dur)u.atkT=null}
     else if(u.state!=="attack")u.atkT=null;
-    u.y=UNITS[u.type].cls==="boat"?WATER_Y+.12:groundY(u.x,u.z);
+    /* terrain height only when the unit actually moved across it */
+    if(UNITS[u.type].cls==="boat")u.y=WATER_Y+.12;
+    else if(u.y==null||Math.abs(u.x-(u._yx||0))>.3||
+        Math.abs(u.z-(u._yz||0))>.3){
+      u.y=groundY(u.x,u.z);u._yx=u.x;u._yz=u.z}
     u.mesh.position.set(u.x,u.y,u.z);u.mesh.rotation.y=u.rot;
     u.ring.position.set(u.x,u.y+.15,u.z);
     animateUnit(u,dt)}}
