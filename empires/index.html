@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="icon" href="data:,">
 <title>烽火 EMPIRES｜免費線上即時戰略遊戲</title>
-<meta name="description" content="烽火 EMPIRES：六文明、五時代的免費線上即時戰略遊戲，手機瀏覽器點開就能玩，可單人對電腦與四人連線開房。">
+<meta name="description" content="烽火 EMPIRES：六文明的免費線上即時戰略小遊戲，手機瀏覽器點開就能玩，可單人對電腦與四人連線開房。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
@@ -398,6 +398,41 @@ h1.logo{margin:0;font-size:clamp(38px,7vw,72px);letter-spacing:.14em;font-weight
   .civ:hover{border-color:var(--gold2)}
   #gl canvas{cursor:default}
 }
+
+/* ===== simplified casual mode: one-tap train / attack bar ===== */
+#quickBar{position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(6px + var(--safe-b));z-index:31;display:flex;gap:5px;
+  max-width:98vw;padding:5px;border-radius:12px;
+  background:rgba(13,20,21,.92);border:1px solid rgba(201,162,39,.6);
+  box-shadow:0 10px 28px rgba(0,0,0,.55)}
+#quickBar button{min-width:62px;min-height:50px;padding:3px 6px;
+  font-size:13px;font-weight:700;line-height:1.2;border-radius:9px}
+#quickBar button small{display:block;font-size:10px;color:var(--gold2);
+  font-weight:500;white-space:nowrap}
+#quickBar button.qAtk{background:linear-gradient(180deg,#a83a26,#6e2113);
+  border-color:#e8a13a;color:#ffe9d0}
+#quickBar button.qDef{background:linear-gradient(180deg,#2e5fa3,#1c3d68);
+  border-color:#7fb0e8;color:#e6f0ff}
+#hud.panel-open #quickBar{visibility:hidden}
+#bottomBar{bottom:calc(70px + var(--safe-b))}
+@media (orientation:portrait){
+  #quickBar{left:6px;right:6px;transform:none;justify-content:space-between}
+  #quickBar button{flex:1;min-width:0;min-height:56px;padding:3px 2px;font-size:13.5px}
+  #quickBar button small{font-size:9.5px}
+  #bottomBar{bottom:calc(74px + var(--safe-b))}
+  #leftRail button{width:58px;min-height:56px;font-size:12px}
+  .bcard{flex-basis:86px;min-height:84px}
+  .act{min-height:52px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  #quickBar button{min-width:56px;min-height:44px}
+  #bottomBar{bottom:calc(60px + var(--safe-b))}
+  #mapWrap{bottom:calc(168px + var(--safe-b))}
+}
+@media (min-width:1024px){
+  #mapWrap{bottom:248px}
+  #quickBar button{min-width:76px;min-height:54px;font-size:14px}
+}
 </style>
 </head>
 <body>
@@ -418,6 +453,7 @@ h1.logo{margin:0;font-size:clamp(38px,7vw,72px);letter-spacing:.14em;font-weight
   <div id="toast"></div>
   <div id="modeHint" class="hidden"></div>
   <div id="leftRail"></div>
+  <div id="quickBar"></div>
   <div id="moreMenu" class="hidden"></div>
   <div id="mapWrap">
     <canvas id="minimap" width="336" height="336"></canvas>
@@ -450,7 +486,7 @@ h1.logo{margin:0;font-size:clamp(38px,7vw,72px);letter-spacing:.14em;font-weight
   <div class="menuInner">
     <div class="logoSub serif">REAL-TIME STRATEGY</div>
     <h1 class="logo serif">烽火 <span class="logoEn">EMPIRES</span></h1>
-    <p class="tagline">選擇你的文明，在隨機生成的土地上採集、建設、研究科技，歷經五個時代發展成帝國——並擊敗同樣會發展經濟、建城、出兵的 AI 文明。</p>
+    <p class="tagline">輕鬆對戰版：村民自動採集糧食與木材，你只要蓋幾棟建築、一鍵出兵、按下進攻。摧毀敵方主城獲勝，一局約 10–15 分鐘。</p>
     <div class="secT">選擇文明</div>
     <div id="civGrid"></div>
     <div class="secT">對局設定</div>
@@ -460,7 +496,7 @@ h1.logo{margin:0;font-size:clamp(38px,7vw,72px);letter-spacing:.14em;font-weight
       <button id="loadBtn" style="margin-top:20px;padding:13px 20px">讀取存檔</button>
       <button id="helpBtn" style="margin-top:20px;padding:13px 20px">玩法說明</button>
     </div>
-    <p class="note">手機：單指點選單位、點地面移動、點資源採集；雙指縮放與旋轉視角；「框選」模式可拖曳圈選部隊。電腦：左鍵選取、拖曳框選、右鍵命令、滾輪縮放、WASD／畫面邊緣平移；中鍵拖曳／右鍵拖曳／Alt＋左鍵拖曳或 Q／E 旋轉視角，中鍵點一下或 N 回正北方。四人線上多人於上方「建立房間」進入，房主權威同步、支援斷線重進。</p>
+    <p class="note">玩法：底部按鈕一鍵出兵，「進攻」全軍自動攻向敵方主城，「防守」全軍回防。步兵剋騎兵、弓兵剋步兵、騎兵剋弓兵、攻城剋建築。手機單指拖曳移動鏡頭、點選單位；電腦左鍵選取、右鍵命令、滾輪縮放、WASD 平移。四人線上多人在上方「建立房間」。</p>
   </div>
 </div>
 
@@ -479,61 +515,41 @@ h1.logo{margin:0;font-size:clamp(38px,7vw,72px);letter-spacing:.14em;font-weight
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=s=>document.querySelector(s), clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
 const dist2=(x1,z1,x2,z2)=>{const dx=x2-x1,dz=z2-z1;return dx*dx+dz*dz};
-const RES=["food","wood","gold","stone"];
-const RESN={food:"食物",wood:"木材",gold:"黃金",stone:"石材"};
+const RES=["food","wood"];
+const RESN={food:"糧食",wood:"木材",gold:"糧食",stone:"木材"};
 function mulberry(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 let _id=1; const nid=()=>_id++;
 /* ---------------- data ---------------- */
 const AGES=[null,
- {name:"初始時代",en:"I · FOUNDATION"},
- {name:"城鎮發展時代",en:"II · TOWN",cost:{food:500,gold:200},time:50,req:2},
- {name:"城堡時代",en:"III · CASTLE",cost:{food:1000,gold:600},time:70,req:4},
- {name:"工業發展時代",en:"IV · INDUSTRIAL",cost:{food:1600,gold:1100},time:90,req:6},
- {name:"帝國時代",en:"V · IMPERIAL",cost:{food:2400,gold:1800},time:110,req:8}];
-/* age-up direction choices: [eco, military] labels per civ flavor, effects rotate */
-const AGE_CHOICE={
- 2:[{k:"eco",name:"拓殖總管",desc:"食物採集 +20%、農田 +25%，立即 +150 食物、2 村民",grant:["villager","villager"]},
-    {k:"mil",name:"邊防巡官",desc:"軍事單位生命 +15%，立即獲得 2 名劍士",grant:["infantry","infantry"]}],
- 3:[{k:"trade",name:"軍需總管",desc:"黃金 +400、市場兌換率提升、貿易收入 +50%"},
-    {k:"exp",name:"遠征將領",desc:"軍事攻擊 +12%、速度 +8%，立即獲得 2 名騎兵",grant:["cavalry","cavalry"]}],
- 4:[{k:"ind",name:"工業督辦",desc:"木材/黃金/石材採集 +20%、生產速度 +20%"},
-    {k:"gun",name:"炮兵總監",desc:"遠程與攻城單位攻擊 +25%，立即獲得 1 門火炮",grant:["cannon"]}],
- 5:[{k:"emp",name:"財政大臣",desc:"全資源採集 +15%、人口上限 +25"},
-    {k:"legion",name:"帝國元帥",desc:"軍事單位攻擊 +20%、移動速度 +10%"}]};
-const CIV_AGE_CHOICE={ /* civ signature replaces the B side at Castle age */
- britain:{k:"civ_britain",name:"皇家海軍大臣",desc:"船隻與長弓攻擊 +20%，立即獲得 3 名霧港長弓",grant:["longbow","longbow","longbow"]},
- france:{k:"civ_france",name:"騎士團大團長",desc:"騎兵生命/攻擊 +18%，立即獲得 2 名鋼甲重騎",grant:["royalknight","royalknight"]},
- spain:{k:"civ_spain",name:"征服者總督",desc:"探索獎勵 +50%、黃金 +300，立即獲得 2 名征服者",grant:["conquistador","conquistador"]},
- ottoman:{k:"civ_ottoman",name:"禁衛軍統領",desc:"火藥部隊攻擊 +18%，立即獲得 3 名禁衛火槍",grant:["janissary","janissary","janissary"]},
- japan:{k:"civ_japan",name:"幕府將軍",desc:"步兵攻擊 +18%、速度 +6%，立即獲得 3 名武士",grant:["samurai","samurai","samurai"]},
- china:{k:"civ_china",name:"九門提督",desc:"人口上限 +20、建築生命 +25%，立即獲得 3 名連弩兵",grant:["chukonu","chukonu","chukonu"]}};
-function ageChoicesFor(s){const list=AGE_CHOICE[s.age+1].slice();
-  if(s.age+1===3&&CIV_AGE_CHOICE[s.civ])list[1]=CIV_AGE_CHOICE[s.civ];
-  return list}
+ {name:"初始時代",en:"I"},
+ {name:"城鎮時代",en:"II",cost:{food:300,wood:120},time:22,req:1},
+ {name:"城堡時代",en:"III",cost:{food:550,wood:250},time:32,req:3}];
+const MAX_AGE=3,MATCH_LIMIT=900; /* 15 minutes, then strength decides */
+function ageChoicesFor(s){return[]}
 const CIVS={
  britain:{name:"英國",en:"BRITAIN",color:0x2e5fa3,css:"#2e5fa3",wall:0xc9b490,roof:0x46525e,trim:0x6e5636,accent:0xc0392b,style:"gable",hat:"cap",
-  desc:"莊園經濟與長弓手的國度。每座莊園住宅完成時，免費帶來一位村民。弱點：騎兵攻擊較弱。",
-  uniq:"招牌單位：霧港長弓、緋衣火槍、火箭炮車、霧港戰船｜專屬建築：莊園住宅、海軍船塢｜專屬科技：羊毛貿易",
+  desc:"莊園住宅完成時免費送一位村民，糧食採集更快。招牌弓兵：霧港長弓（射程最遠）。",
+  uniq:"步兵剋騎兵 · 弓兵剋步兵 · 騎兵剋弓兵 · 攻城剋建築",
   mech:"manor",uniqueUnit:"longbow",uniqueTech:"wool"},
  france:{name:"法國",en:"FRANCE",color:0x3b6fd4,css:"#3b6fd4",wall:0xded0b2,roof:0x4a5a72,trim:0xa8893e,accent:0xf2c14e,style:"mansard",hat:"beret",
-  desc:"精銳村民與騎士傳統。村民造價較高，但採集更快、更強壯；騎兵更便宜耐打。弱點：建築木材成本較高。",
-  uniq:"招牌單位：拓荒獵手、鋼甲重騎、散兵｜專屬建築：拓荒驛站｜專屬科技：騎士團敕令",
+  desc:"村民採集最快，騎兵更耐打。招牌騎兵：鋼甲重騎。",
+  uniq:"步兵剋騎兵 · 弓兵剋步兵 · 騎兵剋弓兵 · 攻城剋建築",
   mech:"coureur",uniqueUnit:"royalknight",uniqueTech:"chivalry"},
  spain:{name:"西班牙",en:"SPAIN",color:0xd4a017,css:"#d4a017",wall:0xe6d8bc,roof:0x9e4f2c,trim:0x6e3a22,accent:0xc0392b,style:"tile",hat:"morion",
-  desc:"探索與征服。科技研究速度大幅提升，探索地圖可獲得獎勵。弱點：前期經濟較慢。",
-  uniq:"招牌單位：圓盾劍士、長槍突騎、獵犬、征服者｜專屬建築：征行修院｜專屬科技：無敵艦隊",
+  desc:"升級時代更快，步兵更強。招牌步兵：圓盾劍士。",
+  uniq:"步兵剋騎兵 · 弓兵剋步兵 · 騎兵剋弓兵 · 攻城剋建築",
   mech:"explore",uniqueUnit:"conquistador",uniqueTech:"armada"},
  ottoman:{name:"鄂圖曼",en:"OTTOMANS",color:0x1e8a6e,css:"#1e8a6e",wall:0xdcc9a4,roof:0x71808a,trim:0xa8893e,accent:0xe8c766,style:"dome",hat:"turban",
-  desc:"帝國徵召。城鎮中心會自動免費生產村民（可開關），火藥部隊強大。弱點：人口成長受間隔限制。",
-  uniq:"招牌單位：禁衛火槍、輕型野戰炮手、巨型臼炮、宮廷重騎、槳帆快船｜專屬建築：戶籍清真寺，火炮工坊提早解鎖｜專屬科技：米利特制度",
+  desc:"主城免費自動補村民，火炮更強。招牌弓兵：禁衛火槍。",
+  uniq:"步兵剋騎兵 · 弓兵剋步兵 · 騎兵剋弓兵 · 攻城剋建築",
   mech:"autoVill",uniqueUnit:"janissary",uniqueTech:"millet"},
  japan:{name:"日本",en:"JAPAN",color:0xb03050,css:"#b03050",wall:0xe2d6ba,roof:0x3a4048,trim:0x54382a,accent:0xe88ca0,style:"hip",hat:"kasa",
-  desc:"神社與櫻桃果園。神社依周圍環境自動產出資源（可切換），果園提供穩定食物。弱點：建築生命較低。",
-  uniq:"招牌單位：太刀武士、足輕、薙刀騎、將領、火焰箭炮｜專屬建築：神社、櫻桃果園、武道場、天守要塞｜專屬科技：武士道",
+  desc:"櫻桃果園產糧更快，步兵攻擊更強。招牌步兵：太刀武士。",
+  uniq:"步兵剋騎兵 · 弓兵剋步兵 · 騎兵剋弓兵 · 攻城剋建築",
   mech:"shrine",uniqueUnit:"samurai",uniqueTech:"bushido"},
  china:{name:"清朝",en:"QING",color:0xc0392b,css:"#c0392b",wall:0xdcc7a0,roof:0x8e3324,trim:0xb08a3e,accent:0xf2c14e,style:"eave",hat:"queue",
-  desc:"村莊與旗軍。村莊提供更多人口與稅收，武學院以成組旗軍方式生產部隊。弱點：單兵生命較低。",
-  uniq:"招牌單位：連弩兵、鏈錘騎、噴火車、飛火炮、火船｜六種成組編制：邊軍/京營/草原/禁軍/鐵騎/神機｜專屬建築：村莊、武學院、城樓要塞｜專屬科技：紙幣制度",
+  desc:"村莊人口上限更高，糧食採集更快。招牌弓兵：連弩兵（射速最快）。",
+  uniq:"步兵剋騎兵 · 弓兵剋步兵 · 騎兵剋弓兵 · 攻城剋建築",
   mech:"banner",uniqueUnit:"chukonu",uniqueTech:"papermoney"}};
 const BUILDINGS={
  tc:{name:"中央政務廳",icon:"⌂",age:1,hp:2400,size:7,cost:{wood:400,stone:100},time:60,sight:26,desc:"城鎮中心：生產村民、時代進化、資源卸貨點",pop:10,atk:14,range:20},
@@ -672,6 +688,73 @@ const TECHS=[
  {k:"millet",name:"米利特制度",icon:"☪",age:2,from:"academy",cost:{food:200},time:35,civ:"ottoman",desc:"鄂圖曼專屬：自動村民更快，黃金持續產生"},
  {k:"bushido",name:"武士道",icon:"⚔",age:3,from:"barracks",cost:{food:250,gold:180},time:40,civ:"japan",desc:"日本專屬：步兵攻擊 +25%、速度 +10%"},
  {k:"papermoney",name:"紙幣制度",icon:"▤",age:2,from:"market",cost:{gold:150},time:30,civ:"china",desc:"清朝專屬：村莊稅收加倍、旗軍造價 -20%"}];
+/* ================================================================
+   SIMPLIFIED CASUAL RULES (2026-12-29 direction): the whole
+   Age-of-Empires layer is cut. Two resources (糧食/木材), villagers
+   fully automatic, 8 building kinds, 5 unit slots with a clear
+   counter triangle, 3 ages, no techs / banners / market / trade /
+   navy / explorer / territory. Visuals, civs, maps and the
+   host-authoritative multiplayer stay as they were.
+   ================================================================ */
+TECHS.length=0;BANNERS.length=0;
+Object.assign(BUILDINGS.tc,{name:"主城",hp:1800,cost:{wood:300},time:40,pop:10,atk:12,range:18,desc:"摧毀敵方主城獲勝 · 自動補村民、升級時代"});
+Object.assign(BUILDINGS.house,{hp:500,cost:{wood:50},time:10,pop:10,desc:"人口上限 +10"});
+Object.assign(BUILDINGS.manor,{hp:550,cost:{wood:70},time:12,pop:10,desc:"人口 +10，完成時免費送 1 位村民"});
+Object.assign(BUILDINGS.village,{hp:700,cost:{wood:90},time:14,pop:15,desc:"人口上限 +15"});
+Object.assign(BUILDINGS.farm,{name:"農田",hp:350,cost:{wood:50},time:8,desc:"村民自動耕作產糧"});
+Object.assign(BUILDINGS.orchard,{hp:400,cost:{wood:60},time:9,desc:"櫻桃果園：產糧比農田快"});
+Object.assign(BUILDINGS.barracks,{age:1,hp:900,cost:{wood:110},time:16,desc:"生產步兵與弓兵"});
+Object.assign(BUILDINGS.stable,{age:2,hp:900,cost:{wood:120},time:16,desc:"生產騎兵（城鎮時代）"});
+Object.assign(BUILDINGS.workshop,{age:2,hp:900,cost:{wood:140},time:18,desc:"生產衝車與火炮（城鎮時代）"});
+Object.assign(BUILDINGS.tower,{age:2,hp:800,cost:{wood:90},time:14,atk:15,range:21,desc:"防禦射擊（城鎮時代）"});
+Object.assign(BUILDINGS.wall,{age:2,hp:1300,cost:{wood:25},time:6,desc:"拖曳拉線定長度，每段木材 25"});
+Object.assign(BUILDINGS.gate,{age:2,hp:1100,cost:{wood:30},time:8,desc:"放在城牆段上改建，友軍可通過"});
+Object.assign(BUILDINGS.castle,{age:3,hp:2600,cost:{food:150,wood:300},time:36,atk:24,range:24,desc:"強力要塞，可生產步兵（城堡時代）"});
+const ALLOWED_BUILD=new Set(["house","manor","village","farm","orchard",
+  "barracks","stable","workshop","tower","wall","gate","castle"]);
+const ROSTER={
+ britain:{inf:"infantry",spear:"spearman",arch:"longbow",cav:"cavalry",ram:"ram",siege:"rocket"},
+ france:{inf:"infantry",spear:"spearman",arch:"hunter",cav:"royalknight",ram:"ram",siege:"cannon"},
+ spain:{inf:"rodeleros",spear:"spearman",arch:"archer",cav:"lancero",ram:"ram",siege:"cannon"},
+ ottoman:{inf:"infantry",spear:"spearman",arch:"janissary",cav:"palacecav",ram:"ram",siege:"mortar"},
+ japan:{inf:"samurai",spear:"ashigaru",arch:"archer",cav:"naginata",ram:"ram",siege:"firearrow"},
+ china:{inf:"infantry",spear:"spearman",arch:"chukonu",cav:"chaincav",ram:"ram",siege:"feihuo"}};
+function rosterOf(s){return ROSTER[s.civ]||ROSTER.china}
+function allowedUnit(s,t){return t==="villager"||
+  Object.values(rosterOf(s)).includes(t)}
+function setU(t,props){Object.assign(UNITS[t],props)}
+setU("villager",{hp:70,cost:{food:40},time:8,desc:"自動採集糧食與木材、自動建造"});
+setU("infantry",{hp:165,atk:14,speed:6.8,cost:{food:55},time:9,age:1,desc:"步兵：剋騎兵"});
+setU("rodeleros",{hp:185,atk:15,speed:6.9,cost:{food:60},time:9,age:1,desc:"西班牙步兵：剋騎兵"});
+setU("samurai",{hp:200,atk:20,speed:7.2,cost:{food:70},time:11,age:1,from:"barracks",cd:.8,desc:"日本步兵：剋騎兵，攻速快"});
+setU("spearman",{hp:140,atk:12,speed:7.0,cost:{food:45,wood:20},time:8,age:1,desc:"長矛兵：剋騎兵最強"});
+setU("ashigaru",{hp:140,atk:13,speed:7.1,cost:{food:45,wood:20},time:8,age:1,from:"barracks",desc:"日本長矛足輕：剋騎兵最強"});
+setU("archer",{hp:95,atk:12,range:15,speed:6.8,cost:{food:30,wood:45},time:9,age:1,desc:"弓兵：剋步兵"});
+setU("longbow",{hp:95,atk:14,range:20,speed:6.8,cost:{food:35,wood:50},time:10,age:1,desc:"英國長弓：剋步兵，射程最遠"});
+setU("hunter",{hp:110,atk:14,range:16,speed:7.4,cost:{food:40,wood:40},time:9,age:1,from:"barracks",desc:"法國獵手：剋步兵，跑得快"});
+setU("janissary",{hp:140,atk:16,range:16,speed:6.6,cost:{food:50,wood:35},time:11,age:1,cd:1.8,desc:"鄂圖曼火槍：剋步兵，傷害高"});
+setU("chukonu",{hp:90,atk:7,range:14,speed:6.9,cost:{food:25,wood:45},time:8,age:1,from:"barracks",cd:.45,desc:"清朝連弩：剋步兵，射速最快"});
+setU("cavalry",{hp:240,atk:17,speed:11,cost:{food:90,wood:30},time:13,age:2,pop:2,desc:"騎兵：剋弓兵"});
+setU("royalknight",{hp:340,atk:22,speed:11,cost:{food:110,wood:40},time:15,age:2,pop:2,desc:"法國重騎：剋弓兵，最耐打"});
+setU("lancero",{hp:230,atk:21,speed:11.6,cost:{food:95,wood:30},time:13,age:2,pop:2,desc:"西班牙槍騎：剋弓兵，衝鋒快"});
+setU("palacecav",{hp:320,atk:21,speed:10.8,cost:{food:105,wood:40},time:15,age:2,pop:2,desc:"鄂圖曼重騎：剋弓兵"});
+setU("naginata",{hp:300,atk:23,speed:11,cost:{food:105,wood:35},time:14,age:2,pop:2,desc:"日本薙刀騎：剋弓兵"});
+setU("chaincav",{hp:300,atk:23,speed:10.8,cost:{food:105,wood:35},time:14,age:2,pop:2,desc:"清朝鏈錘騎：剋弓兵"});
+setU("ram",{hp:540,atk:30,speed:5.4,cost:{wood:120},time:16,age:2,pop:2,desc:"衝車：剋建築"});
+for(const t of["cannon","rocket","mortar","firearrow","feihuo"])
+  setU(t,{hp:210,atk:44,range:25,speed:5.4,cost:{food:80,wood:130},
+    time:20,age:3,pop:3,cd:3.4,splash:4.2,desc:"火炮：剋建築與集團"});
+UNITS.mortar.atk=56;UNITS.mortar.cd=4.2;UNITS.rocket.splash=5;
+for(const t of["infantry","rodeleros","samurai"])UNITS[t].tag="infantry";
+for(const t of["spearman","ashigaru"])UNITS[t].tag="spear";
+for(const t of["archer","longbow","hunter","janissary","chukonu"])UNITS[t].tag="archer";
+for(const t of["cavalry","royalknight","lancero","palacecav","naginata","chaincav"])UNITS[t].tag="cavalry";
+UNITS.ram.tag="siege";
+for(const t of["cannon","rocket","mortar","firearrow","feihuo"])UNITS[t].tag="artillery";
+Object.assign(COUNTER_INFO,{infantry:["步兵","騎兵","弓兵"],
+ spear:["長矛","騎兵（最強）","弓兵"],archer:["弓兵","步兵","騎兵"],
+ cavalry:["騎兵","弓兵","步兵、長矛"],siege:["衝車","建築","騎兵"],
+ artillery:["火炮","建築、集團","騎兵"]});
 const CLIMATES={
  temperate:{name:"溫帶草原",grass:0x7da050,grass2:0x94b464,dry:0xa8945e,dirt:0x7d6444,water:0x46686a,sky:0xb4c9d6,fog:0xbfccc2,pine:0x38603f,oak:0x588544,sand:0xc9b184},
  autumn:{name:"秋日河谷",grass:0x8da254,grass2:0xb0a662,dry:0xb08a52,dirt:0x7d5f42,water:0x4a686c,sky:0xc9c9b4,fog:0xcdc6ae,pine:0x33543a,oak:0xa85f30,sand:0xcdb488},
@@ -692,7 +775,15 @@ const DIFFS={
    counter:true,expand:true,reaction:3.5,raid:6,builds:3,milBld:3,tcs:2,tech:.9,ageEarliest:[225,510,900,1380]},
  expert:{name:"專家",tick:0.55,vill:84,army:96,wave:32,waveMax:56,ageVill:[12,22,30,41],
    counter:true,expand:true,reaction:2,raid:8,builds:3,milBld:4,tcs:3,tech:1,ageEarliest:[195,450,780,1200]}};
-const MAPTYPES={random:{name:"隨機地圖"},river:{name:"河流對峙"},lake:{name:"湖泊之心"},plains:{name:"開闊平原"},coast:{name:"海岸港口"}};
+Object.assign(DIFFS.easy,{tick:2.2,vill:12,army:14,wave:7,waveMax:14,
+  ageVill:[10,16],raid:0,builds:1,milBld:1,tcs:1,ageEarliest:[300,600]});
+Object.assign(DIFFS.normal,{tick:1.3,vill:16,army:20,wave:10,waveMax:17,
+  ageVill:[9,15],raid:3,builds:2,milBld:2,tcs:1,ageEarliest:[210,480]});
+Object.assign(DIFFS.hard,{tick:.9,vill:18,army:26,wave:13,waveMax:22,
+  ageVill:[9,14],raid:4,builds:2,milBld:3,tcs:1,ageEarliest:[170,420]});
+Object.assign(DIFFS.expert,{tick:.6,vill:20,army:32,wave:16,waveMax:28,
+  ageVill:[8,13],raid:5,builds:3,milBld:3,tcs:1,ageEarliest:[140,360]});
+const MAPTYPES={random:{name:"隨機地圖"},river:{name:"河流對峙"},lake:{name:"湖泊之心"},plains:{name:"開闊平原"},coast:{name:"海岸"}};
 /* ---------------- audio (synthesized, original) ---------------- */
 /* ================================================================
    Audio: AoE3-flavoured orchestral folk score + physical SFX.
@@ -2343,17 +2434,16 @@ function buildWorld(){
       worldGroup.add(mesh)})};
   for(const b of m.bases){const dx=b.x<0?1:-1,dz=b.z<0?1:-1;
     placeCluster(b.x+dx*14,b.z+dz*10,6,"berry","food",260);
-    placeCluster(b.x-dx*15,b.z-dz*11,5,"gold","gold",650);
-    placeCluster(b.x+dx*5,b.z-dz*17,4,"stone","stone",550)}
+    placeCluster(b.x-dx*15,b.z-dz*11,5,"berry","food",520);
+    placeCluster(b.x+dx*5,b.z-dz*17,4,"berry","food",440)}
   for(let i=0;i<6;i++){const x=(rng()*2-1)*66,z=(rng()*2-1)*66;
     if(!walkable(x,z)||m.bases.some(b=>dist2(x,z,b.x,b.z)<700))continue;
-    if(i%2)placeCluster(x,z,5,"gold","gold",800);
-    else placeCluster(x,z,5,"stone","stone",700)}
+    placeCluster(x,z,5,"berry","food",620)}
   placeCluster((rng()*2-1)*40,(rng()*2-1)*40,6,"berry","food",300);
-  placeCluster(-17,-24,6,"gold","gold",1200);
-  placeCluster(17,24,6,"gold","gold",1200);
-  placeCluster(-17,26,5,"stone","stone",1000);
-  placeCluster(17,-26,5,"stone","stone",1000);
+  placeCluster(-17,-24,6,"berry","food",900);
+  placeCluster(17,24,6,"berry","food",900);
+  placeCluster(-17,26,5,"berry","food",800);
+  placeCluster(17,-26,5,"berry","food",800);
   /* sheep (food) near bases */
   G.sheep=[];
   for(const b of m.bases)for(let i=0;i<5;i++){
@@ -2483,58 +2573,8 @@ function buildWorld(){
      ()=>.35+rng()*.8,
      ()=>new THREE.Color([0x8a6f3c,0x6e7a3e,0xa8894e][Math.floor(rng()*3)]));
    if(lm2)lm2.renderOrder=1}
-  /* control points */
-  G.controlPoints=[];
-  [[0,-46],[0,46],[0,0]].forEach(p=>{const w=nearestWalk(p[0],p[1]);
-    const pb=new PB();
-    pb.cyl(stoneMat(0x9a958a),2.6,.32,0,.16,0,12);
-    pb.cyl(stoneMat(0xb0aa9c),1.7,.3,0,.42,0,12);
-    pb.cyl(woodMat(0x5d4630),.09,5.6,1.9,2.8,0,6);
-    const grp=pb.build();grp.position.set(w.x,heightAt(w.x,w.z),w.z);worldGroup.add(grp);
-    const ring=new THREE.Mesh(new THREE.RingGeometry(8.6,9.3,44),
-      new THREE.MeshBasicMaterial({color:0xe8c766,transparent:true,opacity:.45,side:THREE.DoubleSide,depthWrite:false}));
-    ring.rotation.x=-Math.PI/2;ring.position.set(w.x,heightAt(w.x,w.z)+.16,w.z);
-    ring.renderOrder=1;worldGroup.add(ring);
-    const banner=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.6,6,1),
-      new THREE.MeshStandardMaterial({color:0x888888,map:texSet("cloth").map,
-        roughness:.92,side:THREE.DoubleSide}));
-    banner.position.set(w.x+3.1,heightAt(w.x,w.z)+4.9,w.z);worldGroup.add(banner);
-    G.controlPoints.push({x:w.x,z:w.z,owner:-1,progress:0,ring:ring,banner:banner,grp:grp})});
-  /* trade sites */
-  G.tradeSites=[];
-  [[-26,-30],[26,30]].forEach(p=>{const w=nearestWalk(p[0],p[1]);
-    const pb=new PB();
-    /* small signpost marker only: no stall building blocking the land */
-    pb.cyl(woodMat(0x6e5233),.11,3.4,0,1.7,0,7);
-    pb.box(woodMat(0x9a7a4e),1.7,.42,.12,.45,2.9,0);
-    pb.box(clothMat(0xa8432e),.5,.62,.1,-.55,2.55,0);
-    pb.box(woodMat(0x9a7a4e),1,1,1,1.5,.5,.8,.4);
-    pb.cyl(woodMat(0x7a5a36),.5,1.05,-1.4,.53,.7,11);
-    pb.cyl(metalMat(0x4a4a4e,.5),.525,.12,-1.4,.84,.7,11);
-    const grp=pb.build();grp.position.set(w.x,heightAt(w.x,w.z),w.z);worldGroup.add(grp);
-    G.tradeSites.push({x:w.x,z:w.z,grp:grp,usedBy:-1})});
-  /* neutral ally settlements (AoE3 native allies): hold to befriend */
-  G.allies=[];
-  [[-38,38,"河畔原住民聚落","food","archer"],[38,-38,"商隊盟友營地","gold","cavalry"],
-   [-52,-18,"林間獵人村","wood","hunter"],[52,18,"礦山工匠鎮","stone","infantry"],
-   [0,64,"草原牧民營","food","lancer"],[0,-64,"河口漁村","gold","skirmisher"],
-   [-64,52,"邊境哨站","gold","spearman"]].forEach((sp,ai)=>{
-    const w=nearestWalk(sp[0],sp[1]);const pb=new PB();
-    /* totem marker only: no village huts occupying buildable land */
-    pb.cyl(stoneMat(0x9a958a),1.5,.3,0,.15,0,10);
-    pb.cyl(woodMat(0x6e5233),.15,5.6,0,2.8,0,7);
-    pb.box(woodMat(0xa8432e),.52,1.5,.52,0,4.4,0);
-    pb.box(woodMat(0x3d7d8a),.44,.9,.44,0,3.1,0);
-    pb.sph(metalMat(0xc9a227,.4),.26,0,5.85,0);
-    const grp=pb.build();grp.position.set(w.x,heightAt(w.x,w.z),w.z);
-    worldGroup.add(grp);
-    const banner=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.25,6,1),
-      new THREE.MeshStandardMaterial({color:0x9a8a6a,map:texSet("cloth").map,
-        roughness:.92,side:THREE.DoubleSide}));
-    banner.position.set(w.x+1.05,heightAt(w.x,w.z)+5.1,w.z);
-    worldGroup.add(banner);
-    G.allies.push({x:w.x,z:w.z,owner:-1,progress:0,grp:grp,banner:banner,
-      name:sp[2],bonus:sp[3],unit:sp[4],spawnT:60})});
+  /* simplified: no control points, trade sites or ally settlements */
+  G.controlPoints=[];G.tradeSites=[];G.allies=[];
   /* no clouds: they blocked the zoomed-out view. Birds stay. */
   G.clouds=[];
   G.birds=[];
@@ -5036,9 +5076,8 @@ function basesFor(mode,mapType){
 function newSide(idx,civKey,name,team,isAI,diff,startRes){
   const mult=startRes==="rich"?2.3:startRes==="poor"?.55:1;
   const s={idx:idx,civ:civKey,name:name,team:team,isAI:!!isAI,diff:diff||"normal",
-    res:{food:Math.round(320*mult),wood:Math.round(260*mult),gold:Math.round(130*mult),
-         stone:Math.round(70*mult)},
-    age:1,techs:new Set(),choices:[],pop:0,popCap:0,alive:true,autoVill:true,autoAlloc:false,shrineMode:"auto",
+    res:{food:Math.round(340*mult),wood:Math.round(260*mult),gold:0,stone:0},
+    age:1,techs:new Set(),choices:[],pop:0,popCap:0,alive:true,autoVill:true,autoAlloc:true,shrineMode:"auto",
     stats:{gathered:0,trained:0,lost:0,built:0,kills:0},
     ai:{t:Math.random()*2,wave:0,attacking:false,lastHurt:-99,planIdx:0,ageAt:0},
     exploreMarks:{},color:TEAM_COLORS[team%4]};
@@ -5048,12 +5087,12 @@ function recomputeMods(s){const m={gather:{food:1,wood:1,gold:1,stone:1},farm:1,
     marketRate:1,trade:1,heal:1,regen:0,popBonus:0,goldTrickle:0,exploreMul:1,fish:1,
     villCost:50,villHp:65,houseCostMul:1,bannerCostMul:1,autoVillTime:38};
   const civ=s.civ;
-  if(civ==="france"){m.villCost=82;m.villHp=88;for(const r in m.gather)m.gather[r]*=1.28;m.cavHp*=1.18}
-  if(civ==="britain"){m.gather.food*=1.15;m.farm*=1.1;m.cavAtk*=.88}
-  if(civ==="spain"){m.research*=1.65;m.exploreMul=2.2;m.gather.gold*=1.15}
-  if(civ==="ottoman"){m.rangedAtk*=1.1;m.siegeAtk*=1.15;m.goldTrickle+=.07}
-  if(civ==="japan"){m.gather.wood*=1.15;m.infAtk*=1.12;m.speed*=1.04;m.buildingHp*=.88}
-  if(civ==="china"){m.popBonus+=10;m.gather.food*=1.06;m.unitHp*=.95}
+  if(civ==="france"){m.villCost=45;m.villHp=85;for(const r in m.gather)m.gather[r]*=1.2;m.cavHp*=1.15}
+  if(civ==="britain"){m.gather.food*=1.15;m.farm*=1.1}
+  if(civ==="spain"){m.infAtk*=1.08;m.speed*=1.05}
+  if(civ==="ottoman"){m.rangedAtk*=1.1;m.siegeAtk*=1.12;m.autoVillTime=18}
+  if(civ==="japan"){m.gather.wood*=1.15;m.infAtk*=1.12;m.farm*=1.15;m.buildingHp*=.94}
+  if(civ==="china"){m.popBonus+=5;m.gather.food*=1.1;m.unitHp*=.97}
   const T=s.techs;
   if(T.has("tools"))for(const r in m.gather)m.gather[r]*=1.12;
   if(T.has("farming"))m.farm*=1.35;
@@ -5095,6 +5134,10 @@ function recomputeMods(s){const m={gather:{food:1,wood:1,gold:1,stone:1},farm:1,
     if(c==="civ_china"){m.popBonus+=20;m.buildingHp*=1.25}
     if(c==="eco2")for(const r in m.gather)m.gather[r]*=1.12;
     if(c==="wonder")m.buildingHp*=1.3}
+  if(s.age>=2){for(const r in m.gather)m.gather[r]*=1.15;
+    m.unitHp*=1.1;m.unitAtk*=1.1}
+  if(s.age>=3){for(const r in m.gather)m.gather[r]*=1.13;
+    m.unitHp*=1.09;m.unitAtk*=1.09;m.buildingHp*=1.2;m.popBonus+=10}
   s.mods=m}
 function costStr(cost){return Object.keys(cost).filter(k=>cost[k]>0)
   .map(k=>RESN[k]+" "+cost[k]).join(" · ")}
@@ -5103,15 +5146,12 @@ function pay(s,cost){for(const k in cost)s.res[k]-=cost[k]}
 function refund(s,cost,frac){for(const k in cost)s.res[k]+=Math.floor(cost[k]*(frac==null?1:frac))}
 function houseType(s){return s.civ==="britain"?"manor":s.civ==="china"?"village":"house"}
 function farmType(s){return s.civ==="japan"?"orchard":"farm"}
-function buildingAge(s,type){return (s.civ==="ottoman"&&type==="workshop")?2:BUILDINGS[type].age}
+function buildingAge(s,type){return BUILDINGS[type].age}
 function unitCost(s,type){const c=Object.assign({},UNITS[type].cost);
   if(type==="villager")c.food=s.mods.villCost;
   if(s.civ==="france"&&(type==="cavalry"||type==="royalknight")){for(const k in c)c[k]=Math.round(c[k]*.85)}
   return c}
 function buildingCost(s,type){const c=Object.assign({},BUILDINGS[type].cost);
-  if(s.civ==="france"&&c.wood)c.wood=Math.round(c.wood*1.12);
-  if(s.civ==="japan"&&c.wood)c.wood=Math.round(c.wood*.88);
-  if(s.civ==="spain"&&type==="temple")for(const k in c)c[k]=Math.round(c[k]*.8);
   if(type==="manor")for(const k in c)c[k]=Math.round(c[k]*s.mods.houseCostMul);
   return c}
 function sideUnits(si){return G.units.filter(u=>u.side===si&&u.hp>0)}
@@ -5505,6 +5545,8 @@ function tradeHeld(team){let n=0;
   return n}
 function tradeTotal(){return (G.tradeSites?G.tradeSites.length:0)+(G.allies?G.allies.length:0)}
 function applyCommand(cmd){const s=G.sides[cmd.side];if(!s||!s.alive)return false;
+  if(["explore","mineWork","market","buildTP","routeUpgrade","monopoly",
+      "shrineMode","toggleAutoVill"].includes(cmd.type))return false;
   const units=(cmd.units||[]).map(entById).filter(u=>u&&u.kind==="unit"&&u.side===cmd.side&&u.hp>0);
   switch(cmd.type){
    case "move":units.forEach(u=>setMove(u,cmd.x,cmd.z,cmd.stance||"move",cmd.queue));
@@ -5532,7 +5574,7 @@ function applyCommand(cmd){const s=G.sides[cmd.side];if(!s||!s.alive)return fals
    case "autoAlloc":{/* per-player switch, executed on the HOST for
         whichever side sent it: a guest toggling it must move the
         guest's villagers, not just flip a local flag nobody reads */
-     s.autoAlloc=!!cmd.on;
+     s.autoAlloc=true; /* economy is always automatic */
      if(s.autoAlloc)for(const u of G.units)
        if(u.side===cmd.side&&u.type==="villager"&&u.state==="idle"&&
           u.hp>0&&!u.garrisoned)autoAssignVillager(u);
@@ -5579,7 +5621,7 @@ function applyCommand(cmd){const s=G.sides[cmd.side];if(!s||!s.alive)return fals
      const per=buildingCost(s,"wall"),cost={};
      for(const k in per)cost[k]=per[k]*segs.length;
      if(!canAfford(s,cost)){
-       if(cmd.side===G.localSide)notify("石材不足：整段城牆需 "+costStr(cost),"warn");
+       if(cmd.side===G.localSide)notify("木材不足：整段城牆需 "+costStr(cost),"warn");
        return false}
      pay(s,cost);
      const built=segs.map(sg=>spawnBuilding(cmd.side,"wall",sg.x,sg.z,sg.rot,false));
@@ -5671,7 +5713,7 @@ function applyCommand(cmd){const s=G.sides[cmd.side];if(!s||!s.alive)return fals
          dist2(u.x,u.z,tc.x,tc.z)<1156){
          u.garrisoned=true;u.state="garrison";u.order=null;u.path=[];
          applyUnitVis(u);u.ring.visible=false;n++}
-       if(cmd.side===G.localSide)notify("警鐘響起："+n+" 位村民駐入中央政務廳","warn")}
+       if(cmd.side===G.localSide)notify("警鐘響起："+n+" 位村民駐入主城","warn")}
      else{let i=0;
        for(const u of G.units)if(u.side===cmd.side&&u.garrisoned){
          u.garrisoned=false;u.state="idle";
@@ -6063,7 +6105,8 @@ function wallSegments(x1,z1,x2,z2){
   for(let i=0;i<n;i++){const f=(i+.5)/n;
     segs.push({x:x1+dx*f,z:z1+dz*f,rot:rot})}
   return segs}
-function canPlace(sideIdx,type,x,z){const def=BUILDINGS[type],s=G.sides[sideIdx];
+function canPlace(sideIdx,type,x,z){if(!ALLOWED_BUILD.has(type))return false;
+  const def=BUILDINGS[type],s=G.sides[sideIdx];
   if(s.age<buildingAge(s,type))return false;if(def.civ&&def.civ!==s.civ)return false;
   if(Math.abs(x)>HALF-4||Math.abs(z)>HALF-4)return false;
   if(inBridgeCorridor(x,z))return false; /* never build on the bridge */
@@ -6089,6 +6132,7 @@ function canPlace(sideIdx,type,x,z){const def=BUILDINGS[type],s=G.sides[sideIdx]
   return true}
 function trainItem(cmd){const s=G.sides[cmd.side],b=entById(cmd.buildingId);
   if(!b||b.side!==cmd.side||b.progress<1||b.queue.length>=15)return false;
+  if(!allowedUnit(s,cmd.item))return false;
   const count=cmd.count||1;let queued=0;
   for(let i=0;i<count;i++){
     let cost,time,popNeed=0,item=null;
@@ -6104,8 +6148,8 @@ function trainItem(cmd){const s=G.sides[cmd.side],b=entById(cmd.buildingId);
     else{const def=UNITS[cmd.item];if(!def)break;
       if(s.age<(def.age||1))break;
       if(def.civ&&def.civ!==s.civ)break;
-      if(def.from!==b.type&&!(cmd.item==="healer"&&["temple","mission"].includes(b.type))&&
-         !(cmd.item==="infantry"&&b.type==="castle"))break;
+      if(def.from!==b.type&&
+         !(cmd.item===rosterOf(s).inf&&b.type==="castle"))break;
       cost=unitCost(s,cmd.item);time=def.time;popNeed=def.pop;item={kind:"unit",key:cmd.item}}
     recalcPop(); /* s.pop already includes every queue's pop */
     if(popNeed&&s.pop+popNeed>s.popCap){
@@ -6115,51 +6159,31 @@ function trainItem(cmd){const s=G.sides[cmd.side],b=entById(cmd.buildingId);
     b.queue.push(item);queued++}
   if(queued&&cmd.side===G.localSide)selDirty=true;
   return queued>0}
-function startAgeUp(s,choice){if(s.age>=5)return false;
+function startAgeUp(s,choice){if(s.age>=MAX_AGE)return false;
   const next=AGES[s.age+1];
   const tc=G.buildings.find(b=>b.side===s.idx&&b.type==="tc"&&b.hp>0&&b.progress>=1);
   if(!tc||tc.queue.some(q=>q.kind==="age"))return false;
   const built=sideBuildings(s.idx).filter(b=>b.progress>=1&&b.type!=="tc").length;
-  if(built<next.req){if(s.idx===G.localSide)notify("需要先建造 "+next.req+" 座建築才能進化","warn");return false}
+  if(built<next.req){if(s.idx===G.localSide)notify("需要先建造 "+next.req+" 座建築才能升級","warn");return false}
   if(!canAfford(s,next.cost)){if(s.idx===G.localSide)notify("資源不足："+costStr(next.cost),"warn");return false}
-  const chDef=ageChoicesFor(s).find(c=>c.k===choice);
-  const grantPop=chDef&&chDef.grant?chDef.grant.reduce((a,t)=>a+UNITS[t].pop,0):0;
-  recalcPop();
-  if(grantPop&&s.pop+grantPop>s.popCap){if(s.idx===G.localSide)
-    notify("人口不足：此方向需預留 "+grantPop+" 人口","warn");return false}
   pay(s,next.cost);
-  tc.queue.push({kind:"age",key:choice,t:next.time,total:next.time,cost:next.cost,pop:grantPop});
+  const t=next.time*(s.civ==="spain"?.7:1);
+  tc.queue.push({kind:"age",key:"age",t:t,total:t,cost:next.cost,pop:0});
   if(s.idx===G.localSide)selDirty=true;
   return true}
-function completeAgeUp(s,choice){s.age++;s.choices.push(choice);recomputeMods(s);recalcPop();
-  selDirty=true;
-  if(choice==="trade")s.res.gold+=400;
-  if(choice==="civ_spain")s.res.gold+=300;
-  if(choice==="eco")s.res.food+=150;
-  if(choice==="def")s.res.stone+=s.age>=3?200:120;
-  if(choice==="wonder"){s.res.gold+=800}
-  const tc0=G.buildings.find(b=>b.side===s.idx&&b.type==="tc"&&b.hp>0);
-  if(tc0){const grant=(type,n)=>{for(let i=0;i<n;i++){
-      const u=spawnUnit(s.idx,type,tc0.x+6+i*1.6,tc0.z+6);sendToRally(tc0,u)}};
-    const allCh=[].concat(...Object.values(AGE_CHOICE),Object.values(CIV_AGE_CHOICE));
-    const cd=allCh.find(c=>c.k===choice);
-    if(cd&&cd.grant)cd.grant.forEach(t=>grant(t,1))}
-  for(const u of G.units)if(u.side===s.idx&&u.type==="explorer"&&u.hp>0){
-    u.maxHp=Math.round(u.maxHp*1.22);u.hp=Math.min(u.maxHp,u.hp+140);
-    u.atkMul=(u.atkMul||1)*1.15;u.mesh.scale.setScalar(1+(s.age-1)*.045)}
-  /* people appearance evolves too: refresh age trim on every unit */
+function completeAgeUp(s,choice){s.age=Math.min(MAX_AGE,s.age+1);
+  recomputeMods(s);recalcPop();selDirty=true;
   for(const u of G.units)if(u.side===s.idx&&u.hp>0){
     if(u.ageTrim){u.mesh.remove(u.ageTrim);u.ageTrim=null}
     u.ageTrim=ageTrimCached(u.type,s.age,s.color);
     if(u.ageTrim)u.mesh.add(u.ageTrim)}
-  /* town appearance evolves: rebuild building meshes with new age trim */
   for(const b of G.buildings)if(b.side===s.idx&&b.hp>0){
     const nm=cloneBuildingMesh(b.type,s.civ,s.age,s.color);
     nm.position.copy(b.mesh.position);nm.rotation.y=b.rot;nm.scale.y=b.mesh.scale.y;
     nm.visible=b.mesh.visible;
     worldGroup.remove(b.mesh);b.mesh=nm;worldGroup.add(nm)}
-  if(s.idx===G.localSide){toast("進入"+AGES[s.age].name+"！");AudioSys.play("fanfare");
-    notify("時代進化："+AGES[s.age].name,"age")}
+  if(s.idx===G.localSide){toast("進入"+AGES[s.age].name+"！全軍與採集強化");AudioSys.play("fanfare");
+    notify("時代升級："+AGES[s.age].name,"age")}
   else notify(CIVS[s.civ].name+" 進入了"+AGES[s.age].name,"age")}
 function marketAction(s,action){const rate=s.mods.marketRate;
   if(!G.market)G.market={food:1,wood:1,stone:1};
@@ -6173,12 +6197,11 @@ function marketAction(s,action){const rate=s.mods.marketRate;
     G.market[r]=clamp(G.market[r]+.055,.55,1.8);return true}
   return false}
 /* ---------------- simulation ---------------- */
-const COUNTER_MUL={heavyInf:{heavyCav:1.6,lightCav:1.6},
- lightInf:{heavyInf:1.35,lightCav:1.4},
- heavyCav:{lightInf:1.6,artillery:1.7},
- lightCav:{heavyCav:1.45,artillery:1.7},
- artillery:{heavyInf:1.5,lightInf:1.5},
- antiArtillery:{artillery:2.0,boat:1.8},
+const COUNTER_MUL={infantry:{cavalry:1.5},
+ spear:{cavalry:2.0},
+ archer:{infantry:1.5,spear:1.3},
+ cavalry:{archer:1.7,artillery:1.6},
+ artillery:{infantry:1.4,spear:1.4,archer:1.3},
  siege:{}};
 function damage(target,amount,attackerSide,attackerCls,attackerType,hit){
   if(!target||target.hp<=0||target.garrisoned)return;
@@ -6259,7 +6282,7 @@ function damage(target,amount,attackerSide,attackerCls,attackerType,hit){
       if(tc){setMove(target,tc.x+(Math.random()*2-1)*6,
           tc.z+(Math.random()*2-1)*6,"move");
         if(target.side===G.localSide)
-          notify("村民遭受遠程攻擊，正在逃回中央政務廳","attack",target.x,target.z)}}}
+          notify("村民遭受遠程攻擊，正在逃回主城","attack",target.x,target.z)}}}
   if(target.kind==="building"&&target.side===G.localSide&&G.time-(G.lastAlarm||0)>14){
     G.lastAlarm=G.time;notify("你的建築正遭受攻擊！","attack",target.x,target.z);AudioSys.play("alarm")}
   if(target.hp<=0)killEntity(target,attackerSide)}
@@ -6911,7 +6934,7 @@ function updateUnit(u,dt){const def=UNITS[u.type],s=G.sides[u.side];
    case "garrison":u.moving=false;break;
    case "idle":u.moving=false;
      if(u.type==="villager"&&s.autoAlloc&&!u.garrisoned&&
-        G.time>=(u._autoRetryAt||0)){
+        G.time>=(u._autoRetryAt||0)&&G.time>=(u._fleeUntil||0)){
        /* a villager with genuinely nothing to do must not rerun the
           full job search (buildings x units + nearest-node scans)
           every tick; success still assigns instantly */
@@ -7851,24 +7874,21 @@ function updateBuilding(b,dt){const s=G.sides[b.side],def=BUILDINGS[b.type];
       b.cd=1.6/(1+Math.min(8,gar)*.12)*(0.9+Math.random()*.2);
       fireProjectile({x:b.x,y:b.y+5.4,z:b.z},t,
         def.atk*s.mods.defAtk*(1+Math.min(8,gar)*.14),b.side,"ranged","arrow")}}
-  if(b.type==="tc"&&s.autoTrainVill&&s.civ!=="ottoman"&&!b.queue.length&&
-     s.pop<s.popCap&&canAfford(s,unitCost(s,"villager")))
-    trainItem({side:s.idx,buildingId:b.id,item:"villager"});
-  /* ottoman auto villagers */
-  if(b.type==="tc"&&s.civ==="ottoman"&&s.autoVill&&s.alive){
-    b.autoT+=dt;if(G._popDirty)recalcPop();
-    if(b.autoT>=s.mods.autoVillTime&&s.pop<s.popCap){b.autoT=0;
-      const v=spawnUnit(b.side,"villager",b.x+5,b.z+5);
-      sendToRally(b,v);
-      if(b.side===G.localSide)notify("城鎮中心自動生產了一位村民","info")}}
-  /* trade cart */
-  if(b.type==="tradepost"){b.cartT-=dt;
-    if(b.cartT<=0){b.cartT=26;spawnCart(b)}}
-  /* shrine income */
-  if(b.type==="shrine"){b.autoT+=dt;
-    if(b.autoT>=4){b.autoT=0;const r=shrineResource(b);
-      s.res[r]+=6;s.stats.gathered+=6;
-      if(b.side===G.localSide)spawnFx(b.x,b.y+3.4,b.z,3,0xf2b8c6)}}}
+  if(b.type==="tc"&&s.alive){
+    const villTarget=[0,12,16,18][s.age]+(s.civ==="ottoman"?2:0);
+    let villN=0;for(const u of G.units)
+      if(u.side===b.side&&u.type==="villager"&&u.hp>0)villN++;
+    const queued=b.queue.filter(q=>q.kind==="unit"&&q.key==="villager").length;
+    if(s.civ==="ottoman"){
+      b.autoT+=dt;if(G._popDirty)recalcPop();
+      if(b.autoT>=s.mods.autoVillTime&&villN+queued<villTarget&&
+         s.pop<s.popCap){b.autoT=0;
+        const v=spawnUnit(b.side,"villager",b.x+5,b.z+5);
+        sendToRally(b,v);
+        if(b.side===G.localSide)notify("主城免費補了一位村民","info")}}
+    else if(!b.queue.length&&villN+queued<villTarget&&
+        s.res.food>=s.mods.villCost+20)
+      trainItem({side:s.idx,buildingId:b.id,item:"villager"})}}
 function shrineResource(b){const s=G.sides[b.side];
   if(s.shrineMode!=="auto")return s.shrineMode;
   let best="food",bestScore=1.2;const counts={food:0,wood:0,gold:0,stone:0};
@@ -8013,8 +8033,7 @@ function aiAssignJob(s,v,res){
         x.order.targetId===b.id).length<2);
     if(farm){assignFarm(v,farm);return true}}
   if(res==="gold"||res==="stone"){
-    const camp=bestMineCamp(s.idx,res,v);
-    if(camp&&assignMine(v,camp,res))return true}
+  }
   const n=aiNode(s,v,res);
   if(n){assignGather(v,n);return true}
   return false}
@@ -8040,16 +8059,10 @@ function aiTick(s,dt){
   const tcs=buildings.filter(b=>b.type==="tc"&&b.progress>=1);
   const count=t=>buildings.filter(b=>b.type===t).length;
   const has=t=>count(t)>0;
-  const popScale=clamp(G.settings.popCap/200,.5,1.5);
-  const villTarget=Math.max(14,Math.min(Math.round(d.vill*popScale),
-    Math.floor(G.settings.popCap*.45)));
-  const armyTarget=Math.max(10,Math.min(Math.round(d.army*popScale),
-    G.settings.popCap-villTarget-4));
+  const villTarget=d.vill,armyTarget=d.army;
   const enemies=G.sides.filter(e=>e.alive&&isEnemy(s.idx,e.idx));
   const enemyArmy=G.units.filter(u=>u.hp>0&&isEnemy(s.idx,u.side)&&
     u.type!=="villager"&&u.type!=="boat"&&u.type!=="explorer");
-  if(s.civ==="japan")s.shrineMode=
-    s.res.food<250?"food":s.res.gold<200?"gold":"auto";
 
   /* ---------- defense (never stops the economy) ---------- */
   let threat=null,threatN=0;
@@ -8093,9 +8106,9 @@ function aiTick(s,dt){
       buildingId:damaged.id,units:[v.id]})}
 
   /* ---------- what are we saving for? ---------- */
-  const nextAge=s.age<5?AGES[s.age+1]:null;
+  const nextAge=s.age<MAX_AGE?AGES[s.age+1]:null;
   const ageVillNeed=nextAge?d.ageVill[s.age-1]:0;
-  const ageTimeForce=[430,800,1240,1680][s.age-1]||1e9;
+  const ageTimeForce=[360,660][s.age-1]||1e9;
   const wantAge=!!nextAge&&!tcs.some(b=>b.queue.some(q=>q.kind==="age"))&&
     G.time>=(d.ageEarliest[s.age-1]||0)&&
     (vills.length>=ageVillNeed||G.time>ageTimeForce);
@@ -8109,10 +8122,7 @@ function aiTick(s,dt){
     army.length>=10&&enemyArmy.length<army.length*2.2;
 
   /* ---------- villager assignment by stockpile feedback ---------- */
-  const baseW=s.age<2?{food:.40,wood:.38,gold:.15,stone:.07}:
-    s.age<3?{food:.36,wood:.34,gold:.21,stone:.09}:
-    s.age<4?{food:.34,wood:.30,gold:.25,stone:.11}:
-    {food:.32,wood:.28,gold:.27,stone:.13};
+  const baseW=s.age<2?{food:.55,wood:.45}:{food:.5,wood:.5};
   const weights={};
   for(const r of RES){
     let w=baseW[r];
@@ -8194,62 +8204,16 @@ function aiTick(s,dt){
   if(!tcs.length&&vills.length>=3)push("tc",{x:home.x,z:home.z});
   if(projCap-s.pop<10&&projCap<G.settings.popCap)
     push(houseType(s),null,99);
-  const farmTarget=Math.min(
-    Math.ceil(desired.food/2)+1,
-    2+s.age*2+Math.floor(vills.length/6),20);
-  const milCore=s.civ==="china"?"waracademy":
-    s.civ==="japan"?"dojo":"barracks";
-  const barracksN=s.age<2?0:s.age<3?1:
-    s.age<4?Math.min(2,d.milBld):d.milBld;
-  const stableN=s.age<2?0:s.age<4?1:Math.min(2,Math.ceil(d.milBld/2));
-  const workshopN=s.age<buildingAge(s,"workshop")?0:
-    s.age<4?1:Math.min(2,Math.ceil(d.milBld/2));
-  /* age I economy skeleton, then military core the moment
-     age II lands — farms never again eat the barracks' wood */
-  push(farmType(s),null,2);
-  if(s.civ==="japan")push("shrine",null,1);
-  push("lumbercamp",veinSpot("wood"),1);
-  const liveCamps=buildings.filter(b=>b.type==="miningcamp"&&
-    b.progress>=1&&mineVein(b)).length;
-  if(liveCamps<1)push("miningcamp",veinSpot("gold"),99);
-  push(farmType(s),null,3);
-  if(s.age>=2)push(milCore,towardEnemy(13),1);
-  if(s.age>=2)push("stable",towardEnemy(11),1);
+  const farmTarget=2+s.age;
   push(farmType(s),null,farmTarget);
-  if(s.age>=2)push("market",null,1);
-  if(s.age>=2)push("academy",null,1);
-  if(s.age>=2&&liveCamps<2)push("miningcamp",veinSpot("stone"),99);
-  if(s.age>=2)push("warehouse",null,1);
-  if(s.age>=2)push("livestock",null,1);
-  const civBld={britain:"mint",france:"frontier",spain:"mission",
-    ottoman:"mosque",japan:"teahouse",china:"bank"}[s.civ];
-  if(s.age>=2&&civBld)push(civBld,null,1);
-  if(s.age>=2)push("temple",null,1);
-  push(milCore,towardEnemy(15),barracksN);
-  if(s.civ!=="china"&&s.civ!=="japan"&&count("barracks")<barracksN)
-    push("barracks",towardEnemy(15),barracksN);
-  if((s.civ==="china"||s.civ==="japan")&&s.age>=3&&!has("barracks"))
-    push("barracks",towardEnemy(14),1);
-  push("stable",towardEnemy(13),stableN);
-  push("workshop",towardEnemy(12),workshopN);
-  if(s.age>=2)push("tower",towardEnemy(17),1);
-  if(s.age>=3)push("castle",towardEnemy(19),1);
-  if(s.age>=3)push("tower",towardEnemy(20),2);
-  if(s.age>=3)push("craft",null,1);
-  if(d.expand&&count("tc")<d.tcs&&s.age>=(d.tcs>=3?3:2)&&
-     vills.length>=28&&s.res.wood>330)
-    push("tc",towardEnemy(30)||{x:home.x+26,z:home.z},d.tcs);
-  if(d.expand&&s.age>=3&&liveCamps<3)
-    push("miningcamp",veinSpot("gold"),99);
-  if(s.age>=4)push("livestock",null,2);
-  if(s.age>=4&&count("castle")<2&&d.milBld>=3)
-    push("castle",towardEnemy(24),2);
-  if(s.age>=4&&count("tower")<3&&d.milBld>=3)
-    push("tower",towardEnemy(23),3);
-  if(s.res.stone>900&&s.res.gold>900)
-    push("castle",towardEnemy(26),4);
-  if(s.res.stone>1100)push("tower",towardEnemy(25),6);
-  if(s.res.wood>500)push(farmType(s),null,farmTarget+3);
+  push("barracks",towardEnemy(13),s.age<2?1:2);
+  if(s.age>=2){
+    push("stable",towardEnemy(11),d.milBld>=3?2:1);
+    push("workshop",towardEnemy(12),1);
+    push("tower",towardEnemy(17),1)}
+  if(s.age>=3){
+    push("castle",towardEnemy(19),1);
+    push("tower",towardEnemy(20),2)}
   if(projCap-s.pop<15&&projCap<G.settings.popCap)
     push(houseType(s),null,99);
   /* orphaned foundations (builder killed / explorer fled)
@@ -8270,85 +8234,10 @@ function aiTick(s,dt){
       if(blockedRes&&cost[blockedRes]>=100)continue;
       continue}
     if(aiBuild(s,item.type,item.prefer))started++}
-  /* dock + trade post expansion */
-  if(d.expand&&s.age>=2&&!has("dock")&&foundations+started<d.builds+1)
-    aiBuild(s,"dock",home);
-
-  /* ottoman free villagers also stop at the target, or they
-     crowd out the army at the population cap */
-  if(s.civ==="ottoman")s.autoVill=vills.length<villTarget;
-  /* ---------- villagers from every town center ---------- */
-  const queuedVill=tcs.reduce((a,b)=>a+
-    b.queue.filter(q=>q.kind==="unit"&&q.key==="villager").length,0);
-  for(const tc of tcs){
-    if(vills.length+queuedVill>=villTarget)break;
-    if(tc.queue.length>=2)continue;
-    if(tc.queue.some(q=>q.kind==="age"))continue;
-    /* only pause villager production when the age-up is nearly
-       saved for; starving the economy to save food backfires */
-    if(saveAge&&s.res.food>nextAge.cost.food*.72&&
-       s.res.food<nextAge.cost.food+s.mods.villCost)continue;
-    if(s.res.food>s.mods.villCost)
-      applyCommand({side:s.idx,type:"train",buildingId:tc.id,
-        item:"villager"})}
-
   /* ---------- age up as soon as the town can support it ---------- */
   if(wantAge&&canAfford(s,nextAge.cost)&&tcs.length){
     const built=buildings.filter(b=>b.progress>=1&&b.type!=="tc").length;
-    if(built>=nextAge.req){
-      const choices=ageChoicesFor(s);
-      const pick=s.age===1?(d.milBld>=3?choices[1]:choices[0]):
-        s.age===2?choices[1]:
-        s.age===3?(army.length<armyTarget*.5?choices[1]:choices[0]):
-        (s.pop>=s.popCap-8?choices[0]:choices[1]);
-      startAgeUp(s,pick.k)}}
-
-  /* ---------- research, in priority order ---------- */
-  const techOrder=["tools","farming","saw","mining","forge","drill",
-    "masonry",CIVS[s.civ].uniqueTech,"trade","armor","gunpowder",
-    "medicine",s.civ==="china"||s.civ==="britain"?"commercial":
-    "agrarian","logistics","mobility","fortify"];
-  for(const k of techOrder){
-    const t=TECHS.find(x=>x.k===k);
-    if(!t||s.techs.has(k)||s.age<t.age)continue;
-    if(t.req&&!s.techs.has(t.req))continue;
-    if(t.excl&&s.techs.has(t.excl))continue;
-    if(!canAfford(s,t.cost))continue;
-    /* keep a working surplus; easier AIs research only when rich */
-    const gate=260-200*d.tech;
-    if(RES.some(r=>t.cost[r]&&s.res[r]-t.cost[r]<gate))continue;
-    if(saveAge&&RES.some(r=>t.cost[r]&&saveAge[r]&&
-        s.res[r]-t.cost[r]<saveAge[r]*(ageFundLock?1:.6)))continue;
-    const b=buildings.find(b=>b.type===t.from&&b.progress>=1&&
-      b.queue.length<2&&!b.queue.some(q=>q.key===k));
-    if(!b)continue;
-    if(["barracks","stable","workshop","dojo","waracademy"]
-        .includes(b.type)&&army.length<armyTarget*.55&&
-        !["forge","armor","drill"].includes(k))continue;
-    if(applyCommand({side:s.idx,type:"train",buildingId:b.id,
-        item:"tech:"+k}))break}
-
-  /* ---------- market: never hoard one resource, starve another ---------- */
-  if(has("market")){
-    let trades=0;
-    for(const r of["food","wood","stone"]){
-      if(trades>=2)break;
-      const goldNeed=(saveAge&&saveAge.gold&&s.res.gold<saveAge.gold)||
-        s.res.gold<160;
-      if(s.res[r]>1050||(goldNeed&&s.res[r]>750)){
-        if(marketAction(s,"sell:"+r))trades++}}
-    for(const r of["food","wood","stone"]){
-      if(trades>=3)break;
-      if(s.res[r]<150&&s.res.gold>420&&
-         !(saveAge&&saveAge.gold&&s.res.gold<saveAge.gold+200))
-        if(marketAction(s,"buy:"+r))trades++}
-    /* convert a gold mountain into the missing age-up resource
-       instead of hoarding 2000 gold in age III */
-    if(saveAge)for(const r of["food","wood","stone"]){
-      if(trades>=5)break;
-      if(saveAge[r]&&s.res[r]<saveAge[r]&&
-         s.res.gold>(saveAge.gold||0)+320)
-        if(marketAction(s,"buy:"+r))trades++}}
+    if(built>=nextAge.req)startAgeUp(s)}
 
   /* ---------- army production to a composition ---------- */
   const clsCount={infantry:0,ranged:0,cavalry:0,siege:0,support:0};
@@ -8363,8 +8252,9 @@ function aiTick(s,dt){
   const armyQueued=buildings.reduce((a,b)=>a+b.queue.filter(q=>
     q.kind==="unit"&&q.key!=="villager"&&q.key!=="boat").length+
     b.queue.filter(q=>q.kind==="banner").length*3,0);
-  const comp=s.age<3?{infantry:.45,ranged:.35,cavalry:.20,siege:0,support:0}:
-    {infantry:.33,ranged:.30,cavalry:.23,siege:.09,support:.05};
+  const comp=s.age<2?{infantry:.55,ranged:.45,cavalry:0,siege:0,support:0}:
+    s.age<3?{infantry:.4,ranged:.3,cavalry:.2,siege:.1,support:0}:
+    {infantry:.35,ranged:.28,cavalry:.22,siege:.15,support:0};
   const enemyCls={infantry:0,ranged:0,cavalry:0,siege:0};
   if(d.counter)enemyArmy.forEach(u=>{
     const c=UNITS[u.type].cls;if(enemyCls[c]!=null)enemyCls[c]++});
@@ -8374,122 +8264,45 @@ function aiTick(s,dt){
     sc+=(want-(clsCount[def.cls]||0))/Math.max(4,want);
     if(def.civ===s.civ)sc+=.22;
     if(d.counter){
-      if((t==="spearman"||t==="ashigaru")&&enemyCls.cavalry>4)sc+=.8;
-      if(def.cls==="cavalry"&&enemyCls.ranged>5)sc+=.55;
-      if(def.cls==="ranged"&&enemyCls.infantry>6)sc+=.45;
-      if(def.cls==="siege"&&enemyArmy.length>14)sc+=.35}
+      if(def.tag==="spear"&&enemyCls.cavalry>3)sc+=.9;
+      if(def.cls==="cavalry"&&enemyCls.ranged>4)sc+=.6;
+      if(def.cls==="ranged"&&enemyCls.infantry>5)sc+=.5;
+      if(def.cls==="siege")sc+=.25}
     if(t==="healer"&&clsCount.support>=2)sc-=3;
     if(def.cls==="siege"&&clsCount.siege>=Math.max(3,armyTarget*.12))
       sc-=2;
     return sc};
   const milBuildings=buildings.filter(b=>b.progress>=1&&
-    ["barracks","stable","workshop","waracademy","castle","dojo",
-     "frontier","temple","mission","market","dock","navalyard"]
-     .includes(b.type));
+    ["barracks","stable","workshop","castle"].includes(b.type));
   for(const b of milBuildings){
-    const qCap=(s.res.food+s.res.wood+s.res.gold+s.res.stone>4200)?4:
-      (s.res.food+s.res.gold>1400)?3:2;
-    if(b.queue.length>=qCap)continue;
-    if(army.length+armyQueued>=armyTarget&&b.type!=="dock")continue;
+    if(b.queue.length>=3)continue;
+    if(army.length+armyQueued>=armyTarget)continue;
     if(s.pop>=s.popCap-1)continue;
-    let item=null;
-    if(b.type==="dock"||b.type==="navalyard"){
-      const war=Object.keys(UNITS).filter(t=>UNITS[t].from===b.type&&
-        UNITS[t].civ===s.civ&&s.age>=(UNITS[t].age||1));
-      const queuedBoats=b.queue.filter(q=>q.kind==="unit").length;
-      if(boats.length+queuedBoats<4&&b.type==="dock")item="boat";
-      else if(war.length&&boats.length+queuedBoats<7&&
-          s.res.wood>420)item=war[0];
-      else continue}
-    else if(b.type==="market"){
-      const mercs=army.filter(u=>u.type==="mercenary").length;
-      if(s.res.gold>900&&army.length<armyTarget&&
-         mercs<(s.res.gold>2500?10:5)&&
-         !(saveAge&&saveAge.gold&&s.res.gold-220<saveAge.gold))
-        item="mercenary";
-      else continue}
-    else if(b.type==="waracademy"){
-      const bs=BANNERS.filter(x=>s.age>=(x.age||2)&&
-        canAfford(s,Object.fromEntries(Object.entries(x.cost)
-          .map(([k,v])=>[k,Math.round(v*s.mods.bannerCostMul)]))));
-      if(!bs.length)continue;
-      bs.sort((a,b2)=>{
-        const score=bn=>bn.units.reduce((acc,t)=>acc+unitScore(t),0);
-        return score(b2)-score(a)});
-      item=bs[0].k}
-    else{
-      const pool=Object.keys(UNITS).filter(t=>{
-        const def=UNITS[t];
-        if(def.civ&&def.civ!==s.civ)return false;
-        if(s.age<(def.age||1))return false;
-        if(def.from===b.type)return true;
-        if(t==="healer"&&["temple","mission"].includes(b.type))
-          return true;
-        if(t==="infantry"&&b.type==="castle")return true;
-        return false});
-      if(!pool.length)continue;
-      pool.sort((a,b2)=>unitScore(b2)-unitScore(a));
-      item=pool.find(t=>{
-        if(t==="healer"&&clsCount.support>=2)return false;
-        if(UNITS[t].cls==="siege"&&
-           clsCount.siege>=Math.max(3,armyTarget*.12))return false;
-        const cost=unitCost(s,t);
-        if(!canAfford(s,cost))return false;
-        if(saveAge&&RES.some(r=>cost[r]&&saveAge[r]&&
-            s.res[r]-cost[r]<saveAge[r]*(ageFundLock?1:.55)))
-          return false;
-        return true})||null;
-      if(!item)continue}
+    const pool=Object.keys(UNITS).filter(t=>{
+      const def=UNITS[t];
+      if(!allowedUnit(s,t)||t==="villager")return false;
+      if(s.age<(def.age||1))return false;
+      return def.from===b.type||(t===rosterOf(s).inf&&b.type==="castle")});
+    if(!pool.length)continue;
+    pool.sort((a,b2)=>unitScore(b2)-unitScore(a));
+    const item=pool.find(t=>{
+      if(UNITS[t].cls==="siege"&&
+         clsCount.siege>=Math.max(3,armyTarget*.16))return false;
+      const cost=unitCost(s,t);
+      if(!canAfford(s,cost))return false;
+      if(saveAge&&RES.some(r=>cost[r]&&saveAge[r]&&
+          s.res[r]-cost[r]<saveAge[r]*(ageFundLock?1:.55)))
+        return false;
+      return true})||null;
     if(item&&applyCommand({side:s.idx,type:"train",
-        buildingId:b.id,item:item})){
-      if(UNITS[item])tally(item)}}
-
-  /* ---------- explorer: hunt, trade post, scout, flee ---------- */
-  if(explorer&&!explorer.downed){
-    const ex=explorer;
-    const nearEnemy=enemyArmy.some(e=>
-      dist2(e.x,e.z,ex.x,ex.z)<1150);
-    if((ex.hp<ex.maxHp*.55||nearEnemy)&&ai.exMode!=="flee"){
-      ai.exMode="flee";
-      setMove(ex,home.x+5,home.z+5,"move")}
-    else if(ai.exMode==="flee"){
-      if(ex.state==="idle"){
-        if(!ai.exFleeSince)ai.exFleeSince=G.time;
-        if(ex.hp>ex.maxHp*.6||G.time-ai.exFleeSince>35){
-          ai.exMode=null;ai.exFleeSince=0}}
-      else ai.exFleeSince=0}
-    else if(d.expand&&!has("tradepost")&&s.res.wood>=170&&
-        G.tradeSites.some(t=>t.usedBy<0)&&ai.exMode!=="tp"){
-      ai.exMode="tp";
-      applyCommand({side:s.idx,type:"buildTP",units:[ex.id]})}
-    else if(ai.exMode==="tp"&&ex.state==="idle"){
-      const tp=buildings.find(b=>b.type==="tradepost"&&b.progress<1);
-      if(tp)assignBuild(ex,tp);else ai.exMode=null}
-    else if(ex.state==="idle"){
-      if(G.time<100){
-        const deer=G.nodes.filter(n=>n.kind==="deer"&&n.alive&&
-            !n.carcass&&dist2(n.x,n.z,home.x,home.z)<2600)
-          .sort((a,b)=>dist2(a.x,a.z,ex.x,ex.z)-
-            dist2(b.x,b.z,ex.x,ex.z))[0];
-        if(deer)setMove(ex,deer.x,deer.z,"attackmove");
-        else ai.exMode="scout"}
-      else{
-        /* orbit the nearest enemy town at scouting distance */
-        const e=enemies[0]&&G.buildings.find(b=>
-          b.side===enemies[0].idx&&b.type==="tc");
-        if(e){const a=(ai.scoutA=(ai.scoutA||0)+1.9);
-          const px=clamp(e.x+Math.cos(a)*40,-HALF+10,HALF-10),
-                pz=clamp(e.z+Math.sin(a)*40,-HALF+10,HALF-10);
-          const w=nearestWalk(px,pz);
-          setMove(ex,w.x,w.z,"move")}
-        else setMove(ex,0,0,"move")}}}
+        buildingId:b.id,item:item}))tally(item)}
 
   /* ---------- military operations ---------- */
   const staging=towardEnemy(15)||{x:home.x,z:home.z};
   const guardN=Math.max(3,Math.round(armyTarget*
     (d.milBld>=3?.12:.22)));
   /* raids: cavalry hits the enemy resource line */
-  if(d.raid>0&&!defending&&!ai.raid&&G.time>(ai.raidNext||420)){
+  if(d.raid>0&&!defending&&!ai.raid&&G.time>(ai.raidNext||300)){
     const cav=army.filter(u=>UNITS[u.type].cls==="cavalry"&&
       u.state!=="attack");
     const evills=G.units.filter(u=>u.hp>0&&u.type==="villager"&&
@@ -8516,7 +8329,7 @@ function aiTick(s,dt){
       ai.raid=null}}
   const raidIds=new Set(ai.raid?ai.raid.ids:[]);
   /* attack waves */
-  const firstAt=d.milBld>=4?340:d.milBld>=3?400:d.milBld>=2?470:580;
+  const firstAt=d.milBld>=3?300:d.milBld>=2?390:480;
   let waveNeed=Math.min(d.waveMax,d.wave+(ai.wave||0)*3);
   if(d.counter&&enemyArmy.length>waveNeed)
     waveNeed=Math.min(d.waveMax,Math.round(enemyArmy.length*.95));
@@ -8579,13 +8392,6 @@ function aiTick(s,dt){
             setMove(u,lead.x,lead.z,"attackmove"));
           ai.attackIds=(ai.attackIds||[]).concat(
             join.map(u=>u.id))}}}}
-  /* territory control point */
-  if((G.settings.victory==="territory"||
-      (G.settings.custom&&G.settings.custom.territory))&&
-      army.length>=8&&!ai.attacking&&!defending){
-    const cp=G.controlPoints.find(c=>c.owner!==s.team);
-    if(cp)army.filter(u=>u.state==="idle").slice(0,7)
-      .forEach(u=>setMove(u,cp.x,cp.z,"attackmove"))}
   /* idle soldiers gather at the staging point, not scattered
      around production buildings */
   if(!defending){
@@ -8705,31 +8511,25 @@ function updateFog(){const vis=G.fogVisible,exp=G.fogExplored;vis.fill(0);
   if(G.allies)for(const al of G.allies){
     const seen=!!exp[fogIdx(al.x,al.z)];
     al.grp.visible=seen;al.banner.visible=seen}
-  /* exploration % + Spain rewards */
-  G.exploredPct=expSum/exp.length;
-  const ls=G.sides[G.localSide];
-  for(const markPct of[.18,.35,.55,.75])if(G.exploredPct>=markPct&&!ls.exploreMarks[markPct]){
-    ls.exploreMarks[markPct]=1;const mul=ls.mods.exploreMul;
-    ls.res.food+=Math.round(90*mul);ls.res.gold+=Math.round(110*mul);
-    notify("探索獎勵（地圖 "+Math.round(markPct*100)+"%）：食物/黃金","info");
-    AudioSys.play("coin")}}
+  G.exploredPct=expSum/exp.length}
 /* ---------------- victory ---------------- */
-function teamStrength(team){return (G.territory[team]||0)*4+
-  G.units.filter(u=>u.hp>0&&G.sides[u.side].team===team).length+
-  G.buildings.filter(b=>b.hp>0&&G.sides[b.side].team===team).length*3}
+function teamStrength(team){
+  let sc=0;
+  for(const u of G.units)if(u.hp>0&&G.sides[u.side].team===team)
+    sc+=u.type==="villager"?.5:1;
+  for(const b of G.buildings)if(b.hp>0&&G.sides[b.side].team===team)
+    sc+=b.type==="tc"?12:3;
+  for(const s of G.sides)if(s.team===team&&s.alive)sc+=s.age*6;
+  return sc}
 function checkVictory(){if(G.winner!=null)return;
-  if(G.monopoly){const held=tradeHeld(G.monopoly.team),total=tradeTotal();
-    if(held*2<=total){notify("貿易壟斷被打破","warn");G.monopoly=null}
-    else{G.monopoly.t-=1.2;
-      if(G.monopoly.t<=0)return endGame(G.monopoly.team)}}
   const teams=[...new Set(G.sides.map(s=>s.team))];
   const aliveTeams=teams.filter(t=>G.sides.some(s=>s.team===t&&s.alive));
   if(aliveTeams.length<=1&&G.sides.length>1)return endGame(aliveTeams[0]);
-  const v=G.settings.victory,custom=G.settings.custom||{};
-  if(v==="territory"||custom.territory)
-    for(const t of teams)if((G.territory[t]||0)>=100)return endGame(t);
-  if(custom.timeLimit&&G.time>=custom.timeLimit*60){
-    let best=teams[0];for(const t of teams)if(teamStrength(t)>teamStrength(best))best=t;
+  if(G.time>=MATCH_LIMIT){
+    let best=aliveTeams[0];
+    for(const t of aliveTeams)
+      if(teamStrength(t)>teamStrength(best))best=t;
+    notify("15 分鐘到：以軍力與建築判定勝負","age");
     return endGame(best)}}
 function endGame(team){if(G.winner!=null)return;G.winner=team;G.over=true;
   const won=team===G.sides[G.localSide].team;
@@ -8991,7 +8791,7 @@ function autoAssignVillager(u){const s=G.sides[u.side];
     else if(v.state==="farm"){counts.food++;
       if(v.order)farmWorkers.set(v.order.targetId,
         (farmWorkers.get(v.order.targetId)||0)+1)}}
-  const want={food:.4,wood:.26,gold:.22,stone:.12};
+  const want={food:.55,wood:.45};
   const total=Math.max(1,Object.values(counts).reduce((a,b)=>a+b,0));
   /* most-understaffed resource first, but fall through ALL of them:
      if the best resource has no reachable node left, take the next
@@ -9003,9 +8803,6 @@ function autoAssignVillager(u){const s=G.sides[u.side];
         (b.type==="farm"||b.type==="orchard")&&b.progress>=1&&
         (farmWorkers.get(b.id)||0)<2);
       if(farm){assignFarm(u,farm);return true}}
-    if(r==="gold"||r==="stone"){
-      const camp=bestMineCamp(u.side,r,u);
-      if(camp&&assignMine(u,camp,r))return true}
     const n=nearestNode(u,r);
     if(n){assignGather(u,n);return true}}
   /* nothing left to gather: repair the most damaged building */
@@ -9017,12 +8814,13 @@ function autoAssignVillager(u){const s=G.sides[u.side];
   return false}
 /* ---------------- game init ---------------- */
 const SETTINGS={civ:"china",opponent:"random",diff:"normal",mapType:"river",climate:"temperate",
-  victory:"conquest",startRes:"standard",popCap:200,aiCount:1,speed:1,
+  victory:"conquest",startRes:"standard",popCap:80,aiCount:1,speed:1,
   custom:{conquest:true,territory:false,timeLimit:0}};
 let QUALITY=SOFTWARE_GL?"low":(innerWidth<820||navigator.maxTouchPoints>1)?"medium":"high";
 function initGame(opts){opts=opts||{};
   applyQuality(QUALITY);
   const settings=Object.assign({},SETTINGS,opts.settings||{});
+  settings.popCap=80;settings.victory="conquest";settings.startRes="standard";
   const seed=opts.seed||(Math.random()*1e9|0);
   if(settings.mapType==="random")
     settings.mapType=["river","lake","plains","coast"][seed%4];
@@ -9033,7 +8831,7 @@ function initGame(opts){opts=opts||{};
   G={mode:"playing",settings:settings,seed:seed,time:0,speed:settings.speed||1,paused:false,
     over:false,winner:null,units:[],buildings:[],nodes:[],projectiles:[],fx:[],carts:[],
     selection:[],territory:{},localSide:opts.localSide||0,isHost:opts.isHost!==false,
-    online:!!opts.online,autoAlloc:false,stance:"attackmove",queueMode:false,
+    online:!!opts.online,autoAlloc:true,stance:"attackmove",queueMode:false,
     exploredPct:0,cam:{x:0,z:0,dist:62,yaw:0,pitch:.94},notifications:[],unread:0,
     map:{seed:seed,type:settings.mapType,climate:settings.climate,
       noise:makeNoise(mulberry(seed^0x51f7)),meander:5+rng()*5,
@@ -9045,30 +8843,26 @@ function initGame(opts){opts=opts||{};
   _id=1; /* deterministic ids: host and clients agree on node/unit ids */
   buildWorld();
   if(!opts.save)seatDefs.forEach((sd,i)=>{
-    const b=G.map.bases[i];
+    const b=G.map.bases[i],dx=b.x<0?1:-1,dz=b.z<0?1:-1;
     const tc=spawnBuilding(i,"tc",b.x,b.z,b.x<0?Math.PI/4:-Math.PI*3/4,true);
-    tc.rally={x:b.x+(b.x<0?8:-8),z:b.z+(b.z<0?8:-8)};
-    spawnBuilding(i,houseType(G.sides[i]),b.x+(b.x<0?-8:8),b.z+(b.z<0?-3:3),0,true);
-    for(let v=0;v<6;v++){const a=v/6*6.283;
+    tc.rally={x:b.x+dx*8,z:b.z+dz*8};
+    spawnBuilding(i,houseType(G.sides[i]),b.x-dx*9,b.z-dz*4,0,true);
+    spawnBuilding(i,farmType(G.sides[i]),b.x-dx*8,b.z+dz*8,0,true);
+    const bk=spawnBuilding(i,"barracks",b.x+dx*11,b.z-dz*5,0,true);
+    bk.rally={x:b.x+dx*14,z:b.z+dz*4};
+    for(let v=0;v<8;v++){const a=v/8*6.283;
       const u=spawnUnit(i,"villager",b.x+Math.cos(a)*6.5,b.z+Math.sin(a)*6.5);
-      const res=v<3?"food":v<5?"wood":"gold";
-      const n=nearestNode(u,res);if(n)assignGather(u,n)}
-    if(settings.startRes==="rich")for(let v=0;v<4;v++)
-      spawnUnit(i,"villager",b.x+8-v*2,b.z+8);
-    {const ex=spawnUnit(i,"explorer",b.x+(b.x<0?9:-9),b.z+4);
-     const civ=G.sides[i].civ;
-     if(civ==="britain"){ex.sight=34;ex.atkMul=1.15}        /* long sight, marksman */
-     else if(civ==="france"){ex.maxHp=640;ex.hp=640;ex.speedMul=1.12}
-     else if(civ==="spain"){ex.crackCd=3.2} /* conquistador */
-     else if(civ==="ottoman"){ex.maxHp=700;ex.hp=700;ex.atkMul=1.2}
-     else if(civ==="japan"){ex.speedMul=1.18;ex.healAura=2.2}
-     else if(civ==="china"){ex.maxHp=620;ex.hp=620;ex.tpDiscount=.6}}
+      const n=nearestNode(u,v<5?"food":"wood");if(n)assignGather(u,n)}
+    const r=rosterOf(G.sides[i]);
+    [r.spear,r.spear,r.arch,r.arch].forEach((t,k)=>{
+      const u=spawnUnit(i,t,b.x+dx*(12+k*1.8),b.z+dz*3+(k-1.5)*1.8);
+      u.rot=Math.atan2(dx,dz)});
   });
   G.market={food:1,wood:1,stone:1};G.explorerRespawn=[];
   recalcPop();
   const lb=G.map.bases[G.localSide];
   G.cam.x=lb.x;G.cam.z=lb.z;G.cam.dist=58;G.cam.yaw=0;G.cam.pitch=.94; /* default: face map top (north) on every seat */
-  buildLeftRail();
+  buildLeftRail();setPanelState(innerHeight>innerWidth?1:2);
   /* no pre-explored bubble: only what your town and units can see is
      revealed; the rest of the map starts black */
   fogUniforms.uFogOn.value=1;
@@ -9076,7 +8870,7 @@ function initGame(opts){opts=opts||{};
   updateFog();updateTopbar();renderSelection();updateObjective();
   closeHudPanels(); /* no panel from a previous match carries over */
   $("#menu").classList.add("hidden");$("#hud").classList.remove("hidden");
-  notify("對局開始：發展你的文明","info");
+  notify("對局開始：村民自動工作，按底部按鈕出兵進攻","info");
   toast(CIVS[G.sides[G.localSide].civ].name+" · "+AGES[1].name);
 }
 function startSingle(){AudioSys.init();
@@ -9577,7 +9371,7 @@ function updateTopbar(){if(!G||!G.sides)return;const s=G.sides[G.localSide];
     _setText(r.res[res],"res"+res,String(Math.floor(s.res[res])),last);
   _setText(r.pop,"pop",String(s.pop),last);
   _setText(r.popCap,"popCap","/"+s.popCap,last);
-  _setText(r.age,"age",AGES[s.age].name+" "+roman(s.age)+"/V",last);
+  _setText(r.age,"age",AGES[s.age].name+" "+roman(s.age)+"/III",last);
   _setText(r.time,"time",fmtTime(G.time),last);
   _setText(r.pause,"pause",G.paused?"▶":"❚❚",last);
   _setText(r.speed,"speed",G.speed+"×",last);
@@ -9587,23 +9381,14 @@ function updateTopbar(){if(!G||!G.sides)return;const s=G.sides[G.localSide];
   const menuOn=!$("#moreMenu").classList.contains("hidden");
   if(last.menuOn!==menuOn){last.menuOn=menuOn;
     r.menu.classList.toggle("on",menuOn)}
-  updatePlayerDots();
+  updatePlayerDots();refreshQuickBar();
   updateObjective()}
 function updateObjective(){if(!G||!G.sides)return;const s=G.sides[G.localSide];
-  const v=G.settings.victory;let txt="";
+  let txt="";
   if(G.over)txt=G.winner===s.team?"勝利！":"戰敗";
-  else if(v==="territory")txt="領土控制：我方 "+Math.floor(G.territory[s.team]||0)+" / 100（佔領據點累積）";
-  else if(v==="custom"){const c=G.settings.custom;const parts=[];
-    if(c.territory)parts.push("領土 "+Math.floor(G.territory[s.team]||0)+"/100");
-    if(c.timeLimit)parts.push("剩餘 "+fmtTime(Math.max(0,c.timeLimit*60-G.time)));
-    if(c.conquest)parts.push("消滅敵方城鎮中心");
-    txt="自訂勝利："+parts.join(" · ")}
   else{const enemies=G.sides.filter(e=>e.alive&&isEnemy(G.localSide,e.idx));
-    txt="征服：消滅敵方城鎮中心（剩餘敵對文明 "+enemies.length+"）"}
-  let idle=0;
-  for(const u of G.units)
-    if(u.side===G.localSide&&u.type==="villager"&&u.state==="idle")idle++;
-  if(idle>0&&G.time>20)txt+="　·　閒置村民 "+idle;
+    txt="摧毀敵方主城（剩 "+enemies.length+"）· 剩餘 "+
+      fmtTime(Math.max(0,MATCH_LIMIT-G.time))}
   const el=$("#objective");
   if(el.textContent!==txt)el.textContent=txt}
 function goHome(){const tc=G.buildings.find(b=>b.side===G.localSide&&b.type==="tc"&&b.hp>0);
@@ -9635,9 +9420,7 @@ function updateIdleBtn(){const el=$("#idleBadge");if(!el||!G.sides)return;
   el.textContent=idle;el.style.display=idle?"block":"none"}
 let _prodSig=null;
 function queueItemName(s,q){
-  return q.kind==="age"?(AGES[s.age+1]||AGES[5]).name:
-    q.kind==="tech"?(TECHS.find(t=>t.k===q.key)||{}).name:
-    q.kind==="banner"?(BANNERS.find(x=>x.k===q.key)||{}).name:
+  return q.kind==="age"?(AGES[s.age+1]||AGES[MAX_AGE]).name:
     (UNITS[q.key]||{}).name}
 let _prodBtns=[],_prodT=0;
 function updateProdBar(){const bar=$("#prodBar");if(!G.sides)return;
@@ -9668,26 +9451,86 @@ function updateProdBar(){const bar=$("#prodBar");if(!G.sides)return;
   else _prodBtns.forEach((btn,i)=>{
     if(shown[i]){const t=label(shown[i]);
       if(btn.textContent!==t)btn.textContent=t}})}
+function armyOf(sideIdx){return sideUnits(sideIdx)
+  .filter(u=>u.type!=="villager"&&u.type!=="boat")}
+function quickTrain(slot){const s=G.sides[G.localSide],r=rosterOf(s);
+  const type=slot==="siege"?(s.age>=3?r.siege:r.ram):r[slot];
+  const def=UNITS[type];
+  if(s.age<(def.age||1)){toast(def.name+" 需"+AGES[def.age].name+"解鎖");return}
+  const spots=G.buildings.filter(b=>b.side===G.localSide&&b.hp>0&&
+      b.progress>=1&&(b.type===def.from||
+        (type===r.inf&&b.type==="castle")))
+    .sort((a,b)=>a.queue.length-b.queue.length);
+  if(!spots.length){toast("先建造"+BUILDINGS[def.from].name);return}
+  const n=slot==="siege"?1:slot==="cav"?2:3; /* one tap = one squad */
+  if(issueCommand({side:G.localSide,type:"train",
+      buildingId:spots[0].id,item:type,count:n}))AudioSys.play("click")}
+function quickAttack(){const army=armyOf(G.localSide);
+  if(!army.length){toast("尚無軍隊，先出兵");return}
+  const cx=army.reduce((a,u)=>a+u.x,0)/army.length,
+        cz=army.reduce((a,u)=>a+u.z,0)/army.length;
+  const target=G.buildings.filter(b=>b.hp>0&&isEnemy(G.localSide,b.side))
+    .sort((a,b)=>((a.type==="tc"?0:1)-(b.type==="tc"?0:1))||
+      dist2(a.x,a.z,cx,cz)-dist2(b.x,b.z,cx,cz))[0];
+  if(!target){toast("沒有敵方建築");return}
+  issueCommand({side:G.localSide,type:"move",
+    units:army.map(u=>u.id),x:target.x,z:target.z,stance:"attackmove"});
+  selectEntities(army.map(u=>u.id));
+  toast("全軍進攻！（"+army.length+" 人）");AudioSys.play("horn")}
+function quickDefend(){const army=armyOf(G.localSide);
+  if(!army.length){toast("尚無軍隊");return}
+  const tc=G.buildings.find(b=>b.side===G.localSide&&b.type==="tc"&&b.hp>0);
+  if(!tc){toast("主城已陷落");return}
+  const p=tc.rally||{x:tc.x+7,z:tc.z+7};
+  issueCommand({side:G.localSide,type:"move",
+    units:army.map(u=>u.id),x:p.x,z:p.z,stance:"attackmove"});
+  toast("全軍回防主城")}
+let _quickRefs=null;
+function buildQuickBar(){const bar=$("#quickBar");if(!bar||!G.sides)return;
+  const s=G.sides[G.localSide],r=rosterOf(s);
+  const slots=[["inf","步兵"],["arch","弓兵"],["cav","騎兵"],["siege","攻城"]];
+  bar.innerHTML=slots.map(x=>'<button data-q="'+x[0]+'">'+x[1]+
+      '<small></small></button>').join("")+
+    '<button class="qAtk" data-q="atk">⚔ 進攻<small>全軍出擊</small></button>'+
+    '<button class="qDef" data-q="def">🛡 防守<small>回防主城</small></button>';
+  _quickRefs={};
+  bar.querySelectorAll("[data-q]").forEach(btn=>{
+    _quickRefs[btn.dataset.q]=btn;
+    btn.onclick=()=>{AudioSys.init();closeHudPanels();
+      if(btn.dataset.q==="atk")quickAttack();
+      else if(btn.dataset.q==="def")quickDefend();
+      else quickTrain(btn.dataset.q);
+      refreshQuickBar()}});
+  refreshQuickBar()}
+function refreshQuickBar(){if(!_quickRefs||!G||!G.sides)return;
+  const s=G.sides[G.localSide],r=rosterOf(s);
+  for(const slot of["inf","arch","cav","siege"]){
+    const btn=_quickRefs[slot];if(!btn)continue;
+    const type=slot==="siege"?(s.age>=3?r.siege:r.ram):r[slot];
+    const def=UNITS[type],cost=unitCost(s,type);
+    const sub=btn.querySelector("small");
+    const txt=s.age<(def.age||1)?AGES[def.age].name+"解鎖":
+      UNITS[type].name+" "+costStr(cost);
+    if(sub.textContent!==txt)sub.textContent=txt;
+    btn.style.opacity=(s.age>=(def.age||1)&&canAfford(s,cost))?"":".55"}}
 function buildLeftRail(){const rail=$("#leftRail");
-  /* resident tools only; system functions live in the top-right ☰ menu */
   rail.innerHTML=
     '<button id="railBuild"><b>⌂</b>建築</button>'+
-    '<button id="railWork"><b>⚒</b>人民<span id="idleBadge">0</span></button>'+
     '<button id="railBox"><b>▦</b>框選</button>'+
-    '<button id="railArmy"><b>⚔</b>全軍</button>';
+    '<button id="railArmy"><b>⚔</b>全軍</button>'+
+    '<button id="railAge"><b>▲</b>升級</button>';
   $("#railBuild").onclick=()=>toggleBuildPalette();
-  $("#railWork").onclick=()=>toggleWorkPanel();
   $("#railBox").onclick=()=>setInputMode(G.inputMode==="box"?"camera":"box");
-  $("#railArmy").onclick=()=>{const army=sideUnits(G.localSide)
-      .filter(u=>u.type!=="villager"&&u.type!=="boat");
+  $("#railArmy").onclick=()=>{const army=armyOf(G.localSide);
     if(army.length){closeHudPanels();selectEntities(army.map(u=>u.id));
-      G.cam.x=army[0].x;G.cam.z=army[0].z}else toast("尚無軍隊")};
-  updateIdleBtn()}
+      G.cam.x=army[0].x;G.cam.z=army[0].z}else toast("尚無軍隊，先按底部按鈕出兵")};
+  $("#railAge").onclick=()=>showAgeUp();
+  buildQuickBar()}
 /* ---- mutually exclusive HUD panels ----
    建築條 / 人民管理 / ☰選單 / 玩家資訊 / 資源詳情 / 放射選單 / 展開地圖 /
    放置列 / 輸入模式（框選・巡邏・集結…）同時只開一個：
    開任一個，先關掉其他全部，介面不再重複堆疊。 */
-const HUD_PANELS=["#buildPal","#workPanel","#moreMenu","#notifyPanel","#resDetail"];
+const HUD_PANELS=["#buildPal","#moreMenu","#notifyPanel","#resDetail"];
 function syncPanelChrome(){
   const buildOpen=!$("#buildPal").classList.contains("hidden");
   const placingOpen=!$("#placeBar").classList.contains("hidden");
@@ -9698,9 +9541,8 @@ function syncPanelChrome(){
     $("#mapWrap").classList.contains("expanded");
   hud.classList.toggle("panel-open",anyOpen);
   hud.classList.toggle("placing-open",placingOpen);
-  const rb=$("#railBuild"),rw=$("#railWork");
-  if(rb)rb.classList.toggle("on",buildOpen);
-  if(rw)rw.classList.toggle("on",!$("#workPanel").classList.contains("hidden"))}
+  const rb=$("#railBuild");
+  if(rb)rb.classList.toggle("on",buildOpen)}
 function closeHudPanels(except,keepMode){
   const keep=Array.isArray(except)?except:[except];
   for(const sel of HUD_PANELS)
@@ -9721,37 +9563,18 @@ function toggleMoreMenu(){const m=$("#moreMenu");
   if(open)closeHudPanels("#moreMenu");
   m.classList.toggle("hidden",!open);
   if(!open){syncPanelChrome();return}
-  const idle=sideUnits(G.localSide)
-    .filter(u=>u.type==="villager"&&u.state==="idle").length;
-  m.innerHTML="<h4>人民與單位</h4><div class='mrow'>"+
-    '<button id="mIdle">閒置人民 '+idle+"</button>"+
-    '<button id="mVill">全體村民</button><button id="mBoats">船隻</button></div>'+
-    "<h4>地圖與標記</h4><div class='mrow'>"+
-    '<button id="mPing">標記</button><button id="mRally">集結點</button>'+
+  m.innerHTML="<h4>地圖</h4><div class='mrow'>"+
+    '<button id="mPing">標記隊友</button>'+
     '<button id="mPlayers">玩家資訊</button></div>'+
     "<h4>鏡頭</h4><div class='mrow'>"+
     '<button id="mNear">近</button><button id="mMid">中</button><button id="mFar">遠</button>'+
-    '<button id="mHome">回基地</button></div>'+
+    '<button id="mHome">回主城</button></div>'+
     "<h4>系統</h4><div class='mrow'>"+
     '<button id="mSound">音效 '+(AudioSys.muted?"開":"關")+"</button>"+
     '<button id="mMenu">遊戲選單</button></div>';
   const close=()=>m.classList.add("hidden");
-  $("#mIdle").onclick=()=>{close();const list=sideUnits(G.localSide)
-      .filter(u=>u.type==="villager"&&u.state==="idle");
-    if(list.length){selectEntities(list.map(u=>u.id));
-      G.cam.x=list[0].x;G.cam.z=list[0].z}else toast("沒有閒置村民")};
-  $("#mVill").onclick=()=>{close();const list=sideUnits(G.localSide)
-      .filter(u=>u.type==="villager");
-    if(list.length)selectEntities(list.map(u=>u.id))};
-  $("#mBoats").onclick=()=>{close();const list=sideUnits(G.localSide)
-      .filter(u=>u.type==="boat"||UNITS[u.type].cls==="boat");
-    if(list.length){selectEntities(list.map(u=>u.id));
-      G.cam.x=list[0].x;G.cam.z=list[0].z}else toast("尚無船隻")};
   $("#mPing").onclick=()=>{close();
     setInputMode(G.inputMode==="ping"?"camera":"ping")};
-  $("#mRally").onclick=()=>{close();
-    const tc=G.buildings.find(b=>b.side===G.localSide&&b.type==="tc"&&b.hp>0);
-    if(tc){G.rallyBuilding=tc.id;setInputMode("rally")}else toast("沒有中央政務廳")};
   $("#mPlayers").onclick=()=>{close();showPlayers()};
   $("#mNear").onclick=()=>{G.cam.dist=34};
   $("#mMid").onclick=()=>{G.cam.dist=62};
@@ -9877,11 +9700,11 @@ function renderSelection(){selDirty=false;if(!G||!G.sides)return;
       " · 軍隊 "+sideUnits(G.localSide).filter(u=>u.type!=="villager"&&u.type!=="boat").length+
       " · 建築 "+sideBuildings(G.localSide).length+"</div></div></div>";
     acts=[actBtn("建築","建造新建築",()=>toggleBuildPalette()),
-      actBtn("人民管理","工作分配",()=>toggleWorkPanel()),
-      actBtn("全軍集合","選取所有軍隊",()=>$("#railArmy").click()),
-      actBtn(s.age<5?"升級至"+AGES[s.age+1].name:"帝國時代",
-        s.age<5?roman(s.age)+" → "+roman(s.age+1)+"｜"+costStr(AGES[s.age+1].cost):"已達最高時代",
-        ()=>showAgeUp(),{disabled:s.age>=5})];
+      actBtn("⚔ 全軍進攻","攻向敵方主城",()=>quickAttack()),
+      actBtn("🛡 全軍防守","回防主城",()=>quickDefend()),
+      actBtn(s.age<MAX_AGE?"升級至"+AGES[s.age+1].name:"城堡時代",
+        s.age<MAX_AGE?roman(s.age)+" → "+roman(s.age+1)+"｜"+costStr(AGES[s.age+1].cost):"已達最高時代",
+        ()=>showAgeUp(),{disabled:s.age>=MAX_AGE})];
   }else if(sel.length===1&&sel[0].kind==="building"){
     const b=sel[0],def=BUILDINGS[b.type],mine=b.side===G.localSide;
     if(mine)bld={b:b,def:def};
@@ -9892,8 +9715,7 @@ function renderSelection(){selDirty=false;if(!G||!G.sides)return;
       (def.atk?" · 攻擊 "+Math.round(def.atk*s.mods.defAtk):"")+"</div>"+
       '<div class="hpbar"><i style="width:'+clamp(b.hp/b.maxHp*100,0,100)+'%"></i></div></div></div>'+
       (mine&&b.queue.length?'<div id="queueRow">佇列：'+b.queue.map((q,i)=>{
-        const nm=q.kind==="age"?(AGES[s.age+1]||AGES[5]).name:q.kind==="tech"?(TECHS.find(t=>t.k===q.key)||{}).name:
-          q.kind==="banner"?(BANNERS.find(x=>x.k===q.key)||{}).name:(UNITS[q.key]||{}).name;
+        const nm=q.kind==="age"?(AGES[s.age+1]||AGES[MAX_AGE]).name:(UNITS[q.key]||{}).name;
         return '<button class="qitem" data-q="'+i+'" title="點按取消，長按提前">'+nm+
           (i===0?'<span class="bar"><i style="width:'+Math.round((1-q.t/q.total)*100)+'%"></i></span>':"")+"</button>"}).join("")+
         '<span>點佇列項目可取消退款</span></div>':"");
@@ -9943,15 +9765,13 @@ function renderSelection(){selDirty=false;if(!G||!G.sides)return;
     /* the building's own interface: title + status, then grouped
        sections with production first — no extra tap to reach it */
     const b=bld.b,q0=b.queue[0];
-    const qName=q0?(q0.kind==="age"?(AGES[s.age+1]||AGES[5]).name:
-      q0.kind==="tech"?(TECHS.find(t=>t.k===q0.key)||{}).name:
-      q0.kind==="banner"?(BANNERS.find(x=>x.k===q0.key)||{}).name:
+    const qName=q0?(q0.kind==="age"?(AGES[s.age+1]||AGES[MAX_AGE]).name:
       (UNITS[q0.key]||{}).name):null;
     const status=b.progress<1?"施工中 "+Math.floor(b.progress*100)+"%":
       q0?"生產中："+qName+(b.queue.length>1?"（佇列 "+b.queue.length+"）":""):"就緒";
     cmd.innerHTML='<div id="bldTitle"><b>'+bld.def.icon+" "+bld.def.name+
       "</b><span>"+status+"</span></div>"+
-      ["生產","研究","交易","指令"].map(g=>{
+      ["生產","指令"].map(g=>{
         const items=acts.map((a,i)=>[a,i]).filter(x=>(x[0].group||"指令")===g);
         return items.length?'<div class="cmdGroup"><h5>'+g+
           '</h5><div class="cmdGrid">'+
@@ -9966,9 +9786,9 @@ function unitActions(units){const ids=units.map(u=>u.id);
   const acts=[];
   if(hasVill){
     acts.push(actBtn("建築","開啟建築選單",()=>toggleBuildPalette(true)));
-    for(const r of["food","wood","gold","stone"])
+    for(const r of["food","wood"])
       acts.push(actBtn("採集"+RESN[r],"前往最近"+RESN[r]+"區",()=>
-        issueCommand({side:G.localSide,type:"gatherRes",res:r,units:ids,queue:G.queueMode})));
+        issueCommand({side:G.localSide,type:"gatherRes",res:r,units:ids})));
     acts.push(actBtn("修復","修復最近受損建築",()=>{
       const hurt=sideBuildings(G.localSide)
         .filter(b=>b.hp<b.maxHp||b.progress<1)
@@ -9978,156 +9798,54 @@ function unitActions(units){const ids=units.map(u=>u.id);
         buildingId:hurt.id,units:ids});
       else toast("沒有需要修復的建築")}));
   }
-  if(hasVill&&!hasMil){
-    acts.push(actBtn("攻擊移動","村民迎敵交戰（點敵人直接攻擊）",()=>{
-      G.stance="attackmove";toast("村民攻擊移動：點選目標地點")},
-      {on:G.stance==="attackmove"}));
-    acts.push(actBtn("防禦駐守","原地迎敵反擊",()=>
-      issueCommand({side:G.localSide,type:"hold",units:ids})))}
-  if(units.some(u=>u.type==="explorer")){
-    acts.push(actBtn("探索未知","探險家前往最近未探索區域",()=>
-      exploreOrder(ids)));
-    acts.push(actBtn("建造貿易站","探險家前往最近空據點建造（木材 150）",()=>
-      issueCommand({side:G.localSide,type:"buildTP",units:ids})))}
   if(hasMil){
     acts.push(actBtn("攻擊移動","遇敵自動交戰",()=>{G.stance="attackmove";
       toast("攻擊移動：點選目標地點")},{on:G.stance==="attackmove"}));
     acts.push(actBtn("移動","不主動交戰",()=>{G.stance="move";
       toast("移動：點選目標地點")},{on:G.stance==="move"}));
-    acts.push(actBtn("巡邏","兩點間巡邏",()=>setInputMode("patrol")));
-    acts.push(actBtn("繪製路線","多節點行軍",()=>{G.routePoints=[];setInputMode("route")}));
-    acts.push(actBtn("站姿：主動進攻","大範圍索敵",()=>
-      issueCommand({side:G.localSide,type:"stance",units:ids,stance:"aggressive"})));
-    acts.push(actBtn("站姿：防禦","小範圍迎敵",()=>
-      issueCommand({side:G.localSide,type:"stance",units:ids,stance:"defensive"})));
-    acts.push(actBtn("站姿：原地不動","只打射程內敵人",()=>
-      issueCommand({side:G.localSide,type:"stance",units:ids,stance:"stand"})));
     acts.push(actBtn("防禦駐守","原地迎敵",()=>
       issueCommand({side:G.localSide,type:"hold",units:ids})));
-    acts.push(actBtn("返回集合點","回主城集結",()=>{
-      const tc=G.buildings.find(b=>b.side===G.localSide&&b.type==="tc"&&b.hp>0);
-      const p=tc&&(tc.rally||{x:tc.x+7,z:tc.z+7});
-      if(p)issueCommand({side:G.localSide,type:"move",units:ids,
-        x:p.x,z:p.z,stance:"move"});
-      else toast("沒有中央政務廳")}));
+    acts.push(actBtn("回防主城","回主城集結",()=>quickDefend()));
   }
-  acts.push(actBtn("工作佇列",G.queueMode?"已開啟（最多10）":"開啟後指令排隊",()=>{
-    G.queueMode=!G.queueMode;toast("工作佇列"+(G.queueMode?"開啟：後續指令將排隊執行":"關閉"))},
-    {on:G.queueMode}));
-  acts.push(actBtn("停止","取消所有指令",()=>
+  acts.push(actBtn("停止","取消指令（村民會自動復工）",()=>
     issueCommand({side:G.localSide,type:"stop",units:ids})));
   return acts}
 function buildingActions(b){const s=G.sides[G.localSide],acts=[];
-  const under=b.progress<1;
-  const trainCount=G.trainCount||1;
-  const countLabel=trainCount>=99?"最大":"×"+trainCount;
-  const addTrain=(item,name,icon,cost,sub,disabled,group)=>{
-    acts.push(actBtn(icon+" "+name,(sub||"")+" "+costStr(cost),()=>{
-      const ok=issueCommand({side:G.localSide,type:"train",buildingId:b.id,item:item,
-        count:trainCount>=99?10:trainCount});
-      if(ok)AudioSys.play("click")},
-      {disabled:disabled||under,group:group||"生產"}))};
-  /* units trainable here */
-  for(const t in UNITS){const def=UNITS[t];
-    if(def.from!==b.type&&!(t==="healer"&&["temple","mission"].includes(b.type)))continue;
-    if(def.civ&&def.civ!==s.civ)continue;
-    addTrain(t,def.name,def.icon,unitCost(s,t),
-      s.age<(def.age||1)?AGES[def.age].name+"解鎖":def.desc,s.age<(def.age||1))}
-  if(b.type==="castle")addTrain("infantry","要塞精銳劍士","⚔",unitCost(s,"infantry"),"城堡駐軍");
-  if(b.type==="waracademy")for(const bn of BANNERS)
-    addTrain(bn.k,bn.name,"旗",bn.cost,bn.desc,s.age<(bn.age||2));
-  if(b.type==="market"){
-    addTrain("mercenary","傭兵隊長","⚔",UNITS.mercenary.cost,"黃金雇傭");
-    for(const r of["food","wood","stone"]){
-      const price=(G.market&&G.market[r])||1;
-      acts.push(actBtn("出售"+RESN[r],"100 → 黃金 "+Math.round(72*s.mods.marketRate*price)+"（市價 "+Math.round(price*100)+"%）",()=>
-        {if(!issueCommand({side:G.localSide,type:"market",action:"sell:"+r}))toast(RESN[r]+"不足")},{group:"交易"}));
-      acts.push(actBtn("購買"+RESN[r],"黃金 100 → "+Math.round(88*s.mods.marketRate/price),()=>
-        {if(!issueCommand({side:G.localSide,type:"market",action:"buy:"+r}))toast("黃金不足")},{group:"交易"}))}}
-  /* techs here */
-  for(const t of TECHS){if(t.from!==b.type)continue;
-    if(t.civ&&t.civ!==s.civ)continue;
-    if(s.techs.has(t.k))continue;
-    const locked=s.age<t.age||(t.req&&!s.techs.has(t.req))||(t.excl&&s.techs.has(t.excl));
-    addTrain("tech:"+t.k,t.name,t.icon,t.cost,
-      s.age<t.age?AGES[t.age].name+"解鎖":
-      t.req&&!s.techs.has(t.req)?"需要先研究 "+(TECHS.find(x=>x.k===t.req)||{}).name:
-      t.excl&&s.techs.has(t.excl)?"已選擇互斥路線":t.desc,locked,"研究")}
-  /* quick production count sits with the production buttons */
-  if(acts.some(a=>a.group==="生產"))
-    acts.push(actBtn("生產數量 "+countLabel,"1 / 5 / 10 / 最大",()=>{
-      G.trainCount=trainCount===1?5:trainCount===5?10:trainCount===10?99:1;
-      toast("快速生產數量："+(G.trainCount>=99?"最大":"×"+G.trainCount))},
-      {group:"生產"}));
-  /* civ mechanics */
-  if(b.type==="tc")acts.push(actBtn(s.bell?"解除警鐘":"警鐘駐軍",
-    s.bell?"村民離開政務廳回到工作":"附近村民躲入政務廳，防禦射擊增強",()=>{
-      issueCommand({side:G.localSide,type:"bell"});selDirty=true},{on:!!s.bell}));
-  if(b.type==="tc")acts.push(actBtn("自動續產村民",s.autoTrainVill?"開啟中":"關閉（佇列空時自動訓練）",()=>{
-      s.autoTrainVill=!s.autoTrainVill;
-      toast("自動續產村民"+(s.autoTrainVill?"開啟":"關閉"))},{on:!!s.autoTrainVill}));
-  if(b.type==="tc"&&s.civ==="ottoman")
-    acts.push(actBtn("自動村民",s.autoVill?"開啟中（免費緩慢生產）":"已關閉",()=>
-      issueCommand({side:G.localSide,type:"toggleAutoVill"}),{on:s.autoVill}));
-  if(b.type==="shrine"){
-    const cur=shrineResource(b);
-    acts.push(actBtn("神社產出："+RESN[cur],"點按切換產出資源",()=>{
-      const order=["auto","food","wood","gold","stone"];
-      const next=order[(order.indexOf(s.shrineMode)+1)%order.length];
-      issueCommand({side:G.localSide,type:"shrineMode",mode:next});
-      toast("神社產出模式："+(next==="auto"?"依環境自動":RESN[next]))}))}
-  /* age up at TC: same civ, age I->II->III->IV->V; the two options in
-     the modal are reward directions, not a civ change */
-  if(b.type==="tc"&&s.age<5){const next=AGES[s.age+1];
+  const under=b.progress<1,r=rosterOf(s);
+  const addTrain=(item)=>{
+    const def=UNITS[item];
+    acts.push(actBtn(def.icon+" "+def.name,
+      (s.age<(def.age||1)?AGES[def.age].name+"解鎖":def.desc)+
+      " "+costStr(unitCost(s,item)),()=>{
+      if(issueCommand({side:G.localSide,type:"train",buildingId:b.id,
+          item:item,count:1}))AudioSys.play("click")},
+      {disabled:under||s.age<(def.age||1),group:"生產"}))};
+  for(const t of Object.values(r)){
+    const def=UNITS[t];
+    if(def.from===b.type||(t===r.inf&&b.type==="castle"))addTrain(t)}
+  if(b.type==="tc"&&s.age<MAX_AGE){const next=AGES[s.age+1];
     acts.push(actBtn("升級至"+next.name,
-      roman(s.age)+" → "+roman(s.age+1)+"｜"+costStr(next.cost)+"｜"+next.time+"秒",
+      roman(s.age)+" → "+roman(s.age+1)+"｜"+costStr(next.cost)+"｜全軍與採集強化",
       ()=>showAgeUp(),{group:"生產"}))}
-  if(b.type==="tradepost"){const lvl=s.routeLvl||0;
-    if(lvl<2)acts.push(actBtn("升級路線："+["驛道→商路","商路→鐵路"][lvl],
-      lvl===0?"木220 金120：商隊更快、收益 +50%":"木380 金320 石120：收益再 +50%",
-      ()=>issueCommand({side:G.localSide,type:"routeUpgrade"})));
-    if(s.age>=4&&!G.monopoly)acts.push(actBtn("貿易壟斷（金 1000）",
-      "工業時代起：控制過半據點，付費後守 5 分鐘獲勝",()=>
-      issueCommand({side:G.localSide,type:"monopoly"})))}
-  if(b.type==="farm"||b.type==="orchard")
-    acts.push(actBtn("派村民耕作","閒置村民前往耕作",()=>{
-      const idle=sideUnits(G.localSide)
-        .filter(u=>u.type==="villager"&&u.state==="idle");
-      if(idle.length)issueCommand({side:G.localSide,type:"farmWork",
-        units:idle.map(u=>u.id),buildingId:b.id});
-      else toast("沒有閒置村民")},{group:"生產"}));
-  if(b.type==="miningcamp"){const vein=mineVein(b);
-    const miners=mineWorkersOf(b.id);
-    acts.push(actBtn("礦工 "+miners+" / "+MINE_CAP,
-      vein?"正在挖"+RESN[vein.res]+"礦脈 · 點按派閒置村民來挖"
-        :"附近沒有金礦/石礦礦脈，建在礦脈旁才有人挖",()=>{
-      const idle=sideUnits(G.localSide)
-        .filter(u=>u.type==="villager"&&u.state==="idle");
-      if(idle.length)issueCommand({side:G.localSide,type:"mineWork",
-        units:idle.map(u=>u.id),buildingId:b.id});
-      else toast("沒有閒置村民")},{group:"生產"}))}
-  /* rally point only where units actually come out */
   if(acts.some(a=>a.group==="生產"))
-    acts.push(actBtn("設定集結點","點地面或資源區",()=>{G.rallyBuilding=b.id;setInputMode("rally")}));
+    acts.push(actBtn("設定集結點","新兵出生後前往的位置",
+      ()=>{G.rallyBuilding=b.id;setInputMode("rally")}));
   if(b.queue.length)acts.push(actBtn("停止生產","取消全部佇列並退款",()=>{
     for(let i=b.queue.length-1;i>=0;i--)
       issueCommand({side:G.localSide,type:"cancelQueue",buildingId:b.id,index:i});
     selDirty=true}));
-  if(b.hp<b.maxHp)acts.push(actBtn("修復建築","派閒置村民修復",()=>{
-    const idle=sideUnits(G.localSide)
-      .filter(u=>u.type==="villager"&&u.state==="idle");
-    if(idle.length)issueCommand({side:G.localSide,type:"repair",
-      buildingId:b.id,units:idle.map(u=>u.id)});
-    else toast("沒有閒置村民")}));
+  if(b.hp<b.maxHp)acts.push(actBtn("修復建築","派村民修復",()=>{
+    const vills=sideUnits(G.localSide)
+      .filter(u=>u.type==="villager"&&u.state!=="build").slice(0,3);
+    if(vills.length)issueCommand({side:G.localSide,type:"repair",
+      buildingId:b.id,units:vills.map(u=>u.id)});
+    else toast("沒有村民")}));
   return acts}
 /* ---------------- build palette ---------------- */
 const BUILD_CATS=[
- ["基礎",["house","farm","warehouse","granary","lumbercamp","miningcamp","livestock","tc"]],
- ["經濟",["market","dock","tradepost","temple","academy","craft"]],
+ ["城鎮",["house","manor","village","farm","orchard"]],
  ["軍事",["barracks","stable","workshop"]],
- ["防禦",["tower","wall","gate","castle"]],
- ["文明專屬",["manor","village","orchard","shrine","waracademy","dojo","plaza",
-   "hacienda","bazaar","navalyard","frontier","mission","mosque","mint","vineyard","bullring","caravanserai","teahouse","bank"]]];
+ ["防禦",["tower","wall","gate","castle"]]];
 let buildCat="基礎";
 function toggleBuildPalette(forceOpen){const p=$("#buildPal");
   if(!p.classList.contains("hidden")&&!forceOpen){
@@ -10141,7 +9859,9 @@ function renderBuildPalette(){const p=$("#buildPal"),s=G.sides[G.localSide];
   /* a hidden strip reports scrollLeft 0; never overwrite the saved spot */
   let html='<div id="buildRow">';
   for(const cat of BUILD_CATS){
-    const list=cat[1].filter(t=>!BUILDINGS[t].civ||BUILDINGS[t].civ===s.civ);
+    const list=cat[1].filter(t=>(!BUILDINGS[t].civ||BUILDINGS[t].civ===s.civ)&&
+      (t!=="house"||houseType(s)==="house")&&
+      (t!=="farm"||farmType(s)==="farm"));
     if(!list.length)continue;
     html+='<div class="bcat">'+cat[0]+"</div>"+list.map(t=>{
       const def=BUILDINGS[t],cost=buildingCost(s,t);
@@ -10208,81 +9928,6 @@ addEventListener("pointerup",e=>{
 addEventListener("pointercancel",e=>{
   if(barDrag&&e.pointerId===barDrag.id){
     if(barDrag.active)cancelPlacing();barDrag=null}});
-/* ---------------- villager management / work allocation ---------------- */
-function toggleWorkPanel(){const p=$("#workPanel");
-  if(!p.classList.contains("hidden")){
-    p.classList.add("hidden");syncPanelChrome();return}
-  closeHudPanels("#workPanel");
-  renderWorkPanel();p.classList.remove("hidden");fitSideMenus();syncPanelChrome()}
-function renderWorkPanel(){const p=$("#workPanel"),counts=workerCounts(G.localSide);
-  const s=G.sides[G.localSide];recalcPop();
-  const jobs=[["food","食物"],["wood","木材"],["gold","黃金"],["stone","石材"],
-    ["build","建造"],["repair","修理"],["idle","閒置"]];
-  p.innerHTML="<h4>人民管理</h4>"+
-    jobs.map(j=>'<div class="wrow"><span>'+j[1]+"</span>"+
-      '<button data-dec="'+j[0]+'">−</button><b>'+counts[j[0]]+"</b>"+
-      '<button data-inc="'+j[0]+'">＋</button></div>').join("")+
-    '<div class="wrow" style="margin-top:8px"><span>全部人數</span>'+
-      '<b style="width:62px">'+counts.total+"</b></div>"+
-    '<div class="wrow"><span>閒置人數</span>'+
-      '<b style="width:62px">'+counts.idle+"</b></div>"+
-    '<button id="autoAllocBtn" class="'+(G.autoAlloc?"on":"")+
-      '" style="width:100%;margin-top:6px">自動分配：'+(G.autoAlloc?"開啟":"關閉（手動保留）")+"</button>"+
-    '<div style="color:var(--mut);font-size:11px;margin-top:5px">＋ 從閒置/其他工作調派，− 釋放一位村民</div>';
-  const vills=()=>sideUnits(G.localSide).filter(u=>u.type==="villager");
-  const pickWorker=exclude=>{const list=vills();
-    return list.find(u=>u.state==="idle"&&u!==exclude)||
-      list.find(u=>(u.state==="gather"||u.state==="farm"||
-        u.state==="mine")&&u!==exclude)};
-  const sendGather=(cand,res)=>{
-    const farm=res==="food"&&G.buildings.some(b=>b.side===G.localSide&&
-      (b.type==="farm"||b.type==="orchard")&&b.progress>=1);
-    if(!farm&&!nearestNode(cand,res))return false;
-    issueCommand({side:G.localSide,type:"gatherRes",res:res,units:[cand.id]});
-    return true};
-  const release=u=>issueCommand({side:G.localSide,type:"stop",units:[u.id]});
-  const adjust=(job,delta)=>{
-    if(delta>0){
-      if(job==="idle"){const cand=vills().find(u=>u.state==="gather"||u.state==="farm"||u.state==="mine")||
-          vills().find(u=>u.state==="build"||u.state==="repair");
-        if(!cand){toast("沒有工作中的村民可釋放");return}
-        release(cand)}
-      else if(job==="build"){
-        const b=G.buildings.filter(b=>b.side===G.localSide&&b.hp>0&&b.progress<1)
-          .sort((a,b2)=>buildersOf(a)-buildersOf(b2)||a.progress-b2.progress)[0];
-        if(!b){toast("沒有施工中的建築");return}
-        const cand=pickWorker();if(!cand){toast("沒有可調派的村民");return}
-        issueCommand({side:G.localSide,type:"construct",buildingId:b.id,units:[cand.id]})}
-      else if(job==="repair"){
-        const b=G.buildings.filter(b=>b.side===G.localSide&&b.hp>0&&
-            b.progress>=1&&b.hp<b.maxHp)
-          .sort((a,b2)=>(a.hp/a.maxHp)-(b2.hp/b2.maxHp))[0];
-        if(!b){toast("沒有需要修理的建築");return}
-        const cand=pickWorker();if(!cand){toast("沒有可調派的村民");return}
-        issueCommand({side:G.localSide,type:"repair",buildingId:b.id,units:[cand.id]})}
-      else{const cand=pickWorker();
-        if(!cand){toast("沒有可調派的村民");return}
-        if(!sendGather(cand,job))toast("附近沒有"+RESN[job]+"資源")}}
-    else{
-      if(job==="idle"){const cand=vills().find(u=>u.state==="idle");
-        if(!cand){toast("沒有閒置村民");return}
-        if(!sendGather(cand,"food"))toast("附近沒有食物資源")}
-      else if(job==="build"||job==="repair"){
-        const cand=vills().find(u=>u.state===job);
-        if(cand)release(cand)}
-      else{const cand=vills().find(u=>(u.state==="gather"&&u.order&&
-          (nodeById(u.order.nodeId)||{}).res===job)||
-          (u.state==="mine"&&u.order&&u.order.res===job)||
-          (job==="food"&&u.state==="farm"));
-        if(cand)release(cand)}}
-    renderWorkPanel()};
-  p.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>adjust(b.dataset.inc,1));
-  p.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>adjust(b.dataset.dec,-1));
-  $("#autoAllocBtn").onclick=()=>{const on=!G.autoAlloc;
-    G.autoAlloc=on; /* optimistic label; host confirms via sides sync */
-    issueCommand({side:G.localSide,type:"autoAlloc",on:on});
-    toast("自動分配"+(on?"開啟：閒置村民自動工作":"關閉：保留手動分配"));
-    renderWorkPanel()}}
 /* ---------------- minimap ---------------- */
 let minimapBase=null,minimapBaseKey="",minimapFog=null,minimapFogKey="";
 function drawMinimap(){const cv=$("#minimap");if(!cv||!G.sides)return;
@@ -10533,7 +10178,7 @@ function rotatePlacing(dir,step){if(!placing)return;
 function confirmPlacing(){if(!placing)return false;
   if(!placing.valid){
     toast(placing.type==="wall"
-      ?(placing.wallValid?"石材不足：整段城牆需 "+costStr(placing.wallCost)
+      ?(placing.wallValid?"木材不足：整段城牆需 "+costStr(placing.wallCost)
         :"這條線沒有可建造的牆段（水域/重疊）")
       :canAfford(G.sides[G.localSide],buildingCost(G.sides[G.localSide],placing.type))?
       "此位置無法建造（水域/重疊/需貿易據點或水邊）":"資源不足");
@@ -10579,7 +10224,7 @@ $("#placeCont").onclick=e=>{if(placing){placing.cont=!placing.cont;
   e.target.classList.toggle("on",placing.cont);
   toast("連續放置"+(placing.cont?"開啟":"關閉"))}};
 /* bottom context panel: three states, tap to cycle, swipe up/down to step */
-let panelState=2; /* 2 full · 1 compact · 0 collapsed */
+let panelState=innerHeight>innerWidth?1:2; /* mobile-first: compact */
 /* side menus must end above the bottom panel, never half-covered by it */
 function fitSideMenus(){const bb=$("#bottomBar");if(!bb)return;
   const bbTop=bb.getBoundingClientRect().top;
@@ -10670,15 +10315,14 @@ glEl.addEventListener("pointerdown",e=>{AudioSys.init();
        menu — slide toward a job, release to assign */
     const sel=G.selection.map(entById).filter(u=>u&&u.kind==="unit"&&u.side===G.localSide);
     const selVills=sel.filter(u=>u.type==="villager");
-    const selExpl=sel.filter(u=>u.type==="explorer");
     const pick=pickEntity(e.clientX,e.clientY);
     let pressed=pick.ent&&pick.ent.kind==="unit"&&
-      (pick.ent.type==="villager"||pick.ent.type==="explorer")&&
+      pick.ent.type==="villager"&&
       pick.ent.side===G.localSide?pick.ent:null;
     if(!pressed){/* thumb covers the unit: nearest own villager or
        explorer within 64 screen px of the press point counts */
       let best=64;
-      for(const u of G.units){if((u.type!=="villager"&&u.type!=="explorer")||
+      for(const u of G.units){if(u.type!=="villager"||
           u.side!==G.localSide||u.hp<=0||u.garrisoned||u.fogVis===false)continue;
         const v=new THREE.Vector3(u.x,u.y+1,u.z).project(camera);
         const d=Math.hypot((v.x*.5+.5)*innerWidth-e.clientX,
@@ -10686,11 +10330,7 @@ glEl.addEventListener("pointerdown",e=>{AudioSys.init();
         if(d<best){best=d;pressed=u}}}
     if(pressed&&!sel.includes(pressed)){
       selectEntities([pressed.id]);
-      if(pressed.type==="explorer")
-        showExplorerRadial(e.clientX,e.clientY,[pressed]);
-      else showJobRadial(e.clientX,e.clientY,[pressed])}
-    else if(selExpl.length&&selExpl.length===sel.length)
-      showExplorerRadial(e.clientX,e.clientY,selExpl);
+      showJobRadial(e.clientX,e.clientY,[pressed])}
     else if(selVills.length&&selVills.length===sel.length)
       showJobRadial(e.clientX,e.clientY,selVills);
     else if(sel.length)showRadial(e.clientX,e.clientY,sel);
@@ -10944,10 +10584,8 @@ function showJobRadial(cx,cy,vills){
   const ids=vills.map(u=>u.id);
   const gather=res=>()=>{issueCommand({side:G.localSide,type:"gatherRes",
     res:res,units:ids});toast("派往採集"+RESN[res]+"（"+ids.length+" 人）")};
-  const items=[["食","採集食物",gather("food")],
+  const items=[["糧","採集糧食",gather("food")],
     ["木","採集木材",gather("wood")],
-    ["金","採集黃金",gather("gold")],
-    ["石","採集石材",gather("stone")],
     ["⚒","建造",()=>{
       const b=G.buildings.filter(b=>b.side===G.localSide&&b.hp>0&&b.progress<1)
         .sort((a,b2)=>buildersOf(a)-buildersOf(b2)||
@@ -10968,54 +10606,12 @@ function showJobRadial(cx,cy,vills){
       toast("村民攻擊移動：點選目標地點（點敵人直接攻擊）")}],
     ["■","停止",()=>issueCommand({side:G.localSide,type:"stop",units:ids})]];
   renderRadial(cx,cy,items,ids.length+" 位村民<br>滑向工作")}
-function exploreOrder(ids){
-  const u=entById(ids[0]);if(!u)return;
-  const t=exploreTargetFor(u);
-  if(!t){toast("可達陸地已全部探索");return}
-  issueCommand({side:G.localSide,type:"explore",units:ids,
-    x:t.x,z:t.z});
-  toast("探險家探索未知：自動前往可達的未探索陸地")}
-function showExplorerRadial(cx,cy,expls){
-  const ids=expls.map(u=>u.id),ex=expls[0];
-  const items=[
-    ["✦","探索未知",()=>exploreOrder(ids)],
-    ["⚔","攻擊移動",()=>{G.stance="attackmove";toast("點選目標地點")}],
-    ["◎","狙擊獵物",()=>{
-      const deer=G.nodes.filter(n=>n.kind==="deer"&&n.alive&&!n.carcass)
-        .sort((a,b)=>dist2(a.x,a.z,ex.x,ex.z)-dist2(b.x,b.z,ex.x,ex.z))[0];
-      if(!deer){toast("附近沒有獵物");return}
-      issueCommand({side:G.localSide,type:"move",units:ids,
-        x:deer.x,z:deer.z,stance:"attackmove"});
-      toast("探險家前往獵場")}],
-    ["⚖","建造貿易站",()=>issueCommand({side:G.localSide,
-      type:"buildTP",units:ids})],
-    ["➤","巡邏",()=>setInputMode("patrol")],
-    ["🛡","防禦駐守",()=>issueCommand({side:G.localSide,type:"hold",units:ids})],
-    ["⌂","回政務廳",()=>{
-      const tc=G.buildings.find(b=>b.side===G.localSide&&b.type==="tc"&&b.hp>0);
-      if(tc)issueCommand({side:G.localSide,type:"move",units:ids,
-        x:tc.x+6,z:tc.z+6,stance:"move"});
-      else toast("沒有中央政務廳")}],
-    ["■","停止",()=>issueCommand({side:G.localSide,type:"stop",units:ids})]];
-  renderRadial(cx,cy,items,"探險家<br>滑向指令")}
 function showRadial(cx,cy,sel){
   const ids=sel.map(u=>u.id);
   const items=[
     ["⚔","攻擊移動",()=>{G.stance="attackmove";toast("點選目標地點")}],
-    ["➤","巡邏",()=>setInputMode("patrol")],
     ["🛡","防禦駐守",()=>issueCommand({side:G.localSide,type:"hold",units:ids})],
-    ["▲","主動進攻",()=>issueCommand({side:G.localSide,type:"stance",
-      units:ids,stance:"aggressive"})],
-    ["◆","防禦迎敵",()=>issueCommand({side:G.localSide,type:"stance",
-      units:ids,stance:"defensive"})],
-    ["●","原地不動",()=>issueCommand({side:G.localSide,type:"stance",
-      units:ids,stance:"stand"})],
-    ["⌂","返回集合點",()=>{
-      const tc=G.buildings.find(b=>b.side===G.localSide&&b.type==="tc"&&b.hp>0);
-      const p=tc&&(tc.rally||{x:tc.x+7,z:tc.z+7});
-      if(p)issueCommand({side:G.localSide,type:"move",units:ids,
-        x:p.x,z:p.z,stance:"move"});
-      else toast("沒有中央政務廳")}],
+    ["⌂","回防主城",()=>quickDefend()],
     ["■","停止",()=>issueCommand({side:G.localSide,type:"stop",units:ids})]];
   renderRadial(cx,cy,items,"滑向指令，放開執行")}
 function hideRadial(){radialState=null;const r=$("#radial");r.classList.add("hidden");r.classList.remove("sticky");syncPanelChrome()}
@@ -11279,17 +10875,6 @@ function buildMenu(){
      Object.keys(MAPTYPES).map(k=>[k,MAPTYPES[k].name]),SETTINGS.mapType)+"</div>"+
    '<div class="setBox"><label>地圖氣候</label>'+segHTML("climate",
      Object.keys(CLIMATES).map(k=>[k,CLIMATES[k].name]),SETTINGS.climate)+"</div>"+
-   '<div class="setBox"><label>勝利條件</label>'+segHTML("victory",
-     [["conquest","征服"],["territory","領土控制"],["custom","自訂"]],SETTINGS.victory)+
-     (SETTINGS.victory==="custom"?
-       '<label class="chk"><input type="checkbox" id="custConquest" '+(SETTINGS.custom.conquest?"checked":"")+">征服（消滅城鎮中心）</label>"+
-       '<label class="chk"><input type="checkbox" id="custTerritory" '+(SETTINGS.custom.territory?"checked":"")+">領土控制 100 分</label>"+
-       '<label style="margin-top:4px">時間上限</label>'+segHTML("timeLimit",
-         [[0,"無"],[20,"20 分"],[35,"35 分"],[50,"50 分"]],SETTINGS.custom.timeLimit):"")+"</div>"+
-   '<div class="setBox"><label>初始資源</label>'+segHTML("startRes",
-     [["poor","貧乏"],["standard","標準"],["rich","豐富"]],SETTINGS.startRes)+"</div>"+
-   '<div class="setBox"><label>人口上限</label>'+segHTML("popCap",
-     [[100,"100"],[200,"200"],[300,"300"]],SETTINGS.popCap)+"</div>"+
    '<div class="setBox"><label>遊戲速度</label>'+segHTML("speed",
      [[1,"1×"],[2,"2×"],[3,"3×"]],SETTINGS.speed)+"</div>"+
    '<div class="setBox"><label>畫質</label>'+segHTML("quality",
@@ -11309,14 +10894,11 @@ function buildMenu(){
   document.querySelectorAll("[data-seg]").forEach(seg=>{
     seg.querySelectorAll("button").forEach(btn=>btn.onclick=()=>{
       const key=seg.dataset.seg;let val=btn.dataset.val;
-      if(["aiCount","popCap","speed","timeLimit"].includes(key))val=+val;
+      if(["aiCount","speed"].includes(key))val=+val;
       if(key==="quality"){applyQuality(val)}
-      else if(key==="timeLimit")SETTINGS.custom.timeLimit=val;
       else SETTINGS[key]=val;
       AudioSys.init();AudioSys.play("click");buildMenu();
       if(key==="mapType"||key==="climate")buildPreview()})});
-  const bindChk=(id,key)=>{const el=$(id);if(el)el.onchange=()=>SETTINGS.custom[key]=el.checked};
-  bindChk("#custConquest","conquest");bindChk("#custTerritory","territory");
   $("#createRoomBtn").onclick=()=>Net.startFlow(true);
   $("#joinRoomBtn").onclick=()=>Net.startFlow(false);
   $("#roomCodeIn").onkeydown=e=>{if(e.key==="Enter")Net.startFlow(false)};
@@ -11338,13 +10920,11 @@ function buildPreview(){if(G&&G.mode==="playing"&&$("#menu").classList.contains(
   G.fogVisible=new Uint8Array(FOGN*FOGN).fill(1);
   buildWorld();
   const b=G.map.bases[0],civ=SETTINGS.civ;
-  const town=[["tc",0,0],["house",-9,4],[farmType(G.sides[0]),7,8],["market",10,-4],
-    ["barracks",-8,-8],["tower",13,4],["warehouse",4,-10],["stable",-13,-2]];
+  const town=[["tc",0,0],["house",-9,4],[farmType(G.sides[0]),7,8],["workshop",10,-4],
+    ["barracks",-8,-8],["tower",13,4],["castle",4,-12],["stable",-13,-2]];
   town.forEach(t=>{const type=t[0]==="house"?houseType(G.sides[0]):t[0];
     if(BUILDINGS[type].civ&&BUILDINGS[type].civ!==civ)return;
     spawnBuilding(0,type,b.x+t[1],b.z+t[2],(t[1]+t[2])*.1,true)});
-  if(civ==="japan")spawnBuilding(0,"shrine",b.x+13,b.z+11,.4,true);
-  if(civ==="china")spawnBuilding(0,"waracademy",b.x-4,b.z+13,.2,true);
   for(let i=0;i<7;i++){const a=i/7*6.283;
     const u=spawnUnit(0,i<4?"villager":i===4?"infantry":i===5?"archer":"cavalry",
       b.x+Math.cos(a)*8,b.z+Math.sin(a)*8);
@@ -11361,39 +10941,32 @@ function showModal(html){closeHudPanels();const m=$("#modal");m.innerHTML=html;m
 function hideModal(){$("#modal").classList.add("hidden");$("#modal").innerHTML=""}
 function showHelp(){showModal('<div class="card"><h2 class="serif">烽火 <span class="logoEn">EMPIRES</span> · 玩法說明</h2>'+
  '<div class="helpGrid">'+
- "<b>目標</b>：採集食物/木材/黃金/石材，建設城鎮、研究科技，歷經初始→城鎮發展→城堡→工業發展→帝國五個時代，擊敗 AI 或線上玩家。<br>"+
- "<b>手機</b>：單指拖曳平移鏡頭、點選單位、點地面移動、點資源採集；雙指縮放/旋轉；「框選」拖曳圈選；長按拖曳圈選；長按開啟環形命令（村民工作／探險家專屬／軍隊指令）；連點同類型全選。<br>"+
- "<b>城牆</b>：選城牆後在地圖上拖曳拉線，自由定起點、終點、長度與方向，費用依段數計算；確認後可從終點接續拉下一段。城門拖到任一牆段上即可改建。<br>"+
- "<b>村民</b>：可下攻擊移動／點敵人攻擊；被打時會拿起工具反擊，附近村民也會加入迎戰。<br>"+
- "<b>電腦</b>：左鍵選取、左鍵拖曳框選（Shift 加選）、右鍵命令（移動/攻擊/採集/修理，選建築右鍵設集結點，Shift+右鍵排隊）、中鍵拖曳／WASD／方向鍵／畫面邊緣平移、滾輪朝游標縮放、Q/E 旋轉、雙擊同類型全選。快捷鍵：B 建築、H 回基地、F 攻擊移動、X 停止、G 駐守、P 巡邏、. 閒置村民、Ctrl+A 全軍、R 旋轉建築、Enter 確認放置、右鍵取消放置、空白暫停、Esc 取消。<br>"+
- "<b>經濟</b>：村民採滿自動回中央政務廳/倉儲站/港口卸貨（只有這三處是卸貨點）；農莊、櫻桃果園、畜牧欄持續產食物；住宅提升人口；市場兌換與雇傭傭兵。<br>"+
- "<b>共用建築骨架</b>：中央政務廳、倉儲站、住宅、市場、農莊、畜牧欄、兵營、騎兵營、火炮工坊、工藝學院、哨塔、城牆/城門、要塞、港口、信仰建築、研究院，指令順序跨文明一致；各文明另有專屬建築（莊園住宅與海軍船塢、拓荒驛站、征行修院、戶籍清真寺、神社/果園/武道場/天守要塞、村莊/武學院/城樓要塞）。<br>"+
- "<b>克制標籤</b>：重步克騎、輕步克重步與輕騎、重騎克輕步與火炮、輕騎克重騎與火炮、火炮克集團與建築、反炮克火炮與船、攻城克建築；選取單位可看強弱。<br>"+
- "<b>提案試行（待定案）</b>：升級時代獎勵方向二選一、貿易據點、自動續產村民、產業工坊（工藝學院）先行試作，等確認後再定案。<br>"+
- "<b>文明機制</b>：英國莊園送村民、法國精銳村民、西班牙探索獎勵與快速研究、鄂圖曼自動村民與火炮工坊提早解鎖、日本神社依環境產出、清朝村莊稅收與六種成組編制（邊軍/京營/草原/禁軍/鐵騎/神機）。<br>"+
- "<b>戰鬥相剋</b>：騎兵剋遠程、步兵剋騎兵、遠程剋步兵、攻城剋建築。城牆阻擋敵軍，城門只讓友軍通過。<br>"+
- "<b>存檔</b>：選單中匯出存檔檔案，之後可匯入完整恢復對局。</div>"+
+ "<b>目標</b>：摧毀敵方主城獲勝；15 分鐘未分勝負，以軍力與建築判定。一局約 10–15 分鐘。<br>"+
+ "<b>經濟自動</b>：只有糧食與木材。村民自動採集、自動建造、主城自動補村民，你不用管人民。<br>"+
+ "<b>一鍵出兵</b>：底部按鈕直接生產步兵／弓兵／騎兵／攻城；「⚔ 進攻」全軍自動攻向敵方主城，「🛡 防守」全軍回防。<br>"+
+ "<b>剋制</b>：步兵剋騎兵、長矛剋騎兵最強、弓兵剋步兵、騎兵剋弓兵、衝車與火炮剋建築。<br>"+
+ "<b>建築</b>：住宅（人口）、農田（糧食）、兵營（步兵弓兵）、騎兵營、火炮工坊、哨塔、城牆城門、要塞。點「建築」拖到地圖上放置。<br>"+
+ "<b>時代</b>：初始 → 城鎮 → 城堡，共三個時代。升級解鎖新兵種，全軍與採集一起強化。<br>"+
+ "<b>手機</b>：單指拖曳移動鏡頭、點選單位、點地面移動；雙指縮放旋轉；「框選」拖曳圈選部隊。<br>"+
+ "<b>電腦</b>：左鍵選取、拖曳框選、右鍵命令、滾輪縮放、WASD 平移、Q/E 旋轉、放置建築時滾輪旋轉方向。<br>"+
+ "<b>多人</b>：主選單建立／加入房間，最多四人，房主權威同步。</div>"+
  '<div class="row"><button class="gold" onclick="hideModal()">知道了</button></div></div>')}
 function roman(n){return["","I","II","III","IV","V"][n]||n}
-function showAgeUp(){const s=G.sides[G.localSide];if(s.age>=5)return;
-  const cur=AGES[s.age],next=AGES[s.age+1];
+function showAgeUp(){const s=G.sides[G.localSide];
+  if(s.age>=MAX_AGE){toast("已達城堡時代（最高）");return}
+  const next=AGES[s.age+1];
   const built=sideBuildings(s.idx).filter(b=>b.progress>=1&&b.type!=="tc").length;
-  const afford=canAfford(s,next.cost);
-  showModal('<div class="card"><h2 class="serif">'+CIVS[s.civ].name+'文明 · 升級時代</h2>'+
-   '<div style="font-size:16px;margin:4px 0">'+cur.name+'（'+roman(s.age)+'） → <b style="color:var(--gold2)">'+
+  showModal('<div class="card"><h2 class="serif">'+CIVS[s.civ].name+' · 升級時代</h2>'+
+   '<div style="font-size:16px;margin:4px 0">'+AGES[s.age].name+'（'+roman(s.age)+'） → <b style="color:var(--gold2)">'+
    next.name+'（'+roman(s.age+1)+'）</b></div>'+
-   '<div style="color:var(--mut);font-size:13px">同一文明逐步升級，文明不會改變。'+
-   '成本 '+costStr(next.cost)+' · 升級時間 '+next.time+' 秒 · 需要建築 '+built+'/'+next.req+' 座'+
-   (afford?"":' · <span style="color:#e08a7a">資源不足</span>')+'</div>'+
-   '<div style="margin-top:10px;font-size:13px;color:var(--gold2)">選擇本次升級的獎勵方向</div>'+
-   '<div class="row">'+ageChoicesFor(s).map((ch,i)=>
-     '<button data-agech="'+ch.k+'" style="text-align:left">'+
-     '<b>獎勵方向'+(i===0?"一":"二")+'：'+ch.name+'</b><br><small>'+ch.desc+'</small></button>').join("")+
+   '<div style="color:var(--mut);font-size:13px;line-height:1.7">成本 '+costStr(next.cost)+
+   ' · 需要建築 '+built+'/'+next.req+' 座<br>'+
+   (s.age===1?"解鎖：騎兵營、火炮工坊（衝車）、哨塔、城牆":"解鎖：火炮、要塞")+
+   '<br>全軍生命與攻擊強化，採集加快。</div>'+
+   '<div class="row"><button class="gold" id="ageGo">確認升級</button>'+
    '<button id="ageCancel">取消</button></div></div>');
-  document.querySelectorAll("[data-agech]").forEach(btn=>btn.onclick=()=>{
-    const ch=ageChoicesFor(s).find(c=>c.k===btn.dataset.agech);
-    if(issueCommand({side:G.localSide,type:"ageUp",choice:ch.k})){
-      hideModal();toast("開始升級至"+next.name+"（獎勵方向："+ch.name+"）")}});
+  $("#ageGo").onclick=()=>{if(issueCommand({side:G.localSide,type:"ageUp"})){
+    hideModal();toast("開始升級至"+next.name)}};
   $("#ageCancel").onclick=hideModal}
 function showPauseMenu(){if(!G||G.mode!=="playing")return;G.paused=true;updateTopbar();
   showModal('<div class="card"><h2 class="serif">遊戲選單</h2>'+
@@ -11963,8 +11536,8 @@ const Net={clients:[],room:null,pid:"p"+Math.random().toString(36).slice(2,9),
         (this.isHost&&!s.pid?'<button data-ai="'+i+'" class="'+(s.ai?"on":"")+'">AI 補位 '+(s.ai?"開":"關")+"</button>":"")+
         "</div>"}).join("")+"</div>"+
      (this.isHost?'<div style="color:var(--mut);font-size:12.5px;margin-top:10px">地圖 '+MAPTYPES[SETTINGS.mapType].name+
-       " · "+CLIMATES[SETTINGS.climate].name+" · 人口 "+SETTINGS.popCap+
-       " · 勝利 "+SETTINGS.victory+"（於主選單調整）</div>":"")+
+       " · "+CLIMATES[SETTINGS.climate].name+
+       " · 摧毀主城獲勝 · 15 分鐘判定（於主選單調整）</div>":"")+
      '<div class="row">'+
      (this.isHost?'<button class="gold" id="lobbyStart">開始對局</button>':
        '<div style="text-align:center;color:var(--mut)">等待房主開始…</div>')+
