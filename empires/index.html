@@ -557,7 +557,7 @@ const BUILDINGS={
  tradepost:{name:"貿易站",icon:"⚖",age:2,hp:800,size:4.4,cost:{wood:150},time:22,desc:"須建於貿易據點，商隊往返帶來黃金"},
  granary:{name:"糧倉",icon:"≋",age:1,hp:650,size:4,cost:{wood:80},time:15,desc:"附近食物採集 +15%（卸貨仍回政務廳/倉儲站/港口）"},
  lumbercamp:{name:"伐木場",icon:"♣",age:1,hp:650,size:4,cost:{wood:70},time:15,desc:"附近木材採集 +15%（卸貨仍回政務廳/倉儲站/港口）"},
- miningcamp:{name:"礦場",icon:"⛏",age:1,hp:650,size:4,cost:{wood:80},time:15,desc:"附近採礦 +15%（卸貨仍回政務廳/倉儲站/港口）"},
+ miningcamp:{name:"礦場",icon:"⛏",age:1,hp:650,size:4,cost:{wood:80},time:15,desc:"建在金礦/石礦旁：礦工在礦場挖礦（上限 8 人，產量 +15%），搬回政務廳/倉儲站卸貨"},
  temple:{name:"信仰建築",icon:"✦",age:2,hp:1000,size:5,cost:{wood:160,stone:80},time:28,desc:"持續產生黃金，可訓練醫師"},
  plaza:{name:"市政廣場",icon:"✦",age:2,hp:800,size:5.4,cost:{stone:150,wood:80},time:26,desc:"法國特殊：持續產生黃金 + 附近單位緩慢治療",civ:"france"},
  hacienda:{name:"庭院莊園",icon:"⌂",age:2,hp:900,size:5.4,cost:{wood:180,stone:60},time:28,desc:"西班牙特殊：持續產生食物，人口 +10",civ:"spain",pop:10},
@@ -678,10 +678,20 @@ const CLIMATES={
  tropical:{name:"熱帶海岸",grass:0x65a056,grass2:0x82b464,dry:0xb3a468,dirt:0x8a6f4c,water:0x2e7d84,sky:0xaed4e2,fog:0xc2dcd4,pine:0x387854,oak:0x4c8f50,sand:0xe0cf9e},
  desert:{name:"沙漠綠洲",grass:0x8f8a52,grass2:0xa89a5e,dry:0xc2a66e,dirt:0xa38054,water:0x3a7d8a,sky:0xdccfae,fog:0xdccfae,pine:0x51683e,oak:0x6d8448,sand:0xdcc08c},
  snow:{name:"雪原森林",grass:0xaab4ac,grass2:0xc6cec6,dry:0xb8b098,dirt:0x7d7466,water:0x46687e,sky:0xc2d2e0,fog:0xd4dee4,pine:0x2a4a40,oak:0x54685a,sand:0xdcd8c8}};
-const DIFFS={easy:{name:"簡單",tick:2.6,vill:16,wave:7,ageDelay:150,counter:false,expand:false,reaction:9},
- normal:{name:"普通",tick:1.6,vill:24,wave:10,ageDelay:60,counter:false,expand:true,reaction:6},
- hard:{name:"困難",tick:1.0,vill:32,wave:14,ageDelay:15,counter:true,expand:true,reaction:3.5},
- expert:{name:"專家",tick:0.6,vill:40,wave:18,ageDelay:0,counter:true,expand:true,reaction:2}};
+/* AI difficulty = decision speed + development scale + tactics.
+   No resource cheats at any level: a harder AI simply runs a
+   bigger economy, more production buildings and larger waves,
+   and reacts faster. vill/army are targets at popCap 200 and
+   scale down with the match popCap setting. */
+const DIFFS={
+ easy:{name:"簡單",tick:2.4,vill:36,army:34,wave:11,waveMax:20,ageVill:[15,28,38,48],
+   counter:false,expand:false,reaction:9,raid:0,builds:1,milBld:1,tcs:1,tech:.35,ageEarliest:[360,760,1280,1900]},
+ normal:{name:"普通",tick:1.4,vill:58,army:56,wave:17,waveMax:32,ageVill:[12,26,36,47],
+   counter:true,expand:true,reaction:6,raid:4,builds:2,milBld:2,tcs:2,tech:.65,ageEarliest:[270,600,1020,1560]},
+ hard:{name:"困難",tick:0.9,vill:72,army:76,wave:24,waveMax:44,ageVill:[13,24,33,44],
+   counter:true,expand:true,reaction:3.5,raid:6,builds:3,milBld:3,tcs:2,tech:.9,ageEarliest:[225,510,900,1380]},
+ expert:{name:"專家",tick:0.55,vill:84,army:96,wave:32,waveMax:56,ageVill:[12,22,30,41],
+   counter:true,expand:true,reaction:2,raid:8,builds:3,milBld:4,tcs:3,tech:1,ageEarliest:[195,450,780,1200]}};
 const MAPTYPES={random:{name:"隨機地圖"},river:{name:"河流對峙"},lake:{name:"湖泊之心"},plains:{name:"開闊平原"},coast:{name:"海岸港口"}};
 /* ---------------- audio (synthesized, original) ---------------- */
 /* ================================================================
@@ -1269,6 +1279,9 @@ function pbrMat(kind,color,rough,metal,extra){
     metalness:metal||0,aoMap:t.ao,aoMapIntensity:.75,
     envMapIntensity:metal>.4?1.15:.5},
     extra?JSON.parse(extra):{}));
+  /* PB merges parts by texture kind with the tint baked into vertex
+     colors, so the material only needs to remember its kind */
+  m.userData.pbrKind=kind;
   _pbrCache[key]=m;return m}
 const woodMat=(c,r)=>pbrMat("wood",c,r==null?.82:r);
 const barkMat=(c)=>pbrMat("bark",c,.95);
@@ -1373,6 +1386,22 @@ const groundDetailTex=(()=>{const S=512,c=_cnv(S,S),g=c.getContext("2d");
 const softDiscTex=canvasTex((g,w,h)=>{const gr=g.createRadialGradient(64,64,4,64,64,62);
   gr.addColorStop(0,"rgba(0,0,0,.85)");gr.addColorStop(.62,"rgba(0,0,0,.42)");
   gr.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=gr;g.fillRect(0,0,w,h)},128,128);
+/* shared unit disc for building contact AO / worn ground / scorch */
+let _softDiscGeo=null,_softDiscMat=null,_wornDiscMat=null;
+function softDiscGeo(){
+  if(!_softDiscGeo)_softDiscGeo=new THREE.CircleGeometry(1,24);
+  return _softDiscGeo}
+function softDiscMat(){
+  if(!_softDiscMat){_softDiscMat=new THREE.MeshBasicMaterial({
+    map:softDiscTex,transparent:true,opacity:.62,depthWrite:false});
+    if(typeof applyWarFog==="function")applyWarFog(_softDiscMat)}
+  return _softDiscMat}
+function wornDiscMat(){
+  if(!_wornDiscMat){_wornDiscMat=new THREE.MeshBasicMaterial({
+    map:softDiscTex,color:0x8a7350,transparent:true,opacity:.4,
+    depthWrite:false});
+    if(typeof applyWarFog==="function")applyWarFog(_wornDiscMat)}
+  return _wornDiscMat}
 const smokeTex=canvasTex((g,w,h)=>{const gr=g.createRadialGradient(64,64,4,64,64,62);
   gr.addColorStop(0,"rgba(255,255,255,.85)");gr.addColorStop(.55,"rgba(255,255,255,.38)");
   gr.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=gr;g.fillRect(0,0,w,h)},128,128);
@@ -1389,7 +1418,7 @@ const gCyl=(s)=>geo("cyl"+(s||10),()=>new THREE.CylinderGeometry(.5,.5,1,s||10))
 const gCone=(s)=>geo("cone"+(s||10),()=>new THREE.ConeGeometry(.5,1,s||10));
 const gSph=()=>geo("sph",()=>new THREE.SphereGeometry(.5,18,13));
 function gTaper(rt,rb,seg){return geo("tap"+rt+"_"+rb+"_"+(seg||9),
-  ()=>new THREE.CylinderGeometry(rt,rb,1,seg||9,3))}
+  ()=>new THREE.CylinderGeometry(rt,rb,1,seg||9,1))}
 function displaced(base,amt,seed,freq){const g=base.index?base.toNonIndexed():base;
   const pos=g.attributes.position,rng=mulberry(seed||7);
   const ph=[rng()*9,rng()*9,rng()*9],v=new THREE.Vector3();
@@ -1405,15 +1434,74 @@ const gBlob=()=>geo("blob",()=>displaced(new THREE.IcosahedronGeometry(.5,2),.16
 function prismGeo(){return geo("prism",()=>{ /* gable roof: triangular prism, unit */
   const s=new THREE.Shape();s.moveTo(-.5,0);s.lineTo(.5,0);s.lineTo(0,1);s.closePath();
   const g=new THREE.ExtrudeGeometry(s,{depth:1,bevelEnabled:false});g.translate(0,0,-.5);return g})}
+/* ================================================================
+   Why the game lagged even though it is not a detailed game:
+   every slightly different tint used to be its own material, and
+   PB could only merge parts sharing the exact material instance.
+   A villager was 43 meshes, a town hall 43, so 400 soldiers near
+   the camera meant ~6,000 draw calls (22,878 with the shadow pass
+   in a battle) and the auto-quality kept dropping tiers.
+   Fix, with the same look: parts merge by TEXTURE KIND instead of
+   material instance. The tint is baked into vertex colors and one
+   shared material per kind/roughness/metalness/side draws them
+   all. A villager drops to ~14 meshes, a town hall to ~10, and
+   the whole scene shares a few dozen programs/materials.
+   ================================================================ */
+const _mergedMats={};
+/* fur/grain/wool are all fine neutral grain at RTS scale; drawing
+   them with the cloth set lets skin, hair, leather, coats and
+   trim merge into one mesh per part instead of three */
+const KIND_ALIAS={fur:"cloth",grain:"cloth",wool:"cloth"};
+function mergeKeyOf(m){
+  let kind=m.userData&&m.userData.pbrKind;
+  if(!kind||m.transparent||m.alphaTest>0)return null;
+  if(m.emissive&&(m.emissive.r+m.emissive.g+m.emissive.b)>0&&
+     m.emissiveIntensity>0)return null;
+  kind=KIND_ALIAS[kind]||kind;
+  /* two roughness buckets (glossy / matte): the roughness map
+     still modulates per-texel, finer buckets only split meshes */
+  return kind+"|"+(m.roughness<.55?.42:.9)+"|"+
+    (Math.round(m.metalness*4)/4)+"|"+m.side}
+function mergedMatFor(key,m){
+  let mm=_mergedMats[key];
+  if(mm)return mm;
+  const kind=KIND_ALIAS[m.userData.pbrKind]||m.userData.pbrKind;
+  const t=texSet(kind);
+  mm=new THREE.MeshStandardMaterial({
+    color:0xffffff,vertexColors:true,map:t.map,normalMap:t.normal,
+    normalScale:new THREE.Vector2(.85,.85),
+    roughnessMap:t.rough,
+    roughness:m.roughness<.55?.42:.9,
+    metalness:Math.round(m.metalness*4)/4,
+    aoMap:t.ao,aoMapIntensity:.75,
+    envMapIntensity:m.metalness>.4?1.15:.5,side:m.side});
+  _mergedMats[key]=mm;
+  if(typeof applyWarFog==="function")applyWarFog(mm);
+  return mm}
 class PB{constructor(){this.parts={}}
  add(g,m,x,y,z,rx,ry,rz,sx,sy,sz){let c=g.clone();if(c.index)c=c.toNonIndexed();
    const _sx=sx==null?1:sx,_sy=sy==null?_sx:sy,_sz=sz==null?_sx:sz;
    if(c.attributes.uv){const us=clamp((_sx+_sy+_sz)/3*.62,.35,3.2),uv=c.attributes.uv;
      for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*us,uv.getY(i)*us)}
+   else c.setAttribute("uv",new THREE.BufferAttribute(
+     new Float32Array(c.attributes.position.count*2),2));
+   for(const name of Object.keys(c.attributes))
+     if(name!=="position"&&name!=="normal"&&name!=="uv")
+       c.deleteAttribute(name);
    const M=new THREE.Matrix4(),q=new THREE.Quaternion()
    .setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0));
    M.compose(new THREE.Vector3(x||0,y||0,z||0),q,new THREE.Vector3(sx==null?1:sx,sy==null?(sx==null?1:sx):sy,sz==null?(sx==null?1:sx):sz));
-   c.applyMatrix4(M);const k=m.uuid;(this.parts[k]=this.parts[k]||{m:m,list:[]}).list.push(c);return this}
+   c.applyMatrix4(M);
+   const mk=mergeKeyOf(m);
+   if(mk){ /* bake the tint; the shared kind material draws it */
+     const cnt=c.attributes.position.count,col=new Float32Array(cnt*3),
+       cc=m.color;
+     for(let i=0;i<cnt;i++){col[i*3]=cc.r;col[i*3+1]=cc.g;col[i*3+2]=cc.b}
+     c.setAttribute("color",new THREE.BufferAttribute(col,3));
+     (this.parts[mk]=this.parts[mk]||{m:m,mk:mk,list:[]}).list.push(c)}
+   else{const k=m.uuid;
+     (this.parts[k]=this.parts[k]||{m:m,list:[]}).list.push(c)}
+   return this}
  box(m,w,h,d,x,y,z,ry){return this.add(gBox(),m,x,y,z,0,ry||0,0,w,h,d)}
  cyl(m,r,h,x,y,z,seg,rx,rz){return this.add(gCyl(seg),m,x,y,z,rx||0,0,rz||0,r*2,h,r*2)}
  cone(m,r,h,x,y,z,seg,ry){return this.add(gCone(seg),m,x,y,z,0,ry||0,0,r*2,h,r*2)}
@@ -1421,8 +1509,13 @@ class PB{constructor(){this.parts={}}
  build(shadow){const grp=new THREE.Group();
    for(const k in this.parts){const p=this.parts[k];
      const merged=THREE.BufferGeometryUtils.mergeGeometries(p.list,false)||p.list[0];
-     p.list.forEach(g=>g.dispose());
-     const mesh=new THREE.Mesh(merged,p.m);mesh.castShadow=shadow!==false;mesh.receiveShadow=true;grp.add(mesh)}
+     p.list.forEach(g=>{if(g!==merged)g.dispose()});
+     const mesh=new THREE.Mesh(merged,p.mk?mergedMatFor(p.mk,p.m):p.m);
+     mesh.castShadow=shadow!==false;mesh.receiveShadow=true;
+     /* geometry is baked in local space: the mesh itself never moves
+        relative to its parent group, so skip matrix recomposition */
+     mesh.matrixAutoUpdate=false;mesh.updateMatrix();
+     grp.add(mesh)}
    return grp}}
 /* ---------------- map generation ---------------- */
 const MAP=176,HALF=MAP/2,WATER_Y=.55;
@@ -1666,7 +1759,11 @@ const _m4=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_v=
 function setInst(mesh,idx,x,y,z,rot,sc,sy){_e.set(0,rot||0,0);_q.setFromEuler(_e);
   _m4.compose(_v.set(x,y,z),_q,_s.set(sc,sy==null?sc:sy,sc));mesh.setMatrixAt(idx,_m4);mesh.instanceMatrix.needsUpdate=true}
 function instMesh(geometry,material,count,shadow){const m=new THREE.InstancedMesh(geometry,material,Math.max(1,count));
-  m.castShadow=shadow!==false;m.receiveShadow=true;m.frustumCulled=false;
+  m.castShadow=shadow!==false;m.receiveShadow=true;
+  /* frustum-culled as a set (three computes the instance bounding
+     sphere on first use; later scale-to-zero fog hiding only ever
+     shrinks inside that sphere). Static root matrix. */
+  m.matrixAutoUpdate=false;m.updateMatrix();
   m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);return m}
 function mergedGeo(parts){const list=parts.map(p=>{let g=p[0].clone();if(g.index)g=g.toNonIndexed();_e.set(p[5]||0,p[6]||0,p[7]||0);_q.setFromEuler(_e);
   _m4.compose(_v.set(p[1],p[2],p[3]),_q,_s.set(p[4],p[8]==null?p[4]:p[8],p[4]));g.applyMatrix4(_m4);return g});
@@ -1847,15 +1944,15 @@ function makeWater(m,cl,heightTex,ext){
       "uniform float uDayF;uniform float uDetail;",
       "uniform sampler2D uFogTex;uniform float uFogOn;",
       "varying vec3 vWorld;varying vec3 vNorm;",
-      "float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}",
+      "float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}",
       "float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);",
       " f=f*f*(3.0-2.0*f);",
       " return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),",
       "            mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}",
       /* gradient of a scrolling noise octave = wave normal detail */
-      "vec2 ngrad(vec2 p){float e=.14;",
-      " return vec2(vnoise(p+vec2(e,0.))-vnoise(p-vec2(e,0.)),",
-      "             vnoise(p+vec2(0.,e))-vnoise(p-vec2(0.,e)))/e;}",
+      "vec2 ngrad(vec2 p){float e=.14;float c=vnoise(p);",
+      " return vec2(vnoise(p+vec2(e,0.))-c,",
+      "             vnoise(p+vec2(0.,e))-c)/e;}",
       "void main(){",
       " vec2 huv=vWorld.xz/uExt+.5;",
       " float terrH=texture2D(uHeightTex,huv).r*20.0-3.0;",
@@ -2049,10 +2146,11 @@ function buildWorld(){
       "diffuseColor.rgb*vec3(0.82,1.1,0.78),lushMask*0.42);\n")};
   terrainMat.customProgramCacheKey=()=>"terrainDetail4";
   const terrain=new THREE.Mesh(tg,terrainMat);
-  terrain.receiveShadow=true;worldGroup.add(terrain);
+  terrain.receiveShadow=true;terrain.matrixAutoUpdate=false;terrain.updateMatrix();
+  worldGroup.add(terrain);
   /* dynamic shader water */
   const water=makeWater(m,cl,painted.heightTex,EXT);
-  worldGroup.add(water);m.water=water;
+  water.matrixAutoUpdate=false;water.updateMatrix();worldGroup.add(water);m.water=water;
   /* stone arch bridge: deck on piers over open water, parapets,
      lanterns, graded approach roads meeting both banks */
   if(m.type==="river"){const pb=new PB();
@@ -2610,7 +2708,7 @@ function ottoHalfDome(pb,x,y,z,r,ry){
   for(let i=0;i<9;i++)sub.add(_ribCache[rk],leadD,0,0,0,0,i/8*Math.PI,0,1,.82,1);
   for(const k in sub.parts){const p=sub.parts[k];
     p.list.forEach(g=>{g.rotateY(ry||0);g.translate(x,y,z)});
-    (pb.parts[k]=pb.parts[k]||{m:p.m,list:[]}).list.push.apply(pb.parts[k].list,p.list)}}
+    (pb.parts[k]=pb.parts[k]||{m:p.m,mk:p.mk,list:[]}).list.push.apply(pb.parts[k].list,p.list)}}
 function minaret(pb,x,z,h,balconies){
   /* pencil minaret: square pabuç, polygonal transition, fluted
      shaft, muqarnas şerefe balcony, conical lead külah, alem */
@@ -2661,7 +2759,7 @@ function tilePanel(pb,x,y,z,w2,h2,ry,seed){
       -w2/2+(i+.5)*w2/cols,-h2/2+(j+.5)*h2/rows,.03);
   for(const k in sub.parts){const p=sub.parts[k];
     p.list.forEach(g=>{g.rotateY(ry||0);g.translate(x,y,z)});
-    (pb.parts[k]=pb.parts[k]||{m:p.m,list:[]}).list.push.apply(pb.parts[k].list,p.list)}}
+    (pb.parts[k]=pb.parts[k]||{m:p.m,mk:p.mk,list:[]}).list.push.apply(pb.parts[k].list,p.list)}}
 function pointedArchFrame(pb,x,y,z,w2,h2,ry,matFrame){
   /* pointed (two-centred) arch surround with ablaq voussoirs */
   const sub=new PB(),mf=matFrame||ottoStoneD();
@@ -2673,7 +2771,7 @@ function pointedArchFrame(pb,x,y,z,w2,h2,ry,matFrame){
   sub.box(iznikMat(1),.3,.42,.2,0,h2+w2*.66,0);          /* keystone tile */
   for(const k in sub.parts){const p=sub.parts[k];
     p.list.forEach(g=>{g.rotateY(ry||0);g.translate(x,y,z)});
-    (pb.parts[k]=pb.parts[k]||{m:p.m,list:[]}).list.push.apply(pb.parts[k].list,p.list)}}
+    (pb.parts[k]=pb.parts[k]||{m:p.m,mk:p.mk,list:[]}).list.push.apply(pb.parts[k].list,p.list)}}
 function sadirvan(pb,x,z,s){
   /* ablution fountain: octagonal basin, columns, wide lead eave */
   s=s||1;const st=ottoStone(),stD=ottoStoneD();
@@ -2787,7 +2885,7 @@ function addWindow(pb,civ,x,y,z,ry,scale){
     sub.box(iznikMat(2),.9*s,.2*s,.07,0,1.08*s,.03);   /* tile lintel band */
     for(const k in sub.parts){const p=sub.parts[k];
       p.list.forEach(g=>{g.rotateY(ry||0);g.translate(x,y,z)});
-      (pb.parts[k]=pb.parts[k]||{m:p.m,list:[]}).list.push.apply(pb.parts[k].list,p.list)}
+      (pb.parts[k]=pb.parts[k]||{m:p.m,mk:p.mk,list:[]}).list.push.apply(pb.parts[k].list,p.list)}
     return}
   const frame=woodMat(civ.style==="eave"||civ.style==="hip"?0x4e3826:0x5d4630);
   sub.box(mat(0x241c14,.95),.78*s,1.02*s,.1,0,0,0);
@@ -2809,7 +2907,7 @@ function addWindow(pb,civ,x,y,z,ry,scale){
     sub.box(clothMat(civ.accent),.4*s,1.02*s,.07,.68*s,0,.01)}
   for(const k in sub.parts){const p=sub.parts[k];
     p.list.forEach(g=>{g.rotateY(ry||0);g.translate(x,y,z)});
-    (pb.parts[k]=pb.parts[k]||{m:p.m,list:[]}).list.push.apply(pb.parts[k].list,p.list)}
+    (pb.parts[k]=pb.parts[k]||{m:p.m,mk:p.mk,list:[]}).list.push.apply(pb.parts[k].list,p.list)}
 }
 function addWindows(pb,civ,w,d,y,n){
   for(let i=0;i<n;i++){const x=n===1?0:(i/(n-1)-.5)*w*.6;
@@ -2901,26 +2999,21 @@ function makeBuildingMesh(type,civKey,age,teamColor){
         stone2=stoneMat(0x7d786e),wood=woodMat(0x7a5a36),
         darkWood=woodMat(0x4e3826);
   const grp=new THREE.Group();let smoke=null,flagH=0;
-  /* foundation terrace + soft contact AO + stone path to the door */
-  const terrace=new THREE.Mesh(new THREE.CylinderGeometry(s*.74,s*.84,1.5,20),
-    dirtMat(0x97805e));
-  terrace.position.y=-.68;terrace.receiveShadow=true;terrace.castShadow=false;terrace.userData.noCast=true;
-  grp.add(terrace);
-  const ao=new THREE.Mesh(new THREE.CircleGeometry(s*.74,24),
-    new THREE.MeshBasicMaterial({map:softDiscTex,transparent:true,opacity:.62,
-      depthWrite:false}));
-  ao.rotation.x=-Math.PI/2;ao.position.y=.045;ao.renderOrder=1;ao.userData.noCast=true;grp.add(ao);
-  const worn=new THREE.Mesh(new THREE.CircleGeometry(1.35,18),
-    new THREE.MeshBasicMaterial({map:softDiscTex,color:0x8a7350,
-      transparent:true,opacity:.4,depthWrite:false}));
+  /* foundation terrace + soft contact AO + stone path to the door.
+     Terrace and stepping stones merge into the PB kind groups;
+     the two soft discs share one geometry and two materials
+     instead of allocating fresh ones per building. */
+  pb.add(gTaper(.74,.84,20),dirtMat(0x97805e),0,-.68,0,0,0,0,s,1.5,s);
+  const ao=new THREE.Mesh(softDiscGeo(),softDiscMat());
+  ao.rotation.x=-Math.PI/2;ao.position.y=.045;ao.scale.setScalar(s*.74);
+  ao.renderOrder=1;ao.userData.noCast=true;
+  ao.matrixAutoUpdate=false;ao.updateMatrix();grp.add(ao);
+  const worn=new THREE.Mesh(softDiscGeo(),wornDiscMat());
   worn.rotation.x=-Math.PI/2;worn.position.set(0,.055,s*.62);
-  worn.scale.set(1,2.1,1);worn.renderOrder=1;worn.userData.noCast=true;
-  grp.add(worn);
-  for(let i=0;i<3;i++){
-    const st=new THREE.Mesh(new THREE.CylinderGeometry(.62-i*.07,.68-i*.07,.14,9),
-      stoneMat(0xa39c8e));
-    st.position.set((i%2?.22:-.18),.05,s*.52+i*.95);
-    st.receiveShadow=true;grp.add(st)}
+  worn.scale.set(1.35,2.84,1);worn.renderOrder=1;worn.userData.noCast=true;
+  worn.matrixAutoUpdate=false;worn.updateMatrix();grp.add(worn);
+  for(let i=0;i<3;i++)
+    pb.cyl(stoneMat(0xa39c8e),.65-i*.07,.14,(i%2?.22:-.18),.05,s*.52+i*.95,9);
   const hall=(w,d,hh,rh)=>{
     pb.box(stone,w+.75,1.2,d+.75,0,.02,0);              /* stone foundation */
     pb.box(stone2,w+.9,.34,d+.9,0,.55,0);               /* plinth */
@@ -3307,20 +3400,90 @@ function makeBuildingMesh(type,civKey,age,teamColor){
       emissive:0xff5a00,emissiveIntensity:1.5}),.85,.85,.2,0,1.05,2.22);
     pb.cyl(wood,.09,2.4,3.2,1.2,1.6,6);
     pb.cyl(woodMat(0x9a7a4e),.8,.22,3.2,.85,1.6,12,0,Math.PI/2)}
-  else if(type==="granary"||type==="lumbercamp"||type==="miningcamp"){
+  else if(type==="miningcamp"){
+    /* a mine, not a house: rock face with a timbered tunnel
+       mouth, A-frame headframe with pulley, rails and an ore
+       cart running out of the adit, ore piles at the sides.
+       Timber + accents follow the civilization. */
+    const timber=civKey==="china"?woodMat(0x8e3324):
+      civKey==="japan"?darkWood:civKey==="ottoman"?woodMat(0x6e4a2f):wood;
+    const rockA=rockMat(0x7d7466),rockB=rockMat(0x8d8272),
+          rockC=rockMat(0x6b6257);
+    /* spoil apron + rock face mound across the back */
+    pb.box(dirtMat(0x6e5a44),5.2,.3,4.6,0,.15,.1);
+    pb.add(gRock(),rockA,-1.55,1.6,-1.15,0,.5,0,3.3,3.2,2.3);
+    pb.add(gRock2(),rockB,1.6,1.75,-1.2,0,2.1,0,3.4,3.5,2.4);
+    pb.add(gRock(),rockC,0,2.5,-1.75,0,1.2,0,3.8,3.1,2.1);
+    pb.add(gRock2(),rockB,-2.35,.8,-.2,0,.9,0,1.9,1.6,1.7);
+    pb.add(gRock(),rockA,2.4,.85,-.25,0,2.6,0,2,1.7,1.8);
+    /* gold flecks in the face so the vein reads at a glance */
+    for(let i=0;i<7;i++)
+      pb.add(gRock2(),metalMat(0xd9a83c,.38),
+        -1.9+i*.62,.9+(i%3)*.75,-.28+((i*37)%3)*.16,0,i,0,.34);
+    /* tunnel mouth: black adit framed in heavy timbers */
+    pb.box(mat(0x14100c,.98),1.9,2.25,.5,0,1.18,.28);
+    pb.box(mat(0x060504,1),1.45,1.9,.3,0,1.02,.5);
+    for(const sx of[-1,1]){
+      pb.box(timber,.34,2.5,.4,sx*1.02,1.25,.52);
+      pb.add(gBox(),timber,sx*.82,2.32,.52,0,0,sx*.6,.22,1.05,.3)}
+    pb.box(timber,2.5,.38,.44,0,2.62,.52);
+    pb.box(darkWood,2.7,.2,.6,0,2.9,.45);
+    for(let i=0;i<4;i++) /* lagging planks over the brow */
+      pb.box(wood,.58,.09,1.15,-.88+i*.59,3.02,.18);
+    /* A-frame headframe + pulley + hanging bucket */
+    for(const sx of[-1,1]){
+      pb.add(gBox(),timber,sx*1.28,2.5,1.05,.34,0,sx*.3,.3,5.1,.3);
+      pb.add(gBox(),darkWood,sx*1.28,2.5,-.55,-.34,0,sx*.3,.26,5.1,.26)}
+    pb.box(timber,3.1,.34,.36,0,4.85,.28);
+    pb.cyl(metalMat(0x3d3d42,.45),.52,.18,0,4.42,.28,14,Math.PI/2);
+    pb.cyl(metalMat(0x8a929c,.4),.14,.3,0,4.42,.28,8,Math.PI/2);
+    pb.cyl(darkWood,.035,1.7,0,3.55,.28,5);
+    pb.add(gTaper(.3,.42,9),woodMat(0x7a5a36),0,2.55,.28,0,0,0,1,.62,1);
+    pb.sph(rockB,.3,0,2.88,.28,.6);
+    /* rails out of the adit + sleepers */
+    for(const sx of[-1,1])
+      pb.box(metalMat(0x55565e,.4),.11,.12,3.6,sx*.42,.36,1.9);
+    for(let i=0;i<6;i++)
+      pb.box(darkWood,1.35,.11,.34,0,.27,.45+i*.62);
+    /* ore cart on the rails, heaped with rock */
+    pb.box(woodMat(0x6e5233),1.25,.72,1.55,0,.95,2.35);
+    pb.box(darkWood,1.4,.16,1.7,0,1.36,2.35);
+    pb.add(gRock2(),rockB,-.28,1.5,2.15,0,.7,0,.85);
+    pb.add(gRock(),rockA,.3,1.48,2.6,0,1.9,0,.8);
+    pb.add(gRock2(),metalMat(0xd9a83c,.38),.05,1.72,2.35,0,2.8,0,.42);
+    for(const sx of[-1,1])for(const sz of[-1,1])
+      pb.cyl(metalMat(0x3d3d42,.45),.27,.14,sx*.42,.42,2.35+sz*.55,11,0,Math.PI/2);
+    /* ore piles: gold-bearing left, waste stone right */
+    pb.add(gRock(),rockC,-2.45,.5,1.7,0,1.1,0,1.7,1.05,1.5);
+    for(let i=0;i<5;i++)
+      pb.add(gRock2(),metalMat(0xd9a83c,.36),
+        -2.85+(i%3)*.45,.95+((i/3)|0)*.3,1.45+(i%2)*.5,0,i*1.3,0,.36);
+    pb.add(gRock2(),rockB,2.5,.48,1.75,0,2.2,0,1.8,1,1.55);
+    pb.add(gRock(),rockA,2.15,.95,1.5,0,.4,0,.9);
+    /* barrels, crate, pick rack, lantern, team banner */
+    pb.cyl(woodMat(0x7a5a36),.44,1.05,-2.15,.53,2.75,11);
+    pb.cyl(darkWood,.47,.12,-2.15,.95,2.75,11);
+    pb.box(woodMat(0x9a7a4e),.95,.95,.95,2.3,.48,2.85,.35);
+    for(let i=0;i<3;i++){
+      pb.cyl(wood,.05,1.5,-1.72+i*.3,.78,1.15,5,0,.32);
+      pb.box(metalMat(0x8a929c,.4),.62,.09,.09,-1.95+i*.3,1.5,1.15)}
+    pb.cyl(darkWood,.06,2.5,1.85,1.25,1.35,6);
+    pb.box(darkWood,.85,.1,.1,1.5,2.45,1.35);
+    pb.box(windowMat,.34,.46,.34,1.18,2.12,1.35);
+    pb.cone(rockMat(0x4a4a4e),.42,.4,1.18,2.52,1.35,4,Math.PI/4);
+    pb.cyl(wood,.07,3.6,-2.6,1.8,.4,6);
+    pb.box(clothMat(teamColor),.1,1.35,.85,-2.6,2.75,.82);
+    flagH=0}
+  else if(type==="granary"||type==="lumbercamp"){
     hall(3.7,3.5,2.4,1.7);
     if(type==="granary"){pb.cyl(woodMat(0xa8895c),1.08,1.75,2.85,.88,1.3,12);
       pb.cone(pbrMat("thatch",0x9a7a4e,.95),1.35,1.05,2.85,2.3,1.3,12);
       pb.sph(clothMat(0xc9b458),.55,2.6,.44,2.9,.78)}
-    else if(type==="lumbercamp"){for(let i=0;i<3;i++)
+    else{for(let i=0;i<3;i++)
       pb.cyl(barkMat(0x7a5c3e),.44,2.9,2.85,.46+i*.78,1.15,9,0,Math.PI/2);
       pb.cyl(woodMat(0xd9b98a),.45,.14,4.32,.46,1.15,9,0,Math.PI/2);
       pb.cyl(woodMat(0xd9b98a),.45,.14,4.32,1.24,1.15,9,0,Math.PI/2);
       pb.box(stone,.9,.5,.9,-2.7,.25,1.4)}
-    else{pb.add(gRock(),rockMat(0x8d8578),2.85,.75,1.15,0,.6,0,2.3);
-      pb.sph(metalMat(0xd9a83c,.35),.42,2.55,1.6,.85);
-      pb.box(wood,1.7,.55,1.15,-2.7,.62,1.4);
-      pb.cyl(wood,.08,2.2,-2.7,1.6,1.4,6)}
     props(pb,3.7,3.5)}
   else if(type==="temple"){hall(4.5,4.1,3.1,2.1);
     if(civ.style==="dome"){ottoPortico(pb,4.5,2.85,.35,3);
@@ -3838,11 +4001,51 @@ function makeBuildingMesh(type,civKey,age,teamColor){
     grp.add(flag);grp.userData.flag=flag}
   grp.userData.smoke=smoke;
   return grp}
+/* Building templates: constructing a hall merges hundreds of parts,
+   and age-up rebuilds every building at once. Build each
+   type/civ/age/team once and clone it (shared merged geometry and
+   materials), remapping the animated sub-object references. */
+const _bldTpl={};
+function cloneBuildingMesh(type,civKey,age,teamColor){
+  const key=type+"|"+civKey+"|"+age+"|"+teamColor;
+  let tpl=_bldTpl[key];
+  if(!tpl){tpl=makeBuildingMesh(type,civKey,age,teamColor);
+    applyWarFogTo(tpl);_bldTpl[key]=tpl}
+  const saved=[];
+  tpl.traverse(o=>{saved.push([o,o.userData]);o.userData={}});
+  const mesh=tpl.clone(true);
+  const srcNodes=[],dstNodes=[];
+  tpl.traverse(o=>srcNodes.push(o));
+  mesh.traverse(o=>dstNodes.push(o));
+  const map=new Map();
+  srcNodes.forEach((o,i)=>map.set(o,dstNodes[i]));
+  const remap=v=>{
+    if(!v)return v;
+    if(v.isObject3D)return map.get(v)||v;
+    if(Array.isArray(v))return v.map(remap);
+    if(v.isMaterial)return v;
+    if(typeof v==="object"){const o={};for(const k in v)o[k]=remap(v[k]);return o}
+    return v};
+  saved.forEach(([o,ud])=>{o.userData=ud;
+    const c=map.get(o);if(!c)return;
+    for(const k in ud)c.userData[k]=remap(ud[k])});
+  const ud=mesh.userData;
+  /* per-building animated bits must not share mutable state:
+     flag cloth vertices, crop tint, fountain jet opacity */
+  if(ud.flag){ud.flag.geometry=ud.flag.geometry.clone();
+    ud.flag.userData.base=Array.from(
+      ud.flag.geometry.attributes.position.array)}
+  if(ud.crops){ud.crops.material=ud.crops.material.clone();
+    /* clone() drops onBeforeCompile: restore sway + war fog */
+    addSway(ud.crops.material,.1);applyWarFog(ud.crops.material);
+    ud.cropMat=ud.crops.material}
+  if(ud.jets)ud.jets.forEach(jet=>{jet.material=jet.material.clone()});
+  return mesh}
 function addRoofAt(pb,civ,x,z,w,d,y,h){
   const sub=new PB();addRoof(sub,civ,w,d,0,h);
   for(const k in sub.parts){const p=sub.parts[k];
     p.list.forEach(g=>g.translate(x,y,z));
-    (pb.parts[k]=pb.parts[k]||{m:p.m,list:[]}).list.push.apply(pb.parts[k].list,p.list)}}
+    (pb.parts[k]=pb.parts[k]||{m:p.m,mk:p.mk,list:[]}).list.push.apply(pb.parts[k].list,p.list)}}
 function hallAt(pb,civ,x,z,w,d,hh,rh){
   const sub=new PB();
   sub.box(stoneMat(0x9a958a),w+.7,1.15,d+.7,0,.02,0);
@@ -3856,7 +4059,7 @@ function hallAt(pb,civ,x,z,w,d,hh,rh){
   addDoor(sub,civ,d,1.9);
   for(const k in sub.parts){const p=sub.parts[k];
     p.list.forEach(g=>g.translate(x,0,z));
-    (pb.parts[k]=pb.parts[k]||{m:p.m,list:[]}).list.push.apply(pb.parts[k].list,p.list)}}
+    (pb.parts[k]=pb.parts[k]||{m:p.m,mk:p.mk,list:[]}).list.push.apply(pb.parts[k].list,p.list)}}
 function makeScaffold(s){
   const pb=new PB(),wood=woodMat(0x9a7a4e),dark=woodMat(0x6e5233);
   pb.box(stoneMat(0x98938a),s*.96,.55,s*.96,0,.28,0);
@@ -4055,12 +4258,14 @@ function makeHumanoid(type,civKey,teamColor){
     const plank=new PB();plank.box(woodMat(0xa8895c),2.1,.1,.44,0,.34,0);
     plank.box(woodMat(0x8a6a44),2.1,.05,.12,0,.42,.14);
     u.tools.plank=plank.build();
-    for(const k in u.tools){u.tools[k].visible=false;wp.add(u.tools[k])}
+    for(const k in u.tools){u.tools[k].visible=false;
+      u.tools[k].matrixAutoUpdate=false;u.tools[k].updateMatrix();wp.add(u.tools[k])}
     u.tools.axe.visible=true;
     /* visible load carried against the chest, by resource */
     u.carryProps={};
     const mkLoad=(build)=>{const g=build();g.position.set(0,1.02,.5);
-      g.visible=false;u.body.add(g);return g};
+      g.visible=false;g.matrixAutoUpdate=false;g.updateMatrix();
+      u.body.add(g);return g};
     u.carryProps.wood=mkLoad(()=>{const q=new PB();
       for(let i=0;i<3;i++)q.cyl(barkMat(0x7a5c3e),.13,1.25,
         (i-1)*.24,.05*(i%2),0,8,0,Math.PI/2);
@@ -4514,7 +4719,16 @@ function unitTemplate(type,civKey,teamColor,variant){
   if(!t){const grp=makeUnitMesh(type,civKey,teamColor,variant);
     applyWarFogTo(grp);
     grp.traverse(o=>{if(o.isMesh)o.receiveShadow=false});
-    t={key:key,grp:grp,parts:grp.userData.parts||{},lodGeo:null};
+    /* shadow core: torso/head/horse body. Mid-distance units cast
+       only these into the shadow map; limb shadows at that range
+       are sub-pixel but each was a shadow draw call. */
+    const parts=grp.userData.parts||{};
+    const coreGroups=[parts.body,parts.head,parts.horseBody,
+      parts.horseHead,parts.dogBody].filter(Boolean);
+    if(coreGroups.length)coreGroups.forEach(g=>
+      g.traverse(o=>{if(o.isMesh)o.userData.core=true}));
+    else grp.traverse(o=>{if(o.isMesh)o.userData.core=true});
+    t={key:key,grp:grp,parts:parts,lodGeo:null};
     _unitTpl[key]=t}
   return t}
 function cloneUnitMesh(t){
@@ -4530,7 +4744,9 @@ function cloneUnitMesh(t){
   srcNodes.forEach((o,i)=>map.set(o,dstNodes[i]));
   saved.forEach(([o,ud])=>{o.userData=ud;
     const c=map.get(o);if(!c)return;
-    for(const k in ud)if(ud[k]&&ud[k].isObject3D)c.userData[k]=map.get(ud[k])});
+    for(const k in ud){
+      if(ud[k]&&ud[k].isObject3D)c.userData[k]=map.get(ud[k]);
+      else if(typeof ud[k]!=="object"||ud[k]==null)c.userData[k]=ud[k]}});
   const remap=v=>{
     if(!v)return v;
     if(v.isObject3D)return map.get(v)||v;
@@ -4539,7 +4755,8 @@ function cloneUnitMesh(t){
     return v};
   const parts=remap(t.parts);
   mesh.userData.parts=parts;
-  mesh.traverse(o=>{if(o.isMesh)o.castShadow=false});
+  mesh.traverse(o=>{if(o.isMesh){o.castShadow=false;
+    o.frustumCulled=false}});
   return{mesh:mesh,parts:parts}}
 function lodMaterial(){
   if(!_lodMat){_lodMat=new THREE.MeshStandardMaterial({vertexColors:true,
@@ -4558,6 +4775,7 @@ function lodGeoFor(u){
     while(n&&n!==root){if(!n.visible){vis=false;break}n=n.parent}
     if(!vis)return;
     let g=o.geometry.clone();if(g.index)g=g.toNonIndexed();
+    const srcCol=g.attributes.color;
     for(const k of Object.keys(g.attributes))
       if(k!=="position"&&k!=="normal"&&k!=="uv")g.deleteAttribute(k);
     if(!g.attributes.uv){const cnt=g.attributes.position.count;
@@ -4568,7 +4786,12 @@ function lodGeoFor(u){
     if(m&&m.emissive){const ei=m.emissiveIntensity==null?1:m.emissiveIntensity;
       r+=m.emissive.r*ei;gg+=m.emissive.g*ei;b+=m.emissive.b*ei}
     const cnt=g.attributes.position.count,col=new Float32Array(cnt*3);
-    for(let i=0;i<cnt;i++){col[i*3]=r;col[i*3+1]=gg;col[i*3+2]=b}
+    /* PB parts already carry their tint in vertex colors and the
+       shared material color is white: keep the baked tint */
+    if(srcCol&&m&&m.vertexColors)
+      for(let i=0;i<cnt;i++){col[i*3]=srcCol.getX(i)*1.14;
+        col[i*3+1]=srcCol.getY(i)*1.14;col[i*3+2]=srcCol.getZ(i)*1.14}
+    else for(let i=0;i<cnt;i++){col[i*3]=r;col[i*3+1]=gg;col[i*3+2]=b}
     g.setAttribute("color",new THREE.BufferAttribute(col,3));
     list.push(g)});
   t.lodGeo=list.length?
@@ -4578,14 +4801,38 @@ function lodGeoFor(u){
   return t.lodGeo}
 function applyUnitVis(u){
   const v=u.fogVis!==false&&!u.garrisoned;
-  /* invariant: a unit in sight always shows exactly one body —
-     if the LOD mesh is missing the full mesh shows instead of
-     the unit going invisible */
-  const useLod=!!(u.lodActive&&u.lodMesh);
-  u.mesh.visible=v&&!useLod;
-  if(u.lodMesh){u.lodMesh.visible=v&&useLod;
-    if(useLod)u.lodMesh.position.set(u.x,u.y||0,u.z)}
+  /* invariant: a unit in sight always shows exactly one body.
+     lodActive is only set once the baked LOD geometry exists, and
+     the instanced LOD pool draws it (see updateUnitLOD). */
+  u.mesh.visible=v&&!u.lodActive&&!u.offscreen;
   if(u.ring&&!v)u.ring.visible=false}
+/* Far units are drawn as InstancedMesh pools, one per unit
+   template: 400 distant soldiers used to be 400 draw calls even
+   at 1 mesh each; now they are one call per type/civ/team. */
+const _lodPools={};
+function lodPoolFor(u){
+  const key=u.tpl.key;
+  let pool=_lodPools[key];
+  if(!pool){const geo=lodGeoFor(u);if(!geo)return null;
+    const mesh=new THREE.InstancedMesh(geo,lodMaterial(),64);
+    mesh.castShadow=false;mesh.receiveShadow=false;
+    mesh.frustumCulled=false;mesh.count=0;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.matrixAutoUpdate=false;mesh.updateMatrix();
+    pool={mesh:mesh,cap:64,count:0,geo:geo};
+    _lodPools[key]=pool}
+  if(worldGroup&&pool.mesh.parent!==worldGroup)worldGroup.add(pool.mesh);
+  return pool}
+function lodPoolGrow(pool){
+  const cap=pool.cap*2;
+  const mesh=new THREE.InstancedMesh(pool.geo,lodMaterial(),cap);
+  mesh.castShadow=false;mesh.receiveShadow=false;
+  mesh.frustumCulled=false;mesh.count=0;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.matrixAutoUpdate=false;mesh.updateMatrix();
+  if(pool.mesh.parent)pool.mesh.parent.add(mesh);
+  if(pool.mesh.parent)pool.mesh.parent.remove(pool.mesh);
+  pool.mesh.dispose();pool.mesh=mesh;pool.cap=cap}
 /* an enemy that just hurt your team is revealed for a few seconds:
    long-range siege/longbow outrange the 16-unit sight radius and
    used to shell bases from inside the fog, fully invisible */
@@ -4607,33 +4854,55 @@ function revealAttackerNear(x,z,victimSide){
   revealEntity(best)}
 let _lodCursor=0;
 function updateUnitLOD(rawDt){
-  if(!G||!G.units.length)return;
+  if(!G)return;
   const n=G.units.length,cam=G.cam;
-  const lodDist=QUALITY==="low"?28:n>340?27:n>260?32:n>200?42:n>120?58:76;
+  if(n){
+  const lodDist=QUALITY==="low"?28:n>340?23:n>260?27:n>200?34:n>120?52:72;
   const shadowDist=QUALITY==="low"?0:n>340?20:n>260?27:n>160?44:60;
   const slice=Math.max(28,Math.ceil(n/5));
   for(let k=0;k<slice;k++){
     const u=G.units[_lodCursor++%n];if(!u)continue;
     const d2=dist2(u.x,u.z,cam.x,cam.z);
     const thr=u.lodActive?lodDist-8:lodDist;
-    const wantLod=d2>thr*thr;
-    if(wantLod!==!!u.lodActive){u.lodActive=wantLod;
-      if(wantLod&&!u.lodMesh){const geo=lodGeoFor(u);
-        if(geo){u.lodMesh=new THREE.Mesh(geo,lodMaterial());
-          u.lodMesh.castShadow=false;u.lodMesh.receiveShadow=false;
-          u.lodMesh.rotation.order="YXZ";worldGroup.add(u.lodMesh)}
-        else u.lodActive=false}
-      applyUnitVis(u)}
-    const wantShadow=shadowDist>0&&!u.lodActive&&d2<shadowDist*shadowDist;
-    if(wantShadow!==!!u.shadowOn){u.shadowOn=wantShadow;
-      u.mesh.traverse(o=>{if(o.isMesh)o.castShadow=wantShadow})}}
-  /* LOD units still march: bob + lean from the stride phase */
+    let wantLod=d2>thr*thr;
+    if(wantLod&&!u.tpl.lodGeo&&!lodGeoFor(u))wantLod=false;
+    if(wantLod!==!!u.lodActive){u.lodActive=wantLod;applyUnitVis(u)}
+    /* shadow tiers: near = every part casts, mid = torso/head
+       core only, far/LOD = no shadow draw calls at all */
+    const coreR=Math.min(shadowDist*1.9,cam.dist+18);
+    const tier=(shadowDist>0&&!u.lodActive)?
+      (d2<169?2:d2<coreR*coreR?1:0):0;
+    if(tier!==u.shadowTier){u.shadowTier=tier;
+      u.mesh.traverse(o=>{if(o.isMesh&&!o.userData.noCast)
+        o.castShadow=tier===2||(tier===1&&!!o.userData.core)})}}}
+  /* unit-level view culling: part meshes have frustumCulled off
+     (thousands of sphere tests per frame bought nothing when the
+     whole army is on screen), so hide whole units that are well
+     outside the camera's ground footprint instead */
+  const yaw=cam.yaw||0,fwdX=-Math.sin(yaw),fwdZ=-Math.cos(yaw),
+    rightX=Math.cos(yaw),rightZ=-Math.sin(yaw),cd=cam.dist;
   for(const u of G.units){
-    if(!u.lodActive||!u.lodMesh)continue; /* track position even in fog: no stale-spot pop-in */
+    const dx=u.x-cam.x,dz=u.z-cam.z;
+    const f=dx*fwdX+dz*fwdZ,s2=dx*rightX+dz*rightZ;
+    const off=f<-cd*.85-8||f>cd*2+10||
+      Math.abs(s2)>cd*1.12+Math.max(0,f)*.38+8;
+    if(off!==!!u.offscreen){u.offscreen=off;applyUnitVis(u)}}
+  /* rebuild the instanced LOD pools: one matrix per far unit,
+     bob + lean from the stride phase so they still march */
+  for(const key in _lodPools)_lodPools[key].count=0;
+  for(const u of G.units){
+    if(!u.lodActive||u.offscreen||u.fogVis===false||u.garrisoned||u.hp<=0)continue;
+    const pool=lodPoolFor(u);if(!pool)continue;
+    if(pool.count>=pool.cap)lodPoolGrow(pool);
     const bob=u.moving?Math.abs(Math.cos(u.stride||0))*.1:0;
-    u.lodMesh.position.set(u.x,(u.y||0)+bob,u.z);
-    u.lodMesh.rotation.y=u.rot;
-    u.lodMesh.rotation.x=u.moving?.07:0}}
+    const sc=u.mesh.scale.x||1;
+    _e.set(u.moving?.07:0,u.rot,0,"YXZ");_q.setFromEuler(_e);
+    _m4.compose(_v.set(u.x,(u.y||0)+bob,u.z),_q,_s.set(sc,sc,sc));
+    pool.mesh.setMatrixAt(pool.count++,_m4)}
+  for(const key in _lodPools){const pool=_lodPools[key];
+    if(pool.mesh.count!==pool.count||pool.count>0){
+      pool.mesh.count=pool.count;
+      pool.mesh.instanceMatrix.needsUpdate=true}}}
 function makeCart(teamColor){
   const grp=new THREE.Group(),pb=new PB(),wood=woodMat(0x8a6a44);
   pb.box(wood,1.7,.85,2.6,0,1.05,0);
@@ -4856,37 +5125,103 @@ function recalcPop(){ /* one pass, no per-side filter allocations;
     if(b.hp>0&&b.progress>=1)s._cap+=BUILDINGS[b.type].pop||0}
   for(const s of G.sides)s.popCap=Math.min(G.settings.popCap,s._cap);
   if(G)G._popDirty=false}
-/* rings + hp bars */
+/* rings + hp bars: instanced. A hurt 400-man army used to draw
+   ~800 hp-bar meshes plus a ring per selected soldier; now the
+   whole overlay is three draw calls. Entities keep lightweight
+   holder objects (position/visible/scale) that existing code
+   already writes to; flushOverlays() turns the visible ones
+   into instance matrices each frame. */
 const ringGeo=new THREE.RingGeometry(.82,1,26);
 const _ringMats={};
 function makeRing(color,r){
   if(!_ringMats[color]){_ringMats[color]=new THREE.MeshBasicMaterial(
     {color:color,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false});
     applyWarFog(_ringMats[color])}
-  const m=new THREE.Mesh(ringGeo,_ringMats[color]);
-  m.rotation.x=-Math.PI/2;m.scale.setScalar(r||1);m.position.y=.14;m.visible=false;return m}
-const _hpGeo={},_hpBgMat=new THREE.MeshBasicMaterial(
+  return{isRingHolder:true,material:_ringMats[color],visible:false,
+    position:new THREE.Vector3(0,.14,0),scale:{x:r||1,y:r||1,z:r||1},
+    rotation:{x:-Math.PI/2,y:0,z:0}}}
+const _hpBgMat=new THREE.MeshBasicMaterial(
   {color:0x1a0f0c,transparent:true,opacity:.75,depthTest:false});
-function makeHpBar(w){const grp=new THREE.Group();
-  if(!_hpGeo[w])_hpGeo[w]=[new THREE.PlaneGeometry(w,.17),
-    new THREE.PlaneGeometry(w-.06,.11)];
-  const bg=new THREE.Mesh(_hpGeo[w][0],_hpBgMat);
-  const fg=new THREE.Mesh(_hpGeo[w][1],new THREE.MeshBasicMaterial({color:0x7fd95e,depthTest:false}));
-  fg.position.z=.01;grp.add(bg);grp.add(fg);grp.renderOrder=99;bg.renderOrder=98;fg.renderOrder=99;
-  grp.visible=false;grp.userData={fg:fg,w:w-.06};return grp}
+function makeHpBar(w){
+  return{isHpHolder:true,visible:false,
+    position:new THREE.Vector3(),userData:{w:w-.06,fullW:w}}}
 const _whiteCol=new THREE.Color(0xffffff);
+const _hpQueue=[];
 function updateHpBar(e,y){const bar=e.hpBar;if(!bar)return;
   const hurtAgo=G.time-(e.lastHurt==null?-99:e.lastHurt);
   const show=e.hp<e.maxHp||selHas(e.id)||hurtAgo<3.5;
-  bar.visible=show&&(e.mesh.visible||(e.lodMesh&&e.lodMesh.visible));if(!show)return;
-  bar.position.set(e.x,(e.y||0)+y,e.z);bar.quaternion.copy(camera.quaternion);
+  bar.visible=show&&!e.offscreen&&
+    (e.mesh.visible||(e.lodActive&&e.fogVis!==false));
+  if(!bar.visible)return;
   /* fresh damage flashes the bar bigger and white-hot, then settles */
-  const flash=clamp(1-hurtAgo*2.6,0,1);
-  bar.scale.setScalar(1+flash*.45);
-  const f=clamp(e.hp/e.maxHp,0,1),fg=bar.userData.fg;
-  fg.scale.x=Math.max(.001,f);fg.position.x=-(bar.userData.w*(1-f))/2;
-  fg.material.color.set(f>.5?0x7fd95e:f>.25?0xe8c766:0xe05a3c);
-  if(flash>.05)fg.material.color.lerp(_whiteCol,flash*.75)}
+  _hpQueue.push({x:e.x,y:(e.y||0)+y,z:e.z,
+    w:bar.userData.w,fullW:bar.userData.fullW,
+    f:clamp(e.hp/e.maxHp,0,1),flash:clamp(1-hurtAgo*2.6,0,1)})}
+let _hpBgInst=null,_hpFgInst=null,_ringInst=null;
+function _overlayInst(geo,mat,cap,order){
+  const mesh=new THREE.InstancedMesh(geo,mat,cap);
+  mesh.castShadow=false;mesh.receiveShadow=false;
+  mesh.frustumCulled=false;mesh.count=0;mesh.renderOrder=order;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.matrixAutoUpdate=false;mesh.updateMatrix();
+  return{mesh:mesh,cap:cap,geo:geo,mat:mat,order:order}}
+function _overlayGrow(pool){
+  const cap=pool.cap*2;
+  const mesh=new THREE.InstancedMesh(pool.geo,pool.mat,cap);
+  mesh.castShadow=false;mesh.receiveShadow=false;
+  mesh.frustumCulled=false;mesh.count=0;mesh.renderOrder=pool.order;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.matrixAutoUpdate=false;mesh.updateMatrix();
+  if(pool.mesh.parent)pool.mesh.parent.add(mesh);
+  if(pool.mesh.parent)pool.mesh.parent.remove(pool.mesh);
+  pool.mesh.dispose();pool.mesh=mesh;pool.cap=cap}
+const _hpCol=new THREE.Color(),_offVec=new THREE.Vector3();
+function flushOverlays(){
+  if(!G||!worldGroup)return;
+  if(!_hpBgInst){
+    _hpBgInst=_overlayInst(new THREE.PlaneGeometry(1,1),_hpBgMat,256,98);
+    _hpFgInst=_overlayInst(new THREE.PlaneGeometry(1,1),
+      new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false}),256,99);
+    _ringInst=_overlayInst(ringGeo,_ringMats[0xe8c766]||
+      (()=>{makeRing(0xe8c766,1);return _ringMats[0xe8c766]})(),256,2)}
+  for(const pool of[_hpBgInst,_hpFgInst,_ringInst])
+    if(pool.mesh.parent!==worldGroup)worldGroup.add(pool.mesh);
+  /* hp bars */
+  let n=0;
+  for(const q of _hpQueue){
+    if(n>=_hpBgInst.cap){_overlayGrow(_hpBgInst);_overlayGrow(_hpFgInst)}
+    const sc=1+q.flash*.45;
+    _q.copy(camera.quaternion);
+    _m4.compose(_v.set(q.x,q.y,q.z),_q,
+      _s.set(q.fullW*sc,.17*sc,1));
+    _hpBgInst.mesh.setMatrixAt(n,_m4);
+    const fw=Math.max(.001,q.w*q.f)*sc;
+    _offVec.set(-(q.w*(1-q.f))/2*sc,0,.01).applyQuaternion(_q);
+    _m4.compose(_v.set(q.x+_offVec.x,q.y+_offVec.y,q.z+_offVec.z),_q,
+      _s.set(fw,.11*sc,1));
+    _hpFgInst.mesh.setMatrixAt(n,_m4);
+    _hpCol.set(q.f>.5?0x7fd95e:q.f>.25?0xe8c766:0xe05a3c);
+    if(q.flash>.05)_hpCol.lerp(_whiteCol,q.flash*.75);
+    _hpFgInst.mesh.setColorAt(n,_hpCol);
+    n++}
+  _hpQueue.length=0;
+  _hpBgInst.mesh.count=n;_hpFgInst.mesh.count=n;
+  _hpBgInst.mesh.instanceMatrix.needsUpdate=true;
+  _hpFgInst.mesh.instanceMatrix.needsUpdate=true;
+  if(_hpFgInst.mesh.instanceColor)
+    _hpFgInst.mesh.instanceColor.needsUpdate=true;
+  /* selection rings */
+  let rn=0;
+  _e.set(-Math.PI/2,0,0);_q.setFromEuler(_e);
+  for(const id of G.selection){
+    const e=entById(id);
+    if(!e||!e.ring||!e.ring.visible)continue;
+    if(rn>=_ringInst.cap)_overlayGrow(_ringInst);
+    const r=e.ring.scale.x||1;
+    _m4.compose(e.ring.position,_q,_s.set(r,r,r));
+    _ringInst.mesh.setMatrixAt(rn++,_m4)}
+  _ringInst.mesh.count=rn;
+  _ringInst.mesh.instanceMatrix.needsUpdate=true}
 /* ---------------- spawning ---------------- */
 /* visible age trim on people: II team sash, III steel epaulettes,
    IV gold epaulettes + hat band, V gold crest plume */
@@ -4924,13 +5259,13 @@ function spawnUnit(sideIdx,type,x,z,opts){opts=opts||{};
   if(def.cls==="cavalry")hpMul*=s.mods.cavHp;
   const maxHp=Math.round((type==="villager"?s.mods.villHp:def.hp)*hpMul);
   const ring=makeRing(0xe8c766,def.cls==="cavalry"||def.cls==="siege"?1.5:1);applyWarFog(ring.material);
-  ring.position.set(w.x,y+.14,w.z);worldGroup.add(ring);
-  const hpBar=makeHpBar(def.cls==="siege"||def.cls==="cavalry"?2:1.5);worldGroup.add(hpBar);
+  ring.position.set(w.x,y+.14,w.z);
+  const hpBar=makeHpBar(def.cls==="siege"||def.cls==="cavalry"?2:1.5);
   const u={id:opts.id||nid(),kind:"unit",type:type,side:sideIdx,x:w.x,z:w.z,y:y,rot:opts.rot||0,
     hp:opts.hp||maxHp,maxHp:maxHp,state:"idle",order:null,path:[],carry:{res:null,amt:0},
     cd:0,scanT:Math.random()*.4,anim:Math.random()*9,moving:false,mesh:mesh,parts:built.parts,
     ring:ring,hpBar:hpBar,workT:0,lastHurt:-99,group:0,dead:false,tx:w.x,tz:w.z,interp:null,
-    tpl:tpl,lodActive:false,lodMesh:null,shadowOn:false,fogVis:true,vx:0,vz:0,
+    tpl:tpl,lodActive:false,shadowTier:0,fogVis:true,vx:0,vz:0,
     phase:((opts.id||0)*.61803)%1,workRate:.88+(((opts.id||1)*37)%25)/100,
     workPhase:Math.random()*7,stride:Math.random()*6.28,speedNow:0,workKind:null};
   u._r=unitRadius(u);
@@ -4979,12 +5314,11 @@ function spawnBuilding(sideIdx,type,x,z,rot,instant,opts){opts=opts||{};
      on its pad, never jacked up by a mound or sunk into a dip */
   const y=flattenForBuilding(x,z,def.size);
   clearFootprint(x,z,def.size,rot||0);
-  const mesh=makeBuildingMesh(type,s.civ,s.age,s.color);
-  applyWarFogTo(mesh);
+  const mesh=cloneBuildingMesh(type,s.civ,s.age,s.color);
   mesh.position.set(x,y,z);mesh.rotation.y=rot||0;worldGroup.add(mesh);
   const maxHp=Math.round(def.hp*s.mods.buildingHp);
-  const ring=makeRing(0xe8c766,def.size*.72);applyWarFog(ring.material);ring.position.set(x,y+.16,z);worldGroup.add(ring);
-  const hpBar=makeHpBar(Math.min(5,def.size*.8));worldGroup.add(hpBar);
+  const ring=makeRing(0xe8c766,def.size*.72);applyWarFog(ring.material);ring.position.set(x,y+.16,z);
+  const hpBar=makeHpBar(Math.min(5,def.size*.8));
   let scaffold=null;
   if(!instant){scaffold=makeScaffold(def.size);scaffold.position.set(x,y,z);scaffold.rotation.y=rot||0;worldGroup.add(scaffold);
     mesh.scale.y=.12}
@@ -5028,15 +5362,20 @@ function onBuildingComplete(b,silent){const s=G.sides[b.side];
   if(b.type==="tc"&&!b.rally)b.rally={x:b.x+7,z:b.z+7}
   if(G.selection&&selHas(b.id))selDirty=true}
 function removeEntity(e){worldGroup.remove(e.mesh);if(e.ring)worldGroup.remove(e.ring);
-  if(e.lodMesh)worldGroup.remove(e.lodMesh);
   if(e.hpBar)worldGroup.remove(e.hpBar);if(e.scaffold)worldGroup.remove(e.scaffold)}
 /* the body falls, lies a moment, then sinks; capped so a massacre
    never piles hundreds of full-detail corpses into the scene */
 function addCorpse(u){
-  const useLod=u.lodActive&&u.lodMesh;
-  const mesh=useLod?u.lodMesh:u.mesh;
-  if(useLod)worldGroup.remove(u.mesh);
-  else if(u.lodMesh)worldGroup.remove(u.lodMesh);
+  /* a far unit dies as its baked LOD body; the instanced pool
+     simply stops receiving its matrix next frame */
+  const geo=(u.lodActive||(G.units&&G.units.length>160))?
+    lodGeoFor(u):null;
+  let mesh;
+  if(geo){mesh=new THREE.Mesh(geo,lodMaterial());
+    mesh.castShadow=false;mesh.receiveShadow=false;
+    mesh.rotation.order="YXZ";worldGroup.add(mesh);
+    worldGroup.remove(u.mesh)}
+  else mesh=u.mesh;
   mesh.visible=u.fogVis!==false;
   mesh.position.set(u.x,u.y||groundY(u.x,u.z),u.z);
   mesh.rotation.y=u.rot;
@@ -5076,6 +5415,7 @@ function predictCommand(cmd){
     if(t){gx=t.x;gz=t.z;state="attack"}}
   else if(cmd.type==="gather"){const n=nodeById(cmd.nodeId);
     if(n){gx=n.x;gz=n.z;state="gather"}}
+  else if(cmd.type==="explore")state="explore";
   else if(cmd.type==="stop"||cmd.type==="hold")state=cmd.type==="hold"?"hold":"idle";
   else if(cmd.type==="gatherRes"){const u0=cmd.units.map(entById)
       .find(u=>u&&u.kind==="unit"&&u.side===cmd.side);
@@ -5085,10 +5425,12 @@ function predictCommand(cmd){
     const n=!farm&&u0?nearestNode(u0,cmd.res):null;
     if(farm){gx=farm.x;gz=farm.z;state="farm"}
     else if(n){gx=n.x;gz=n.z;state="gather"}}
-  else if(cmd.type==="farmWork"||cmd.type==="construct"||cmd.type==="repair"){
+  else if(cmd.type==="farmWork"||cmd.type==="mineWork"||
+      cmd.type==="construct"||cmd.type==="repair"){
     const b=entById(cmd.buildingId);
     if(b){gx=b.x;gz=b.z;
-      state=cmd.type==="farmWork"?"farm":cmd.type==="construct"?"build":"repair"}}
+      state=cmd.type==="farmWork"?"farm":cmd.type==="mineWork"?"mine":
+        cmd.type==="construct"?"build":"repair"}}
   if(state==null)return;
   cmd.units.forEach((id,i)=>{
     const u=entById(id);
@@ -5100,6 +5442,7 @@ function predictCommand(cmd){
     u.state=state;u.predUntil=now+950;
     if(cmd.type==="gatherRes")u.jobRes=cmd.res;
     else if(cmd.type==="farmWork")u.jobRes="food";
+    else if(cmd.type==="mineWork"&&cmd.res)u.jobRes=cmd.res;
     else if(cmd.type==="stop"||cmd.type==="hold")u.jobRes=null})}
 
 /* id lookup + spatial grid: with hundreds of soldiers, linear scans
@@ -5180,6 +5523,9 @@ function applyCommand(cmd){const s=G.sides[cmd.side];if(!s||!s.alive)return fals
          (b.type==="farm"||b.type==="orchard")&&b.progress>=1&&
          G.units.filter(x=>x.state==="farm"&&x.order&&x.order.targetId===b.id).length<2);
        if(farm){assignFarm(u,farm);return}}
+     if(cmd.res==="gold"||cmd.res==="stone"){
+       const camp=bestMineCamp(cmd.side,cmd.res,u);
+       if(camp&&assignMine(u,camp,cmd.res))return}
      const n=nearestNode(u,cmd.res);if(n)assignGather(u,n,cmd.queue)});return true;
    case "autoAlloc":{/* per-player switch, executed on the HOST for
         whichever side sent it: a guest toggling it must move the
@@ -5191,6 +5537,31 @@ function applyCommand(cmd){const s=G.sides[cmd.side];if(!s||!s.alive)return fals
      return true}
    case "farmWork":{const b=entById(cmd.buildingId);if(!b)return false;
      units.filter(u=>u.type==="villager").forEach(u=>assignFarm(u,b));return true}
+   case "explore":{let sent=0;
+     units.filter(u=>u.type==="explorer"&&!u.downed)
+       .forEach(u=>{
+         /* guest computed the first target from its own fog;
+            host validates it is reachable land, not border fog */
+         if(cmd.x!=null&&Math.abs(cmd.x)<HALF-12&&
+            Math.abs(cmd.z)<HALF-12&&walkable(cmd.x,cmd.z)&&
+            exploreRouteOk(u,cmd.x,cmd.z)){
+           u.state="explore";
+           u.order={kind:"explore",x:cmd.x,z:cmd.z,t:0,
+             lx:u.x,lz:u.z,checkT:0};
+           u.path=pathTo(u,cmd.x,cmd.z);sent++}
+         else if(startExplore(u))sent++});
+     if(!sent&&cmd.side===G.localSide)toast("可達陸地已全部探索");
+     return sent>0}
+   case "mineWork":{const b=entById(cmd.buildingId);
+     if(!b||b.type!=="miningcamp")return false;
+     let sent=0;
+     units.filter(u=>u.type==="villager").forEach(u=>{
+       if(mineWorkersOf(b.id)>=MINE_CAP)return;
+       if(assignMine(u,b,cmd.res))sent++});
+     if(!sent&&cmd.side===G.localSide)
+       toast(mineVein(b)?"礦場礦工已滿（"+MINE_CAP+" 人）"
+         :"礦場附近沒有金礦/石礦礦脈，建在礦脈旁才有人挖");
+     return sent>0}
    case "attack":{const t=entById(cmd.targetId);if(!t)return false;
      /* interim straight-line path now, real route staggered over
         the next second: 200 simultaneous A* plans in the tap
@@ -5563,6 +5934,104 @@ function assignGather(u,node,queue){if(!node)return;
   u.path=pathTo(u,node.x,node.z)}
 function assignFarm(u,b){u.state="farm";u.order={kind:"farm",targetId:b.id,phase:"toFarm"};
   u.path=pathTo(u,b.x+(Math.random()*2-1)*1.6,b.z+(Math.random()*2-1)*1.6)}
+/* ---- mining camp as a real workplace ----
+   A 礦場 is tied to the gold/stone vein beside it. Miners work
+   the tunnel face at the camp (depleting that vein), fill their
+   basket, then haul it back to a dropoff point (政務廳/倉儲站)
+   exactly like node gatherers. Capacity 8 miners per camp. */
+const MINE_CAP=8,MINE_VEIN_R2=1156; /* vein within 34 of the camp */
+function mineWorkersOf(campId){let n=0;
+  for(const v of G.units)
+    if(v.state==="mine"&&v.order&&v.order.targetId===campId)n++;
+  return n}
+function mineVein(camp,res){let best=null,bd=1e12;
+  for(const n of G.nodes){
+    if(!n.alive||n.amount<=0)continue;
+    if(res?n.res!==res:(n.res!=="gold"&&n.res!=="stone"))continue;
+    const d=dist2(n.x,n.z,camp.x,camp.z);
+    if(d<MINE_VEIN_R2&&d<bd){bd=d;best=n}}
+  return best}
+function assignMine(u,camp,res){
+  const vein=mineVein(camp,res)||mineVein(camp);
+  if(!vein)return false;
+  u.state="mine";u.jobRes=vein.res;
+  u.order={kind:"mine",targetId:camp.id,nodeId:vein.id,res:vein.res,
+    phase:"toMine",spotA:Math.random()*6.283};
+  const sp=mineSpot(camp,u.order.spotA);
+  u.path=pathTo(u,sp.x,sp.z);return true}
+/* work spots ring the tunnel face on the camp's front side */
+function mineSpot(camp,a){
+  const lx=Math.sin(a)*2.9,lz=2.55+Math.cos(a)*.85;
+  const cs=Math.cos(camp.rot),sn=Math.sin(camp.rot);
+  return{x:camp.x+lx*cs+lz*sn,z:camp.z-lx*sn+lz*cs}}
+/* best camp for a gold/stone worker: has a live vein of that
+   resource, has a free slot, closest to the villager */
+function bestMineCamp(sideIdx,res,u){
+  let best=null,bs=1e12;
+  for(const b of G.buildings){
+    if(b.side!==sideIdx||b.type!=="miningcamp"||b.hp<=0||b.progress<1)continue;
+    if(mineWorkersOf(b.id)>=MINE_CAP)continue;
+    if(!mineVein(b,res))continue;
+    const d=dist2(u.x,u.z,b.x,b.z);
+    if(d<bs){bs=d;best=b}}
+  return best}
+/* ---- explorer: explore the unknown without getting stuck ----
+   Targets are reachable LAND only: never the border fog band,
+   never water/cliffs, and the route is verified before setting
+   out (a straight fallback line across a river used to wedge
+   the explorer against the shore forever). Points that prove
+   unreachable are blacklisted for a while and the next target
+   is picked automatically. */
+function exploreRouteOk(u,x,z){
+  const pts=pathToRaw(u,x,z);
+  if(!pts.length)return false;
+  const end=pts[pts.length-1];
+  if(dist2(end.x,end.z,x,z)>36)return false;
+  let ax=u.x,az=u.z;
+  for(const p of pts){
+    const d=Math.hypot(p.x-ax,p.z-az),steps=Math.max(1,Math.ceil(d/1.6));
+    for(let i=1;i<=steps;i++){
+      const px=ax+(p.x-ax)*i/steps,pz=az+(p.z-az)*i/steps;
+      if(!walkable(px,pz)&&!onBridge(px,pz))return false}
+    ax=p.x;az=p.z}
+  return true}
+function exploreTargetFor(u){
+  const bad=(u._exploreBad||[]).filter(b=>G.time<b.until);
+  u._exploreBad=bad;
+  const cands=[];
+  const LIM=HALF-16; /* border fog band is never a target */
+  for(let x=-LIM;x<=LIM;x+=6)for(let z=-LIM;z<=LIM;z+=6){
+    if(G.fogExplored[fogIdx(x,z)])continue;
+    if(!walkable(x,z)||pointBlocked(x,z,u.side,unitRadius(u)))continue;
+    if(bad.some(b=>dist2(b.x,b.z,x,z)<130))continue;
+    /* frontier value: how much unknown surrounds the point */
+    let unknown=0;
+    for(const o of[[9,0],[-9,0],[0,9],[0,-9],[7,7],[-7,-7],[7,-7],[-7,7]])
+      if(!G.fogExplored[fogIdx(x+o[0],z+o[1])])unknown++;
+    if(!unknown)continue;
+    const d=Math.sqrt(dist2(u.x,u.z,x,z));
+    cands.push({x:x,z:z,score:d-unknown*4.5})}
+  cands.sort((a,b)=>a.score-b.score);
+  for(let i=0;i<Math.min(7,cands.length);i++){
+    const c=cands[i];
+    if(exploreRouteOk(u,c.x,c.z))return c;
+    bad.push({x:c.x,z:c.z,until:G.time+90})}
+  return null}
+function resumeAfterFight(u){
+  const r=u.resumeOrder;u.resumeOrder=null;
+  if(!r)return;
+  if(r.kind==="explore"){u.state="explore";u.order=r;
+    r.t=0;r.checkT=0;r.lx=u.x;r.lz=u.z;
+    u.path=pathTo(u,r.x,r.z)}
+  else setMove(u,r.x,r.z,"attackmove")}
+function startExplore(u){
+  const t=exploreTargetFor(u);
+  if(!t){u.state="idle";u.order=null;u.path=[];return false}
+  u.state="explore";
+  u.order={kind:"explore",x:t.x,z:t.z,t:0,lx:u.x,lz:u.z,checkT:0};
+  u.path=pathTo(u,t.x,t.z);
+  u._fpBest=null;u._fpT=0;u._fpTry=0;
+  return true}
 function assignBuild(u,b){u.state="build";u.order={kind:"build",targetId:b.id,spotA:null,reloc:6+Math.random()*7,needPath:true};u.path=pathTo(u,b.x,b.z)}
 /* builders never idle mid-queue: finish one site, walk to the next
    unfinished building of their side, only idle when all are done */
@@ -5636,9 +6105,8 @@ function trainItem(cmd){const s=G.sides[cmd.side],b=entById(cmd.buildingId);
       if(def.from!==b.type&&!(cmd.item==="healer"&&["temple","mission"].includes(b.type))&&
          !(cmd.item==="infantry"&&b.type==="castle"))break;
       cost=unitCost(s,cmd.item);time=def.time;popNeed=def.pop;item={kind:"unit",key:cmd.item}}
-    recalcPop();
-    const queuedPop=b.queue.reduce((a,q)=>a+(q.pop||0),0);
-    if(popNeed&&s.pop+queuedPop+popNeed>s.popCap){
+    recalcPop(); /* s.pop already includes every queue's pop */
+    if(popNeed&&s.pop+popNeed>s.popCap){
       if(cmd.side===G.localSide)notify("人口不足，請建造"+BUILDINGS[houseType(s)].name,"warn");break}
     if(!canAfford(s,cost)){if(cmd.side===G.localSide)notify("資源不足："+costStr(cost),"warn");break}
     pay(s,cost);item.t=time/s.mods.train;item.total=item.t;item.cost=cost;item.pop=popNeed;
@@ -5684,8 +6152,9 @@ function completeAgeUp(s,choice){s.age++;s.choices.push(choice);recomputeMods(s)
     if(u.ageTrim)u.mesh.add(u.ageTrim)}
   /* town appearance evolves: rebuild building meshes with new age trim */
   for(const b of G.buildings)if(b.side===s.idx&&b.hp>0){
-    const nm=makeBuildingMesh(b.type,s.civ,s.age,s.color);
+    const nm=cloneBuildingMesh(b.type,s.civ,s.age,s.color);
     nm.position.copy(b.mesh.position);nm.rotation.y=b.rot;nm.scale.y=b.mesh.scale.y;
+    nm.visible=b.mesh.visible;
     worldGroup.remove(b.mesh);b.mesh=nm;worldGroup.add(nm)}
   if(s.idx===G.localSide){toast("進入"+AGES[s.age].name+"！");AudioSys.play("fanfare");
     notify("時代進化："+AGES[s.age].name,"age")}
@@ -5867,7 +6336,7 @@ function projectileMesh(kind){const grp=new THREE.Group();const pb=new PB();
     pb.box(clothMat(0xc94f3d),.03,.3,.34,0,0,-L/2+.1);
     pb.box(clothMat(0xf0e6d2),.3,.03,.34,0,0,-L/2+.1)}
   grp.add(pb.build(false));return grp}
-const _projPool={},_projObjPool=[];
+const _projObjPool=[];
 const PROJ_SPEC={arrow:{speed:37,arc:.16},bolt:{speed:44,arc:.07},
   bullet:{speed:68,arc:.012},ball:{speed:27,arc:.3},
   rock:{speed:23,arc:.52},rocket:{speed:31,arc:.34}};
@@ -5881,14 +6350,9 @@ function fireProjectile(from,target,dmg,side,cls,kind,attackerType){
         {x:target.x,y:(target.y||1)+1.3,z:target.z,kind:kind,
          attackerId:from.id!=null?from.id:null});
     return}
-  /* pooled meshes: projectileMesh() merges fresh BufferGeometry
-     per shot and death only removed it from the scene without
-     dispose() — a long ranged battle leaked GPU buffers until
-     the tab died (white screen). Reuse by kind instead. */
-  const pool=_projPool[kind]||(_projPool[kind]=[]);
-  let mesh=pool.pop();
-  if(!mesh){mesh=projectileMesh(kind);worldGroup.add(mesh)}
-  mesh.visible=true;
+  /* projectiles draw as one InstancedMesh per kind (see
+     updateProjectileInstances): a 200-archer volley used to be
+     ~600 individual meshes on top of the armies themselves */
   /* muzzle point: shoulder height for troops, barrel for guns,
      parapet for defensive buildings (from.y already absolute) */
   const isUnit=from.kind==="unit";
@@ -5908,13 +6372,12 @@ function fireProjectile(from,target,dmg,side,cls,kind,attackerType){
   pr.x=sx;pr.y=sy;pr.z=sz;pr.sx=sx;pr.sy=sy;pr.sz=sz;
   pr.tx=tx;pr.ty=ty;pr.tz=tz;pr.arc=dist*spec.arc;
   pr.targetId=target.id;pr.dmg=dmg;pr.side=side;pr.cls=cls;
-  pr.kind=kind;pr.speed=spec.speed;pr.t=0;pr.trailT=0;pr.mesh=mesh;
+  pr.kind=kind;pr.speed=spec.speed;pr.t=0;pr.trailT=0;pr.spin=0;
   pr.atype=attackerType||null;pr.fromId=from.id!=null?from.id:null;
   pr.dead=false;
   pr.splash=(attackerType&&UNITS[attackerType]&&UNITS[attackerType].splash)||
     (kind==="ball"?4:kind==="rock"?4.5:kind==="rocket"?4.6:0);
   G.projectiles.push(pr);
-  mesh.position.set(sx,sy,sz);
   const nx=(tx-sx)/(dist||1),nz=(tz-sz)/(dist||1);
   if(kind==="bullet"){
     AudioSys.playAt("shot",from.x,from.z);
@@ -5964,8 +6427,7 @@ function stepProjectiles(dt){for(const p of G.projectiles){
       p.ty=(t.y||groundY(t.x,t.z))+1.3}
     const dx=p.tx-p.x,dy=p.ty-p.y,dz=p.tz-p.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz);
     const step=p.speed*dt;
-    if(d<Math.max(1.05,step)){p.dead=true;p.mesh.visible=false;
-      (_projPool[p.kind]||(_projPool[p.kind]=[])).push(p.mesh);
+    if(d<Math.max(1.05,step)){p.dead=true;
       if(p.splash)explodeAt(p);
       else if(t&&t.hp>0){
         const hit=impactPoint({x:p.sx,z:p.sz},t);
@@ -5979,15 +6441,14 @@ function stepProjectiles(dt){for(const p of G.projectiles){
     const total=Math.hypot(p.tx-p.sx,p.tz-p.sz)||1;
     const prog=clamp(1-Math.hypot(p.tx-p.x,p.tz-p.z)/total,0,1);
     p.y=lerp(p.sy,p.ty,prog)+Math.sin(prog*Math.PI)*p.arc;
-    p.mesh.position.set(p.x,p.y,p.z);
     p._n=(p._n||0)+1;
     if(p._n%2===0&&p.kind!=="rock")continue;
     /* orient along the arc tangent, not just at the target */
     const ahead=Math.min(1,prog+.045);
-    const ax=lerp(p.sx,p.tx,ahead),az=lerp(p.sz,p.tz,ahead);
-    const ay=lerp(p.sy,p.ty,ahead)+Math.sin(ahead*Math.PI)*p.arc;
-    p.mesh.lookAt(ax,ay,az);
-    if(p.kind==="rock")p.mesh.rotation.z+=dt*3.2;
+    p.dx=lerp(p.sx,p.tx,ahead)-p.x;
+    p.dz=lerp(p.sz,p.tz,ahead)-p.z;
+    p.dy=lerp(p.sy,p.ty,ahead)+Math.sin(ahead*Math.PI)*p.arc-p.y;
+    if(p.kind==="rock")p.spin=(p.spin||0)+dt*3.2;
     p.trailT-=dt;
     if(p.trailT<=0){p.trailT=.035;
       if(p.kind==="ball")spawnDust(p.x,p.y,p.z,1,0xd8dcd8,
@@ -6002,6 +6463,76 @@ function stepProjectiles(dt){for(const p of G.projectiles){
     if(p.dead){if(_projObjPool.length<340)_projObjPool.push(p)}
     else G.projectiles[pw++]=p}
   G.projectiles.length=pw}
+/* instanced projectile pools, one draw call per kind */
+const _projInst={};
+const _upVec=new THREE.Vector3(0,1,0),_dirVec=new THREE.Vector3(),
+  _zeroVec=new THREE.Vector3(),_negDir=new THREE.Vector3(),
+  _spinQ=new THREE.Quaternion(),_zAxis=new THREE.Vector3(0,0,1);
+function projPoolFor(kind){
+  let pool=_projInst[kind];
+  if(!pool){
+    const grp=projectileMesh(kind);grp.updateMatrixWorld(true);
+    const list=[];
+    grp.traverse(o=>{
+      if(!o.isMesh)return;
+      let g=o.geometry.clone();if(g.index)g=g.toNonIndexed();
+      const srcCol=g.attributes.color;
+      for(const k of Object.keys(g.attributes))
+        if(k!=="position"&&k!=="normal"&&k!=="uv")g.deleteAttribute(k);
+      if(!g.attributes.uv)
+        g.setAttribute("uv",new THREE.BufferAttribute(
+          new Float32Array(g.attributes.position.count*2),2));
+      g.applyMatrix4(o.matrixWorld);
+      const cnt=g.attributes.position.count,col=new Float32Array(cnt*3);
+      const m=o.material;
+      if(srcCol&&m.vertexColors)
+        for(let i=0;i<cnt;i++){col[i*3]=srcCol.getX(i);
+          col[i*3+1]=srcCol.getY(i);col[i*3+2]=srcCol.getZ(i)}
+      else{const c=m.color||new THREE.Color(1,1,1);
+        for(let i=0;i<cnt;i++){col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}}
+      g.setAttribute("color",new THREE.BufferAttribute(col,3));
+      list.push(g)});
+    const geo=THREE.BufferGeometryUtils.mergeGeometries(list,false)||list[0];
+    list.forEach(g=>{if(g!==geo)g.dispose()});
+    const mat=kind==="bullet"?
+      new THREE.MeshBasicMaterial({vertexColors:true}):lodMaterial();
+    const mesh=new THREE.InstancedMesh(geo,mat,96);
+    mesh.castShadow=false;mesh.receiveShadow=false;
+    mesh.frustumCulled=false;mesh.count=0;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.matrixAutoUpdate=false;mesh.updateMatrix();
+    pool={mesh:mesh,cap:96,count:0,geo:geo,mat:mat};
+    _projInst[kind]=pool}
+  if(worldGroup&&pool.mesh.parent!==worldGroup)worldGroup.add(pool.mesh);
+  return pool}
+function updateProjectileInstances(){
+  if(!G)return;
+  for(const k in _projInst)_projInst[k].count=0;
+  for(const p of G.projectiles){
+    if(p.dead)continue;
+    const pool=projPoolFor(p.kind);
+    if(pool.count>=pool.cap){
+      const cap=pool.cap*2;
+      const mesh=new THREE.InstancedMesh(pool.geo,pool.mat,cap);
+      mesh.castShadow=false;mesh.receiveShadow=false;
+      mesh.frustumCulled=false;mesh.count=0;
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.matrixAutoUpdate=false;mesh.updateMatrix();
+      if(pool.mesh.parent)pool.mesh.parent.add(mesh);
+      if(pool.mesh.parent)pool.mesh.parent.remove(pool.mesh);
+      pool.mesh.dispose();pool.mesh=mesh;pool.cap=cap}
+    _dirVec.set(p.dx||0,p.dy||0,p.dz||1);
+    if(_dirVec.lengthSq()<1e-6)_dirVec.set(0,0,1);
+    _negDir.copy(_dirVec).negate();
+    _m4.lookAt(_zeroVec,_negDir,_upVec);
+    _q.setFromRotationMatrix(_m4);
+    if(p.spin){_spinQ.setFromAxisAngle(_zAxis,p.spin);_q.multiply(_spinQ)}
+    _m4.compose(_v.set(p.x,p.y,p.z),_q,_s.set(1,1,1));
+    pool.mesh.setMatrixAt(pool.count++,_m4)}
+  for(const k in _projInst){const pool=_projInst[k];
+    if(pool.mesh.count!==pool.count||pool.count>0){
+      pool.mesh.count=pool.count;
+      pool.mesh.instanceMatrix.needsUpdate=true}}}
 /* particles: bright sparks/debris in G.fx, soft smoke/dust puffs in
    G.fxBig (larger, slower, buoyant). opt: {sp,up,life,grav,big,
    dx,dz,dirSp} — dx/dz aim a cone (muzzle blast, flame, trail) */
@@ -6322,11 +6853,13 @@ function updateUnit(u,dt){const def=UNITS[u.type],s=G.sides[u.side];
   /* auto-acquire for military */
   if(def.cls!=="support"&&(def.cls!=="boat"||def.atk>0)&&
      (def.cls!=="villager"||u.state==="attackmove")&&
-     (u.state==="idle"||u.state==="hold"||u.state==="attackmove")){
+     (u.state==="idle"||u.state==="hold"||u.state==="attackmove"||
+      u.state==="explore")){
     u.scanT-=dt;
     if(u.scanT<=0){const nu=G.units.length;
       u.scanT=(nu>320?.8:nu>220?.55:.35)+Math.random()*.2;
       const aggro=def.cls==="villager"?11:
+        u.state==="explore"?8:
         u.state==="hold"||u.stance==="stand"?def.range+3:u.stance==="aggressive"?23:u.stance==="defensive"?11:15;
       let best=null,bd=aggro*aggro,visits=0;
       unitsNear(u.x,u.z,aggro,e=>{
@@ -6338,7 +6871,8 @@ function updateUnit(u,dt){const def=UNITS[u.type],s=G.sides[u.side];
       if(!best&&u.state==="attackmove")for(const e of buildingsNearPt(u.x,u.z)){
         if(e.hp<=0||!isEnemy(u.side,e.side))continue;
         const d=dist2(u.x,u.z,e.x,e.z);if(d<bd){bd=d;best=e}}
-      if(best){u.resumeOrder=u.state==="attackmove"?o:null;
+      if(best){u.resumeOrder=(u.state==="attackmove"||
+          u.state==="explore")?o:null;
         u.state="attack";u.order={kind:"attack",targetId:best.id,auto:true};
         /* interim direct path; staggered real route (see attack cmd) */
         u.path=[{x:best.x,z:best.z}];u.scanT=(u.id%20)*.04;
@@ -6386,6 +6920,39 @@ function updateUnit(u,dt){const def=UNITS[u.type],s=G.sides[u.side];
        a full boat with no dock waits instead of looping gather/idle */
      break;
    case "hold":u.moving=false;break;
+   case "explore":{if(!o){u.state="idle";break}
+     o.t=(o.t||0)+dt;o.checkT=(o.checkT||0)+dt;
+     /* do not suicide into an enemy army while scouting:
+        fall back toward home, blacklist that heading, resume */
+     if(!o.retreat&&(u.hp<u.maxHp*.55||
+         G.units.some(e=>e.hp>0&&isEnemy(u.side,e.side)&&
+           e.type!=="villager"&&dist2(e.x,e.z,u.x,u.z)<240))){
+       (u._exploreBad=u._exploreBad||[])
+         .push({x:o.x,z:o.z,until:G.time+75});
+       const tc=G.buildings.find(b=>b.side===u.side&&
+         b.type==="tc"&&b.hp>0);
+       const hx=tc?tc.x:0,hz=tc?tc.z:0;
+       const dd=Math.hypot(hx-u.x,hz-u.z)||1;
+       o.x=u.x+(hx-u.x)/dd*Math.min(24,dd);
+       o.z=u.z+(hz-u.z)/dd*Math.min(24,dd);
+       o.retreat=true;o.t=0;o.checkT=0;o.lx=u.x;o.lz=u.z;
+       u.path=pathTo(u,o.x,o.z);break}
+     const arrived=followPath(u,dt,1.1);
+     /* stuck watchdog: barely moved for a while and still far
+        from the target -> blacklist it and pick another */
+     let stuck=false;
+     if(o.checkT>2.6){o.checkT=0;
+       if(Math.hypot(u.x-(o.lx==null?u.x:o.lx),
+           u.z-(o.lz==null?u.z:o.lz))<1.3&&
+          dist2(u.x,u.z,o.x,o.z)>30)stuck=true;
+       o.lx=u.x;o.lz=u.z}
+     if(arrived||stuck||o.t>150){
+       if(stuck||(arrived&&dist2(u.x,u.z,o.x,o.z)>64))
+         (u._exploreBad=u._exploreBad||[])
+           .push({x:o.x,z:o.z,until:G.time+120});
+       if(!startExplore(u)&&u.side===G.localSide)
+         notify("探險家：可達陸地已全部探索","info")}
+     }break;
    case "move":case "attackmove":
      if(u._pathDeferred&&G.time>=(u._repathAt||0)&&o){
        u._pathDeferred=false;u.path=pathTo(u,o.x,o.z)}
@@ -6504,6 +7071,71 @@ function updateUnit(u,dt){const def=UNITS[u.type],s=G.sides[u.side];
        if(u.carry.amt>=14){s.res.food+=14;s.stats.gathered+=14;u.carry.amt=0;
          if(u.side===G.localSide)AudioSys.play("coin")}}
      }break;
+   case "mine":{const camp=entById(o&&o.targetId);
+     if(!camp||camp.hp<=0||camp.progress<1){
+       /* camp gone: fall back to mining the vein directly */
+       const n=o&&nodeById(o.nodeId);
+       if(n&&n.alive&&n.amount>0)assignGather(u,n);
+       else{u.state="idle";u.order=null}
+       break}
+     if(o.phase==="toMine"){
+       const sp=mineSpot(camp,o.spotA);
+       if(followPath(u,dt,.8)||dist2(u.x,u.z,sp.x,sp.z)<2.6){
+         o.phase="mining";u.workT=0;setTool(u,"pick")}}
+     else if(o.phase==="mining"){
+       let node=nodeById(o.nodeId);
+       if(!node||!node.alive||node.amount<=0){
+         node=mineVein(camp,o.res)||mineVein(camp);
+         if(node){o.nodeId=node.id;o.res=node.res;u.jobRes=node.res}
+         else if(u.carry.amt>1){o.phase="toDrop";o.dropId=null}
+         else{ /* vein exhausted: move on to another camp/node */
+           const alt=bestMineCamp(u.side,o.res,u);
+           if(alt&&alt.id!==camp.id)assignMine(u,alt,o.res);
+           else{const n2=nearestNode(u,o.res);
+             if(n2)assignGather(u,n2);
+             else{u.state="idle";u.order=null;
+               if(u.side===G.localSide)
+                 notify("礦脈已枯竭，礦工閒置中","warn")}}
+           break}}
+       if(o.phase==="mining"){
+         const sp=mineSpot(camp,o.spotA);
+         if(dist2(u.x,u.z,sp.x,sp.z)>7){o.phase="toMine";
+           u.path=pathTo(u,sp.x,sp.z);break}
+         u.moving=false;u.workT=(u.workT||0)+dt;
+         /* face the tunnel mouth */
+         const fx=camp.x+Math.sin(camp.rot)*1.2,
+               fz=camp.z+Math.cos(camp.rot)*1.2;
+         faceToward(u,fx,fz,dt);
+         const rate=.88*1.15*s.mods.gather[o.res];
+         const gain=Math.min(rate*dt,node.amount,14-u.carry.amt);
+         node.amount-=gain;u.carry.amt+=gain;u.carry.res=o.res;
+         if(node.amount<=0)depleteNode(node,camp.x,camp.z);
+         if(advanceWork(u,dt,"mine")){
+           spawnFx(u.x+Math.sin(u.rot)*.9,(u.y||1)+1.1,
+             u.z+Math.cos(u.rot)*.9,5,
+             o.res==="gold"?0xe8c766:0xc9c2b2);
+           AudioSys.playAt("hammer",u.x,u.z)}
+         if(u.carry.amt>=13.99){o.phase="toDrop";o.dropId=null}}}
+     if(o.phase==="toDrop"){
+       const drop=(o.dropId&&entById(o.dropId))||nearestDropoff(u);
+       if(!drop){u.state="idle";u.order=null;break}
+       if(!o.dropId){o.dropId=drop.id;u.path=pathTo(u,drop.x,drop.z)}
+       const arrived=followPath(u,dt,BUILDINGS[drop.type].size/2+1.4);
+       if(arrived&&footDist(drop,u.x,u.z)>BUILDINGS[drop.type].size/2+2.8){
+         const alt=nearestDropoff(u,drop.id);
+         if(alt&&alt!==drop){o.dropId=alt.id;u.path=pathTo(u,alt.x,alt.z)}
+         else{u.state="idle";u.order=null}
+         break}
+       if(arrived){
+         if(u.carry.amt>0&&u.carry.res){
+           s.res[u.carry.res]+=Math.round(u.carry.amt);
+           s.stats.gathered+=u.carry.amt;u.carry.amt=0;
+           if(u.side===G.localSide)AudioSys.play("coin")}
+         o.dropId=null;o.phase="toMine";
+         o.spotA=Math.random()*6.283;
+         const sp=mineSpot(camp,o.spotA);
+         u.path=pathTo(u,sp.x,sp.z)}}
+     }break;
    case "build":case "repair":{const b=entById(o&&o.targetId);
      const repairing=u.state==="repair";
      if(!b||b.hp<=0||(!repairing&&b.progress>=1)||(repairing&&b.hp>=b.maxHp)){
@@ -6565,8 +7197,14 @@ function updateUnit(u,dt){const def=UNITS[u.type],s=G.sides[u.side];
      }break;
    case "attack":{const t=entById(o&&o.targetId);
      if(!t||t.hp<=0){u.state="idle";u.order=null;u.atkT=null;
-       if(u.resumeOrder){setMove(u,u.resumeOrder.x,u.resumeOrder.z,"attackmove");u.resumeOrder=null}
+       resumeAfterFight(u);
        break}
+     /* a scouting explorer breaks off instead of chasing an
+        enemy army across the map to its death */
+     if(u.resumeOrder&&u.resumeOrder.kind==="explore"&&
+        dist2(u.x,u.z,t.x,t.z)>340){
+       u.state="idle";u.order=null;u.atkT=null;
+       resumeAfterFight(u);break}
      if(def.cls==="support"){u.state="idle";break}
      const tm=atkTiming(u),ranged=def.range>4;
      const centerD=Math.sqrt(dist2(u.x,u.z,t.x,t.z));
@@ -6631,8 +7269,7 @@ function updateUnit(u,dt){const def=UNITS[u.type],s=G.sides[u.side];
          if(t.kind==="building"){o.slotA=null;o.slotT=0;u.path=[];u.scanT=0}
          else if(o.auto){u.noChaseId=t.id;u.noChaseT=G.time+6;
            u.state="idle";u.order=null;u.path=[];u.atkT=null;
-           if(u.resumeOrder){setMove(u,u.resumeOrder.x,u.resumeOrder.z,"attackmove");
-             u.resumeOrder=null}}
+           resumeAfterFight(u)}
          else{u.path=[];u.scanT=0}}
      }else{
        u.moving=false;u.speedNow=lerp(u.speedNow||0,0,Math.min(1,dt*8));
@@ -6675,7 +7312,7 @@ function updateUnit(u,dt){const def=UNITS[u.type],s=G.sides[u.side];
   u._pushDisp=0;u._disp=disp;
   if(disp<dt*.55){if(u.moving)u.moving=false}
   else if(disp>dt*1.1&&(u.state==="idle"||u.state==="hold"))u.moving=true;
-  if(!["gather","farm","build","repair"].includes(u.state))u.workKind=null;
+  if(!["gather","farm","mine","build","repair"].includes(u.state))u.workKind=null;
   if(u.state!=="build"&&u.state!=="repair")u.atSite=false;
   if(def.cls==="boat")u.y=WATER_Y+.12+Math.sin(u.anim*1.4)*.07;
   else if(u._yx==null||Math.abs(u.x-u._yx)>.35||
@@ -6732,9 +7369,11 @@ function animateUnit(u,dt){const p=u.parts;if(!p)return;
   u.twist=lerp(u.twist||0,clamp(-dr*1.1,-.32,.32),.16);
   u.mesh.rotation.z=u.lean+(u.type==="boat"&&u.moving?Math.sin(u.anim*2)*.045:0);
   const working=!u.moving&&((u.state==="gather"&&u.order&&u.order.phase==="gathering")||
+    (u.state==="mine"&&u.order&&u.order.phase==="mining")||
     (u.state==="farm"&&u.order&&u.order.phase==="working"&&u.order.pause>0)||
     ((u.state==="build"||u.state==="repair")&&u.atSite));
-  const carrying=u.carry&&u.carry.amt>2&&(u.state==="gather"||u.moving);
+  const carrying=u.carry&&u.carry.amt>2&&
+    (u.state==="gather"||u.state==="mine"||u.moving);
   const kind=u.workKind||"chop";
   const speed=u.moving?(dt>0
     ?clamp(animDisp/dt,0,13):(u.speedNow||def.speed)):0;
@@ -7285,185 +7924,676 @@ function completeQueueItem(b,q){const s=G.sides[b.side];
 function sendToRally(b,u){if(!b.rally)return;
   if(u.type==="villager"&&b.rally.nodeId){
     const n=nodeById(b.rally.nodeId);
-    if(n&&n.alive){assignGather(u,n);return}}
+    if(n&&n.alive){
+      if(n.res==="gold"||n.res==="stone"){
+        const camp=bestMineCamp(u.side,n.res,u);
+        if(camp&&assignMine(u,camp,n.res))return}
+      assignGather(u,n);return}}
   if(u.type==="villager"){const fb=G.buildings.find(x=>x.side===u.side&&
       (x.type==="farm"||x.type==="orchard")&&x.progress>=1&&
       dist2(x.x,x.z,b.rally.x,b.rally.z)<60);
     if(fb){assignFarm(u,fb);return}}
   setMove(u,b.rally.x,b.rally.z,UNITS[u.type].cls==="villager"?"move":"attackmove")}
-/* ---------------- AI civilization ---------------- */
-function aiPlace(s,type,prefer){const tc=G.buildings.find(b=>b.side===s.idx&&b.type==="tc"&&b.hp>0);
-  if(!tc)return null;const cx=prefer?prefer.x:tc.x,cz=prefer?prefer.z:tc.z;
-  for(let r=9;r<46;r+=3.2)for(let a=0;a<14;a++){
-    const ang=a/14*6.283+r*.7,x=cx+Math.cos(ang)*r,z=cz+Math.sin(ang)*r;
-    if(canPlace(s.idx,type,x,z))return{x:x,z:z,rot:Math.round(ang/(Math.PI/2))*Math.PI/2}}
+/* ---------------- AI civilization ----------------
+   A real economy, not a script that stalls: villagers are
+   produced continuously from every town center and assigned by
+   stockpile feedback, the town keeps expanding (houses ahead of
+   population, farms matched to food workers, mining camps on
+   the veins, extra barracks/stables/workshops, second town
+   center), ages and techs are saved for deliberately, armies
+   are built to a composition with siege and sent in growing
+   waves with raids, defense and retreats. Difficulty changes
+   decision speed and development scale only — no cheats. */
+function aiHome(s){ /* anchor point: TC, else any building/villager */
+  const tc=G.buildings.find(b=>b.side===s.idx&&b.type==="tc"&&b.hp>0);
+  if(tc)return tc;
+  const b=G.buildings.find(b=>b.side===s.idx&&b.hp>0);
+  if(b)return b;
+  const v=G.units.find(u=>u.side===s.idx&&u.hp>0);
+  return v||{x:0,z:0}}
+function aiPlace(s,type,prefer){
+  if(type==="tradepost"&&prefer){
+    for(let r=0;r<7;r+=1.6)for(let a=0;a<10;a++){
+      const x=prefer.x+Math.cos(a/10*6.283)*r,
+            z=prefer.z+Math.sin(a/10*6.283)*r;
+      if(canPlace(s.idx,type,x,z))
+        return{x:x,z:z,rot:Math.round(a/10*4)*Math.PI/2}}
+    return null}
+  const home=aiHome(s);
+  const cx=prefer?prefer.x:home.x,cz=prefer?prefer.z:home.z;
+  const aOff=Math.random()*6.283;
+  for(let r=7;r<68;r+=2.7){
+    let best=null,bs=1e12;
+    for(let a=0;a<18;a++){
+      const ang=aOff+a/18*6.283;
+      const x=cx+Math.cos(ang)*r,z=cz+Math.sin(ang)*r;
+      if(!canPlace(s.idx,type,x,z))continue;
+      /* prefer spots near home so the town stays compact, but
+         never refuse a farther ring when the inner town is full
+         (the old fixed 46-ring search silently stopped all
+         construction once the town filled it) */
+      const score=Math.sqrt(dist2(x,z,home.x,home.z))+
+        (prefer?Math.sqrt(dist2(x,z,cx,cz))*.7:0);
+      if(score<bs){bs=score;
+        best={x:x,z:z,rot:Math.round(ang/(Math.PI/2))*Math.PI/2}}}
+    if(best)return best}
   return null}
-function aiBuild(s,type,prefer){const cost=buildingCost(s,type);
+function aiBuilders(s,x,z,n){
+  return G.units.filter(u=>u.side===s.idx&&u.type==="villager"&&u.hp>0&&
+      !u.garrisoned&&["idle","gather","farm","mine"].includes(u.state))
+    .sort((a,b)=>dist2(a.x,a.z,x,z)-dist2(b.x,b.z,x,z)).slice(0,n)}
+function aiBuild(s,type,prefer){
+  const cost=buildingCost(s,type);
   if(!canAfford(s,cost)||s.age<buildingAge(s,type))return false;
   const spot=aiPlace(s,type,prefer);if(!spot)return false;
-  const builders=sideUnits(s.idx).filter(u=>u.type==="villager"&&
-    (u.state==="idle"||u.state==="gather")).slice(0,2);
+  const big=["tc","castle","barracks","stable","workshop",
+    "waracademy","dojo"].includes(type);
+  const builders=aiBuilders(s,spot.x,spot.z,big?3:2);
   if(!builders.length)return false;
-  return applyCommand({side:s.idx,type:"build",building:type,x:spot.x,z:spot.z,rot:spot.rot,
-    units:builders.map(u=>u.id)})}
-function aiTick(s,dt){const d=DIFFS[s.diff],ai=s.ai;ai.t-=dt;if(ai.t>0)return;
+  return applyCommand({side:s.idx,type:"build",building:type,
+    x:spot.x,z:spot.z,rot:spot.rot,units:builders.map(u=>u.id)})}
+function aiNode(s,u,res){
+  const home=aiHome(s);let best=null,bs=1e12;
+  for(const n of G.nodes){
+    if(!n.alive||n.amount<=0||n.res!==res)continue;
+    if(n.kind==="deer"||n.kind==="fish")continue;
+    if(u.badNodeId===n.id&&G.time<(u.badNodeT||0))continue;
+    /* near the villager AND near home: never send a woodcutter
+       across the map because the home forest thinned out */
+    const score=dist2(u.x,u.z,n.x,n.z)+.55*dist2(home.x,home.z,n.x,n.z);
+    if(score<bs){bs=score;best=n}}
+  return best}
+function aiAssignJob(s,v,res){
+  if(res==="food"){
+    const farm=G.buildings.find(b=>b.side===s.idx&&
+      (b.type==="farm"||b.type==="orchard")&&b.progress>=1&&b.hp>0&&
+      G.units.filter(x=>x.state==="farm"&&x.order&&
+        x.order.targetId===b.id).length<2);
+    if(farm){assignFarm(v,farm);return true}}
+  if(res==="gold"||res==="stone"){
+    const camp=bestMineCamp(s.idx,res,v);
+    if(camp&&assignMine(v,camp,res))return true}
+  const n=aiNode(s,v,res);
+  if(n){assignGather(v,n);return true}
+  return false}
+function aiJobOf(v){
+  if(v.state==="farm")return"food";
+  if(v.state==="mine"&&v.order)return v.order.res;
+  if(v.state==="gather"&&v.order){
+    const n=nodeById(v.order.nodeId);return n?n.res:null}
+  return null}
+function aiTick(s,dt){
+  const d=DIFFS[s.diff]||DIFFS.normal,ai=s.ai;
+  ai.t-=dt;if(ai.t>0)return;
   ai.t=d.tick*(0.85+Math.random()*.3);
-  const units=sideUnits(s.idx),buildings=sideBuildings(s.idx);
-  const vills=units.filter(u=>u.type==="villager");
-  const army=units.filter(u=>!["villager","boat"].includes(u.type));
-  const tc=buildings.find(b=>b.type==="tc");
-  if(!tc)return;
   recalcPop();
-  /* defend */
-  const hurt=buildings.find(b=>G.time-b.lastHurt<d.reaction);
-  if(hurt&&army.length){ai.attacking=false;
-    army.forEach(u=>setMove(u,hurt.x,hurt.z,"attackmove"));return}
-  /* villager assignment by need */
-  const weights={food:s.age<3?.36:.3,wood:.24,gold:s.age<2?.22:.26,stone:.18};
-  const counts={food:0,wood:0,gold:0,stone:0,other:0};
-  for(const v of vills){if(v.state==="gather"&&v.order){
-      const n=nodeById(v.order.nodeId);counts[n?n.res:"other"]++}
-    else if(v.state==="farm")counts.food++;else counts.other++}
-  for(const v of vills){
-    if(v.state==="build"||v.state==="repair")continue;
-    const cur=v.state==="gather"&&v.order?(nodeById(v.order.nodeId)||{}).res:
-      v.state==="farm"?"food":null;
-    let need=null,needScore=.07;
-    for(const r in weights){const want=weights[r]*vills.length;
-      const score=(want-counts[r])/Math.max(1,vills.length);
-      if(score>needScore){needScore=score;need=r}}
-    if(v.state==="idle"||(need&&cur!==need&&Math.random()<.5)){
-      let res=need;
-      if(!res){let bs=9;for(const r in weights){
-        const ratio=counts[r]/Math.max(1,weights[r]*vills.length);
-        if(ratio<bs){bs=ratio;res=r}}}
-      if(res==="food"){const farm=buildings.find(b=>(b.type==="farm"||b.type==="orchard")&&b.progress>=1&&
-          G.units.filter(u=>u.state==="farm"&&u.order&&u.order.targetId===b.id).length<2);
-        if(farm){assignFarm(v,farm);continue}}
-      const n=nearestNode(v,res);if(n)assignGather(v,n)}}
-  /* repair */
-  const damaged=buildings.find(b=>b.hp<b.maxHp*.55&&b.progress>=1);
-  if(damaged&&!vills.some(v=>v.state==="repair")){
-    const v=vills.find(v=>v.state==="gather"||v.state==="idle");
-    if(v)applyCommand({side:s.idx,type:"repair",buildingId:damaged.id,units:[v.id]})}
-  /* houses */
-  if(s.popCap-s.pop<6&&s.popCap<G.settings.popCap)aiBuild(s,houseType(s));
-  /* build order */
-  const has=t=>buildings.some(b=>b.type===t);
+  const home=aiHome(s);
+  const units=G.units.filter(u=>u.side===s.idx&&u.hp>0);
+  const buildings=G.buildings.filter(b=>b.side===s.idx&&b.hp>0);
+  const vills=units.filter(u=>u.type==="villager");
+  const explorer=units.find(u=>u.type==="explorer");
+  const army=units.filter(u=>u.type!=="villager"&&u.type!=="boat"&&
+    u.type!=="explorer");
+  const boats=units.filter(u=>u.type==="boat");
+  const tcs=buildings.filter(b=>b.type==="tc"&&b.progress>=1);
   const count=t=>buildings.filter(b=>b.type===t).length;
-  const plan=[];
-  if(s.civ==="japan"&&!has("shrine"))plan.push("shrine");
-  if(count(farmType(s))<2)plan.push(farmType(s));
-  if(!has("livestock"))plan.push("livestock");
-  if(!has("lumbercamp"))plan.push("lumbercamp");
-  if(!has("miningcamp"))plan.push("miningcamp");
-  if(s.age>=2&&!has("barracks")&&s.civ!=="china")plan.push("barracks");
-  if(s.age>=2&&s.civ==="china"&&!has("waracademy"))plan.push("waracademy");
-  if(s.civ==="japan"&&s.age>=2&&!has("dojo"))plan.push("dojo");
-  if(s.age>=2&&!has("stable"))plan.push("stable");
-  if(s.civ==="ottoman"&&s.age>=2&&!has("workshop"))plan.push("workshop");
-  if(s.age>=2&&!has("market"))plan.push("market");
-  if(s.age>=2&&!has("academy"))plan.push("academy");
-  if(count(farmType(s))<4)plan.push(farmType(s));
-  if(s.age>=2&&!has("temple"))plan.push("temple");
-  if(s.civ==="france"&&s.age>=2&&!has("frontier"))plan.push("frontier");
-  if(s.civ==="spain"&&s.age>=2&&!has("mission"))plan.push("mission");
-  if(s.civ==="ottoman"&&s.age>=2&&!has("mosque"))plan.push("mosque");
-  if(s.civ==="france"&&s.age>=2&&!has("plaza"))plan.push("plaza");
-  if(s.civ==="spain"&&s.age>=2&&!has("hacienda"))plan.push("hacienda");
-  if(s.civ==="ottoman"&&s.age>=2&&!has("bazaar"))plan.push("bazaar");
-  if(s.age>=2&&!has("craft"))plan.push("craft");
-  if(s.age>=2&&count("tower")<1)plan.push("tower");
-  if(count(farmType(s))<6)plan.push(farmType(s));
-  if(s.age>=3&&!has("workshop"))plan.push("workshop");
-  if(s.age>=3&&!has("castle"))plan.push("castle");
-  if(s.age>=3&&count("tower")<2)plan.push("tower");
-  if(s.age>=3&&d.expand&&count("tc")<2&&s.res.wood>520)plan.push("tc");
-  if(d.expand&&!has("tradepost")){const site=G.tradeSites.find(t=>t.usedBy<0);
-    if(site&&canAfford(s,buildingCost(s,"tradepost")))aiBuild(s,"tradepost",site)}
-  if(d.expand&&!has("dock")){const spot=aiPlace(s,"dock");
-    if(spot)aiBuild(s,"dock",spot)}
-  for(const t of plan){
-    /* save resources for key military buildings instead of spending on farms */
-    if(["barracks","stable","workshop","waracademy","dojo"].includes(t)&&
-       !canAfford(s,buildingCost(s,t)))break;
-    if(aiBuild(s,t))break}
-  /* train villagers */
-  if(vills.length<d.vill&&tc.queue.length<2&&s.res.food>s.mods.villCost+40)
-    applyCommand({side:s.idx,type:"train",buildingId:tc.id,item:"villager"});
-  /* age up */
-  if(s.age<5&&G.time>d.ageDelay&&!tc.queue.some(q=>q.kind==="age")){
-    const next=AGES[s.age+1];
-    const reserve=s.age<2?60:140;
-    if(s.res.food>next.cost.food+reserve&&s.res.gold>(next.cost.gold||0)+40&&
-       true)
-      startAgeUp(s,ageChoicesFor(s)[Math.random()<.55?0:1].k)}
-  /* research */
-  if(Math.random()<.5){const avail=TECHS.filter(t=>!s.techs.has(t.k)&&s.age>=t.age&&
-      (!t.civ||t.civ===s.civ)&&canAfford(s,t.cost)&&s.res.food>220);
-    if(avail.length){const t=avail[Math.floor(Math.random()*avail.length)];
-      const b=buildings.find(b=>b.type===t.from&&b.progress>=1&&b.queue.length<2);
-      if(b)applyCommand({side:s.idx,type:"train",buildingId:b.id,item:"tech:"+t.k})}}
-  /* market balancing */
-  if(has("market")){if(s.res.gold<120&&s.res.food>900)marketAction(s,"sell:food");
-    if(s.res.stone<160&&s.res.food>1100)marketAction(s,"sell:food");
-    if(s.res.wood<120&&s.res.gold>350)marketAction(s,"buy:wood")}
-  /* train army */
-  const milBuildings=buildings.filter(b=>["barracks","stable","workshop","waracademy","castle","dock","navalyard","frontier","dojo","market"].includes(b.type)&&b.progress>=1);
-  for(const b of milBuildings){if(b.queue.length>=2)continue;
+  const has=t=>count(t)>0;
+  const popScale=clamp(G.settings.popCap/200,.5,1.5);
+  const villTarget=Math.max(14,Math.min(Math.round(d.vill*popScale),
+    Math.floor(G.settings.popCap*.45)));
+  const armyTarget=Math.max(10,Math.min(Math.round(d.army*popScale),
+    G.settings.popCap-villTarget-4));
+  const enemies=G.sides.filter(e=>e.alive&&isEnemy(s.idx,e.idx));
+  const enemyArmy=G.units.filter(u=>u.hp>0&&isEnemy(s.idx,u.side)&&
+    u.type!=="villager"&&u.type!=="boat"&&u.type!=="explorer");
+  if(s.civ==="japan")s.shrineMode=
+    s.res.food<250?"food":s.res.gold<200?"gold":"auto";
+
+  /* ---------- defense (never stops the economy) ---------- */
+  let threat=null,threatN=0;
+  for(const e of enemyArmy){
+    let near=false;
+    for(const b of buildings)
+      if(dist2(e.x,e.z,b.x,b.z)<780){near=true;break}
+    if(!near)for(const v of vills)
+      if(dist2(e.x,e.z,v.x,v.z)<190){near=true;break}
+    if(near){threatN++;
+      threat=threat?{x:(threat.x*threatN+e.x)/(threatN+1),
+        z:(threat.z*threatN+e.z)/(threatN+1)}:{x:e.x,z:e.z}}}
+  const defending=threatN>0&&G.time-(ai.lastThreatT||-99)<d.reaction+6;
+  if(threatN>0)ai.lastThreatT=G.time;
+  if(threat&&army.length){
+    ai.attacking=false;
+    const need=Math.min(army.length,Math.max(6,Math.ceil(threatN*1.35)));
+    army.slice().sort((a,b)=>dist2(a.x,a.z,threat.x,threat.z)-
+        dist2(b.x,b.z,threat.x,threat.z)).slice(0,need)
+      .forEach(u=>{if(u.state!=="attack")
+        setMove(u,threat.x,threat.z,"attackmove")});
+    /* villagers in the open run home; bell if the town is hit hard */
+    const refuge=tcs.slice().sort((a,b)=>
+      dist2(b.x,b.z,threat.x,threat.z)-
+      dist2(a.x,a.z,threat.x,threat.z))[0]||home;
+    for(const v of vills)
+      if(dist2(v.x,v.z,threat.x,threat.z)<260&&v.state!=="build"){
+        setMove(v,refuge.x,refuge.z,"move");
+        if(!v._fleeSince)v._fleeSince=G.time;
+        v._fleeUntil=G.time+9}
+    if(threatN>=8&&dist2(threat.x,threat.z,home.x,home.z)<900&&!s.bell)
+      applyCommand({side:s.idx,type:"bell"});
+  }else if(s.bell&&G.time-(ai.lastThreatT||0)>10)
+    applyCommand({side:s.idx,type:"bell"});
+  /* repair the worst damage with one villager */
+  const damaged=buildings.filter(b=>b.progress>=1&&b.hp<b.maxHp*.6)
+    .sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
+  if(damaged&&!vills.some(v=>v.state==="repair")){
+    const v=aiBuilders(s,damaged.x,damaged.z,1)[0];
+    if(v)applyCommand({side:s.idx,type:"repair",
+      buildingId:damaged.id,units:[v.id]})}
+
+  /* ---------- what are we saving for? ---------- */
+  const nextAge=s.age<5?AGES[s.age+1]:null;
+  const ageVillNeed=nextAge?d.ageVill[s.age-1]:0;
+  const ageTimeForce=[430,800,1240,1680][s.age-1]||1e9;
+  const wantAge=!!nextAge&&!tcs.some(b=>b.queue.some(q=>q.kind==="age"))&&
+    G.time>=(d.ageEarliest[s.age-1]||0)&&
+    (vills.length>=ageVillNeed||G.time>ageTimeForce);
+  const saveAge=wantAge&&!canAfford(s,nextAge.cost)?nextAge.cost:null;
+  if(saveAge){if(!ai.ageSaveSince)ai.ageSaveSince=G.time}
+  else ai.ageSaveSince=0;
+  /* after ~40s of saving, the age-up fund becomes untouchable:
+     army/tech spending may no longer eat it (that was why the
+     old AI sat in age II forever while training soldiers) */
+  const ageFundLock=saveAge&&G.time-ai.ageSaveSince>40&&
+    army.length>=10&&enemyArmy.length<army.length*2.2;
+
+  /* ---------- villager assignment by stockpile feedback ---------- */
+  const baseW=s.age<2?{food:.40,wood:.38,gold:.15,stone:.07}:
+    s.age<3?{food:.36,wood:.34,gold:.21,stone:.09}:
+    s.age<4?{food:.34,wood:.30,gold:.25,stone:.11}:
+    {food:.32,wood:.28,gold:.27,stone:.13};
+  const weights={};
+  for(const r of RES){
+    let w=baseW[r];
+    if(s.res[r]>1600)w*=.35;else if(s.res[r]>900)w*=.55;
+    else if(s.res[r]<45)w*=1.9;else if(s.res[r]<130)w*=1.45;
+    if(saveAge&&saveAge[r]&&s.res[r]<saveAge[r])w*=1.8;
+    if(ai.saveFor&&ai.saveFor[r]&&s.res[r]<ai.saveFor[r])w*=1.55;
+    weights[r]=w}
+  const wSum=RES.reduce((a,r)=>a+weights[r],0);
+  let buildersN=vills.filter(v=>v.state==="build"||
+    v.state==="repair").length;
+  const workers=Math.max(0,vills.length-buildersN);
+  const desired={},counts={food:0,wood:0,gold:0,stone:0};
+  for(const r of RES)desired[r]=Math.round(weights[r]/wSum*workers);
+  for(const v of vills){const j=aiJobOf(v);if(j)counts[j]++}
+  const deficitRes=()=>RES.slice().sort((a,b)=>
+    (desired[b]-counts[b])-(desired[a]-counts[a]))[0];
+  /* idle (and finished fleeing) villagers work immediately;
+     foundations get hands first */
+  for(const v of vills){
+    if(v.garrisoned)continue;
+    /* fleeing villagers wait out the raid, but never forever:
+       after ~18s they go back to work even under threat, or a
+       single enemy squad freezes the whole economy */
+    const fleeing=v._fleeUntil&&G.time<v._fleeUntil&&
+      G.time-(v._fleeSince||0)<18;
+    if(!fleeing&&(v.state==="idle"||v.state==="move")){
+      v._fleeSince=0;
+      /* foundations get hands, but never the whole workforce */
+      if(buildersN<Math.max(4,vills.length*.16)&&
+         nextBuildJob(v)){buildersN++;continue}
+      for(let tries=0;tries<4;tries++){
+        const r=deficitRes();
+        if(aiAssignJob(s,v,r)){counts[r]++;break}
+        desired[r]=counts[r]}}}
+  /* gentle rebalancing: move a few from surplus to deficit,
+     counts updated as we go so nobody piles onto one resource */
+  let moves=0;
+  for(const r of RES){
+    if(moves>=2+d.builds)break;
+    while(counts[r]>desired[r]+1&&moves<2+d.builds){
+      const need=deficitRes();
+      if(desired[need]-counts[need]<2)break;
+      const v=vills.find(v=>aiJobOf(v)===r);
+      if(!v)break;
+      if(aiAssignJob(s,v,need)){counts[r]--;counts[need]++;moves++}
+      else break}}
+
+  /* ---------- construction plan ---------- */
+  const foundations=buildings.filter(b=>b.progress<1).length;
+  const queuedPop=buildings.reduce((a,b)=>a+
+    b.queue.reduce((x,q)=>x+(q.pop||0),0),0);
+  const plan=[],planned={};
+  /* cap counts existing + already-planned this tick, so the
+     overlapping rules below can never start four farms (or
+     three houses) in one decision */
+  const push=(type,prefer,cap)=>{
+    if(s.age<buildingAge(s,type))return;
+    if(cap!=null&&count(type)+(planned[type]||0)>=cap)return;
+    planned[type]=(planned[type]||0)+1;
+    plan.push({type:type,prefer:prefer})};
+  const projCap=s.popCap+buildings.filter(b=>b.progress<1)
+    .reduce((a,b)=>a+(BUILDINGS[b.type].pop||0),0);
+  const towardEnemy=dist=>{const e=enemies[0]&&
+      G.buildings.find(b=>b.side===enemies[0].idx&&b.type==="tc");
+    if(!e)return null;
+    const dd=Math.hypot(e.x-home.x,e.z-home.z)||1;
+    return{x:home.x+(e.x-home.x)/dd*dist,
+           z:home.z+(e.z-home.z)/dd*dist}};
+  const veinSpot=res=>{let best=null,bd=1e12;
+    for(const n of G.nodes){
+      if(!n.alive||n.amount<=0||n.res!==res)continue;
+      const dd=dist2(n.x,n.z,home.x,home.z);
+      if(dd<bd){bd=dd;best=n}}
+    if(!best)return null;
+    const dd=Math.hypot(best.x-home.x,best.z-home.z)||1;
+    return{x:best.x-(best.x-home.x)/dd*6.5,
+           z:best.z-(best.z-home.z)/dd*6.5}};
+  if(!tcs.length&&vills.length>=3)push("tc",{x:home.x,z:home.z});
+  if(projCap-s.pop<10&&projCap<G.settings.popCap)
+    push(houseType(s),null,99);
+  const farmTarget=Math.min(
+    Math.ceil(desired.food/2)+1,
+    2+s.age*2+Math.floor(vills.length/6),20);
+  const milCore=s.civ==="china"?"waracademy":
+    s.civ==="japan"?"dojo":"barracks";
+  const barracksN=s.age<2?0:s.age<3?1:
+    s.age<4?Math.min(2,d.milBld):d.milBld;
+  const stableN=s.age<2?0:s.age<4?1:Math.min(2,Math.ceil(d.milBld/2));
+  const workshopN=s.age<buildingAge(s,"workshop")?0:
+    s.age<4?1:Math.min(2,Math.ceil(d.milBld/2));
+  /* age I economy skeleton, then military core the moment
+     age II lands — farms never again eat the barracks' wood */
+  push(farmType(s),null,2);
+  if(s.civ==="japan")push("shrine",null,1);
+  push("lumbercamp",veinSpot("wood"),1);
+  const liveCamps=buildings.filter(b=>b.type==="miningcamp"&&
+    b.progress>=1&&mineVein(b)).length;
+  if(liveCamps<1)push("miningcamp",veinSpot("gold"),99);
+  push(farmType(s),null,3);
+  if(s.age>=2)push(milCore,towardEnemy(13),1);
+  if(s.age>=2)push("stable",towardEnemy(11),1);
+  push(farmType(s),null,farmTarget);
+  if(s.age>=2)push("market",null,1);
+  if(s.age>=2)push("academy",null,1);
+  if(s.age>=2&&liveCamps<2)push("miningcamp",veinSpot("stone"),99);
+  if(s.age>=2)push("warehouse",null,1);
+  if(s.age>=2)push("livestock",null,1);
+  const civBld={britain:"mint",france:"frontier",spain:"mission",
+    ottoman:"mosque",japan:"teahouse",china:"bank"}[s.civ];
+  if(s.age>=2&&civBld)push(civBld,null,1);
+  if(s.age>=2)push("temple",null,1);
+  push(milCore,towardEnemy(15),barracksN);
+  if(s.civ!=="china"&&s.civ!=="japan"&&count("barracks")<barracksN)
+    push("barracks",towardEnemy(15),barracksN);
+  if((s.civ==="china"||s.civ==="japan")&&s.age>=3&&!has("barracks"))
+    push("barracks",towardEnemy(14),1);
+  push("stable",towardEnemy(13),stableN);
+  push("workshop",towardEnemy(12),workshopN);
+  if(s.age>=2)push("tower",towardEnemy(17),1);
+  if(s.age>=3)push("castle",towardEnemy(19),1);
+  if(s.age>=3)push("tower",towardEnemy(20),2);
+  if(s.age>=3)push("craft",null,1);
+  if(d.expand&&count("tc")<d.tcs&&s.age>=(d.tcs>=3?3:2)&&
+     vills.length>=28&&s.res.wood>330)
+    push("tc",towardEnemy(30)||{x:home.x+26,z:home.z},d.tcs);
+  if(d.expand&&s.age>=3&&liveCamps<3)
+    push("miningcamp",veinSpot("gold"),99);
+  if(s.age>=4)push("livestock",null,2);
+  if(s.age>=4&&count("castle")<2&&d.milBld>=3)
+    push("castle",towardEnemy(24),2);
+  if(s.age>=4&&count("tower")<3&&d.milBld>=3)
+    push("tower",towardEnemy(23),3);
+  if(s.res.stone>900&&s.res.gold>900)
+    push("castle",towardEnemy(26),4);
+  if(s.res.stone>1100)push("tower",towardEnemy(25),6);
+  if(s.res.wood>500)push(farmType(s),null,farmTarget+3);
+  if(projCap-s.pop<15&&projCap<G.settings.popCap)
+    push(houseType(s),null,99);
+  /* orphaned foundations (builder killed / explorer fled)
+     get fresh hands instead of sitting unfinished forever */
+  for(const b of buildings)if(b.progress<1&&buildersOf(b)===0){
+    const v=aiBuilders(s,b.x,b.z,b.type==="tc"?3:2);
+    v.forEach(u=>assignBuild(u,b))}
+  ai.saveFor=null;
+  let started=0;
+  for(const item of plan){
+    if(foundations+started>=d.builds+1)break;
+    const cost=buildingCost(s,item.type);
+    if(!canAfford(s,cost)){
+      /* save for the first unaffordable priority instead of
+         spending its resource on cheaper filler */
+      if(!ai.saveFor)ai.saveFor=cost;
+      const blockedRes=RES.find(r=>cost[r]&&s.res[r]<cost[r]);
+      if(blockedRes&&cost[blockedRes]>=100)continue;
+      continue}
+    if(aiBuild(s,item.type,item.prefer))started++}
+  /* dock + trade post expansion */
+  if(d.expand&&s.age>=2&&!has("dock")&&foundations+started<d.builds+1)
+    aiBuild(s,"dock",home);
+
+  /* ottoman free villagers also stop at the target, or they
+     crowd out the army at the population cap */
+  if(s.civ==="ottoman")s.autoVill=vills.length<villTarget;
+  /* ---------- villagers from every town center ---------- */
+  const queuedVill=tcs.reduce((a,b)=>a+
+    b.queue.filter(q=>q.kind==="unit"&&q.key==="villager").length,0);
+  for(const tc of tcs){
+    if(vills.length+queuedVill>=villTarget)break;
+    if(tc.queue.length>=2)continue;
+    if(tc.queue.some(q=>q.kind==="age"))continue;
+    /* only pause villager production when the age-up is nearly
+       saved for; starving the economy to save food backfires */
+    if(saveAge&&s.res.food>nextAge.cost.food*.72&&
+       s.res.food<nextAge.cost.food+s.mods.villCost)continue;
+    if(s.res.food>s.mods.villCost)
+      applyCommand({side:s.idx,type:"train",buildingId:tc.id,
+        item:"villager"})}
+
+  /* ---------- age up as soon as the town can support it ---------- */
+  if(wantAge&&canAfford(s,nextAge.cost)&&tcs.length){
+    const built=buildings.filter(b=>b.progress>=1&&b.type!=="tc").length;
+    if(built>=nextAge.req){
+      const choices=ageChoicesFor(s);
+      const pick=s.age===1?(d.milBld>=3?choices[1]:choices[0]):
+        s.age===2?choices[1]:
+        s.age===3?(army.length<armyTarget*.5?choices[1]:choices[0]):
+        (s.pop>=s.popCap-8?choices[0]:choices[1]);
+      startAgeUp(s,pick.k)}}
+
+  /* ---------- research, in priority order ---------- */
+  const techOrder=["tools","farming","saw","mining","forge","drill",
+    "masonry",CIVS[s.civ].uniqueTech,"trade","armor","gunpowder",
+    "medicine",s.civ==="china"||s.civ==="britain"?"commercial":
+    "agrarian","logistics","mobility","fortify"];
+  for(const k of techOrder){
+    const t=TECHS.find(x=>x.k===k);
+    if(!t||s.techs.has(k)||s.age<t.age)continue;
+    if(t.req&&!s.techs.has(t.req))continue;
+    if(t.excl&&s.techs.has(t.excl))continue;
+    if(!canAfford(s,t.cost))continue;
+    /* keep a working surplus; easier AIs research only when rich */
+    const gate=260-200*d.tech;
+    if(RES.some(r=>t.cost[r]&&s.res[r]-t.cost[r]<gate))continue;
+    if(saveAge&&RES.some(r=>t.cost[r]&&saveAge[r]&&
+        s.res[r]-t.cost[r]<saveAge[r]*(ageFundLock?1:.6)))continue;
+    const b=buildings.find(b=>b.type===t.from&&b.progress>=1&&
+      b.queue.length<2&&!b.queue.some(q=>q.key===k));
+    if(!b)continue;
+    if(["barracks","stable","workshop","dojo","waracademy"]
+        .includes(b.type)&&army.length<armyTarget*.55&&
+        !["forge","armor","drill"].includes(k))continue;
+    if(applyCommand({side:s.idx,type:"train",buildingId:b.id,
+        item:"tech:"+k}))break}
+
+  /* ---------- market: never hoard one resource, starve another ---------- */
+  if(has("market")){
+    let trades=0;
+    for(const r of["food","wood","stone"]){
+      if(trades>=2)break;
+      const goldNeed=(saveAge&&saveAge.gold&&s.res.gold<saveAge.gold)||
+        s.res.gold<160;
+      if(s.res[r]>1050||(goldNeed&&s.res[r]>750)){
+        if(marketAction(s,"sell:"+r))trades++}}
+    for(const r of["food","wood","stone"]){
+      if(trades>=3)break;
+      if(s.res[r]<150&&s.res.gold>420&&
+         !(saveAge&&saveAge.gold&&s.res.gold<saveAge.gold+200))
+        if(marketAction(s,"buy:"+r))trades++}
+    /* convert a gold mountain into the missing age-up resource
+       instead of hoarding 2000 gold in age III */
+    if(saveAge)for(const r of["food","wood","stone"]){
+      if(trades>=5)break;
+      if(saveAge[r]&&s.res[r]<saveAge[r]&&
+         s.res.gold>(saveAge.gold||0)+320)
+        if(marketAction(s,"buy:"+r))trades++}}
+
+  /* ---------- army production to a composition ---------- */
+  const clsCount={infantry:0,ranged:0,cavalry:0,siege:0,support:0};
+  const tally=t=>{const c=UNITS[t]&&UNITS[t].cls;
+    if(clsCount[c]!=null)clsCount[c]++};
+  army.forEach(u=>tally(u.type));
+  for(const b of buildings)for(const q of b.queue){
+    if(q.kind==="unit")tally(q.key);
+    else if(q.kind==="banner"){
+      const bn=BANNERS.find(x=>x.k===q.key);
+      if(bn)bn.units.forEach(tally)}}
+  const armyQueued=buildings.reduce((a,b)=>a+b.queue.filter(q=>
+    q.kind==="unit"&&q.key!=="villager"&&q.key!=="boat").length+
+    b.queue.filter(q=>q.kind==="banner").length*3,0);
+  const comp=s.age<3?{infantry:.45,ranged:.35,cavalry:.20,siege:0,support:0}:
+    {infantry:.33,ranged:.30,cavalry:.23,siege:.09,support:.05};
+  const enemyCls={infantry:0,ranged:0,cavalry:0,siege:0};
+  if(d.counter)enemyArmy.forEach(u=>{
+    const c=UNITS[u.type].cls;if(enemyCls[c]!=null)enemyCls[c]++});
+  const unitScore=t=>{
+    const def=UNITS[t];let sc=0;
+    const want=comp[def.cls]*Math.max(10,armyTarget);
+    sc+=(want-(clsCount[def.cls]||0))/Math.max(4,want);
+    if(def.civ===s.civ)sc+=.22;
+    if(d.counter){
+      if((t==="spearman"||t==="ashigaru")&&enemyCls.cavalry>4)sc+=.8;
+      if(def.cls==="cavalry"&&enemyCls.ranged>5)sc+=.55;
+      if(def.cls==="ranged"&&enemyCls.infantry>6)sc+=.45;
+      if(def.cls==="siege"&&enemyArmy.length>14)sc+=.35}
+    if(t==="healer"&&clsCount.support>=2)sc-=3;
+    if(def.cls==="siege"&&clsCount.siege>=Math.max(3,armyTarget*.12))
+      sc-=2;
+    return sc};
+  const milBuildings=buildings.filter(b=>b.progress>=1&&
+    ["barracks","stable","workshop","waracademy","castle","dojo",
+     "frontier","temple","mission","market","dock","navalyard"]
+     .includes(b.type));
+  for(const b of milBuildings){
+    const qCap=(s.res.food+s.res.wood+s.res.gold+s.res.stone>4200)?4:
+      (s.res.food+s.res.gold>1400)?3:2;
+    if(b.queue.length>=qCap)continue;
+    if(army.length+armyQueued>=armyTarget&&b.type!=="dock")continue;
+    if(s.pop>=s.popCap-1)continue;
     let item=null;
-    if(b.type==="dock"){const war=Object.keys(UNITS).filter(t=>UNITS[t].from==="dock"&&UNITS[t].civ===s.civ&&s.age>=(UNITS[t].age||1));
-      if(war.length&&Math.random()<.55)item=war[0];
-      else if(units.filter(u=>u.type==="boat").length<3)item="boat"}
-    else if(b.type==="navalyard"||b.type==="frontier"||b.type==="dojo"){
-      const pool=Object.keys(UNITS).filter(t=>UNITS[t].from===b.type&&(!UNITS[t].civ||UNITS[t].civ===s.civ)&&s.age>=(UNITS[t].age||1));
-      if(pool.length)item=pool[Math.floor(Math.random()*pool.length)]}
-    else if(b.type==="market"){if(s.res.gold>520)item="mercenary"}
-    else if(b.type==="waracademy"){const bs=BANNERS.filter(x=>s.age>=(x.age||2));
-      item=bs[Math.floor(Math.random()*bs.length)].k}
-    else if(b.type==="castle")item="infantry";
-    else if(b.type==="stable"){const pool=["cavalry"].concat(s.age>=3?["lancer"]:[],
-        Object.keys(UNITS).filter(t=>UNITS[t].from==="stable"&&UNITS[t].civ===s.civ&&s.age>=(UNITS[t].age||1)));
-      item=pool[Math.floor(Math.random()*pool.length)]}
-    else if(b.type==="workshop"){const sig=Object.keys(UNITS).filter(t=>UNITS[t].from==="workshop"&&UNITS[t].civ===s.civ&&s.age>=(UNITS[t].age||1));
-      item=sig.length&&Math.random()<.5?sig[Math.floor(Math.random()*sig.length)]:
-      s.age>=4&&Math.random()<.45?(Math.random()<.5?"cannon":"catapult"):
-      s.age>=3&&Math.random()<.3?"siegetower":s.age>=3&&Math.random()<.3?"healer":"ram";
-      if(s.age<(UNITS[item].age||1))item="ram"}
-    else{ /* barracks */
-      let pool=["infantry","spearman","archer"];
-      if(s.age>=3)pool.push("musketeer");
-      for(const t of Object.keys(UNITS))if(UNITS[t].from==="barracks"&&UNITS[t].civ===s.civ&&
-         s.age>=(UNITS[t].age||1))pool.push(t,t);
-      if(d.counter){const enemyArmy=G.units.filter(u=>isEnemy(s.idx,u.side)&&u.type!=="villager");
-        const cav=enemyArmy.filter(u=>UNITS[u.type].cls==="cavalry").length;
-        const rng2=enemyArmy.filter(u=>UNITS[u.type].cls==="ranged").length;
-        if(cav>rng2&&cav>3)pool=["spearman","spearman","archer"];
-        else if(rng2>cav&&rng2>3)pool=["infantry","archer","archer"]}
-      item=pool[Math.floor(Math.random()*pool.length)]}
-    if(item&&s.pop<s.popCap-1&&army.length<64)applyCommand({side:s.idx,type:"train",buildingId:b.id,item:item})}
+    if(b.type==="dock"||b.type==="navalyard"){
+      const war=Object.keys(UNITS).filter(t=>UNITS[t].from===b.type&&
+        UNITS[t].civ===s.civ&&s.age>=(UNITS[t].age||1));
+      const queuedBoats=b.queue.filter(q=>q.kind==="unit").length;
+      if(boats.length+queuedBoats<4&&b.type==="dock")item="boat";
+      else if(war.length&&boats.length+queuedBoats<7&&
+          s.res.wood>420)item=war[0];
+      else continue}
+    else if(b.type==="market"){
+      const mercs=army.filter(u=>u.type==="mercenary").length;
+      if(s.res.gold>900&&army.length<armyTarget&&
+         mercs<(s.res.gold>2500?10:5)&&
+         !(saveAge&&saveAge.gold&&s.res.gold-220<saveAge.gold))
+        item="mercenary";
+      else continue}
+    else if(b.type==="waracademy"){
+      const bs=BANNERS.filter(x=>s.age>=(x.age||2)&&
+        canAfford(s,Object.fromEntries(Object.entries(x.cost)
+          .map(([k,v])=>[k,Math.round(v*s.mods.bannerCostMul)]))));
+      if(!bs.length)continue;
+      bs.sort((a,b2)=>{
+        const score=bn=>bn.units.reduce((acc,t)=>acc+unitScore(t),0);
+        return score(b2)-score(a)});
+      item=bs[0].k}
+    else{
+      const pool=Object.keys(UNITS).filter(t=>{
+        const def=UNITS[t];
+        if(def.civ&&def.civ!==s.civ)return false;
+        if(s.age<(def.age||1))return false;
+        if(def.from===b.type)return true;
+        if(t==="healer"&&["temple","mission"].includes(b.type))
+          return true;
+        if(t==="infantry"&&b.type==="castle")return true;
+        return false});
+      if(!pool.length)continue;
+      pool.sort((a,b2)=>unitScore(b2)-unitScore(a));
+      item=pool.find(t=>{
+        if(t==="healer"&&clsCount.support>=2)return false;
+        if(UNITS[t].cls==="siege"&&
+           clsCount.siege>=Math.max(3,armyTarget*.12))return false;
+        const cost=unitCost(s,t);
+        if(!canAfford(s,cost))return false;
+        if(saveAge&&RES.some(r=>cost[r]&&saveAge[r]&&
+            s.res[r]-cost[r]<saveAge[r]*(ageFundLock?1:.55)))
+          return false;
+        return true})||null;
+      if(!item)continue}
+    if(item&&applyCommand({side:s.idx,type:"train",
+        buildingId:b.id,item:item})){
+      if(UNITS[item])tally(item)}}
+
+  /* ---------- explorer: hunt, trade post, scout, flee ---------- */
+  if(explorer&&!explorer.downed){
+    const ex=explorer;
+    const nearEnemy=enemyArmy.some(e=>
+      dist2(e.x,e.z,ex.x,ex.z)<1150);
+    if((ex.hp<ex.maxHp*.55||nearEnemy)&&ai.exMode!=="flee"){
+      ai.exMode="flee";
+      setMove(ex,home.x+5,home.z+5,"move")}
+    else if(ai.exMode==="flee"){
+      if(ex.state==="idle"){
+        if(!ai.exFleeSince)ai.exFleeSince=G.time;
+        if(ex.hp>ex.maxHp*.6||G.time-ai.exFleeSince>35){
+          ai.exMode=null;ai.exFleeSince=0}}
+      else ai.exFleeSince=0}
+    else if(d.expand&&!has("tradepost")&&s.res.wood>=170&&
+        G.tradeSites.some(t=>t.usedBy<0)&&ai.exMode!=="tp"){
+      ai.exMode="tp";
+      applyCommand({side:s.idx,type:"buildTP",units:[ex.id]})}
+    else if(ai.exMode==="tp"&&ex.state==="idle"){
+      const tp=buildings.find(b=>b.type==="tradepost"&&b.progress<1);
+      if(tp)assignBuild(ex,tp);else ai.exMode=null}
+    else if(ex.state==="idle"){
+      if(G.time<100){
+        const deer=G.nodes.filter(n=>n.kind==="deer"&&n.alive&&
+            !n.carcass&&dist2(n.x,n.z,home.x,home.z)<2600)
+          .sort((a,b)=>dist2(a.x,a.z,ex.x,ex.z)-
+            dist2(b.x,b.z,ex.x,ex.z))[0];
+        if(deer)setMove(ex,deer.x,deer.z,"attackmove");
+        else ai.exMode="scout"}
+      else{
+        /* orbit the nearest enemy town at scouting distance */
+        const e=enemies[0]&&G.buildings.find(b=>
+          b.side===enemies[0].idx&&b.type==="tc");
+        if(e){const a=(ai.scoutA=(ai.scoutA||0)+1.9);
+          const px=clamp(e.x+Math.cos(a)*40,-HALF+10,HALF-10),
+                pz=clamp(e.z+Math.sin(a)*40,-HALF+10,HALF-10);
+          const w=nearestWalk(px,pz);
+          setMove(ex,w.x,w.z,"move")}
+        else setMove(ex,0,0,"move")}}}
+
+  /* ---------- military operations ---------- */
+  const staging=towardEnemy(15)||{x:home.x,z:home.z};
+  const guardN=Math.max(3,Math.round(armyTarget*
+    (d.milBld>=3?.12:.22)));
+  /* raids: cavalry hits the enemy resource line */
+  if(d.raid>0&&!defending&&!ai.raid&&G.time>(ai.raidNext||420)){
+    const cav=army.filter(u=>UNITS[u.type].cls==="cavalry"&&
+      u.state!=="attack");
+    const evills=G.units.filter(u=>u.hp>0&&u.type==="villager"&&
+      isEnemy(s.idx,u.side));
+    if(cav.length>=d.raid+2&&evills.length>=6){
+      const etc=enemies[0]&&G.buildings.find(b=>
+        b.side===enemies[0].idx&&b.type==="tc");
+      const target=evills.slice().sort((a,b)=>{
+        const da=etc?dist2(a.x,a.z,etc.x,etc.z):0;
+        const db=etc?dist2(b.x,b.z,etc.x,etc.z):0;
+        return db-da})[0];
+      const squad=cav.slice(0,d.raid);
+      ai.raid={ids:squad.map(u=>u.id),until:G.time+50};
+      ai.raidNext=G.time+(d.milBld>=4?95:d.milBld>=3?120:150);
+      squad.forEach(u=>setMove(u,target.x,target.z,"attackmove"))}}
+  if(ai.raid){
+    const alive=ai.raid.ids.map(entById)
+      .filter(u=>u&&u.hp>0);
+    const danger=alive.some(u=>enemyArmy.some(e=>
+      dist2(e.x,e.z,u.x,u.z)<420));
+    if(G.time>ai.raid.until||alive.length<ai.raid.ids.length*.4||
+        (danger&&alive.length<=d.raid)){
+      alive.forEach(u=>setMove(u,staging.x,staging.z,"attackmove"));
+      ai.raid=null}}
+  const raidIds=new Set(ai.raid?ai.raid.ids:[]);
   /* attack waves */
-  const waveNeed=d.wave+Math.floor(G.time/240)*2;
-  if(!ai.attacking&&army.length>=waveNeed&&G.time>150){
-    const enemies=G.sides.filter(e=>e.alive&&isEnemy(s.idx,e.idx));
-    if(enemies.length){const target=enemies.sort((a,b)=>{
-        const ta=G.buildings.find(x=>x.side===a.idx&&x.type==="tc");
-        const tb=G.buildings.find(x=>x.side===b.idx&&x.type==="tc");
-        return (ta?dist2(tc.x,tc.z,ta.x,ta.z):1e9)-(tb?dist2(tc.x,tc.z,tb.x,tb.z):1e9)})[0];
-      const etc=G.buildings.find(x=>x.side===target.idx&&x.type==="tc");
-      if(etc){ai.attacking=true;ai.wave++;
-        army.forEach(u=>{const o={x:0,z:0};
-          setMove(u,etc.x+o.x,etc.z+o.z,"attackmove")});
-        if(isEnemy(s.idx,G.localSide))notify("敵軍正在進軍！","warn")}}}
-  if(ai.attacking&&army.length<Math.max(2,waveNeed*.3))ai.attacking=false;
-  if(ai.attacking){ai.waveT=(ai.waveT||0)+d.tick;
-    const idleArmy=army.filter(u=>u.state==="idle").length;
-    if(ai.waveT>75||idleArmy>army.length*.6){ai.attacking=false;ai.waveT=0}}
-  /* territory: send squad to control point */
-  if(G.settings.victory==="territory"||(G.settings.custom&&G.settings.custom.territory)){
-    if(army.length>=6&&!ai.attacking){const cp=G.controlPoints.find(c=>c.owner!==s.team);
-      if(cp&&Math.random()<.4)army.slice(0,6).forEach(u=>setMove(u,cp.x,cp.z,"attackmove"))}}
-  if(s.civ==="japan")s.shrineMode=s.res.food<200?"food":s.res.gold<150?"gold":"auto";
+  const firstAt=d.milBld>=4?340:d.milBld>=3?400:d.milBld>=2?470:580;
+  let waveNeed=Math.min(d.waveMax,d.wave+(ai.wave||0)*3);
+  if(d.counter&&enemyArmy.length>waveNeed)
+    waveNeed=Math.min(d.waveMax,Math.round(enemyArmy.length*.95));
+  waveNeed=Math.min(waveNeed,armyTarget);
+  if(!ai.attacking&&!defending&&enemies.length&&G.time>firstAt&&
+     G.time>(ai.regroupUntil||0)&&army.length>=waveNeed+guardN*.5){
+    const siegeN=army.filter(u=>UNITS[u.type].cls==="siege").length;
+    if(s.age<3||siegeN>=1||army.length>waveNeed*1.45){
+      const target=enemies.slice().sort((a,b)=>{
+        const str=e=>G.units.filter(u=>u.side===e.idx&&u.hp>0&&
+            u.type!=="villager").length+
+          G.buildings.filter(x=>x.side===e.idx&&x.hp>0).length*2;
+        return str(a)-str(b)})[0];
+      const etc=G.buildings.find(b=>b.side===target.idx&&
+        b.type==="tc"&&b.hp>0)||
+        G.buildings.find(b=>b.side===target.idx&&b.hp>0);
+      if(etc){
+        const send=army.filter(u=>!raidIds.has(u.id))
+          .sort((a,b)=>dist2(a.x,a.z,etc.x,etc.z)-
+            dist2(b.x,b.z,etc.x,etc.z))
+          .slice(0,Math.max(waveNeed,army.length-guardN));
+        ai.attacking=true;ai.wave=(ai.wave||0)+1;
+        ai.attackSide=target.idx;ai.waveStart=send.length;
+        ai.attackIds=send.map(u=>u.id);ai.attackT=G.time;
+        send.forEach(u=>setMove(u,etc.x,etc.z,"attackmove"));
+        if(isEnemy(s.idx,G.localSide))
+          notify("敵軍大軍正在進軍！（約 "+send.length+" 人）","warn")}}}
+  if(ai.attacking){
+    const sent=(ai.attackIds||[]).map(entById)
+      .filter(u=>u&&u.hp>0);
+    if(sent.length<Math.max(3,(ai.waveStart||10)*.28)){
+      /* wave broken: survivors fall back and rebuild */
+      sent.forEach(u=>setMove(u,staging.x,staging.z,"attackmove"));
+      ai.attacking=false;ai.attackIds=[];
+      ai.regroupUntil=G.time+45;
+    }else{
+      /* reinforcements join; idle attackers retarget the
+         next enemy building instead of standing in the ruins */
+      const idleSent=sent.filter(u=>u.state==="idle");
+      if(idleSent.length>sent.length*.45){
+        const cx=sent.reduce((a,u)=>a+u.x,0)/sent.length,
+              cz=sent.reduce((a,u)=>a+u.z,0)/sent.length;
+        const next=G.buildings.filter(b=>b.hp>0&&
+            isEnemy(s.idx,b.side))
+          .sort((a,b)=>{
+            const pri=x=>x.type==="tc"?0:
+              ["barracks","stable","workshop","waracademy","dojo",
+               "castle"].includes(x.type)?1:2;
+            return pri(a)-pri(b)||
+              dist2(a.x,a.z,cx,cz)-dist2(b.x,b.z,cx,cz)})[0];
+        if(next)idleSent.forEach(u=>
+          setMove(u,next.x,next.z,"attackmove"));
+        else{ai.attacking=false;ai.attackIds=[]}}
+      const homeArmy=army.filter(u=>!raidIds.has(u.id)&&
+        !(ai.attackIds||[]).includes(u.id)&&u.state==="idle");
+      if(homeArmy.length>guardN+5&&!defending){
+        const join=homeArmy.slice(0,homeArmy.length-guardN);
+        const lead=sent[0];
+        if(lead){join.forEach(u=>
+            setMove(u,lead.x,lead.z,"attackmove"));
+          ai.attackIds=(ai.attackIds||[]).concat(
+            join.map(u=>u.id))}}}}
+  /* territory control point */
+  if((G.settings.victory==="territory"||
+      (G.settings.custom&&G.settings.custom.territory))&&
+      army.length>=8&&!ai.attacking&&!defending){
+    const cp=G.controlPoints.find(c=>c.owner!==s.team);
+    if(cp)army.filter(u=>u.state==="idle").slice(0,7)
+      .forEach(u=>setMove(u,cp.x,cp.z,"attackmove"))}
+  /* idle soldiers gather at the staging point, not scattered
+     around production buildings */
+  if(!defending){
+    const idleArmy=army.filter(u=>u.state==="idle"&&
+      !raidIds.has(u.id)&&
+      dist2(u.x,u.z,staging.x,staging.z)>130);
+    idleArmy.slice(0,14).forEach((u,i)=>{
+      const a=i*2.399,r=2+Math.sqrt(i)*1.7;
+      setMove(u,staging.x+Math.cos(a)*r,
+        staging.z+Math.sin(a)*r,"attackmove")})}
 }
 /* ---------------- fog of war ---------------- */
 function fogIdx(x,z){const cx=clamp(Math.floor((x+HALF)/MAP*FOGN),0,FOGN-1),
@@ -7497,21 +8627,34 @@ function updateFog(){const vis=G.fogVisible,exp=G.fogExplored;vis.fill(0);
   /* soft edge: blur the explored mask into a gradient band so the
      reveal boundary is a smooth circle, never pixel steps. Interior
      stays fully clear, far unexplored stays fully opaque grey. */
-  let expSum=0;for(let i=0;i<exp.length;i++)expSum+=exp[i];
+  /* row sums double as the explored count and let the blur skip
+     saturated rows: early game most rows are all-unexplored, late
+     game most are all-explored, only the reveal band needs work.
+     The old full 352x352 two-pass blur spiked every 0.35s while
+     an army was marching into new ground. */
+  if(!G._fogRowSum)G._fogRowSum=new Int32Array(FOGN);
+  const rowSum=G._fogRowSum;let expSum=0;
+  for(let j=0;j<FOGN;j++){let s=0;const row=j*FOGN;
+    for(let i=0;i<FOGN;i++)s+=exp[row+i];
+    rowSum[j]=s;expSum+=s}
   const expChanged=expSum!==G._expSum;G._expSum=expSum;
   if(expChanged){
-  if(!G._fogTmp||G._fogTmp.length!==exp.length){G._fogTmp=new Float32Array(exp.length);G._fogTmp2=new Float32Array(exp.length)}
-  const ft=G._fogTmp,ft2=G._fogTmp2,R=4;
-  for(let j=0;j<FOGN;j++){let acc=0;const row=j*FOGN;
+  if(!G._fogTmp||G._fogTmp.length!==exp.length)
+    G._fogTmp=new Float32Array(exp.length);
+  const ft=G._fogTmp,R=4,inv=1/(2*R+1);
+  for(let j=0;j<FOGN;j++){const row=j*FOGN;
+    if(rowSum[j]===0){ft.fill(0,row,row+FOGN);continue}
+    if(rowSum[j]===FOGN){ft.fill(1,row,row+FOGN);continue}
+    let acc=0;
     for(let i=-R;i<=R;i++)acc+=exp[row+clamp(i,0,FOGN-1)];
-    for(let i=0;i<FOGN;i++){ft[row+i]=acc/(2*R+1);
+    for(let i=0;i<FOGN;i++){ft[row+i]=acc*inv;
       acc+=exp[row+clamp(i+R+1,0,FOGN-1)]-exp[row+clamp(i-R,0,FOGN-1)]}}
+  /* vertical pass writes the fog texture directly */
   for(let i=0;i<FOGN;i++){let acc=0;
     for(let j=-R;j<=R;j++)acc+=ft[clamp(j,0,FOGN-1)*FOGN+i];
-    for(let j=0;j<FOGN;j++){ft2[j*FOGN+i]=acc/(2*R+1);
+    for(let j=0;j<FOGN;j++){
+      fogData[j*FOGN+i]=Math.round(clamp(acc*inv,0,1)*255);
       acc+=ft[clamp(j+R+1,0,FOGN-1)*FOGN+i]-ft[clamp(j-R,0,FOGN-1)*FOGN+i]}}
-  for(let i=0;i<vis.length;i++)
-    fogData[i]=Math.round(clamp(ft2[i],0,1)*255);
   fogTex.needsUpdate=true}
   /* entity visibility */
   for(const u of G.units){const mine=G.sides[u.side].team===G.sides[G.localSide].team;
@@ -7561,8 +8704,7 @@ function updateFog(){const vis=G.fogVisible,exp=G.fogExplored;vis.fill(0);
     const seen=!!exp[fogIdx(al.x,al.z)];
     al.grp.visible=seen;al.banner.visible=seen}
   /* exploration % + Spain rewards */
-  let explored=0;for(let i=0;i<exp.length;i++)explored+=exp[i];
-  G.exploredPct=explored/exp.length;
+  G.exploredPct=expSum/exp.length;
   const ls=G.sides[G.localSide];
   for(const markPct of[.18,.35,.55,.75])if(G.exploredPct>=markPct&&!ls.exploreMarks[markPct]){
     ls.exploreMarks[markPct]=1;const mul=ls.mods.exploreMul;
@@ -7591,6 +8733,7 @@ function endGame(team){if(G.winner!=null)return;G.winner=team;G.over=true;
   const won=team===G.sides[G.localSide].team;
   AudioSys.play(won?"horn":"alarm");showEndScreen(won)}
 /* ---------------- main sim step ---------------- */
+const _simBldBuf=[],_simUnitBuf=[];
 function stepSim(dt){if(G.over)return;G.time+=dt;
   /* expensive A* legs allowed this tick; overflow units walk a
      straight interim line and replan a beat later instead of
@@ -7635,8 +8778,14 @@ function stepSim(dt){if(G.over)return;G.time+=dt;
      s.res.gold+=villages[k]*(s.techs.has("papermoney")?.3:.15)*dt}}
   for(const s of G.sides)if(s.alive&&s.isAI&&G.isHost)aiTick(s,dt);
   if(G.isHost){
-    for(const b of [...G.buildings])updateBuilding(b,dt);
-    for(const u of [...G.units])if(u.hp>0)updateUnit(u,dt);
+    /* snapshot into reused buffers: updates can spawn/kill, but
+       spreading two fresh arrays 30x/s was needless GC churn */
+    const _sb=_simBldBuf;_sb.length=0;
+    for(const b of G.buildings)_sb.push(b);
+    for(const b of _sb)updateBuilding(b,dt);
+    const _su=_simUnitBuf;_su.length=0;
+    for(const u of G.units)_su.push(u);
+    for(const u of _su)if(u.hp>0)updateUnit(u,dt);
     /* separation + building depenetration: nobody ends a tick
        inside a footprint or stacked inside another soldier */
     G.sepT=(G.sepT||0)+dt;
@@ -7828,11 +8977,15 @@ function stepSim(dt){if(G.over)return;G.time+=dt;
         Math.sin(n.graze*4.1)*.5}}
 }
 function autoAssignVillager(u){const s=G.sides[u.side];
-  if(nextBuildJob(u))return true; /* foundations first, never idle beside one */
+  const builderN=G.units.filter(v=>v.side===u.side&&
+    v.state==="build").length;
+  if(builderN<8&&nextBuildJob(u))return true; /* foundations first */
   const counts={food:0,wood:0,gold:0,stone:0},farmWorkers=new Map();
   for(const v of G.units)if(v.side===u.side&&v.type==="villager"){
     if(v.state==="gather"&&v.order){const n=nodeById(v.order.nodeId);
       if(n)counts[n.res]++}
+    else if(v.state==="mine"&&v.order&&counts[v.order.res]!=null)
+      counts[v.order.res]++;
     else if(v.state==="farm"){counts.food++;
       if(v.order)farmWorkers.set(v.order.targetId,
         (farmWorkers.get(v.order.targetId)||0)+1)}}
@@ -7848,6 +9001,9 @@ function autoAssignVillager(u){const s=G.sides[u.side];
         (b.type==="farm"||b.type==="orchard")&&b.progress>=1&&
         (farmWorkers.get(b.id)||0)<2);
       if(farm){assignFarm(u,farm);return true}}
+    if(r==="gold"||r==="stone"){
+      const camp=bestMineCamp(u.side,r,u);
+      if(camp&&assignMine(u,camp,r))return true}
     const n=nearestNode(u,r);
     if(n){assignGather(u,n);return true}}
   /* nothing left to gather: repair the most damaged building */
@@ -7983,7 +9139,8 @@ fxBigGeo.setAttribute("color",new THREE.BufferAttribute(fxBigCol,3));
 const fxBigPoints=new THREE.Points(fxBigGeo,new THREE.PointsMaterial({size:2.1,
   map:fxSprite,vertexColors:true,transparent:true,opacity:.3,depthWrite:false}));
 fxBigPoints.frustumCulled=false;fxBigPoints.renderOrder=39;scene.add(fxBigPoints);
-function stepFxList(list,dt,pos,col,cap,fade){let n=0;const c=new THREE.Color();
+const _fxCol=new THREE.Color();
+function stepFxList(list,dt,pos,col,cap,fade){let n=0;const c=_fxCol;
   for(const p of list){p.t+=dt;if(p.t>p.life)continue;
     if(p.drag){const k=Math.max(0,1-p.drag*dt);p.vx*=k;p.vz*=k}
     p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=(p.grav==null?5.5:p.grav)*dt;
@@ -8010,7 +9167,7 @@ function updateFx(dt){
     fxBigGeo.setDrawRange(0,m);
     fxBigGeo.attributes.position.needsUpdate=true;
     fxBigGeo.attributes.color.needsUpdate=true}}
-let frameEma=16,qualityCheckT=0;
+let frameEma=16;
 const _atmo={top:new THREE.Color(),hor:new THREE.Color(),
   warm:new THREE.Color(0xf2a65e),nightSky:new THREE.Color(0x54708e),
   nightHor:new THREE.Color(0x7d92a8),white:new THREE.Color(0xffffff)};
@@ -8019,27 +9176,15 @@ const keysDown=new Set();let mouseEdge=null;
 let idleCycle=0;
 function frame(now){requestAnimationFrame(frame);
   const rawDt=Math.min(.1,(now-lastT)/1000);lastT=now;
-  /* auto quality: sustained slow frames step rendering down a tier so
-     weak phones (and software-GL environments) stay responsive */
+  /* No auto quality drop: lag used to step the resolution and the
+     quality tier down mid-battle, which only hid the real cause
+     (thousands of draw calls from per-tint materials). That is
+     fixed at the root by kind-merged vertex-color geometry, so
+     the picture the player picked is the picture that stays.
+     Quality changes only from the settings menu, plus the one
+     WebGL context-loss recovery path. frameEma is kept purely
+     as a measurement for perf(). */
   frameEma=frameEma*.92+rawDt*1000*.08;
-  if(now-qualityCheckT>1200){qualityCheckT=now;
-    const inGame=G&&G.mode==="playing";
-    /* dynamic resolution first: cheapest GPU relief, recovers alone */
-    if(inGame&&frameEma>34&&_dynScale>.55){
-      _dynScale=Math.max(.55,_dynScale-.14);
-      renderer.setPixelRatio(_basePR*_dynScale);resize(true)}
-    else if(frameEma<14.5&&_dynScale<1){
-      _dynScale=Math.min(1,_dynScale+.09);
-      renderer.setPixelRatio(_basePR*_dynScale);resize(true)}
-    /* a huge army caps the shadow map before it can choke the GPU */
-    if(inGame&&G.units.length>280&&sun.shadow.mapSize.x>1024){
-      sun.shadow.mapSize.set(1024,1024);
-      if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
-    if(frameEma>58&&QUALITY!=="low"){
-      const order=["low","medium","high","ultra"];
-      const drop=frameEma>115?2:1;
-      applyQuality(order[Math.max(0,order.indexOf(QUALITY)-drop)]);
-      frameEma=20}}
   try{
     if(!G||G.mode==="menu"){ /* menu preview orbit, capped fps */
       if(now-(frame._menuT||0)<(SOFTWARE_GL?220:50))return;frame._menuT=now;
@@ -8242,10 +9387,13 @@ function frame(now){requestAnimationFrame(frame);
     /* hurt bars are 2 draw calls each: in a huge battle only the
        ones near the view centre earn them */
     const hpBarR2=G.units.length>300?4096:G.units.length>200?7225:25600;
-    for(const u of G.units)
+    for(const u of G.units){
+      if(u.hp>=u.maxHp&&G.time-(u.lastHurt==null?-99:u.lastHurt)>3.5&&
+         !selHas(u.id)){if(u.hpBar.visible)u.hpBar.visible=false;continue}
       if(dist2(u.x,u.z,cam.x,cam.z)<hpBarR2)
         updateHpBar(u,UNITS[u.type].cls==="cavalry"?4.6:3.1);
-      else if(u.hpBar)u.hpBar.visible=false;
+      else if(u.hpBar)u.hpBar.visible=false}
+    flushOverlays();
     if(G.corpses&&G.corpses.length){
       for(const c of G.corpses){c.t+=rawDt;
         const fall=clamp(c.t/.55,0,1),e2=fall*fall*(3-2*fall);
@@ -8253,9 +9401,12 @@ function frame(now){requestAnimationFrame(frame);
         c.mesh.rotation.x=c.boat?e2*.3:0;
         const sink=c.t>2.1?(c.t-2.1)*.55:0;
         c.mesh.position.y=c.y-sink+(c.boat?-e2*.8:0)}
-      G.corpses=G.corpses.filter(c=>{
-        if(c.t>3.4){worldGroup.remove(c.mesh);return false}return true})}
-    updateFx(rawDt);
+      let cw=0;
+      for(let ci=0;ci<G.corpses.length;ci++){const c=G.corpses[ci];
+        if(c.t>3.4)worldGroup.remove(c.mesh);
+        else G.corpses[cw++]=c}
+      G.corpses.length=cw}
+    updateFx(rawDt);updateRuins(rawDt);updateProjectileInstances();
     /* placement ghost follows camera target if not dragging */
     if(placing&&!placing.dragging)updateGhost();
     fogT-=rawDt;if(fogT<=0){fogT=.35;updateFog()} /* enemy entering sight shows within .35s, not .7s */
@@ -8274,12 +9425,13 @@ function initSmokePool(){G.smokePool=[];
 function spawnSmoke(x,y,z,opt){if(!G.smokePool)return;opt=opt||{};
   const sp=G.smokePool.find(q=>q.userData.t>=q.userData.life);if(!sp)return;
   sp.position.set(x,y,z);sp.visible=true;
-  sp.userData={t:0,life:opt.life||2.6+Math.random()*1.6,
-    vx:opt.vx!=null?opt.vx:.55+Math.random()*.4,
-    vy:opt.vy!=null?opt.vy:1.5+Math.random()*.6,
-    vz:opt.vz!=null?opt.vz:.25+(Math.random()-.5)*.4,
-    rot:(Math.random()-.5)*.7,base:opt.scale||.7,
-    op:opt.opacity||.34};
+  const u=sp.userData;
+  u.t=0;u.life=opt.life||2.6+Math.random()*1.6;
+  u.vx=opt.vx!=null?opt.vx:.55+Math.random()*.4;
+  u.vy=opt.vy!=null?opt.vy:1.5+Math.random()*.6;
+  u.vz=opt.vz!=null?opt.vz:.25+(Math.random()-.5)*.4;
+  u.rot=(Math.random()-.5)*.7;u.base=opt.scale||.7;
+  u.op=opt.opacity||.34;
   sp.material.color.set(opt.color||0xe4e8e6);
   sp.material.rotation=Math.random()*6.28;sp.scale.setScalar(sp.userData.base)}
 function updateSmoke(dt){if(!G.smokePool)return;
@@ -8383,28 +9535,56 @@ const RES_ICON={
  pop:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.4" fill="#d9c9a8"/><path d="M3 20c0-3.6 2.7-5.6 6-5.6s6 2 6 5.6z" fill="#8a7a5c"/><circle cx="17" cy="9" r="2.8" fill="#c9b458"/><path d="M15.5 14.6c2.9.2 5 2 5 5.4h-4.4c-.2-2.2-.4-4-.6-5.4z" fill="#6e5a44"/></svg>'};
 function fmtTime(t){const m=Math.floor(t/60),s=Math.floor(t%60);
   return m+":"+(s<10?"0":"")+s}
-function updateTopbar(){if(!G||!G.sides)return;const s=G.sides[G.localSide];
-  recalcPop();
-  const chip=(r)=>'<div class="res" data-res="'+r+'" style="cursor:pointer">'+RES_ICON[r]+
-    Math.floor(s.res[r])+"</div>";
+/* topbar DOM is built once; the 0.3s refresh only writes text
+   that actually changed. Rebuilding innerHTML + rebinding every
+   button several times a second forced layout work mid-battle
+   and could eat taps. */
+let _topRefs=null;
+function buildTopbar(){
+  const chip=(r)=>'<div class="res" data-res="'+r+'" style="cursor:pointer">'+
+    RES_ICON[r]+'<span class="resVal">0</span></div>';
   $("#topbar").innerHTML=RES.map(chip).join("")+
-    '<div class="res popChip">'+RES_ICON.pop+s.pop+"<small>/"+s.popCap+"</small></div>"+
+    '<div class="res popChip">'+RES_ICON.pop+
+    '<span class="popVal">0</span><small class="popCap">/0</small></div>'+
     '<div class="topBreak"></div>'+
-    '<div id="ageBox"><b>'+AGES[s.age].name+" "+roman(s.age)+"/V</b><span>"+fmtTime(G.time)+"</span></div>"+
+    '<div id="ageBox"><b></b><span></span></div>'+
     '<button class="tbtn" id="homeBtn" title="回主城">⌂</button>'+
-    '<button class="tbtn" id="pauseBtn" title="暫停">'+(G.paused?"▶":"❚❚")+"</button>"+
-    '<button class="tbtn" id="speedBtn" title="'+(G.online?"多人速度已鎖定":"遊戲速度")+'"'+
-      (G.online?' style="opacity:.55"':"")+">"+G.speed+"×</button>"+
-    '<button class="tbtn'+($("#moreMenu").classList.contains("hidden")?"":" on")+'" id="menuBtn" title="選單">☰</button>';
-  document.querySelectorAll("#topbar .res[data-res]").forEach(el=>
-    el.onclick=()=>showResDetail(el.dataset.res));
+    '<button class="tbtn" id="pauseBtn" title="暫停">❚❚</button>'+
+    '<button class="tbtn" id="speedBtn" title="遊戲速度">1×</button>'+
+    '<button class="tbtn" id="menuBtn" title="選單">☰</button>';
+  const refs={res:{},pop:$("#topbar .popVal"),popCap:$("#topbar .popCap"),
+    age:$("#ageBox b"),time:$("#ageBox span"),
+    pause:$("#pauseBtn"),speed:$("#speedBtn"),menu:$("#menuBtn"),last:{}};
+  document.querySelectorAll("#topbar .res[data-res]").forEach(el=>{
+    refs.res[el.dataset.res]=el.querySelector(".resVal");
+    el.onclick=()=>showResDetail(el.dataset.res)});
   $("#homeBtn").onclick=goHome;
-  $("#pauseBtn").onclick=()=>{G.paused=!G.paused;updateTopbar()};
-  $("#speedBtn").onclick=()=>{if(G.online){
+  refs.pause.onclick=()=>{G.paused=!G.paused;updateTopbar()};
+  refs.speed.onclick=()=>{if(G.online){
       toast("多人對局速度已鎖定（房主於房間設定 "+G.speed+"×）");return}
     G.speed=G.speed>=3?1:G.speed+1;updateTopbar();
     toast("遊戲速度 "+G.speed+"×")};
-  $("#menuBtn").onclick=toggleMoreMenu;
+  refs.menu.onclick=toggleMoreMenu;
+  _topRefs=refs;return refs}
+function _setText(el,key,val,last){
+  if(last[key]!==val){last[key]=val;el.textContent=val}}
+function updateTopbar(){if(!G||!G.sides)return;const s=G.sides[G.localSide];
+  recalcPop();
+  const r=_topRefs||buildTopbar(),last=r.last;
+  for(const res of RES)
+    _setText(r.res[res],"res"+res,String(Math.floor(s.res[res])),last);
+  _setText(r.pop,"pop",String(s.pop),last);
+  _setText(r.popCap,"popCap","/"+s.popCap,last);
+  _setText(r.age,"age",AGES[s.age].name+" "+roman(s.age)+"/V",last);
+  _setText(r.time,"time",fmtTime(G.time),last);
+  _setText(r.pause,"pause",G.paused?"▶":"❚❚",last);
+  _setText(r.speed,"speed",G.speed+"×",last);
+  const speedTitle=G.online?"多人速度已鎖定":"遊戲速度";
+  if(last.speedTitle!==speedTitle){last.speedTitle=speedTitle;
+    r.speed.title=speedTitle;r.speed.style.opacity=G.online?".55":""}
+  const menuOn=!$("#moreMenu").classList.contains("hidden");
+  if(last.menuOn!==menuOn){last.menuOn=menuOn;
+    r.menu.classList.toggle("on",menuOn)}
   updatePlayerDots();
   updateObjective()}
 function updateObjective(){if(!G||!G.sides)return;const s=G.sides[G.localSide];
@@ -8418,15 +9598,20 @@ function updateObjective(){if(!G||!G.sides)return;const s=G.sides[G.localSide];
     txt="自訂勝利："+parts.join(" · ")}
   else{const enemies=G.sides.filter(e=>e.alive&&isEnemy(G.localSide,e.idx));
     txt="征服：消滅敵方城鎮中心（剩餘敵對文明 "+enemies.length+"）"}
-  const idle=sideUnits(G.localSide).filter(u=>u.type==="villager"&&u.state==="idle").length;
+  let idle=0;
+  for(const u of G.units)
+    if(u.side===G.localSide&&u.type==="villager"&&u.state==="idle")idle++;
   if(idle>0&&G.time>20)txt+="　·　閒置村民 "+idle;
-  $("#objective").textContent=txt}
+  const el=$("#objective");
+  if(el.textContent!==txt)el.textContent=txt}
 function goHome(){const tc=G.buildings.find(b=>b.side===G.localSide&&b.type==="tc"&&b.hp>0);
   if(tc){closeHudPanels();G.cam.x=tc.x;G.cam.z=tc.z;selectEntities([tc.id])}}
 function workerCounts(sideIdx){const counts={food:0,wood:0,gold:0,stone:0,build:0,repair:0,idle:0,total:0};
   for(const u of sideUnits(sideIdx))if(u.type==="villager"){counts.total++;
     if(u.state==="gather"){const n=u.order?nodeById(u.order.nodeId):null;
       const r=n?n.res:u.jobRes;if(r&&counts[r]!=null)counts[r]++}
+    else if(u.state==="mine"){const r=(u.order&&u.order.res)||u.jobRes;
+      if(r&&counts[r]!=null)counts[r]++}
     else if(u.state==="farm")counts.food++;
     else if(u.state==="build")counts.build++;
     else if(u.state==="repair")counts.repair++;
@@ -8452,13 +9637,20 @@ function queueItemName(s,q){
     q.kind==="tech"?(TECHS.find(t=>t.k===q.key)||{}).name:
     q.kind==="banner"?(BANNERS.find(x=>x.k===q.key)||{}).name:
     (UNITS[q.key]||{}).name}
+let _prodBtns=[],_prodT=0;
 function updateProdBar(){const bar=$("#prodBar");if(!G.sides)return;
+  /* 8Hz is plenty for a percent label; composition changes are
+     still caught within a frame or two, and the per-frame DOM
+     queries/string building are gone */
+  const now=performance.now();
+  if(now-_prodT<120)return;_prodT=now;
   const s=G.sides[G.localSide],items=[];
   for(const b of G.buildings)if(b.side===G.localSide&&b.queue.length){
     const q=b.queue[0];
     items.push({b:b,name:queueItemName(s,q),
-      pct:clamp(Math.round((1-q.t/q.total)*100),0,100),n:b.queue.length})}
-  const shown=items.slice(0,6);
+      pct:clamp(Math.round((1-q.t/q.total)*100),0,100),n:b.queue.length});
+    if(items.length>=6)break}
+  const shown=items;
   const label=it=>BUILDINGS[it.b.type].name+"："+it.name+" "+it.pct+"%"+
     (it.n>1?"（+"+(it.n-1)+"）":"");
   /* rebuild only when the list composition changes; progress %
@@ -8467,12 +9659,13 @@ function updateProdBar(){const bar=$("#prodBar");if(!G.sides)return;
   if(sig!==_prodSig){_prodSig=sig;
     bar.innerHTML=shown.map((it,i)=>'<button data-i="'+i+'">'+
       label(it)+"</button>").join("");
-    bar.querySelectorAll("button").forEach((btn,i)=>btn.onclick=()=>{
+    _prodBtns=Array.from(bar.querySelectorAll("button"));
+    _prodBtns.forEach((btn,i)=>btn.onclick=()=>{
       const b=shown[i].b;closeHudPanels();G.cam.x=b.x;G.cam.z=b.z;
       selectEntities([b.id])})}
-  else bar.querySelectorAll("button").forEach((btn,i)=>{
-    if(shown[i]&&btn.textContent!==label(shown[i]))
-      btn.textContent=label(shown[i])})}
+  else _prodBtns.forEach((btn,i)=>{
+    if(shown[i]){const t=label(shown[i]);
+      if(btn.textContent!==t)btn.textContent=t}})}
 function buildLeftRail(){const rail=$("#leftRail");
   /* resident tools only; system functions live in the top-right ☰ menu */
   rail.innerHTML=
@@ -8576,8 +9769,11 @@ function showPlayers(){const p=$("#notifyPanel");
     "background:"+TEAM_CSS[s.team]+";margin-right:7px'></span>"+
     esc(s.name)+"（"+CIVS[s.civ].name+"）· "+AGES[s.age].name+" · "+
     (s.alive?"存活":"已淘汰")+(s.idx===G.localSide?" · 你":"")+"</div>").join("")}
+let _dotsSig="";
 function updatePlayerDots(){const el=$("#playerDots");
   if(!el||!G.sides)return;
+  const sig=G.sides.map(s=>s.team+(s.alive?"a":"d")).join(",");
+  if(sig===_dotsSig)return;_dotsSig=sig;
   el.innerHTML=G.sides.map(s=>'<i class="'+(s.alive?"":"dead")+
     '" style="background:'+TEAM_CSS[s.team]+'"></i>').join("")}
 function setInputMode(m){if(m!=="camera")closeHudPanels(null,true);
@@ -8609,11 +9805,15 @@ function stateText(u){const o=u.order;
   if(u.state==="idle")return "閒置";
   if(u.state==="move")return "移動中";
   if(u.state==="attackmove")return "攻擊移動";
+  if(u.state==="explore")return "探索未知中";
   if(u.state==="hold")return "防禦駐守";
   if(u.state==="attack")return "戰鬥中";
   if(u.state==="build")return "建造中";
   if(u.state==="repair")return "修理中";
   if(u.state==="farm")return "耕作中（攜帶 "+Math.floor(u.carry.amt)+" 食物）";
+  if(u.state==="mine")return (o&&o.phase==="toDrop"?"搬運回儲存點":
+    "在礦場挖"+RESN[(o&&o.res)||"gold"])+
+    "（攜帶 "+Math.floor(u.carry.amt)+"）";
   if(u.state==="gather"){const n=o&&nodeById(o.nodeId);
     return (o&&o.phase==="toDrop"?"搬運回倉庫":"採集"+(n?RESN[n.res]:""))+
       "（攜帶 "+Math.floor(u.carry.amt)+"）"}
@@ -8627,26 +9827,37 @@ function actBtn(label,sub,fn,opts){opts=opts||{};
    itself is only rebuilt when its composition changes, so queue
    buttons are never replaced under the player's finger. */
 let _queueSig="";
+let _queueEls=null,_queuePct=-1,_queueHpPct=-1;
 function refreshQueueUI(){
   if(!G||!G.sides||G.mode!=="playing")return;
   const sel=G.selection.length===1?entById(G.selection[0]):null;
   const b=sel&&sel.kind==="building"&&sel.side===G.localSide?sel:null;
-  if(!b){_queueSig="";return}
+  if(!b){_queueSig="";_queueEls=null;return}
   const sig=b.id+"|"+(b.progress<1?"c":"")+"|"+
     b.queue.map(q=>q.kind+":"+q.key).join(",");
-  if(sig!==_queueSig){_queueSig=sig;renderSelection();return}
+  if(sig!==_queueSig){_queueSig=sig;_queueEls=null;
+    _queuePct=-1;_queueHpPct=-1;renderSelection();return}
+  /* cached nodes + change-only style writes: this runs every
+     frame, three querySelector calls and two style writes per
+     frame were pure overhead when nothing had moved */
+  if(!_queueEls)_queueEls={
+    hpI:document.querySelector("#selPanel .hpbar i"),
+    st:document.querySelector("#bldTitle span"),
+    barI:document.querySelector("#queueRow .qitem .bar i")};
   const s=G.sides[G.localSide],q=b.queue[0];
-  const hpI=document.querySelector("#selPanel .hpbar i");
-  if(hpI)hpI.style.width=clamp(b.hp/b.maxHp*100,0,100)+"%";
-  const st=document.querySelector("#bldTitle span");
+  const hpPct=Math.round(clamp(b.hp/b.maxHp*100,0,100));
+  if(_queueEls.hpI&&hpPct!==_queueHpPct){_queueHpPct=hpPct;
+    _queueEls.hpI.style.width=hpPct+"%"}
+  const st=_queueEls.st;
   if(b.progress<1){
     if(st){const txt="施工中 "+Math.floor(b.progress*100)+"%";
       if(st.textContent!==txt)st.textContent=txt}
     return}
   if(!q)return;
   const pct=clamp(Math.round((1-q.t/q.total)*100),0,100);
-  const barI=document.querySelector("#queueRow .qitem .bar i");
-  if(barI)barI.style.width=pct+"%";
+  if(pct===_queuePct&&st&&st.textContent.indexOf(pct+"%")>=0)return;
+  _queuePct=pct;
+  if(_queueEls.barI)_queueEls.barI.style.width=pct+"%";
   if(st){const txt="生產中："+queueItemName(s,q)+" "+pct+"% · 剩 "+
       Math.max(0,Math.ceil(q.t))+" 秒"+
       (b.queue.length>1?"（佇列 "+b.queue.length+"）":"");
@@ -8714,6 +9925,7 @@ function renderSelection(){selDirty=false;if(!G||!G.sides)return;
           const dist={};units.forEach(u=>{
             const k=u.state==="gather"&&u.order?
               "採集"+RESN[(nodeById(u.order.nodeId)||{}).res||"food"]:
+              u.state==="mine"&&u.order?"礦場挖"+RESN[u.order.res||"gold"]:
               u.state==="farm"?"耕作":u.state==="build"?"建造":
               u.state==="repair"?"修復":u.state==="idle"?"閒置":"行動中";
             dist[k]=(dist[k]||0)+1});
@@ -8882,6 +10094,16 @@ function buildingActions(b){const s=G.sides[G.localSide],acts=[];
       if(idle.length)issueCommand({side:G.localSide,type:"farmWork",
         units:idle.map(u=>u.id),buildingId:b.id});
       else toast("沒有閒置村民")},{group:"生產"}));
+  if(b.type==="miningcamp"){const vein=mineVein(b);
+    const miners=mineWorkersOf(b.id);
+    acts.push(actBtn("礦工 "+miners+" / "+MINE_CAP,
+      vein?"正在挖"+RESN[vein.res]+"礦脈 · 點按派閒置村民來挖"
+        :"附近沒有金礦/石礦礦脈，建在礦脈旁才有人挖",()=>{
+      const idle=sideUnits(G.localSide)
+        .filter(u=>u.type==="villager"&&u.state==="idle");
+      if(idle.length)issueCommand({side:G.localSide,type:"mineWork",
+        units:idle.map(u=>u.id),buildingId:b.id});
+      else toast("沒有閒置村民")},{group:"生產"}))}
   /* rally point only where units actually come out */
   if(acts.some(a=>a.group==="生產"))
     acts.push(actBtn("設定集結點","點地面或資源區",()=>{G.rallyBuilding=b.id;setInputMode("rally")}));
@@ -9008,7 +10230,8 @@ function renderWorkPanel(){const p=$("#workPanel"),counts=workerCounts(G.localSi
   const vills=()=>sideUnits(G.localSide).filter(u=>u.type==="villager");
   const pickWorker=exclude=>{const list=vills();
     return list.find(u=>u.state==="idle"&&u!==exclude)||
-      list.find(u=>(u.state==="gather"||u.state==="farm")&&u!==exclude)};
+      list.find(u=>(u.state==="gather"||u.state==="farm"||
+        u.state==="mine")&&u!==exclude)};
   const sendGather=(cand,res)=>{
     const farm=res==="food"&&G.buildings.some(b=>b.side===G.localSide&&
       (b.type==="farm"||b.type==="orchard")&&b.progress>=1);
@@ -9018,7 +10241,7 @@ function renderWorkPanel(){const p=$("#workPanel"),counts=workerCounts(G.localSi
   const release=u=>issueCommand({side:G.localSide,type:"stop",units:[u.id]});
   const adjust=(job,delta)=>{
     if(delta>0){
-      if(job==="idle"){const cand=vills().find(u=>u.state==="gather"||u.state==="farm")||
+      if(job==="idle"){const cand=vills().find(u=>u.state==="gather"||u.state==="farm"||u.state==="mine")||
           vills().find(u=>u.state==="build"||u.state==="repair");
         if(!cand){toast("沒有工作中的村民可釋放");return}
         release(cand)}
@@ -9047,6 +10270,7 @@ function renderWorkPanel(){const p=$("#workPanel"),counts=workerCounts(G.localSi
         if(cand)release(cand)}
       else{const cand=vills().find(u=>(u.state==="gather"&&u.order&&
           (nodeById(u.order.nodeId)||{}).res===job)||
+          (u.state==="mine"&&u.order&&u.order.res===job)||
           (job==="food"&&u.state==="farm"));
         if(cand)release(cand)}}
     renderWorkPanel()};
@@ -9174,7 +10398,7 @@ let placing=null;
 function startPlacing(type){cancelPlacing();
   closeHudPanels(["#buildPal","#placeBar"]); /* placing replaces every other panel */
   const s=G.sides[G.localSide];
-  const mesh=makeBuildingMesh(type,s.civ,s.age,s.color);
+  const mesh=cloneBuildingMesh(type,s.civ,s.age,s.color);
   mesh.traverse(o=>{if(o.isMesh){o.material=o.material.clone();
     o.material.transparent=true;o.material.opacity=.62;o.castShadow=false}});
   worldGroup.add(mesh);
@@ -9654,6 +10878,10 @@ function handleTap(cx,cy,isCommand,doubleTap,pointerType,shiftKey){
          selUnits.some(u=>u.type==="villager")){
         issueCommand({side:G.localSide,type:"farmWork",units:selUnits.map(u=>u.id),
           buildingId:pick.ent.id});AudioSys.play("order");return}
+      if(pick.ent.type==="miningcamp"&&pick.ent.progress>=1&&
+         selUnits.some(u=>u.type==="villager")){
+        issueCommand({side:G.localSide,type:"mineWork",units:selUnits.map(u=>u.id),
+          buildingId:pick.ent.id});AudioSys.play("order");return}
       if(pick.ent.progress<1||pick.ent.hp<pick.ent.maxHp){
         if(selUnits.some(u=>u.type==="villager")){
           issueCommand({side:G.localSide,type:pick.ent.progress<1?"repair":"repair",
@@ -9740,14 +10968,11 @@ function showJobRadial(cx,cy,vills){
   renderRadial(cx,cy,items,ids.length+" 位村民<br>滑向工作")}
 function exploreOrder(ids){
   const u=entById(ids[0]);if(!u)return;
-  let best=null,bd=1e18;
-  for(let x=-HALF+8;x<HALF;x+=8)for(let z=-HALF+8;z<HALF;z+=8){
-    if(G.fogExplored[fogIdx(x,z)])continue;
-    const d=dist2(u.x,u.z,x,z);if(d<bd){bd=d;best={x:x,z:z}}}
-  if(!best){toast("地圖已全部探索");return}
-  issueCommand({side:G.localSide,type:"move",units:ids,
-    x:best.x,z:best.z,stance:"attackmove"});
-  toast("探險家前往探索未知區域")}
+  const t=exploreTargetFor(u);
+  if(!t){toast("可達陸地已全部探索");return}
+  issueCommand({side:G.localSide,type:"explore",units:ids,
+    x:t.x,z:t.z});
+  toast("探險家探索未知：自動前往可達的未探索陸地")}
 function showExplorerRadial(cx,cy,expls){
   const ids=expls.map(u=>u.id),ex=expls[0];
   const items=[
@@ -10222,6 +11447,7 @@ function serializeGame(){return{v:1,settings:G.settings,seed:G.seed,time:G.time,
   units:G.units.map(u=>({id:u.id,type:u.type,side:u.side,x:u.x,z:u.z,rot:u.rot,hp:u.hp,
     state:u.state,carry:u.carry,
     nodeId:u.order&&u.order.nodeId||null,
+    res:u.order&&u.order.res||null,
     targetId:u.order&&u.order.targetId||null})),
   buildings:G.buildings.map(b=>({id:b.id,type:b.type,side:b.side,x:b.x,z:b.z,rot:b.rot,
     hp:b.hp,progress:b.progress,rally:b.rally,
@@ -10261,6 +11487,9 @@ function importSave(data){try{
       if(n&&n.alive)assignGather(u,n)}
     else if(ud.state==="farm"&&ud.targetId!=null){
       const b=entById(ud.targetId);if(b)assignFarm(u,b)}
+    else if(ud.state==="mine"&&ud.targetId!=null){
+      const b=entById(ud.targetId);
+      if(b&&b.type==="miningcamp")assignMine(u,b,ud.res||undefined)}
     else if(u.type==="villager"&&u.state==="idle"){
       const n=nearestNode(u,"food")||nearestNode(u,"wood");
       if(n)assignGather(u,n)}});
@@ -10567,9 +11796,10 @@ const Net={client:null,room:null,pid:"p"+Math.random().toString(36).slice(2,9),
    ================================================================ */
 const UNIT_KEYS=Object.keys(UNITS),BUILD_KEYS=Object.keys(BUILDINGS);
 const STATE_CODES=["idle","move","attackmove","attack","gather","farm",
-  "build","repair","hold","garrison","downed"];
+  "build","repair","hold","garrison","downed","mine","explore"];
 const WK_CODES=["","chop","mine","pick","shear","farm","build","repair"];
 function jobResOf(u){if(u.state==="farm")return"food";
+  if(u.state==="mine"&&u.order&&u.order.res)return u.order.res;
   if(u.state==="gather"&&u.order){const n=nodeById(u.order.nodeId);
     if(n)return n.res}
   return u.jobRes||null}
@@ -10676,7 +11906,7 @@ function applySnapshot(m){if(!G||G.mode!=="playing")return;
   const deadB=G.buildings.filter(b=>!seenB.has(b.id));
   if(deadB.length){G.buildings=G.buildings.filter(b=>seenB.has(b.id));
     G._bStamp=(G._bStamp||0)+1;
-    deadB.forEach(b=>{unregisterEnt(b);removeEntity(b)})}
+    deadB.forEach(b=>{unregisterEnt(b);spawnRuin(b);removeEntity(b)})}
   applySidesSync(m.sides);
   applyControlSync(m.control);
   if(m.nodes)m.nodes.forEach((amt,i)=>{
@@ -10911,7 +12141,7 @@ function applyDelta(m){if(!G||G.mode!=="playing")return;
     const gone=G.buildings.filter(b=>dead.has(b.id));
     G.buildings=G.buildings.filter(b=>!dead.has(b.id));
     G._bStamp=(G._bStamp||0)+1;
-    gone.forEach(b=>{unregisterEnt(b);removeEntity(b)})}
+    gone.forEach(b=>{unregisterEnt(b);spawnRuin(b);removeEntity(b)})}
   if(m.nodes)for(const[i,amt]of m.nodes){
     const n=G.nodes[i];if(n)applyNodeAmt(n,amt)}
   if(m.sides)applySidesSync(m.sides);
@@ -10959,7 +12189,7 @@ function clientInterpolate(dt){
     u.speedNow=Math.min(13,u._disp/Math.max(dt,.001));
     u.moving=u.speedNow>.55;
     u.anim+=dt*(u.moving?1.3+u.speedNow*.15:1);
-    if(!u.moving&&["gather","farm","build","repair"].includes(u.state)&&u.workKind)
+    if(!u.moving&&["gather","farm","mine","build","repair"].includes(u.state)&&u.workKind)
       advanceWork(u,dt,u.workKind);
     /* local swing cycle so remote battles animate too */
     if(u.state==="attack"&&!u.moving){
@@ -11140,16 +12370,244 @@ function updateAnimals(dt){if(!G.animals)return;
   }}
 function lerpAngle(a,b,k){let d=b-a;
   while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;return a+d*Math.min(1,k)}
-function spawnRuin(e){const pb=new PB(),stone=mat(0x8d887c),dark=mat(0x5d584e);
-  const s=BUILDINGS[e.type].size;
-  pb.box(dark,s*.9,.7,s*.9,0,.35,0);
-  pb.box(stone,s*.55,1.6,.8,-s*.2,1.1,-s*.3,.3);
-  pb.box(stone,.8,2.2,s*.4,s*.32,1.4,s*.1,-.2);
-  pb.box(mat(0x6e5233),s*.7,.35,.5,0,.8,s*.25,.7);
-  for(let i=0;i<6;i++)pb.add(gRock(),stone,(Math.random()*2-1)*s*.4,.4,
-    (Math.random()*2-1)*s*.4,Math.random(),Math.random(),0,.9+Math.random());
-  const ruin=pb.build();ruin.position.set(e.x,e.y,e.z);ruin.rotation.y=e.rot;
-  worldGroup.add(ruin);G.ruins=G.ruins||[];G.ruins.push(ruin)}
+/* ================================================================
+   Ruins: what is left of THIS building, in THIS civilization's
+   materials — residual perimeter walls with jagged snapped tops
+   and scorched bases, broken columns (one fallen), collapsed
+   roof slabs, a rubble mound, charred beams, ash and scorch on
+   the ground, and smoke/embers that die down over ~half a
+   minute. Deterministic per building id so host and clients see
+   the same wreck. Merged by kind like everything else: a ruin
+   is ~8 draw calls, capped at 36 standing wrecks.
+   ================================================================ */
+function _darkenHex(hex,f){
+  const r=Math.round(((hex>>16)&255)*f),g=Math.round(((hex>>8)&255)*f),
+    b=Math.round((hex&255)*f);
+  return (r<<16)|(g<<8)|b}
+let _scorchMat=null,_ashMat=null;
+function scorchMat(){
+  if(!_scorchMat){_scorchMat=new THREE.MeshBasicMaterial({
+    map:softDiscTex,color:0x140f0a,transparent:true,opacity:.58,
+    depthWrite:false});
+    if(typeof applyWarFog==="function")applyWarFog(_scorchMat)}
+  return _scorchMat}
+function ashMat(){
+  if(!_ashMat){_ashMat=new THREE.MeshBasicMaterial({
+    map:softDiscTex,color:0xb0a894,transparent:true,opacity:.3,
+    depthWrite:false});
+    if(typeof applyWarFog==="function")applyWarFog(_ashMat)}
+  return _ashMat}
+function spawnRuin(e){
+  const def=BUILDINGS[e.type],s=def.size;
+  const side=G.sides[e.side],civKey=side?side.civ:"china",civ=CIVS[civKey];
+  const rng=mulberry(((e.id*2654435761)>>>0)^((G.seed||0)>>>0));
+  const pb=new PB();
+  const wallM=pbrMat(wallKind(civKey),_darkenHex(civ.wall,.66),.95);
+  const wallDark=pbrMat(wallKind(civKey),_darkenHex(civ.wall,.3),.97);
+  const stone=stoneMat(0x8d887c),stoneD=stoneMat(0x69655c);
+  const roofM=rMat(civ),trimM=mat(civ.trim,.85);
+  const charM=mat(0x2b231c,.97),ashM=mat(0x9a948a,.97);
+  const woodD=woodMat(0x4e3826);
+  const accentM=civKey==="ottoman"?iznikMat(1):
+    civKey==="china"?woodMat(0x8e3324):
+    civKey==="japan"?clothMat(0xf2ead8):
+    civKey==="britain"?pbrMat("brick",0x9a6a52,.94):
+    civKey==="france"?stoneMat(0x7d8494):roofM;
+  const built=.35+.65*(e.progress==null?1:e.progress);
+  const half=s/2-.35;
+  const rubble=(cx,cz,rad,n,big)=>{
+    for(let i=0;i<n;i++){
+      const a=rng()*6.283,r=Math.sqrt(rng())*rad;
+      const sc=(big?.5:.3)+rng()*(big?.85:.6);
+      pb.add(rng()<.5?gRock():gRock2(),rng()<.6?stone:stoneD,
+        cx+Math.cos(a)*r,.16+sc*.22,cz+Math.sin(a)*r,
+        rng()*3,rng()*3,rng()*3,sc)}
+    for(let i=0;i<n*.6;i++){ /* brick / tile / plaster shards */
+      const a=rng()*6.283,r=Math.sqrt(rng())*rad;
+      pb.add(gBox(),rng()<.45?accentM:roofM,
+        cx+Math.cos(a)*r,.14,cz+Math.sin(a)*r,
+        rng()*.7,rng()*3,rng()*.7,.42+rng()*.5,.13,.3+rng()*.4)}};
+  const scorchDiscs=(scale)=>{
+    const grp=new THREE.Group();
+    const sc=new THREE.Mesh(softDiscGeo(),scorchMat());
+    sc.rotation.x=-Math.PI/2;sc.position.y=.06;
+    sc.scale.setScalar(s*.82*(scale||1));sc.renderOrder=1;
+    sc.userData.noCast=true;sc.matrixAutoUpdate=false;sc.updateMatrix();
+    grp.add(sc);
+    const ash=new THREE.Mesh(softDiscGeo(),ashMat());
+    ash.rotation.x=-Math.PI/2;
+    ash.position.set((rng()*2-1)*s*.18,.075,(rng()*2-1)*s*.18);
+    ash.scale.setScalar(s*.46*(scale||1));ash.renderOrder=1;
+    ash.userData.noCast=true;ash.matrixAutoUpdate=false;ash.updateMatrix();
+    grp.add(ash);return grp};
+  let discs=null;
+  if(e.type==="wall"||e.type==="gate"){
+    /* a breached wall segment: snapped curtain, fallen merlons */
+    pb.box(stoneD,s*1.02,.5,1.5,0,.25,0);
+    const segs=4,segW=s/segs;
+    for(let i=0;i<segs;i++){
+      const x=-s/2+segW*(i+.5);
+      if(e.type==="gate"&&(i===1||i===2)){
+        if(i===1)pb.box(charM,segW*1.9,.34,.5,0,.5,.4,.24); /* fallen lintel */
+        continue}
+      const h=(1.1+rng()*1.7)*built;
+      pb.box(wallDark,segW*.96,Math.min(.65,h*.4),.92,x,Math.min(.65,h*.4)/2+.4,0);
+      pb.box(wallM,segW*.96,h,.86,x,h/2+.4,0);
+      pb.box(wallM,segW*.55,.34,.8,x+(rng()*2-1)*.2,h+.55,0);
+      if(rng()<.75)pb.box(stone,.5,.55,.9,x-segW*.22,h+.85,0);
+      if(rng()<.5)pb.box(stone,.5,.5,.9,x+segW*.24,.45,.95,rng()*2)}
+    rubble(0,.9,s*.55,10,false);discs=scorchDiscs(.8);
+  }else if(e.type==="farm"||e.type==="orchard"||e.type==="livestock"){
+    /* scorched field: broken fence, charred rows / trees */
+    pb.box(mat(0x4a3a28,.97),s*.94,.22,s*.94,0,.11,0);
+    for(let i=0;i<5;i++)
+      pb.box(charM,s*.8,.16,.34,0,.26,-s*.36+i*s*.18,(rng()*2-1)*.05);
+    for(let i=0;i<8;i++){
+      const a=i/8*6.283,x=Math.cos(a)*half,z=Math.sin(a)*half;
+      const h=(.5+rng()*.8)*built;
+      pb.cyl(woodD,.09,h,x,h/2,z,6,(rng()*2-1)*.22,(rng()*2-1)*.22)}
+    pb.box(woodD,s*.7,.12,.12,s*.1,.3,half,.5);
+    pb.box(woodD,s*.55,.12,.12,-s*.16,.24,-half,-.35);
+    if(e.type==="orchard")for(const q of[[-.28,-.2],[.3,.24]]){
+      pb.add(gTaper(.16,.3,7),charM,q[0]*s,1.05*built,q[1]*s,
+        (rng()*2-1)*.3,0,(rng()*2-1)*.35,1,2.1*built,1);
+      pb.cyl(charM,.07,1.7,q[0]*s+.7,.35,q[1]*s+.4,5,1.25,.5)}
+    rubble(0,0,s*.42,7,false);discs=scorchDiscs(1);
+  }else if(e.type==="dock"||e.type==="navalyard"){
+    /* shattered deck: tilted planks on snapped piles */
+    for(let i=0;i<6;i++){
+      const x=-s*.4+i*s*.16;
+      pb.add(gBox(),rng()<.4?charM:woodD,x,.55+rng()*.3,(rng()*2-1)*.5,
+        (rng()*2-1)*.34,(rng()*2-1)*.2,(rng()*2-1)*.3,s*.15,.16,s*.86)}
+    for(const q of[[-.42,-.4],[.42,-.4],[-.42,.4],[.42,.4],[0,0]]){
+      const h=(.7+rng()*1.1)*built;
+      pb.cyl(woodD,.17,h,q[0]*s,h/2-.3,q[1]*s,7,(rng()*2-1)*.18,0)}
+    pb.box(charM,1,1,1,s*.24,.8,-s*.2,.5);
+    pb.cyl(charM,.09,3.4,-s*.3,1.1,s*.18,6,.9,.4); /* fallen mast */
+    rubble(0,s*.3,s*.4,6,false);discs=scorchDiscs(.75);
+  }else{
+    const tall=e.type==="tc"||e.type==="castle"||e.type==="tower";
+    const wallH=(tall?3.1:1.9)*built;
+    /* foundation slab + plinth, cracked edge chunks */
+    pb.box(stoneD,s*.98,.52,s*.98,0,.26,0);
+    pb.box(stone,s*.9,.3,s*.9,0,.62,0);
+    for(let i=0;i<6;i++){
+      const a=rng()*6.283;
+      pb.add(gBox(),stoneD,Math.cos(a)*s*.5,.3,Math.sin(a)*s*.5,
+        rng()*.5,rng()*3,rng()*.5,.7+rng()*.7,.42,.55+rng()*.5)}
+    /* residual perimeter walls, one side mostly collapsed */
+    const collapseSide=Math.floor(rng()*4);
+    for(let sideI=0;sideI<4;sideI++){
+      const segs=3,segL=(s-.7)/segs;
+      for(let i=0;i<segs;i++){
+        if(rng()<.16)continue; /* breach gap */
+        const along=-half+segL*(i+.5);
+        let h=wallH*(.38+rng()*.78);
+        if(sideI===collapseSide)h*=.34;
+        const x=sideI===1?half:sideI===3?-half:along;
+        const z=sideI===0?half:sideI===2?-half:along;
+        const horiz=sideI===0||sideI===2;
+        const bw=horiz?segL*.97:.44,bd=horiz?.44:segL*.97;
+        const scorchH=Math.min(.8,h*.45);
+        pb.box(wallDark,horiz?bw+.05:.5,scorchH,horiz?.5:bd+.05,
+          x,.72+scorchH/2,z);
+        pb.box(wallM,bw,h,bd,x,.72+h/2,z);
+        /* jagged snapped top: a shorter step left standing */
+        const stepH=.3+rng()*.55,off=(rng()*2-1)*segL*.22;
+        pb.box(wallM,horiz?segL*.5:.44,stepH,horiz?.44:segL*.5,
+          horiz?x+off:x,.72+h+stepH/2,horiz?z:z+off);
+        if(rng()<.4) /* accent band fragment clinging to the wall */
+          pb.box(accentM,horiz?segL*.6:.1,.3,horiz?.1:segL*.6,
+            horiz?x:x+(sideI===1?.27:-.27),.72+h*.72,
+            horiz?z+(sideI===0?.27:-.27):z)}}
+    /* corner piers stand taller than the walls between them */
+    for(const sx of[-1,1])for(const sz of[-1,1]){
+      const h=wallH*(.85+rng()*.75);
+      pb.box(wallM,.64,h,.64,sx*half,.72+h/2,sz*half);
+      pb.box(stoneD,.78,.3,.78,sx*half,.72+h+.12,sz*half);
+      if(rng()<.55)pb.add(gBox(),stone,sx*half+(rng()*2-1)*.16,
+        .72+h+.48,sz*half,(rng()*2-1)*.4,rng()*3,(rng()*2-1)*.4,
+        .5,.42,.5)}
+    /* broken columns along the front, one fallen in pieces */
+    const round=civKey==="ottoman"||civKey==="china"||civKey==="japan";
+    const colM=civKey==="china"?woodMat(0x8e3324):
+      civKey==="japan"?woodD:stone;
+    for(let i=0;i<3;i++){
+      const x=-half*.62+i*half*.62,z=half-.95;
+      const h=wallH*(.5+rng()*.85);
+      if(round)pb.cyl(colM,.27,h,x,.72+h/2,z,10);
+      else pb.box(colM,.46,h,.46,x,.72+h/2,z);
+      pb.box(stone,.62,.24,.62,x,.84,z); /* base */
+      if(rng()<.6)pb.box(stone,.58,.26,.58,x,.72+h+.1,z,rng()*.6)}
+    pb.cyl(colM,.27,s*.62,s*.14,.95,-s*.08,10,Math.PI/2-.12,.7);
+    pb.cyl(colM,.27,.8,-s*.3,.92,s*.22,10,Math.PI/2,1.9);
+    pb.box(stone,.6,.3,.6,s*.34,.85,s*.3,.6); /* fallen capital */
+    /* collapsed roof: slabs leaning on walls and floor */
+    const slabs=tall?5:4;
+    for(let i=0;i<slabs;i++){
+      const a=rng()*6.283,r=rng()*s*.3;
+      const w=1.7+rng()*1.6,d=1.3+rng()*1.3;
+      pb.add(gBox(),rng()<.3?charM:roofM,
+        Math.cos(a)*r,.85+rng()*.75,Math.sin(a)*r,
+        (rng()*2-1)*.85,rng()*3,(rng()*2-1)*.85,w,.16,d);
+      if(civ.style==="eave"||civ.style==="hip")
+        pb.box(trimM,w*.8,.2,.3,Math.cos(a)*r,1.15+rng()*.6,
+          Math.sin(a)*r,rng()*3)}
+    if(civ.style==="dome"){ /* cracked dome shell, finial bent over */
+      pb.sph(roofM,s*.3,s*.16,.55,-s*.14,.52);
+      pb.cyl(mat(0xc9a227,.4),.07,1.5,s*.16,1.5,-s*.14,6,.55,.3);
+      pb.sph(mat(0xc9a227,.4),.2,s*.16+.42,2.05,-s*.14)}
+    /* charred beams leaning into the wreck */
+    for(let i=0;i<3;i++){
+      const a=rng()*6.283;
+      pb.add(gBox(),charM,Math.cos(a)*s*.22,1.25,Math.sin(a)*s*.22,
+        Math.cos(a)*.62,a,Math.sin(a)*.62,.3,.3,s*.72)}
+    pb.box(charM,s*.66,.3,.3,(rng()*2-1)*s*.15,.88,(rng()*2-1)*s*.15,
+      rng()*3);
+    /* rubble mound at the heart of it */
+    pb.add(gBlob(),ashM,0,.55,0,0,rng()*3,0,s*.62,s*.2,s*.62);
+    pb.add(gBlob(),stoneD,s*.18,.5,-s*.12,0,rng()*3,0,s*.4,s*.16,s*.4);
+    rubble(0,0,s*.5,tall?20:15,true);
+    if(tall){ /* snapped flag pole, torn banner hanging */
+      pb.cyl(woodD,.09,3.4,-half*.7,2.1,-half*.7,7,.34,.2);
+      pb.box(clothMat(side?side.color:civ.color),1.05,.62,.06,
+        -half*.7+.55,3.15,-half*.7,.3)}
+    discs=scorchDiscs(1);
+  }
+  const ruin=new THREE.Group();
+  ruin.add(pb.build());
+  if(discs)ruin.add(discs);
+  ruin.position.set(e.x,e.y||0,e.z);ruin.rotation.y=e.rot||0;
+  applyWarFogTo(ruin);
+  worldGroup.add(ruin);
+  G.ruins=G.ruins||[];
+  G.ruins.push({grp:ruin,x:e.x,y:e.y||0,z:e.z,s:s,t:0,
+    smokeT:rng()*.4});
+  while(G.ruins.length>36){
+    const old=G.ruins.shift();
+    worldGroup.remove(old.grp);
+    old.grp.traverse(o=>{
+      if(o.isMesh&&o.geometry&&o.geometry!==softDiscGeo())
+        o.geometry.dispose()})}
+}
+/* fresh ruins smoke and spit embers, then settle into the map */
+function updateRuins(dt){
+  if(!G||!G.ruins||!G.ruins.length)return;
+  for(const r of G.ruins){
+    if(r.t>30)continue;
+    r.t+=dt;r.smokeT-=dt;
+    if(r.smokeT>0)continue;
+    r.smokeT=.45+Math.random()*.55;
+    const fade=1-r.t/30;
+    spawnSmoke(r.x+(Math.random()*2-1)*r.s*.3,
+      r.y+1.2+Math.random()*1.2,r.z+(Math.random()*2-1)*r.s*.3,
+      {scale:1.5+Math.random()*1.3,life:2.8+Math.random()*1.6,
+       vy:.9+Math.random()*.5,color:0x7e807c,opacity:.3*fade+.05});
+    if(r.t<11&&Math.random()<.6)
+      spawnFx(r.x+(Math.random()*2-1)*r.s*.32,r.y+.9,
+        r.z+(Math.random()*2-1)*r.s*.32,2,0xff8a3c,
+        {sp:.5,up:1.9,life:.55,grav:-1.2})}
+}
 /* wind sway shader patch for foliage/grass */
 const swayUniform={value:0};
 function addSway(material,amount){material.onBeforeCompile=shader=>{
@@ -11222,6 +12680,9 @@ window.__EMPIRES__={get G(){return G},startSingle:startSingle,initGame:initGame,
     drawCalls:renderer.info.render.calls,
     tris:renderer.info.render.triangles,
     frameMs:Math.round(frameEma*10)/10,quality:QUALITY,
+    programs:renderer.info.programs?renderer.info.programs.length:0,
+    geometries:renderer.info.memory.geometries,
+    textures:renderer.info.memory.textures,
     dynScale:_dynScale,pingMs:Net.pingMs}),
   makeDelta:makeDelta,applyDelta:applyDelta,makeSnapshot:makeSnapshot,
   applyQuality:applyQuality,
@@ -11229,8 +12690,14 @@ window.__EMPIRES__={get G(){return G},startSingle:startSingle,initGame:initGame,
   footDist:footDist,heightAt:heightAt,onBridge:onBridge,groundY:groundY,
   assignBuild:assignBuild,damage:damage,weaponKind:weaponKind,
   setMove:setMove,assignGather:assignGather,assignFarm:assignFarm,
+  assignMine:assignMine,mineWorkersOf:mineWorkersOf,mineVein:mineVein,
+  startExplore:startExplore,exploreTargetFor:exploreTargetFor,
+  workerCounts:workerCounts,aiTick:aiTick,
   pathTo:pathTo,pointBlocked:pointBlocked,validPoint:validPoint,
   stepSim:stepSim,nearestNode:nearestNode,UNITS:UNITS,
+  debug:{get renderer(){return renderer},get scene(){return scene},
+    get camera(){return camera},get sun(){return sun},
+    get worldGroup(){return worldGroup}},
   fog:v=>{fogUniforms.uFogOn.value=v?1:0},
   nextBuildJob:nextBuildJob,buildersOf:buildersOf,pickEntity:pickEntity,AudioSys:AudioSys};
 </script>
