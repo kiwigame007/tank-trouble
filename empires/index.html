@@ -1756,7 +1756,9 @@ function ringPoint(b,a,gap){const half=BUILDINGS[b.type].size/2;
   return{x:b.x+dx*(t+gap),z:b.z+dz*(t+gap)}}
 /* ---------------- world building ---------------- */
 const _m4=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_v=new THREE.Vector3(),_s=new THREE.Vector3();
-function setInst(mesh,idx,x,y,z,rot,sc,sy){_e.set(0,rot||0,0);_q.setFromEuler(_e);
+function setInst(mesh,idx,x,y,z,rot,sc,sy){
+  if(!mesh||idx<0||idx>=mesh.instanceMatrix.count)return;
+  _e.set(0,rot||0,0);_q.setFromEuler(_e);
   _m4.compose(_v.set(x,y,z),_q,_s.set(sc,sy==null?sc:sy,sc));mesh.setMatrixAt(idx,_m4);mesh.instanceMatrix.needsUpdate=true}
 function instMesh(geometry,material,count,shadow){const m=new THREE.InstancedMesh(geometry,material,Math.max(1,count));
   m.castShadow=shadow!==false;m.receiveShadow=true;
@@ -11524,9 +11526,12 @@ class MqttClient{
   feed(data){if(this.buf.length){const buf=new Uint8Array(this.buf.length+data.length);
       buf.set(this.buf);buf.set(data,this.buf.length);this.buf=buf}
     else this.buf=data; /* whole packet usually: no copy at all */
-    while(this.buf.length>=2){let len=0,mult=1,idx=1;
-      while(idx<this.buf.length){const d=this.buf[idx++];len+=(d&127)*mult;
-        if(!(d&128))break;mult*=128}
+    while(this.buf.length>=2){let len=0,mult=1,idx=1,complete=false;
+      while(idx<this.buf.length&&idx<=4){const d=this.buf[idx++];len+=(d&127)*mult;
+        if(!(d&128)){complete=true;break}mult*=128}
+      /* incomplete/oversized remaining-length varint: wait for more
+         bytes, or drop a malformed stream instead of slicing OOB */
+      if(!complete){if(idx>4)this.buf=new Uint8Array(0);break}
       if(this.buf.length<idx+len)break;
       const type=this.buf[0]>>4,body=this.buf.slice(idx,idx+len);
       this.buf=this.buf.slice(idx+len);
@@ -11535,7 +11540,9 @@ class MqttClient{
     if(type===2){this.connected=true;this.onStatus&&this.onStatus("connected");
       this.pingTimer=setInterval(()=>{if(this.ws.readyState===1)
         this.ws.send(mqttPacket(0xc0,[]))},18000)}
-    else if(type===3){const tlen=(body[0]<<8)|body[1];
+    else if(type===3){if(body.length<2)return;
+      const tlen=(body[0]<<8)|body[1];
+      if(2+tlen>body.length)return; /* truncated topic: drop packet */
       const topic=new TextDecoder().decode(body.slice(2,2+tlen));
       const payload=new TextDecoder().decode(body.slice(2+tlen));
       this.onMsg&&this.onMsg(topic,payload)}}
@@ -11546,8 +11553,14 @@ class MqttClient{
        into a JS array (old path) hitched the host every delta tick */
     const tb=new TextEncoder().encode(topic),
       pb=new TextEncoder().encode(payload);
+    /* head = 1 fixed-header byte + the remaining-length varint.
+       The varint is at least 1 byte even for tiny payloads; the
+       old loop only counted bytes beyond the first, so the frame
+       was always 1 byte short and out.set(pb,...) threw
+       RangeError "offset is out of bounds" on EVERY publish —
+       lobby broadcasts never left the host, so nobody could join. */
     let len=2+tb.length+pb.length,head=1;
-    for(let l=len;l>=128;l>>=7)head++;
+    for(let l=len;;l>>=7){head++;if(l<128)break}
     const out=new Uint8Array(head+len);out[0]=0x30;
     let i=1;for(let l=len;;l>>=7){const d=l&127;
       out[i++]=l>=128?d|128:d;if(l<128)break}
