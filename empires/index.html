@@ -11299,8 +11299,12 @@ function buildMenu(){
      '<input id="playerName" placeholder="你的名稱" maxlength="12" style="flex:1;min-width:110px;min-height:38px;border-radius:6px;border:1px solid #57665e;background:#10181a;color:var(--parch);padding:4px 10px">'+
      '<button id="createRoomBtn" class="gold">建立房間</button></div>'+
      '<div style="display:flex;gap:6px;margin-top:6px">'+
-     '<input id="roomCodeIn" placeholder="輸入房號" maxlength="6" style="flex:1;min-width:90px;min-height:38px;border-radius:6px;border:1px solid #57665e;background:#10181a;color:var(--parch);padding:4px 10px;text-transform:uppercase">'+
+     '<input id="roomCodeIn" placeholder="輸入房號" maxlength="8" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" style="flex:1;min-width:90px;min-height:38px;border-radius:6px;border:1px solid #57665e;background:#10181a;color:var(--parch);padding:4px 10px;text-transform:uppercase">'+
      '<button id="joinRoomBtn">加入房間</button></div>'+
+     (INAPP_NAME?'<div style="color:#e8a13a;font-size:12px;margin-top:7px;line-height:1.55">'+
+       "你正在 "+INAPP_NAME+" 內建瀏覽器開啟，它常擋下連線、會加不了房間。"+
+       "請點右上角「…」→「用 Chrome 開啟」，或複製連結貼到 Chrome 再輸入房號；房主也請用 Chrome。</div>":"")+
+     '<div class="netStage" style="color:var(--gold2);font-size:12.5px;margin-top:6px"></div>'+
      '<div style="color:var(--mut);font-size:11.5px;margin-top:6px">1v1 / 四人混戰 / 2v2 / 合作對 AI · 房主權威同步</div></div>';
   document.querySelectorAll("[data-seg]").forEach(seg=>{
     seg.querySelectorAll("button").forEach(btn=>btn.onclick=()=>{
@@ -11315,6 +11319,7 @@ function buildMenu(){
   bindChk("#custConquest","conquest");bindChk("#custTerritory","territory");
   $("#createRoomBtn").onclick=()=>Net.startFlow(true);
   $("#joinRoomBtn").onclick=()=>Net.startFlow(false);
+  $("#roomCodeIn").onkeydown=e=>{if(e.key==="Enter")Net.startFlow(false)};
 }
 function buildPreview(){if(G&&G.mode==="playing"&&$("#menu").classList.contains("hidden"))return; /* never overwrite a started game */
   const seed=20261227;const _q=QUALITY;QUALITY="low";
@@ -11506,59 +11511,124 @@ function importSave(data){try{
   return true}catch(err){toast("讀取失敗："+err.message);return false}}
 $("#fileIn").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;
   f.text().then(t=>importSave(t));e.target.value=""});
-/* ---------------- MQTT minimal client (3.1.1 over WebSocket) ---------------- */
+/* ---------------- MQTT minimal client (3.1.1 over WebSocket) ----------------
+   Join reliability rules (learned the hard way, same as 坦克動盪):
+   - A QoS0 publish to a topic nobody has subscribed to yet is GONE.
+     The guest therefore re-sends "join" until the host's lobby
+     actually contains the guest's pid (seated), not merely until
+     any lobby broadcast arrives. The old code stopped retrying on
+     the first lobby packet, so a join sent before the host finished
+     subscribing (CONNACK alone can take ~2s) was lost forever and
+     the guest sat in a lobby it was never seated in.
+   - Phones kill WebSockets when the tab is backgrounded (host
+     switches to LINE to send the room code) and broker keepalive
+     expires while timers are throttled. Every client therefore
+     auto-reconnects with backoff, re-subscribes, and re-announces
+     (host: lobby broadcast, guest: join) on every reconnect.
+   - Two relays in parallel (Taiwan primary + backup); control
+     messages ride both, first copy wins via mid dedupe, snapshots
+     ride the primary-preferred single path. */
 function mqttEncodeStr(s){const b=new TextEncoder().encode(s);
   return[(b.length>>8)&255,b.length&255,...b]}
 function mqttPacket(type,body){const out=[type];let len=body.length;
   do{let d=len%128;len=Math.floor(len/128);if(len>0)d|=128;out.push(d)}while(len>0);
   return new Uint8Array(out.concat(body))}
+function normalizeRoomCode(raw){
+  /* phone keyboards happily produce full-width letters/digits and
+     stray spaces; the host code is plain ASCII, so fold everything
+     to that before comparing topics */
+  return String(raw||"")
+    .replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))
+    .replace(/[^A-Za-z0-9]/g,"").toUpperCase()}
+const INAPP_NAME=(function(){const ua=navigator.userAgent||"";
+  if(/FBAN|FBAV|FB_IAB|FB4A|FBIOS|Messenger/i.test(ua))return"Messenger";
+  if(/Instagram/i.test(ua))return"Instagram";
+  if(/Line\//i.test(ua))return"LINE";
+  if(/MicroMessenger/i.test(ua))return"微信";
+  if(/Twitter/i.test(ua))return"X（Twitter）";
+  if(/musical_ly|TikTok/i.test(ua))return"TikTok";
+  return""})();
 class MqttClient{
-  constructor(url,clientId,onMsg,onStatus){this.url=url;this.clientId=clientId;
-    this.onMsg=onMsg;this.onStatus=onStatus;this.buf=new Uint8Array(0);this.connected=false}
-  connect(){this.ws=new WebSocket(this.url,"mqtt");this.ws.binaryType="arraybuffer";
-    this.ws.onopen=()=>{const body=[...mqttEncodeStr("MQTT"),4,2,0,30,
-      ...mqttEncodeStr(this.clientId)];
-      this.ws.send(mqttPacket(0x10,body))};
-    this.ws.onmessage=e=>this.feed(new Uint8Array(e.data));
-    this.ws.onclose=()=>{this.connected=false;clearInterval(this.pingTimer);
-      this.onStatus&&this.onStatus("closed")};
-    this.ws.onerror=()=>{this.onStatus&&this.onStatus("error")}}
+  constructor(url,label,clientId,onMsg,onStatus){this.url=url;this.label=label;
+    this.baseId=clientId;this.onMsg=onMsg;this.onStatus=onStatus;
+    this.buf=new Uint8Array(0);this.up=false;this.closed=false;
+    this.topics=new Set();this.attempts=0;this.gen=0}
+  connect(){if(this.closed)return;
+    const gen=++this.gen;let ws;
+    try{ws=new WebSocket(this.url,["mqtt","mqttv3.1"])}
+    catch(e){this.scheduleReconnect(gen);return}
+    this.ws=ws;ws.binaryType="arraybuffer";this.buf=new Uint8Array(0);
+    /* handshake deadline: WS open + MQTT CONNACK, else this socket
+       is dead (filtered port / stalled broker) — kill and retry */
+    clearTimeout(this.hsTimer);
+    this.hsTimer=setTimeout(()=>{if(gen===this.gen&&!this.up){
+      try{ws.close()}catch(e){}}},7000);
+    ws.onopen=()=>{if(gen!==this.gen||this.closed)return;
+      const cid=this.baseId+"-"+Math.random().toString(36).slice(2,7);
+      const body=[...mqttEncodeStr("MQTT"),4,2,0,45,...mqttEncodeStr(cid)];
+      try{ws.send(mqttPacket(0x10,body))}catch(e){}};
+    ws.onmessage=e=>{if(gen===this.gen)this.feed(new Uint8Array(e.data))};
+    ws.onclose=()=>{if(gen!==this.gen)return; /* stale socket */
+      const wasUp=this.up;this.up=false;
+      clearInterval(this.pingTimer);clearTimeout(this.hsTimer);
+      if(!this.closed){this.onStatus&&this.onStatus(false,this);
+        this.scheduleReconnect(gen)}};
+    ws.onerror=()=>{try{ws.close()}catch(e){}}}
+  scheduleReconnect(gen){if(this.closed||this.reTimer)return;
+    const wait=Math.min(800*Math.pow(1.6,this.attempts++),6000)*
+      (0.85+Math.random()*0.5);
+    this.reTimer=setTimeout(()=>{this.reTimer=null;
+      if(!this.closed&&gen===this.gen)this.connect()},wait)}
+  kick(){/* tab visible again: revive a dead socket right now
+           instead of waiting out the backoff */
+    if(this.closed)return;
+    if(this.up){try{this.ws.send(mqttPacket(0xc0,[]))}catch(e){}return}
+    clearTimeout(this.reTimer);this.reTimer=null;this.attempts=0;
+    if(this.ws&&(this.ws.readyState===0||this.ws.readyState===1)){
+      const old=this.ws;this.gen++; /* orphan its handlers */
+      try{old.close()}catch(e){}}
+    this.connect()}
   feed(data){if(this.buf.length){const buf=new Uint8Array(this.buf.length+data.length);
       buf.set(this.buf);buf.set(data,this.buf.length);this.buf=buf}
     else this.buf=data; /* whole packet usually: no copy at all */
     while(this.buf.length>=2){let len=0,mult=1,idx=1,complete=false;
       while(idx<this.buf.length&&idx<=4){const d=this.buf[idx++];len+=(d&127)*mult;
         if(!(d&128)){complete=true;break}mult*=128}
-      /* incomplete/oversized remaining-length varint: wait for more
-         bytes, or drop a malformed stream instead of slicing OOB */
       if(!complete){if(idx>4)this.buf=new Uint8Array(0);break}
       if(this.buf.length<idx+len)break;
       const type=this.buf[0]>>4,body=this.buf.slice(idx,idx+len);
       this.buf=this.buf.slice(idx+len);
       this.handle(type,body)}}
   handle(type,body){
-    if(type===2){this.connected=true;this.onStatus&&this.onStatus("connected");
-      this.pingTimer=setInterval(()=>{if(this.ws.readyState===1)
-        this.ws.send(mqttPacket(0xc0,[]))},18000)}
+    if(type===2){/* CONNACK */
+      if(body[1]!==0){try{this.ws.close()}catch(e){}return}
+      clearTimeout(this.hsTimer);this.up=true;this.attempts=0;
+      this.topics.forEach(t=>this.subscribeNow(t));
+      clearInterval(this.pingTimer);
+      this.pingTimer=setInterval(()=>{if(this.ws&&this.ws.readyState===1){
+        try{this.ws.send(mqttPacket(0xc0,[]))}catch(e){}}},15000);
+      this.onStatus&&this.onStatus(true,this)}
     else if(type===3){if(body.length<2)return;
       const tlen=(body[0]<<8)|body[1];
       if(2+tlen>body.length)return; /* truncated topic: drop packet */
       const topic=new TextDecoder().decode(body.slice(2,2+tlen));
       const payload=new TextDecoder().decode(body.slice(2+tlen));
       this.onMsg&&this.onMsg(topic,payload)}}
-  subscribe(topic){if(!this.ws||this.ws.readyState!==1)return;
-    this.ws.send(mqttPacket(0x82,[0,1,...mqttEncodeStr(topic),0]))}
-  publish(topic,payload){if(!this.ws||this.ws.readyState!==1)return;
+  subscribeNow(topic){if(!this.ws||this.ws.readyState!==1)return;
+    const pid=1+Math.floor(Math.random()*60000);
+    try{this.ws.send(mqttPacket(0x82,
+      [pid>>8,pid&255,...mqttEncodeStr(topic),0]))}catch(e){}}
+  subscribe(topic){this.topics.add(topic);
+    if(this.up)this.subscribeNow(topic)}
+  publish(topic,payload){if(!this.up||!this.ws||this.ws.readyState!==1)
+      return false;
     /* build the frame in one typed array: spreading a multi-KB payload
-       into a JS array (old path) hitched the host every delta tick */
+       into a JS array hitched the host every delta tick. head = 1
+       fixed-header byte + remaining-length varint (at least 1 byte
+       even for tiny payloads — undercounting it once threw
+       "offset is out of bounds" on every publish). */
     const tb=new TextEncoder().encode(topic),
       pb=new TextEncoder().encode(payload);
-    /* head = 1 fixed-header byte + the remaining-length varint.
-       The varint is at least 1 byte even for tiny payloads; the
-       old loop only counted bytes beyond the first, so the frame
-       was always 1 byte short and out.set(pb,...) threw
-       RangeError "offset is out of bounds" on EVERY publish —
-       lobby broadcasts never left the host, so nobody could join. */
     let len=2+tb.length+pb.length,head=1;
     for(let l=len;;l>>=7){head++;if(l<128)break}
     const out=new Uint8Array(head+len);out[0]=0x30;
@@ -11566,68 +11636,141 @@ class MqttClient{
       out[i++]=l>=128?d|128:d;if(l<128)break}
     out[i++]=(tb.length>>8)&255;out[i++]=tb.length&255;
     out.set(tb,i);out.set(pb,i+tb.length);
-    this.ws.send(out)}
-  close(){clearInterval(this.pingTimer);if(this.ws)this.ws.close()}}
+    try{this.ws.send(out);return true}catch(e){return false}}
+  close(){this.closed=true;this.up=false;this.gen++;
+    clearInterval(this.pingTimer);clearTimeout(this.hsTimer);
+    clearTimeout(this.reTimer);
+    if(this.ws){try{this.ws.close()}catch(e){}this.ws=null}}}
 /* ---------------- online multiplayer (host-authoritative) ---------------- */
-const Net={client:null,room:null,pid:"p"+Math.random().toString(36).slice(2,9),
+const NET_BROKERS=[
+  {label:"台灣中繼",url:"wss://mqtt1.webduino.io/mqtt"},
+  {label:"備用中繼",url:"wss://broker.emqx.io:8084/mqtt"}];
+const NET_CONTROL=new Set(["join","lobby","seatUpdate","leave","roomFull",
+  "start","resume","cmd","pingReq","pong","ping","surrender","resync"]);
+const Net={clients:[],room:null,pid:"p"+Math.random().toString(36).slice(2,9),
   name:"玩家",isHost:false,seats:[],mode:"ffa",started:false,pingMs:null,
   lobbyTimer:null,snapTimer:null,consented:false,joinTimer:null,
+  connected:false,seated:false,stage:"",seq:0,seen:new Set(),seenQ:[],
+  lastLobbyJSON:"",
   topic(){return "empires-rts/"+this.room},
-  send(obj){if(this.client&&this.connected){obj.from=this.pid;
-    this.client.publish(this.topic(),JSON.stringify(obj))}},
+  relayText(){return this.clients.map(c=>
+    c.label+(c.up?" ✓":"（重連中）")).join(" · ")},
+  setStage(txt){this.stage=txt;
+    document.querySelectorAll(".netStage").forEach(el=>el.textContent=txt);
+    document.querySelectorAll(".relayStat").forEach(el=>
+      el.textContent=this.relayText())},
+  send(obj){if(!this.clients.length)return false;
+    obj.from=this.pid;obj.mid=this.pid+":"+(++this.seq);
+    const payload=JSON.stringify(obj),topic=this.topic();
+    if(NET_CONTROL.has(obj.t)){
+      /* control rides every relay that is up; dedupe by mid */
+      let sent=false;
+      for(const c of this.clients)if(c.publish(topic,payload))sent=true;
+      return sent}
+    /* snapshots: primary-preferred single path (no double bandwidth,
+       no reordering between relays) */
+    for(const c of this.clients)if(c.publish(topic,payload))return true;
+    return false},
   broadcast(obj){this.send(obj)},
   startFlow(create){AudioSys.init();
     const nameEl=$("#playerName");
     this.name=(nameEl&&nameEl.value.trim())||"玩家"+Math.floor(Math.random()*90+10);
-    if(!create){const code=($("#roomCodeIn").value||"").trim().toUpperCase();
+    if(!create){const code=normalizeRoomCode($("#roomCodeIn").value);
       if(code.length<4){toast("請輸入房號");return}this.pendingCode=code}
     if(this.consented)return this.connect(create);
     showModal('<div class="card"><h2 class="serif">連線前告知</h2>'+
      '<div class="helpGrid">四人連線透過公開 MQTT 中繼站 '+
-     "<b>wss://mqtt1.webduino.io/mqtt</b> 傳送資料，房主為權威模擬端。<br>"+
+     "<b>wss://mqtt1.webduino.io/mqtt</b>（台灣）與備用中繼 "+
+     "<b>wss://broker.emqx.io:8084/mqtt</b> 傳送資料，房主為權威模擬端。<br>"+
      "連線後將傳送：<b>你的玩家名稱、房號、文明選擇、遊戲指令</b>。"+
      "知道房號的人可能觀察到這些資料，請勿使用真實姓名或敏感資訊。<br>"+
+     (INAPP_NAME?"<b>你正在 "+INAPP_NAME+" 內建瀏覽器開啟</b>，它常擋下連線、會加不了房間。"+
+       "建議點右上角「…」→「用 Chrome 開啟」（或複製連結貼到 Chrome）再連線，房主也一樣。<br>":"")+
      "未同意則不會建立任何連線。</div>"+
      '<div class="row"><button class="gold" id="consentYes">同意並連線</button>'+
      '<button onclick="hideModal()">取消</button></div></div>');
     $("#consentYes").onclick=()=>{this.consented=true;hideModal();this.connect(create)}},
-  connect(create){this.leave(true);
-    this.isHost=create;this.started=false;
-    this.room=create?Array.from({length:5},()=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[
-      Math.floor(Math.random()*31)]).join(""):this.pendingCode;
+  connect(create,keepCode){this.leave(true);
+    this.isHost=create;this.started=false;this.seated=create;
+    this.lastLobbyJSON="";
+    this.room=keepCode||(create?
+      Array.from({length:5},()=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[
+        Math.floor(Math.random()*31)]).join(""):this.pendingCode);
     this.mode="ffa";
     this.seats=[0,1,2,3].map(i=>({pid:null,name:"",civ:Object.keys(CIVS)[i%6],
       team:i,ready:false,ai:false,connected:false}));
-    if(create){this.seats[0]={pid:this.pid,name:this.name,civ:SETTINGS.civ,
-      team:0,ready:true,ai:false,connected:true}}
-    toast("連線中…");
-    this.client=new MqttClient(this.brokerUrl||"wss://mqtt1.webduino.io/mqtt",
-      "empires-"+this.pid+"-"+Math.random().toString(36).slice(2,6),
-      (topic,payload)=>this.onMessage(payload),
-      status=>this.onStatus(status,create));
-    this.client.connect()},
-  onStatus(status,create){
-    if(status==="connected"){this.connected=true;
-      this.client.subscribe(this.topic());
-      setTimeout(()=>{if(create){this.showLobby();this.broadcastLobby();
-          this.lobbyTimer=setInterval(()=>{if(!this.started)this.broadcastLobby()},2500)}
-        else{this.gotLobby=false;
-          const sendJoin=()=>{if(!this.gotLobby)this.send({t:"join",name:this.name,civ:SETTINGS.civ})};
-          sendJoin();clearInterval(this.joinRetry);
-          this.joinRetry=setInterval(sendJoin,1200);
-          this.joinTimer=setTimeout(()=>{if(!this.gotLobby){
-            toast("找不到房間，請確認房號");this.leave()}},9000)}},350)}
-    else if(status==="closed"||status==="error"){this.connected=false;
-      if(this.started)notify("連線中斷，可在選單中一鍵重進","warn");
-      else if(this.room)toast("連線失敗或已中斷")}},
+    if(create)this.seats[0]={pid:this.pid,name:this.name,civ:SETTINGS.civ,
+      team:0,ready:true,ai:false,connected:true};
+    this.clients=NET_BROKERS.map(b=>new MqttClient(b.url,b.label,
+      "empires-"+this.pid,(topic,payload)=>this.onMessage(payload),
+      up=>this.onClientStatus(up)));
+    this.clients.forEach(c=>{c.subscribe(this.topic());c.connect()});
+    if(create){this.setStage("房間已建立，連線中繼中…");
+      this.showLobby();
+      clearInterval(this.lobbyTimer);
+      this.lobbyTimer=setInterval(()=>{if(this.started)return;
+        /* guest heartbeat is 1.2s; mark silent seats disconnected
+           so the lobby (and seat reclaim) tell the truth */
+        let changed=false;const now=Date.now();
+        this.seats.forEach(s=>{if(s.pid&&s.pid!==this.pid&&s.connected&&
+          s.lastSeen&&now-s.lastSeen>7000){s.connected=false;changed=true}});
+        this.broadcastLobby();if(changed)this.showLobby()},2000)}
+    else{this.setStage("連線中繼中…");
+      this.showJoining();
+      this.lastLobbyAt=0;
+      const sendJoin=()=>{if(this.started)return;
+        this.send({t:"join",name:this.name,civ:SETTINGS.civ,
+          seated:this.seated,started:this.started});
+        if(this.seated&&this.lastLobbyAt&&
+           Date.now()-this.lastLobbyAt>9000)
+          this.setStage("房主連線中斷，等待房主重連…（房號 "+this.room+"）")};
+      this.sendJoin=sendJoin;sendJoin();
+      clearInterval(this.joinRetry);
+      /* keep re-sending join until the game actually starts: a lost
+         join, a host that subscribed late, a missed "start" packet
+         and a dropped socket all heal through this heartbeat */
+      this.joinRetry=setInterval(sendJoin,1200);
+      clearTimeout(this.joinTimer);
+      this.joinTimer=setTimeout(()=>{if(!this.seated&&!this.started){
+        toast(this.connected?
+          "還沒找到房間：請確認房號正確、房主已建立房間且停留在大廳（持續嘗試中）":
+          "連不上中繼站：請檢查網路，避開 LINE 等內建瀏覽器（持續嘗試中）");
+        this.setStage(this.connected?
+          "已連上中繼，等待房主回應…（持續嘗試中）":"連不上中繼站，自動重連中…")}},
+        20000)}},
+  onClientStatus(up){const anyUp=this.clients.some(c=>c.up);
+    const was=this.connected;this.connected=anyUp;
+    if(!this.room)return;
+    if(up){/* (re)connected to a relay: re-announce immediately */
+      if(this.isHost&&!this.started)this.broadcastLobby();
+      if(!this.isHost&&!this.started&&this.sendJoin)this.sendJoin();
+      if(!was)this.setStage(this.isHost?
+        "已連上中繼，把房號告訴朋友即可加入":
+        this.seated?"已加入房間，等待房主開始…":"已連上中繼，加入房間中…");
+      else this.setStage(this.stage)}
+    else if(!anyUp){this.setStage("中繼連線中斷，自動重連中…");
+      if(this.started)notify("連線中斷，自動重連中","warn")}
+    else this.setStage(this.stage)},
+  showJoining(){showModal('<div class="card"><h2 class="serif">加入房間 '+
+     this.room+'</h2>'+
+     '<div class="netStage" style="color:var(--gold2);font-size:15px;margin:8px 0">'+
+     esc(this.stage||"連線中…")+'</div>'+
+     '<div class="relayStat" style="color:var(--mut);font-size:12.5px">'+
+     esc(this.relayText())+'</div>'+
+     (INAPP_NAME?'<div style="color:#e8a13a;font-size:13px;margin-top:10px;line-height:1.6">'+
+       "你正在 "+INAPP_NAME+" 內建瀏覽器開啟，它常擋下連線、會加不了房間。"+
+       "請點右上角「…」→「用 Chrome 開啟」，或複製連結貼到 Chrome 再輸入房號。</div>":"")+
+     '<div class="row"><button id="joinCancel">取消加入</button></div></div>');
+    $("#joinCancel").onclick=()=>{this.leave();hideModal()}},
   leave(silent){clearInterval(this.lobbyTimer);clearInterval(this.snapTimer);
     clearInterval(this.joinRetry);clearTimeout(this.joinTimer);
-    if(this.client){try{this.send({t:"leave"})}catch(e){}this.client.close()}
-    this.client=null;this.connected=false;this.gotLobby=false;
-    if(!silent)this.room=null},
+    if(this.clients.length){try{this.send({t:"leave"})}catch(e){}
+      this.clients.forEach(c=>c.close());this.clients=[]}
+    this.connected=false;this.seated=false;
+    if(!silent){this.room=null;this.setStage("")}},
   reconnect(){if(!this.room){toast("沒有可重進的房間");return}
     const wasHost=this.isHost,code=this.room;
-    this.pendingCode=code;this.connect(wasHost);
+    this.pendingCode=code;this.connect(wasHost,code);
     toast("重新連線至房間 "+code)},
   activeSeats(){return this.mode==="1v1"?2:4},
   applyModeTeams(){const n=this.activeSeats();
@@ -11635,27 +11778,62 @@ const Net={client:null,room:null,pid:"p"+Math.random().toString(36).slice(2,9),
       this.mode==="coop"?(i<2?0:1):i;
       if(this.mode==="coop"&&i>=2){s.ai=true;s.pid=null;s.name="AI 對手";s.ready=true}})},
   broadcastLobby(){if(!this.isHost)return;this.applyModeTeams();
-    this.send({t:"lobby",seats:this.seats,mode:this.mode,
+    /* strip lastSeen: it changes every heartbeat and would make
+       guests re-render the lobby (killing open civ dropdowns)
+       on every 2s broadcast */
+    const seats=this.seats.map(s=>({pid:s.pid,name:s.name,civ:s.civ,
+      team:s.team,ready:s.ready,ai:s.ai,connected:s.connected}));
+    this.send({t:"lobby",seats:seats,mode:this.mode,
       settings:{mapType:SETTINGS.mapType,climate:SETTINGS.climate,diff:SETTINGS.diff,
         speed:SETTINGS.speed,startRes:SETTINGS.startRes,popCap:SETTINGS.popCap,
         victory:SETTINGS.victory}})},
   onMessage(payload){let m;try{m=JSON.parse(payload)}catch(e){return}
     if(m.from===this.pid)return;
+    if(m.mid){if(this.seen.has(m.mid))return;
+      this.seen.add(m.mid);this.seenQ.push(m.mid);
+      if(this.seenQ.length>3000)this.seen.delete(this.seenQ.shift())}
     if(m.t==="join"&&this.isHost){
       let seat=this.seats.find(s=>s.pid===m.from)||
-        this.seats.find(s=>s.name===m.name&&!s.connected&&s.pid);
-      if(!seat)seat=this.seats.slice(0,this.activeSeats()).find(s=>!s.pid&&!s.ai);
+        /* page reload = new pid: reclaim the old seat by name when
+           it is stale, or mid-game where the seat must be resumed */
+        this.seats.find(s=>s.name===m.name&&s.pid&&
+          (this.started||!s.connected));
+      if(seat){/* heartbeat / reconnect of an already-seated guest:
+                 never reset their ready state or civ */
+        const wasConnected=seat.connected&&seat.pid===m.from;
+        seat.pid=m.from;seat.connected=true;seat.lastSeen=Date.now();
+        if(this.started&&this.seatDefs){const sd=this.seatDefs
+          .find(d=>d.name===seat.name&&!d.isAI);if(sd)sd.pid=m.from}
+        if(this.started){if(!m.started)this.sendResume(m.from)}
+        else if(!wasConnected||!m.seated){
+          this.broadcastLobby();if(!wasConnected)this.showLobby()}
+        return}
+      seat=this.seats.slice(0,this.activeSeats()).find(s=>!s.pid&&!s.ai);
       if(!seat){this.send({t:"roomFull",to:m.from});return}
       seat.pid=m.from;seat.name=String(m.name||"玩家").slice(0,16);
       seat.civ=CIVS[m.civ]?m.civ:seat.civ;
       seat.connected=true;seat.ready=false;seat.ai=false;
+      seat.lastSeen=Date.now();
       this.broadcastLobby();this.showLobby();
       if(this.started)this.sendResume(m.from);
       return}
     if(m.t==="roomFull"&&m.to===this.pid){toast("房間已滿");this.leave();hideModal();return}
-    if(m.t==="lobby"&&!this.isHost){this.gotLobby=true;clearTimeout(this.joinTimer);clearInterval(this.joinRetry);
+    if(m.t==="lobby"&&!this.isHost){if(this.started)return;
+      this.lastLobbyAt=Date.now();
       this.seats=m.seats;this.mode=m.mode;
-      Object.assign(SETTINGS,m.settings);this.showLobby();return}
+      Object.assign(SETTINGS,m.settings);
+      const seatedNow=this.seats.some(s=>s.pid===this.pid);
+      if(seatedNow&&!this.seated){this.seated=true;
+        clearTimeout(this.joinTimer);
+        toast("已加入房間 "+this.room);
+        this.setStage("已加入房間，等待房主開始…")}
+      if(!seatedNow){/* host is alive but our join has not landed
+                        yet: keep the joining screen, heartbeat
+                        join continues until we are seated */
+        this.setStage("已找到房間，加入中…");return}
+      const j=JSON.stringify([m.seats,m.mode,m.settings]);
+      if(j!==this.lastLobbyJSON){this.lastLobbyJSON=j;this.showLobby()}
+      return}
     if(m.t==="seatUpdate"&&this.isHost){const seat=this.seats.find(s=>s.pid===m.from);
       if(seat){if(m.civ)seat.civ=m.civ;if(m.ready!=null)seat.ready=m.ready;
         if(m.team!=null&&this.mode==="ffa")seat.team=m.team}
@@ -11668,7 +11846,9 @@ const Net={client:null,room:null,pid:"p"+Math.random().toString(36).slice(2,9),
     if(m.t==="ping"){G.pings=G.pings||[];G.pings.push({x:m.x,z:m.z,t:G.time});
       spawnFx(m.x,heightAt(m.x,m.z)+2,m.z,16,0xffe27a);
       notify(m.name+" 標記了地圖位置","info");return}
-    if(m.t==="pingReq"&&this.isHost){this.send({t:"pong",to:m.from,ts:m.ts});return}
+    if(m.t==="pingReq"&&this.isHost){const s=this.seats.find(x=>x.pid===m.from);
+      if(s)s.lastSeen=Date.now();
+      this.send({t:"pong",to:m.from,ts:m.ts});return}
     if(m.t==="pong"&&m.to===this.pid){this.pingMs=Math.round(performance.now()-m.ts);
       const el=$("#pingMs");if(el)el.textContent=this.pingMs+" ms";return}
     if(m.t==="start"&&!this.isHost){this.beginGame(m);return}
@@ -11700,8 +11880,17 @@ const Net={client:null,room:null,pid:"p"+Math.random().toString(36).slice(2,9),
     const seed=Math.random()*1e9|0;
     const msg={t:"start",seed:seed,settings:Object.assign({},SETTINGS),
       seatDefs:seatDefs,mode:this.mode};
-    this.send(msg);this.beginGame(msg)},
-  beginGame(m,isResume){hideModal();this.started=true;this.seatDefs=m.seatDefs;
+    /* QoS0: repeat the start packet; guests dedupe by started flag,
+       and a guest that still misses it re-joins via heartbeat and
+       gets a resume from the host */
+    this.send(msg);
+    setTimeout(()=>this.send(msg),600);
+    setTimeout(()=>this.send(msg),1500);
+    this.beginGame(msg)},
+  beginGame(m,isResume){if(this.started)return; /* duplicate start/resume */
+    hideModal();this.started=true;this.seated=true;this.seatDefs=m.seatDefs;
+    clearInterval(this.joinRetry);clearInterval(this.lobbyTimer);
+    clearTimeout(this.joinTimer);
     NetClock.offsetMin=null;NetClock.jitter=60;NetClock.delay=210;
     NetClock.lastSeq=-1;
     this.gameMode=m.mode;
@@ -11740,6 +11929,12 @@ const Net={client:null,room:null,pid:"p"+Math.random().toString(36).slice(2,9),
      (this.isHost?"（房主）":"")+'</h2>'+
      '<div style="color:var(--mut);font-size:13px">把房號告訴朋友即可加入 · 延遲 <span id="pingMs">'+
      (this.pingMs?this.pingMs+" ms":"—")+"</span></div>"+
+     '<div class="netStage" style="color:var(--gold2);font-size:13.5px;margin-top:5px">'+
+     esc(this.stage||"")+'</div>'+
+     '<div class="relayStat" style="color:var(--mut);font-size:12px">'+
+     esc(this.relayText())+'</div>'+
+     (INAPP_NAME?'<div style="color:#e8a13a;font-size:12.5px;margin-top:6px;line-height:1.55">'+
+       "你正在 "+INAPP_NAME+" 內建瀏覽器開啟，它常擋下連線。建議改用 Chrome 開房／加入。</div>":"")+
      (this.isHost?'<div class="secT" style="margin:12px 0 6px">模式</div><div class="seg" id="modeSeg">'+
        Object.keys(modeNames).map(k=>'<button data-mode="'+k+'" class="'+
          (this.mode===k?"on":"")+'">'+modeNames[k]+"</button>").join("")+"</div>":
@@ -11797,6 +11992,13 @@ const Net={client:null,room:null,pid:"p"+Math.random().toString(36).slice(2,9),
     const startBtn=$("#lobbyStart");if(startBtn)startBtn.onclick=()=>this.startGame();
     $("#lobbyLeave").onclick=()=>{this.leave();hideModal()}}
 };
+/* returning to the tab (host went to LINE to send the code, guest
+   switched apps): revive sockets immediately and re-announce */
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState!=="visible"||!Net.room)return;
+  Net.clients.forEach(c=>c.kick());
+  if(Net.isHost&&!Net.started)Net.broadcastLobby();
+  if(!Net.isHost&&!Net.started&&Net.sendJoin)Net.sendJoin()});
 /* ================================================================
    Snapshot sync, low-latency edition. The old design shipped the
    FULL world (every unit, building and resource node) every 650ms:
