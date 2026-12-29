@@ -433,6 +433,200 @@ h1.logo{margin:0;font-size:clamp(38px,7vw,72px);letter-spacing:.14em;font-weight
   #mapWrap{bottom:248px}
   #quickBar button{min-width:76px;min-height:54px;font-size:14px}
 }
+
+/* ===== text spacing pass: nothing crammed, nothing touching =====
+   One override layer for every HUD / menu / button label:
+   roomier padding, real line-height, gaps between controls,
+   and fixed slots so bars never overlap each other. */
+body{line-height:1.5}
+button{line-height:1.4;letter-spacing:.02em;padding:8px 12px}
+#objective{white-space:normal;text-align:center;line-height:1.45;
+  padding:6px 18px;font-size:13px;max-width:min(92vw,560px)}
+#toast{line-height:1.55;padding:10px 20px;font-size:14px;border-radius:10px}
+#modeHint{line-height:1.5;padding:8px 20px;font-size:13.5px;
+  white-space:normal;text-align:center;max-width:92vw}
+#prodBar{gap:8px;justify-content:center}
+#prodBar button{min-height:34px;font-size:12.5px;line-height:1.35;
+  padding:6px 14px;border-radius:17px;max-width:100%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#leftRail{gap:8px;width:60px}
+#leftRail button{width:60px;min-height:58px;font-size:12px;
+  line-height:1.35;padding:7px 4px;border-radius:10px}
+#leftRail button b{font-size:20px;line-height:1.2;margin-bottom:3px}
+#panelToggle{min-height:36px;padding:6px 20px;font-size:12.5px;line-height:1.4}
+#selPanel{padding:12px 14px;border-radius:11px}
+#selHead{gap:12px;align-items:flex-start}
+#selName{font-size:16px;line-height:1.4}
+#selSub{font-size:12.5px;line-height:1.65;margin-top:3px;
+  white-space:normal;overflow:visible}
+#selSub br{display:inline}
+.hpbar{height:8px;margin-top:9px}
+#queueRow{gap:8px;margin-top:11px;font-size:12px;line-height:1.5}
+.qitem{min-height:36px;padding:7px 11px;line-height:1.35}
+.qitem .bar{margin-top:5px}
+#cmdPanel{padding:11px 12px;border-radius:11px}
+#cmdPanel .cmdGrid{gap:8px}
+#bldTitle{gap:12px;padding:2px 2px 10px;margin-bottom:11px;flex-wrap:wrap}
+#bldTitle b{font-size:16px;line-height:1.4}
+#bldTitle span{font-size:12.5px;line-height:1.5}
+.cmdGroup{margin-top:13px}
+.cmdGroup h5{margin:0 2px 9px;font-size:12px;letter-spacing:.08em}
+.act{min-width:96px;flex:1 1 96px;min-height:54px;padding:8px 7px;
+  font-size:13px;line-height:1.4;border-radius:9px}
+.act b{font-size:13.5px;line-height:1.4}
+.act small{display:block;margin-top:3px;font-size:11px;line-height:1.45;
+  white-space:normal;overflow:visible}
+#quickBar{gap:8px;padding:8px;border-radius:14px}
+#quickBar button{min-width:68px;min-height:58px;padding:7px 8px;
+  font-size:14.5px;line-height:1.35;border-radius:10px}
+#quickBar button small{margin-top:3px;font-size:11px;line-height:1.4}
+#bottomBar{bottom:calc(84px + var(--safe-b));gap:8px}
+#moreMenu{padding:13px;border-radius:13px}
+#moreMenu h4{margin:15px 2px 9px;font-size:12.5px;letter-spacing:.08em}
+#moreMenu h4:first-child{margin-top:2px}
+#moreMenu .mrow{gap:8px}
+#moreMenu button{min-height:48px;padding:8px 7px;font-size:13px;line-height:1.4}
+#notifyPanel,#resDetail,#workPanel{padding:15px 17px;font-size:13.5px;
+  line-height:1.85;border-radius:12px}
+#workPanel h4{margin:0 0 10px;font-size:14px}
+.wrow{gap:9px;margin:8px 0}
+.wrow button{width:34px;min-height:34px}
+#buildPal{padding:11px 50px calc(11px + var(--safe-b)) 11px}
+#buildRow{gap:10px}
+.bcard{flex-basis:92px;min-height:92px;padding:10px 6px 9px;line-height:1.4}
+.bcard .bicon{font-size:29px;line-height:1.25;margin-bottom:4px}
+.bcard b{font-size:13.5px;line-height:1.4}
+.bcard .cost{font-size:11.5px;line-height:1.45;margin-top:3px}
+.bcat{font-size:12px;letter-spacing:.18em;padding:0 2px}
+#buildClose{width:36px;min-height:36px;top:8px;right:8px}
+#placeBar{gap:10px;padding:11px 13px;font-size:14px;line-height:1.45;
+  border-radius:12px;flex-wrap:wrap;justify-content:center;max-width:96vw}
+#placeBar button{min-height:44px;padding:8px 16px;font-size:14px}
+#radial button{line-height:1.4;padding:6px}
+#radial button b{margin-bottom:3px}
+#radialCenter{line-height:1.5;padding:8px}
+/* menu */
+.menuInner{padding:30px 22px calc(38px + var(--safe-b))}
+.logoSub{letter-spacing:.3em;margin:0 0 10px}
+h1.logo{line-height:1.25}
+.tagline{margin:16px 0 4px;font-size:15px;line-height:1.85}
+.secT{margin:30px 0 13px;font-size:16px;letter-spacing:.12em}
+#civGrid{gap:14px}
+.civ{padding:14px;border-radius:12px}
+.civ .cname{padding-top:13px;font-size:17px;line-height:1.4}
+.civ .en{margin-left:7px}
+#civDetail{margin-top:14px;padding:16px 19px;font-size:13.5px;line-height:1.85}
+.setGrid{gap:14px}
+.setBox{padding:16px;border-radius:11px}
+.setBox label{font-size:13px;letter-spacing:.06em;margin-bottom:11px}
+.seg{gap:8px}
+.seg button{min-height:44px;padding:8px 7px;font-size:13.5px;line-height:1.4}
+#playerName,#roomCodeIn{min-height:44px!important;font-size:14px;
+  padding:8px 13px!important;line-height:1.4}
+.setBox button{min-height:44px;padding:8px 16px;font-size:14px}
+.menuBtns{margin-top:30px;gap:12px}
+#startBtn{margin-top:0;padding:16px 42px;font-size:20px;letter-spacing:.14em}
+#loadBtn,#helpBtn{margin-top:0!important;padding:14px 24px!important;
+  font-size:15px;min-height:52px}
+.note{margin-top:22px;font-size:13px;line-height:1.9}
+/* modal cards (help / pause / lobby / end) */
+.card{width:min(560px,calc(100vw - 32px));margin:6vh auto;
+  padding:27px 25px;border-radius:15px;line-height:1.6}
+.card h2{margin:0 0 13px;line-height:1.4}
+.card .row{gap:11px;margin-top:21px}
+.card .row button{min-height:49px;padding:11px 16px;font-size:15px;line-height:1.45}
+.card table{margin-top:17px;font-size:14px}
+.card td,.card th{padding:10px 9px;line-height:1.55}
+.card select{min-height:41px;padding:7px 9px;font-size:14px;line-height:1.4}
+.helpGrid{font-size:14px;line-height:1.8}
+.helpGrid p{margin:0 0 13px}
+.helpGrid p:last-child{margin-bottom:0}
+/* portrait phone: fixed slots, bars never stack on each other */
+@media (orientation:portrait){
+  #topbar{padding:calc(6px + env(safe-area-inset-top,0px)) 8px 7px;
+    row-gap:6px;column-gap:4px}
+  #topbar .res[data-res],#topbar .popChip{height:31px;padding:2px 7px;
+    gap:5px;font-size:14px}
+  #topbar .res[data-res] svg{width:17px;height:17px}
+  #ageBox{height:31px;padding:2px 6px;gap:9px}
+  #ageBox b{font-size:13px}
+  #ageBox span{font-size:12px}
+  #topbar #menuBtn{flex-basis:36px;width:36px;height:31px;min-height:31px}
+  #topbar #homeBtn,#topbar #pauseBtn,#topbar #speedBtn{
+    flex-basis:37px;width:37px;height:31px;min-height:31px;font-size:13.5px}
+  #objective{top:calc(88px + env(safe-area-inset-top,0px));
+    width:auto;max-width:92vw;font-size:12.5px;padding:6px 16px}
+  #leftRail{top:calc(132px + env(safe-area-inset-top,0px));left:8px}
+  #mapWrap{top:calc(132px + env(safe-area-inset-top,0px));right:8px}
+  #prodBar{top:calc(132px + env(safe-area-inset-top,0px));
+    left:50%;transform:translateX(-50%);right:auto;
+    width:max-content;max-width:calc(100vw - 188px);
+    flex-direction:column;align-items:center}
+  #toast,#modeHint{top:calc(218px + env(safe-area-inset-top,0px));
+    max-width:min(92vw,420px)}
+  #moreMenu{top:calc(88px + env(safe-area-inset-top,0px));right:8px}
+  #notifyPanel,#resDetail{top:calc(88px + env(safe-area-inset-top,0px))}
+  #workPanel{top:calc(132px + env(safe-area-inset-top,0px));left:76px}
+  #bottomBar{left:8px;right:8px;bottom:calc(86px + var(--safe-b));gap:7px}
+  #selPanel{padding:11px 13px}
+  #selIcon{width:38px;height:38px;font-size:20px}
+  #cmdPanel{padding:10px;max-height:31vh;overflow:auto}
+  .act{flex:1 1 30%;min-width:0;min-height:56px;padding:8px 5px}
+  .act b{font-size:13px;white-space:normal;overflow:visible}
+  .act small{font-size:10.5px;white-space:normal;overflow:visible}
+  #quickBar{left:8px;right:8px;gap:6px;padding:7px}
+  #quickBar button{flex:1 1 0;min-width:0;min-height:61px;padding:7px 2px;font-size:14px;white-space:nowrap}
+  #quickBar button small{font-size:10.5px}
+  .menuInner{padding:26px 18px calc(34px + var(--safe-b))}
+  .card{padding:24px 20px;margin:5vh auto}
+}
+/* landscape phone */
+@media (orientation:landscape) and (max-height:500px){
+  #objective{top:52px;right:8px;left:auto;transform:none;max-width:300px}
+  #leftRail{top:54px;left:8px;gap:6px}
+  #leftRail button{width:52px;min-height:44px;font-size:11px;padding:4px 2px}
+  #leftRail button b{font-size:16px;margin-bottom:2px}
+  #mapWrap{top:54px;right:8px}
+  #prodBar{top:54px;left:50%;transform:translateX(-50%);
+    max-width:calc(100vw - 240px)}
+  #toast,#modeHint{top:104px}
+  #bottomBar{bottom:calc(72px + var(--safe-b))}
+  #quickBar button{min-height:50px}
+  .act{min-height:48px}
+}
+/* desktop */
+@media (min-width:1024px){
+  #objective{top:54px}
+  #prodBar{top:96px;left:96px;transform:none;justify-content:flex-start;
+    max-width:300px;flex-direction:column;align-items:flex-start}
+  #toast{top:96px}
+  #leftRail{left:14px;top:140px;width:66px}
+  #leftRail button{width:66px;min-height:62px;font-size:12.5px}
+  #bottomBar{bottom:calc(92px + var(--safe-b))}
+  #selPanel{padding:13px 15px}
+  .act{flex:1 1 108px;min-width:108px}
+}
+
+/* bottom bars focus: 出兵列 / 指令列 / 選取面板 */
+#quickBar button{letter-spacing:.05em}
+#quickBar button small{margin-top:4px;letter-spacing:.03em;white-space:nowrap}
+#cmdPanel .cmdGrid{align-items:stretch}
+.act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.act b{word-break:keep-all}
+.act small{word-break:keep-all}
+#selSub{word-break:keep-all}
+@media (orientation:portrait){
+  #bottomBar{gap:8px}
+  #selPanel{padding:12px 14px}
+  #selName{margin-bottom:2px}
+  #cmdPanel{padding:11px}
+  #cmdPanel .cmdGrid{gap:9px}
+  .act{min-height:60px;padding:9px 5px;line-height:1.45}
+  .act small{margin-top:4px;line-height:1.5}
+  #quickBar{gap:7px;padding:8px}
+  #quickBar button{min-height:64px;line-height:1.4}
+  #quickBar button small{font-size:11px;margin-top:4px}
+}
 </style>
 </head>
 <body>
@@ -486,7 +680,7 @@ h1.logo{margin:0;font-size:clamp(38px,7vw,72px);letter-spacing:.14em;font-weight
   <div class="menuInner">
     <div class="logoSub serif">REAL-TIME STRATEGY</div>
     <h1 class="logo serif">烽火 <span class="logoEn">EMPIRES</span></h1>
-    <p class="tagline">輕鬆對戰版：村民自動採集糧食與木材，你只要蓋幾棟建築、一鍵出兵、按下進攻。摧毀敵方主城獲勝，一局約 10–15 分鐘。</p>
+    <p class="tagline">村民自動採集，你只要蓋建築、一鍵出兵、進攻。<br>摧毀敵方主城獲勝，一局約 10–15 分鐘。</p>
     <div class="secT">選擇文明</div>
     <div id="civGrid"></div>
     <div class="secT">對局設定</div>
@@ -496,7 +690,7 @@ h1.logo{margin:0;font-size:clamp(38px,7vw,72px);letter-spacing:.14em;font-weight
       <button id="loadBtn" style="margin-top:20px;padding:13px 20px">讀取存檔</button>
       <button id="helpBtn" style="margin-top:20px;padding:13px 20px">玩法說明</button>
     </div>
-    <p class="note">玩法：底部按鈕一鍵出兵，「進攻」全軍自動攻向敵方主城，「防守」全軍回防。步兵剋騎兵、弓兵剋步兵、騎兵剋弓兵、攻城剋建築。手機單指拖曳移動鏡頭、點選單位；電腦左鍵選取、右鍵命令、滾輪縮放、WASD 平移。四人線上多人在上方「建立房間」。</p>
+    <p class="note">步兵剋騎兵 · 弓兵剋步兵 · 騎兵剋弓兵 · 攻城剋建築<br>手機拖曳移動鏡頭，點選單位下令；電腦右鍵命令、滾輪縮放。</p>
   </div>
 </div>
 
@@ -5140,7 +5334,7 @@ function recomputeMods(s){const m={gather:{food:1,wood:1,gold:1,stone:1},farm:1,
     m.unitHp*=1.09;m.unitAtk*=1.09;m.buildingHp*=1.2;m.popBonus+=10}
   s.mods=m}
 function costStr(cost){return Object.keys(cost).filter(k=>cost[k]>0)
-  .map(k=>RESN[k]+" "+cost[k]).join(" · ")}
+  .map(k=>({food:"糧",wood:"木",gold:"金",stone:"石"}[k]||RESN[k])+cost[k]).join("  ")}
 function canAfford(s,cost){for(const k in cost)if(s.res[k]<cost[k])return false;return true}
 function pay(s,cost){for(const k in cost)s.res[k]-=cost[k]}
 function refund(s,cost,frac){for(const k in cost)s.res[k]+=Math.floor(cost[k]*(frac==null?1:frac))}
@@ -9371,7 +9565,7 @@ function updateTopbar(){if(!G||!G.sides)return;const s=G.sides[G.localSide];
     _setText(r.res[res],"res"+res,String(Math.floor(s.res[res])),last);
   _setText(r.pop,"pop",String(s.pop),last);
   _setText(r.popCap,"popCap","/"+s.popCap,last);
-  _setText(r.age,"age",AGES[s.age].name+" "+roman(s.age)+"/III",last);
+  _setText(r.age,"age",AGES[s.age].name+" "+roman(s.age),last);
   _setText(r.time,"time",fmtTime(G.time),last);
   _setText(r.pause,"pause",G.paused?"▶":"❚❚",last);
   _setText(r.speed,"speed",G.speed+"×",last);
@@ -9387,8 +9581,8 @@ function updateObjective(){if(!G||!G.sides)return;const s=G.sides[G.localSide];
   let txt="";
   if(G.over)txt=G.winner===s.team?"勝利！":"戰敗";
   else{const enemies=G.sides.filter(e=>e.alive&&isEnemy(G.localSide,e.idx));
-    txt="摧毀敵方主城（剩 "+enemies.length+"）· 剩餘 "+
-      fmtTime(Math.max(0,MATCH_LIMIT-G.time))}
+    txt="摧毀敵方主城"+(enemies.length>1?"（剩 "+enemies.length+"）":"")+
+      "  ·  "+fmtTime(Math.max(0,MATCH_LIMIT-G.time))}
   const el=$("#objective");
   if(el.textContent!==txt)el.textContent=txt}
 function goHome(){const tc=G.buildings.find(b=>b.side===G.localSide&&b.type==="tc"&&b.hp>0);
@@ -9434,15 +9628,16 @@ function updateProdBar(){const bar=$("#prodBar");if(!G.sides)return;
     const q=b.queue[0];
     items.push({b:b,name:queueItemName(s,q),
       pct:clamp(Math.round((1-q.t/q.total)*100),0,100),n:b.queue.length});
-    if(items.length>=6)break}
+    if(items.length>=3)break}
   const shown=items;
-  const label=it=>BUILDINGS[it.b.type].name+"："+it.name+" "+it.pct+"%"+
-    (it.n>1?"（+"+(it.n-1)+"）":"");
+  const label=it=>it.name+"  "+it.pct+"%"+
+    (it.n>1?"  +"+(it.n-1):"");
   /* rebuild only when the list composition changes; progress %
      updates in place so buttons never vanish under a tap */
   const sig=shown.map(it=>it.b.id+":"+it.name+":"+it.n).join("|");
   if(sig!==_prodSig){_prodSig=sig;
-    bar.innerHTML=shown.map((it,i)=>'<button data-i="'+i+'">'+
+    bar.innerHTML=shown.map((it,i)=>'<button data-i="'+i+'" title="'+
+      BUILDINGS[it.b.type].name+'">'+
       label(it)+"</button>").join("");
     _prodBtns=Array.from(bar.querySelectorAll("button"));
     _prodBtns.forEach((btn,i)=>btn.onclick=()=>{
@@ -9491,8 +9686,8 @@ function buildQuickBar(){const bar=$("#quickBar");if(!bar||!G.sides)return;
   const slots=[["inf","步兵"],["arch","弓兵"],["cav","騎兵"],["siege","攻城"]];
   bar.innerHTML=slots.map(x=>'<button data-q="'+x[0]+'">'+x[1]+
       '<small></small></button>').join("")+
-    '<button class="qAtk" data-q="atk">⚔ 進攻<small>全軍出擊</small></button>'+
-    '<button class="qDef" data-q="def">🛡 防守<small>回防主城</small></button>';
+    '<button class="qAtk" data-q="atk">⚔ 進攻</button>'+
+    '<button class="qDef" data-q="def">🛡 防守</button>';
   _quickRefs={};
   bar.querySelectorAll("[data-q]").forEach(btn=>{
     _quickRefs[btn.dataset.q]=btn;
@@ -9510,7 +9705,7 @@ function refreshQuickBar(){if(!_quickRefs||!G||!G.sides)return;
     const def=UNITS[type],cost=unitCost(s,type);
     const sub=btn.querySelector("small");
     const txt=s.age<(def.age||1)?AGES[def.age].name+"解鎖":
-      UNITS[type].name+" "+costStr(cost);
+      costStr(cost);
     if(sub.textContent!==txt)sub.textContent=txt;
     btn.style.opacity=(s.age>=(def.age||1)&&canAfford(s,cost))?"":".55"}}
 function buildLeftRail(){const rail=$("#leftRail");
@@ -9605,12 +9800,12 @@ function setInputMode(m){if(m!=="camera")closeHudPanels(null,true);
   G.inputMode=m;
   $("#railBox").classList.toggle("on",m==="box");
   const hint=$("#modeHint");
-  if(m==="box"){hint.textContent="框選模式：拖曳圈選單位（再按一次框選回到鏡頭模式）";
+  if(m==="box"){hint.textContent="框選：拖曳圈選單位";
     hint.classList.remove("hidden")}
-  else if(m==="patrol"){hint.textContent="巡邏模式：點選巡邏目的地";hint.classList.remove("hidden")}
-  else if(m==="route"){hint.textContent="路線模式：依序點選路點，按「出發」執行";hint.classList.remove("hidden")}
-  else if(m==="rally"){hint.textContent="集結點模式：點地面或資源區設定集結點";hint.classList.remove("hidden")}
-  else if(m==="ping"){hint.textContent="標記模式：點地圖位置發送標記給隊友";hint.classList.remove("hidden")}
+  else if(m==="patrol"){hint.textContent="巡邏：點選目的地";hint.classList.remove("hidden")}
+  else if(m==="route"){hint.textContent="路線：依序點選路點";hint.classList.remove("hidden")}
+  else if(m==="rally"){hint.textContent="集結點：點地面設定";hint.classList.remove("hidden")}
+  else if(m==="ping"){hint.textContent="標記：點地圖位置";hint.classList.remove("hidden")}
   else hint.classList.add("hidden")}
 /* ---------------- selection & command panel ---------------- */
 function selectEntities(ids){G.selection=ids.filter(id=>entById(id));
@@ -9699,12 +9894,7 @@ function renderSelection(){selDirty=false;if(!G||!G.sides)return;
       "<br>村民 "+sideUnits(G.localSide).filter(u=>u.type==="villager").length+
       " · 軍隊 "+sideUnits(G.localSide).filter(u=>u.type!=="villager"&&u.type!=="boat").length+
       " · 建築 "+sideBuildings(G.localSide).length+"</div></div></div>";
-    acts=[actBtn("建築","建造新建築",()=>toggleBuildPalette()),
-      actBtn("⚔ 全軍進攻","攻向敵方主城",()=>quickAttack()),
-      actBtn("🛡 全軍防守","回防主城",()=>quickDefend()),
-      actBtn(s.age<MAX_AGE?"升級至"+AGES[s.age+1].name:"城堡時代",
-        s.age<MAX_AGE?roman(s.age)+" → "+roman(s.age+1)+"｜"+costStr(AGES[s.age+1].cost):"已達最高時代",
-        ()=>showAgeUp(),{disabled:s.age>=MAX_AGE})];
+    acts=[];
   }else if(sel.length===1&&sel[0].kind==="building"){
     const b=sel[0],def=BUILDINGS[b.type],mine=b.side===G.localSide;
     if(mine)bld={b:b,def:def};
@@ -9718,7 +9908,7 @@ function renderSelection(){selDirty=false;if(!G||!G.sides)return;
         const nm=q.kind==="age"?(AGES[s.age+1]||AGES[MAX_AGE]).name:(UNITS[q.key]||{}).name;
         return '<button class="qitem" data-q="'+i+'" title="點按取消，長按提前">'+nm+
           (i===0?'<span class="bar"><i style="width:'+Math.round((1-q.t/q.total)*100)+'%"></i></span>':"")+"</button>"}).join("")+
-        '<span>點佇列項目可取消退款</span></div>':"");
+        '<span>點按取消</span></div>':"");
     panel.querySelectorAll("[data-q]").forEach(btn=>{
       let pressT=null;const idx=+btn.dataset.q;
       btn.onclick=()=>{issueCommand({side:G.localSide,type:"cancelQueue",buildingId:b.id,index:idx});
@@ -9728,7 +9918,7 @@ function renderSelection(){selDirty=false;if(!G||!G.sides)return;
         toast("已提前生產");selDirty=true},550)};
       btn.onpointerup=()=>{if(pressT)clearTimeout(pressT)}});
     if(mine){acts=buildingActions(b);
-      if(b.progress<1)acts.unshift(actBtn("派村民建造","選取閒置村民前往",()=>{
+      if(b.progress<1)acts.unshift(actBtn("派村民建造","",()=>{
         const idle=sideUnits(G.localSide).filter(u=>u.type==="villager"&&u.state==="idle");
         if(idle.length)issueCommand({side:G.localSide,type:"repair",buildingId:b.id,units:idle.map(u=>u.id)});
         else toast("沒有閒置村民")}))}
@@ -9737,15 +9927,15 @@ function renderSelection(){selDirty=false;if(!G||!G.sides)return;
     const byType={};units.forEach(u=>byType[u.type]=(byType[u.type]||0)+1);
     const first=units[0];
     const title=units.length===1?UNITS[first.type].name:
-      Object.keys(byType).map(t=>UNITS[t].name+"×"+byType[t]).join("、");
+      "部隊 ×"+units.length;
     const hpSum=units.reduce((a,u)=>a+u.hp,0),hpMax=units.reduce((a,u)=>a+u.maxHp,0);
     panel.innerHTML='<div id="selHead"><div id="selIcon">'+(first?UNITS[first.type].icon:"⚔")+"</div><div>"+
       '<div id="selName">'+title+"</div>"+
       '<div id="selSub">'+(units.length===1?UNITS[first.type].desc+
-        (COUNTER_INFO[UNITS[first.type].tag]?"<br>["+COUNTER_INFO[UNITS[first.type].tag][0]+
-          "] 強："+COUNTER_INFO[UNITS[first.type].tag][1]+" · 弱："+COUNTER_INFO[UNITS[first.type].tag][2]:"")+
+        (COUNTER_INFO[UNITS[first.type].tag]?"<br>剋："+COUNTER_INFO[UNITS[first.type].tag][1]+"　弱："+COUNTER_INFO[UNITS[first.type].tag][2]:"")+
         "<br>"+stateText(first):
-        "共 "+units.length+" 個單位 · "+(()=>{
+        Object.keys(byType).map(t=>UNITS[t].name+" ×"+byType[t]).join("  ·  ")+
+        "<br>"+(()=>{
           const dist={};units.forEach(u=>{
             const k=u.state==="gather"&&u.order?
               "採集"+RESN[(nodeById(u.order.nodeId)||{}).res||"food"]:
@@ -9760,7 +9950,7 @@ function renderSelection(){selDirty=false;if(!G||!G.sides)return;
   }
   const actHtml=(a,i)=>'<button class="act'+(a.on?" on":"")+'" data-act="'+i+'"'+
     (a.disabled?" disabled":"")+">"+(a.q?'<span class="q">'+a.q+"</span>":"")+
-    "<b>"+a.label+"</b><small>"+a.sub+"</small></button>";
+    "<b>"+a.label+"</b>"+(a.sub?"<small>"+a.sub+"</small>":"")+"</button>";
   if(bld&&acts.length){
     /* the building's own interface: title + status, then grouped
        sections with production first — no extra tap to reach it */
@@ -9776,7 +9966,9 @@ function renderSelection(){selDirty=false;if(!G||!G.sides)return;
         return items.length?'<div class="cmdGroup"><h5>'+g+
           '</h5><div class="cmdGrid">'+
           items.map(x=>actHtml(x[0],x[1])).join("")+"</div></div>":""}).join("");
-  }else cmd.innerHTML='<div class="cmdGrid">'+acts.map(actHtml).join("")+"</div>";
+  }else cmd.innerHTML=acts.length?'<div class="cmdGrid">'+
+      acts.map(actHtml).join("")+"</div>":"";
+  cmd.classList.toggle("hidden",!acts.length);
   cmd.querySelectorAll("[data-act]").forEach(btn=>btn.onclick=()=>{
     AudioSys.init();acts[+btn.dataset.act].fn();selDirty=true});
 }
@@ -9785,11 +9977,11 @@ function unitActions(units){const ids=units.map(u=>u.id);
   const hasMil=units.some(u=>u.type!=="villager"&&u.type!=="boat");
   const acts=[];
   if(hasVill){
-    acts.push(actBtn("建築","開啟建築選單",()=>toggleBuildPalette(true)));
+    acts.push(actBtn("建築","",()=>toggleBuildPalette(true)));
     for(const r of["food","wood"])
-      acts.push(actBtn("採集"+RESN[r],"前往最近"+RESN[r]+"區",()=>
+      acts.push(actBtn("採集"+RESN[r],"",()=>
         issueCommand({side:G.localSide,type:"gatherRes",res:r,units:ids})));
-    acts.push(actBtn("修復","修復最近受損建築",()=>{
+    acts.push(actBtn("修復","",()=>{
       const hurt=sideBuildings(G.localSide)
         .filter(b=>b.hp<b.maxHp||b.progress<1)
         .sort((a,b)=>dist2(a.x,a.z,units[0].x,units[0].z)-
@@ -9799,15 +9991,15 @@ function unitActions(units){const ids=units.map(u=>u.id);
       else toast("沒有需要修復的建築")}));
   }
   if(hasMil){
-    acts.push(actBtn("攻擊移動","遇敵自動交戰",()=>{G.stance="attackmove";
+    acts.push(actBtn("攻擊移動","遇敵交戰",()=>{G.stance="attackmove";
       toast("攻擊移動：點選目標地點")},{on:G.stance==="attackmove"}));
-    acts.push(actBtn("移動","不主動交戰",()=>{G.stance="move";
+    acts.push(actBtn("移動","不交戰",()=>{G.stance="move";
       toast("移動：點選目標地點")},{on:G.stance==="move"}));
-    acts.push(actBtn("防禦駐守","原地迎敵",()=>
+    acts.push(actBtn("防禦駐守","",()=>
       issueCommand({side:G.localSide,type:"hold",units:ids})));
-    acts.push(actBtn("回防主城","回主城集結",()=>quickDefend()));
+    acts.push(actBtn("回防主城","",()=>quickDefend()));
   }
-  acts.push(actBtn("停止","取消指令（村民會自動復工）",()=>
+  acts.push(actBtn("停止","取消指令",()=>
     issueCommand({side:G.localSide,type:"stop",units:ids})));
   return acts}
 function buildingActions(b){const s=G.sides[G.localSide],acts=[];
@@ -9815,8 +10007,8 @@ function buildingActions(b){const s=G.sides[G.localSide],acts=[];
   const addTrain=(item)=>{
     const def=UNITS[item];
     acts.push(actBtn(def.icon+" "+def.name,
-      (s.age<(def.age||1)?AGES[def.age].name+"解鎖":def.desc)+
-      " "+costStr(unitCost(s,item)),()=>{
+      s.age<(def.age||1)?AGES[def.age].name+"解鎖":
+      costStr(unitCost(s,item)),()=>{
       if(issueCommand({side:G.localSide,type:"train",buildingId:b.id,
           item:item,count:1}))AudioSys.play("click")},
       {disabled:under||s.age<(def.age||1),group:"生產"}))};
@@ -9825,16 +10017,16 @@ function buildingActions(b){const s=G.sides[G.localSide],acts=[];
     if(def.from===b.type||(t===r.inf&&b.type==="castle"))addTrain(t)}
   if(b.type==="tc"&&s.age<MAX_AGE){const next=AGES[s.age+1];
     acts.push(actBtn("升級至"+next.name,
-      roman(s.age)+" → "+roman(s.age+1)+"｜"+costStr(next.cost)+"｜全軍與採集強化",
+      costStr(next.cost)+"　全軍強化",
       ()=>showAgeUp(),{group:"生產"}))}
   if(acts.some(a=>a.group==="生產"))
-    acts.push(actBtn("設定集結點","新兵出生後前往的位置",
+    acts.push(actBtn("設定集結點","",
       ()=>{G.rallyBuilding=b.id;setInputMode("rally")}));
-  if(b.queue.length)acts.push(actBtn("停止生產","取消全部佇列並退款",()=>{
+  if(b.queue.length)acts.push(actBtn("停止生產","取消佇列",()=>{
     for(let i=b.queue.length-1;i>=0;i--)
       issueCommand({side:G.localSide,type:"cancelQueue",buildingId:b.id,index:i});
     selDirty=true}));
-  if(b.hp<b.maxHp)acts.push(actBtn("修復建築","派村民修復",()=>{
+  if(b.hp<b.maxHp)acts.push(actBtn("修復建築","",()=>{
     const vills=sideUnits(G.localSide)
       .filter(u=>u.type==="villager"&&u.state!=="build").slice(0,3);
     if(vills.length)issueCommand({side:G.localSide,type:"repair",
@@ -10855,8 +11047,7 @@ function buildMenu(){
       flagHTML(k)+'<span class="cname"><b>'+c.name+'</b> <span class="en">'+
       c.en+"</span></span></button>"}).join("")+
     '<div id="civDetail"><b>'+CIVS[SETTINGS.civ].name+"</b>　"+
-    CIVS[SETTINGS.civ].desc+'<div class="uniq">'+CIVS[SETTINGS.civ].uniq+
-    "</div></div>";
+    CIVS[SETTINGS.civ].desc+"</div>";
   document.querySelectorAll("[data-civ]").forEach(el=>el.onclick=()=>{
     SETTINGS.civ=el.dataset.civ;AudioSys.init();AudioSys.play("select");
     buildMenu();buildPreview()});
@@ -10867,9 +11058,9 @@ function buildMenu(){
   const civOpts=[["random","隨機"]].concat(Object.keys(CIVS).map(k=>[k,CIVS[k].name]));
   $("#setGrid").innerHTML=
    '<div class="setBox"><label>對手文明</label>'+segHTML("opponent",civOpts,SETTINGS.opponent)+"</div>"+
-   '<div class="setBox"><label>AI 難度（決策能力分級）</label>'+segHTML("diff",
+   '<div class="setBox"><label>AI 難度</label>'+segHTML("diff",
      Object.keys(DIFFS).map(k=>[k,DIFFS[k].name]),SETTINGS.diff)+"</div>"+
-   '<div class="setBox"><label>敵方 AI 數量</label>'+segHTML("aiCount",
+   '<div class="setBox"><label>敵方數量</label>'+segHTML("aiCount",
      [[1,"1 個"],[2,"2 個混戰"],[3,"3 個混戰"]],SETTINGS.aiCount)+"</div>"+
    '<div class="setBox"><label>地圖類型</label>'+segHTML("mapType",
      Object.keys(MAPTYPES).map(k=>[k,MAPTYPES[k].name]),SETTINGS.mapType)+"</div>"+
@@ -10879,7 +11070,7 @@ function buildMenu(){
      [[1,"1×"],[2,"2×"],[3,"3×"]],SETTINGS.speed)+"</div>"+
    '<div class="setBox"><label>畫質</label>'+segHTML("quality",
      [["low","效能"],["medium","平衡"],["high","高畫質"],["ultra","極致"]],QUALITY)+"</div>"+
-   '<div class="setBox"><label>四人線上多人</label>'+
+   '<div class="setBox"><label>線上多人（最多四人）</label>'+
      '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
      '<input id="playerName" placeholder="你的名稱" maxlength="12" style="flex:1;min-width:110px;min-height:38px;border-radius:6px;border:1px solid #57665e;background:#10181a;color:var(--parch);padding:4px 10px">'+
      '<button id="createRoomBtn" class="gold">建立房間</button></div>'+
@@ -10890,7 +11081,7 @@ function buildMenu(){
        "你正在 "+INAPP_NAME+" 內建瀏覽器開啟，它常擋下連線、會加不了房間。"+
        "請點右上角「…」→「用 Chrome 開啟」，或複製連結貼到 Chrome 再輸入房號；房主也請用 Chrome。</div>":"")+
      '<div class="netStage" style="color:var(--gold2);font-size:12.5px;margin-top:6px"></div>'+
-     '<div style="color:var(--mut);font-size:11.5px;margin-top:6px">1v1 / 四人混戰 / 2v2 / 合作對 AI · 房主權威同步</div></div>';
+     '</div>';
   document.querySelectorAll("[data-seg]").forEach(seg=>{
     seg.querySelectorAll("button").forEach(btn=>btn.onclick=()=>{
       const key=seg.dataset.seg;let val=btn.dataset.val;
@@ -10939,17 +11130,15 @@ function buildPreview(){if(G&&G.mode==="playing"&&$("#menu").classList.contains(
 /* ---------------- modals ---------------- */
 function showModal(html){closeHudPanels();const m=$("#modal");m.innerHTML=html;m.classList.remove("hidden")}
 function hideModal(){$("#modal").classList.add("hidden");$("#modal").innerHTML=""}
-function showHelp(){showModal('<div class="card"><h2 class="serif">烽火 <span class="logoEn">EMPIRES</span> · 玩法說明</h2>'+
+function showHelp(){showModal('<div class="card"><h2 class="serif">玩法說明</h2>'+
  '<div class="helpGrid">'+
- "<b>目標</b>：摧毀敵方主城獲勝；15 分鐘未分勝負，以軍力與建築判定。一局約 10–15 分鐘。<br>"+
- "<b>經濟自動</b>：只有糧食與木材。村民自動採集、自動建造、主城自動補村民，你不用管人民。<br>"+
- "<b>一鍵出兵</b>：底部按鈕直接生產步兵／弓兵／騎兵／攻城；「⚔ 進攻」全軍自動攻向敵方主城，「🛡 防守」全軍回防。<br>"+
- "<b>剋制</b>：步兵剋騎兵、長矛剋騎兵最強、弓兵剋步兵、騎兵剋弓兵、衝車與火炮剋建築。<br>"+
- "<b>建築</b>：住宅（人口）、農田（糧食）、兵營（步兵弓兵）、騎兵營、火炮工坊、哨塔、城牆城門、要塞。點「建築」拖到地圖上放置。<br>"+
- "<b>時代</b>：初始 → 城鎮 → 城堡，共三個時代。升級解鎖新兵種，全軍與採集一起強化。<br>"+
- "<b>手機</b>：單指拖曳移動鏡頭、點選單位、點地面移動；雙指縮放旋轉；「框選」拖曳圈選部隊。<br>"+
- "<b>電腦</b>：左鍵選取、拖曳框選、右鍵命令、滾輪縮放、WASD 平移、Q/E 旋轉、放置建築時滾輪旋轉方向。<br>"+
- "<b>多人</b>：主選單建立／加入房間，最多四人，房主權威同步。</div>"+
+ "<p><b>目標</b>　摧毀敵方主城獲勝；15 分鐘未分勝負，以軍力判定。</p>"+
+ "<p><b>經濟</b>　只有糧食與木材，村民自動採集與建造，不用管人民。</p>"+
+ "<p><b>出兵</b>　底部按鈕一鍵生產；「進攻」全軍攻向敵方主城，「防守」回防。</p>"+
+ "<p><b>剋制</b>　步兵剋騎兵、弓兵剋步兵、騎兵剋弓兵、攻城剋建築。</p>"+
+ "<p><b>時代</b>　初始 → 城鎮 → 城堡，升級解鎖新兵種並強化全軍。</p>"+
+ "<p><b>操作</b>　手機拖曳移鏡頭、點選下令；電腦右鍵命令、滾輪縮放、WASD 平移。</p>"+
+ "<p><b>多人</b>　主選單建立或加入房間，最多四人。</p></div>"+
  '<div class="row"><button class="gold" onclick="hideModal()">知道了</button></div></div>')}
 function roman(n){return["","I","II","III","IV","V"][n]||n}
 function showAgeUp(){const s=G.sides[G.localSide];
