@@ -2187,14 +2187,38 @@ function buildTrain(parent,x,y,z,side,zone,ox){
     colZ(ex,-1.62,-0.6,0.11,3.85);colZ(ex,0.6,1.62,0.11,3.85);
    }
   });
-  /* 車頂（ clerestory 高側窗式 ） */
+  /* 車頂（ clerestory 高側窗式 ）：簷口封板 + 高側牆 + 兩端封牆，
+     屋頂與車身之間不留縫、不透光 */
   [1,-1].forEach(function(sd){
    var slab=box(g,cx,3.98,sd*1.28,8.45,0.13,1.0,mat(0x2c262c,0.75,0.3));
    slab.rotation.x=sd*0.5;
-   box(g,cx,3.87,sd*1.68,8.4,0.09,0.07,M.brass,{shadow:false});
+   box(g,cx,3.86,sd*1.63,8.45,0.26,0.09,redDark,{shadow:false}); /* 簷口封板 */
+   box(g,cx,3.78,sd*1.69,8.45,0.07,0.07,M.brass,{shadow:false});  /* 簷口銅槽 */
+   box(g,cx,4.16,sd*0.98,8.45,0.36,0.09,red,{shadow:false});     /* clerestory 側牆 */
+   for(var cw=-3.68;cw<=3.7;cw+=1.05){                            /* 高側窗 */
+    plane(g,cx+cw,4.17,sd*1.03,0.72,0.2,M.glassWarm,{ry:sd>0?0:Math.PI});
+    box(g,cx+cw,4.17,sd*1.035,0.05,0.2,0.03,M.woodDark,{shadow:false});
+   }
   });
   box(g,cx,4.22,0,8.45,0.16,1.9,mat(0x33262a,0.8,0.25));
   box(g,cx,4.08,0,8.45,0.14,2.05,M.woodDark,{shadow:false});
+  /* 兩端屋頂封牆（照屋頂剖面）+ 封牆小窗 */
+  [cx-4.1,cx+4.1].forEach(function(ex,ei){
+   var gs=new THREE.Shape();
+   gs.moveTo(-1.66,3.7);gs.lineTo(1.66,3.7);gs.lineTo(0.9,4.26);
+   gs.lineTo(1.0,4.33);gs.lineTo(-1.0,4.33);gs.lineTo(-0.9,4.26);
+   gs.closePath();
+   var gable=new THREE.Mesh(new THREE.ExtrudeGeometry(gs,
+    {depth:0.12,bevelEnabled:false}),red);
+   gable.rotation.y=Math.PI/2;gable.position.set(ex-0.06,0,0);
+   gable.castShadow=false;gable.receiveShadow=true;g.add(gable);
+   var terminal=(ei===0&&idx===0)||(ei===1&&idx===2);
+   var out=(ex<cx?-1:1);
+   plane(g,ex+out*0.075,4.08,0,0.62,0.3,
+    terminal?M.glassWarm:mat(0x1c1a20,0.5,0.2),
+    {ry:out>0?Math.PI/2:-Math.PI/2});
+   box(g,ex+out*0.075,4.08,0,0.04,0.34,0.05,M.woodDark,{shadow:false});
+  });
   [-3.2,-1.6,0,1.6,3.2].forEach(function(vx){
    cyl(g,cx+vx,4.38,0,0.14,0.19,0.2,M.brassDark,{seg:10,shadow:false});
    sph(g,cx+vx,4.51,0,0.16,M.brassDark,{sy:0.6,seg:10,shadow:false});
@@ -2731,13 +2755,7 @@ function archWindow(parent,x,y,z,w,h,ry,warm){
  return g;
 }
 function makeTrack(parent,z){
- box(parent,0,-0.86,z,46,0.14,2.9,M.gravel,{shadow:false});
- for(var sx=-22.4;sx<=22.4;sx+=1.05)
-  box(parent,sx,-0.76,z,0.55,0.09,2.3,M.woodDark,{shadow:false});
- [-0.75,0.75].forEach(function(dz){
-  box(parent,0,-0.68,z+dz,46,0.07,0.2,M.iron,{shadow:false});
-  box(parent,0,-0.60,z+dz,46,0.12,0.11,M.steel,{shadow:false});
- });
+ makeTrackRun(parent,0,z,44.8);
 }
 function luggageCart(parent,x,z,ry,zone){
  var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;parent.add(g);
@@ -2806,18 +2824,36 @@ function photoFrame(parent,x,y,z,w,h,ry,hue){
  return g;
 }
 
-/* ---------- 軌道 / 隧道 / 月台邊緣 ---------- */
+/* ---------- 軌道 / 隧道 / 月台邊緣 ----------
+   軌距與列車車輪一致：輪心在軌道中心 ±1.15（動輪 ±1.18、輪緣內側），
+   鋼軌頂面 y=-0.905 正好承接輪箍底（車組 y=-0.92 + 輪底 local 0.015）。
+   道床頂 -1.14、枕木頂 -1.05、鋼軌底座/腹板/軌頭三段斷面。 */
 function makeTrackRun(parent,cx,cz,len){
- plane(parent,cx,-0.915,cz,len,3.1,M.gravel,{rx:-Math.PI/2});
- var n=Math.max(2,Math.floor(len/1.05));
- var inst=new THREE.InstancedMesh(new THREE.BoxGeometry(0.55,0.09,2.3),M.woodDark,n);
- var mtx=new THREE.Matrix4();
- for(var i=0;i<n;i++){mtx.setPosition(cx-len/2+0.55+i*1.05,-0.955,cz);
-  inst.setMatrixAt(i,mtx);}
+ var ballastM=mat(0x8f887e,1,0,TEX.gravel);
+ box(parent,cx,-1.22,cz,len,0.16,3.9,ballastM,{shadow:false});
+ [-1,1].forEach(function(sd){                 /* 道床邊坡 */
+  var sh=box(parent,cx,-1.31,cz+sd*2.12,len,0.12,0.85,ballastM,{shadow:false});
+  sh.rotation.x=sd*0.5;});
+ var sleeperM=mat(0xa5835f,0.94,0,TEX.woodDark);
+ var n=Math.max(2,Math.floor(len/0.92));
+ var inst=new THREE.InstancedMesh(new THREE.BoxGeometry(0.55,0.09,3.1),sleeperM,n);
+ var plates=new THREE.InstancedMesh(new THREE.BoxGeometry(0.4,0.035,0.4),
+  mat(0x4a3c30,0.7,0.5),n*2);
+ var mtx=new THREE.Matrix4(),pi=0;
+ for(var i=0;i<n;i++){
+  var sx=cx-len/2+0.46+i*0.92;
+  mtx.setPosition(sx,-1.095,cz);inst.setMatrixAt(i,mtx);
+  [-1.15,1.15].forEach(function(dz){
+   mtx.setPosition(sx,-1.032,cz+dz);plates.setMatrixAt(pi++,mtx);});
+ }
  inst.instanceMatrix.needsUpdate=true;inst.receiveShadow=true;inst.frustumCulled=false;parent.add(inst);
- [-0.75,0.75].forEach(function(dz){
-  box(parent,cx,-0.925,cz+dz,len,0.06,0.2,M.iron,{shadow:false});
-  box(parent,cx,-0.885,cz+dz,len,0.05,0.11,M.steel,{shadow:false});
+ plates.instanceMatrix.needsUpdate=true;plates.frustumCulled=false;parent.add(plates);
+ var railBaseM=mat(0x5a4636,0.62,0.6),railWebM=mat(0x6a5a48,0.55,0.7),
+  railHeadM=mat(0xc2c9d2,0.26,0.9,null,0x232830,0.5);
+ [-1.15,1.15].forEach(function(dz){
+  box(parent,cx,-1.025,cz+dz,len,0.05,0.24,railBaseM,{shadow:false});
+  box(parent,cx,-0.97,cz+dz,len,0.06,0.08,railWebM,{shadow:false});
+  box(parent,cx,-0.9325,cz+dz,len,0.055,0.15,railHeadM,{shadow:false});
  });
 }
 /* 隧道：拱形磚石洞口通往外面黑暗，內壁與燈光越深越暗，遠處只剩訊號微光 */
@@ -2854,14 +2890,14 @@ function buildTunnel(parent,x1,x2,cz,zone,portalX,headwall){
  var floorGeo=new THREE.PlaneGeometry(len,7.6,56,1);
  floorGeo.rotateX(-Math.PI/2);tunnelShade(floorGeo,portalEast,len);
  var floor=new THREE.Mesh(floorGeo,floorMat);
- floor.position.set(cx,-0.93,cz);floor.receiveShadow=true;parent.add(floor);
+ floor.position.set(cx,-1.32,cz);floor.receiveShadow=true;parent.add(floor);
  /* 兩側直牆（磚石，漸暗）+ 牆腳混凝土 */
  [cz-3.35,cz+3.35].forEach(function(wz){
-  var wg=new THREE.BoxGeometry(len,3.65,0.7,56,1,1);
+  var wg=new THREE.BoxGeometry(len,4.05,0.7,56,1,1);
   tunnelShade(wg,portalEast,len);
   var wall=new THREE.Mesh(wg,wallMat);
-  wall.position.set(cx,0.87,wz);wall.receiveShadow=true;parent.add(wall);
-  box(parent,cx,0.1,wz+(wz<cz?0.42:-0.42),len,1.0,0.16,
+  wall.position.set(cx,0.68,wz);wall.receiveShadow=true;parent.add(wall);
+  box(parent,cx,-0.35,wz+(wz<cz?0.42:-0.42),len,1.9,0.16,
    mat(0x4c4741,0.97,0,TEX.concrete),{shadow:false});
   if(zone)addCol(zone,parent.position.x+cx,wz,len/2,0.4,5.8);
  });
@@ -2898,7 +2934,7 @@ function buildTunnel(parent,x1,x2,cz,zone,portalX,headwall){
  /* 號誌燈：近處紅燈，黑暗深處一點微光 */
  function signal(dist,side,color,glowOp,glowSize){
   var sx=at(dist),sz=cz+side*2.55;
-  cyl(parent,sx,0.55,sz,0.05,0.06,2.9,M.iron,{seg:7,shadow:false});
+  cyl(parent,sx,0.35,sz,0.05,0.06,3.3,M.iron,{seg:7,shadow:false});
   box(parent,sx,2.15,sz,0.24,0.62,0.24,M.iron,{shadow:false});
   var lampMat=new THREE.MeshStandardMaterial({color:0x140c08,roughness:0.4,
    emissive:color,emissiveIntensity:2.6});
@@ -2915,27 +2951,28 @@ function buildTunnel(parent,x1,x2,cz,zone,portalX,headwall){
  var farGlow=glowSprite(0x7a8cb8,7,0.16);
  farGlow.position.set(capX-face*1.2,3.6,cz);parent.add(farGlow);
  /* ---- 洞口門面：石砌拱圈 + 門柱 + 拱心石 ---- */
- if(headwall){ /* 戶外側：整面磚牆開拱洞 */
+ if(headwall){ /* 戶外側：整面磚牆開拱洞（寬跨月台到遠側圍欄、高過拱頂） */
   var hs=new THREE.Shape();
-  hs.moveTo(-5.6,-1);hs.lineTo(5.6,-1);hs.lineTo(5.6,7.6);hs.lineTo(-5.6,7.6);
+  hs.moveTo(-7.6,-1.35);hs.lineTo(7.6,-1.35);hs.lineTo(7.6,8.4);hs.lineTo(-7.6,8.4);
   hs.closePath();
   var hh=new THREE.Path();
-  hh.moveTo(-3.1,-0.95);hh.lineTo(-3.1,2.7);
+  hh.moveTo(-3.1,-1.35);hh.lineTo(-3.1,2.7);
   hh.absarc(0,2.7,3.1,Math.PI,0,true);
-  hh.lineTo(3.1,-0.95);hh.closePath();
+  hh.lineTo(3.1,-1.35);hh.closePath();
   hs.holes.push(hh);
   var hw=new THREE.Mesh(new THREE.ExtrudeGeometry(hs,{depth:0.9,bevelEnabled:false}),
    M.brick);
   hw.rotation.y=Math.PI/2;
   hw.position.set(portalX+(face>0?-0.9:0),0,cz);
   hw.receiveShadow=true;parent.add(hw);
-  box(parent,portalX-face*0.45,7.75,cz,1.1,0.32,11.6,M.concrete,{shadow:false});
+  box(parent,portalX-face*0.45,8.55,cz,1.15,0.32,15.7,M.concrete,{shadow:false});
+  box(parent,portalX+face*0.12,7.92,cz,0.55,0.22,15.3,M.concrete,{shadow:false});
  }
  var stoneA=mat(0x8a7c6c,0.95,0,TEX.concrete);
  var stoneB=mat(0x77685a,0.95,0,TEX.concrete);
  [cz-3.62,cz+3.62].forEach(function(pz){
   box(parent,portalX,0.9,pz,0.95,3.6,1.15,stoneB,{shadow:false});
-  box(parent,portalX,-0.5,pz,1.05,0.85,1.4,M.concrete,{shadow:false});
+  box(parent,portalX,-0.72,pz,1.05,1.3,1.4,M.concrete,{shadow:false});
   box(parent,portalX,2.85,pz,1.05,0.34,1.42,stoneA,{shadow:false});
   /* 門柱壁燈 */
   var lx=portalX+face*0.58;
@@ -3004,18 +3041,24 @@ function buildStation(){
  /* 地板：大廳磁磚 + 月台混凝土 + 軌道坑 */
  var hallFloor=plane(g,0,0,10,46,21,M.tile,{rx:-Math.PI/2});
  hallFloor.material=M.tile;
- plane(g,0,0.02,-5.4,46,11,M.concrete,{rx:-Math.PI/2});
- box(g,0,-0.5,-10.95,46,1.0,0.35,M.concrete,{shadow:false});   /* 月台邊 */
+ plane(g,0,0.015,-5.4,46,11,M.concrete,{rx:-Math.PI/2});
+ box(g,0,-0.66,-10.95,46,1.32,0.35,M.concrete,{shadow:false});   /* 月台邊 */
  box(g,0,0.03,-10.55,46,0.05,0.5,mat(0xc8a83a,0.9,0),{shadow:false}); /* 黃線 */
- plane(g,0,-0.92,-15.3,46,8.8,M.gravel,{rx:-Math.PI/2});
- /* 三條完整鐵軌：01 紅色列車、02/03 空軌 + 島式月台 */
- makeTrack(g,-15.2);makeTrack(g,-17.8);
- makeTrackRun(g,0,-12.6,46);                 /* 紅色列車軌道 */
+ plane(g,0,-1.32,-15.3,46,8.8,M.gravel,{rx:-Math.PI/2});
+ /* 兩條完整鐵軌（同一軌距）：01 紅色列車、02 空軌，島式月台在兩軌之間 */
+ makeTrack(g,-17.0);
+ makeTrackRun(g,0,-12.6,44.8);               /* 紅色列車軌道 */
  buildTunnel(g,-118,-22.4,-12.6,Z,-22.4);    /* 西側隧道：列車真的開出去 */
  platformEdge(Z,-10.92,0);
- box(g,0,-0.46,-16.5,46,0.92,1.15,M.concrete,{shadow:false});
- box(g,0,0.03,-16.02,46,0.05,0.16,mat(0xc8a83a,0.9,0),{shadow:false});
- box(g,0,0.03,-16.98,46,0.05,0.16,mat(0xc8a83a,0.9,0),{shadow:false});
+ box(g,0,-0.66,-14.9,46,1.32,1.1,M.concrete,{shadow:false});
+ box(g,0,0.03,-14.55,46,0.05,0.16,mat(0xc8a83a,0.9,0),{shadow:false});
+ box(g,0,0.03,-15.25,46,0.05,0.16,mat(0xc8a83a,0.9,0),{shadow:false});
+ /* 東端止衝擋（01 軌道盡頭靠牆） */
+ [-13.75,-11.45].forEach(function(rz){
+  var leg=box(g,21.9,-0.55,rz,0.18,1.1,0.18,M.iron,{shadow:false});
+  leg.rotation.z=0.5;});
+ box(g,21.55,-0.18,-12.6,0.28,0.5,3.0,mat(0x7a2a26,0.6,0.4),{shadow:false});
+ box(g,21.38,-0.18,-12.6,0.08,0.2,3.0,M.white,{shadow:false});
  /* 月台邊緣安全線 + 觸覺鋪面 */
  box(g,0,0.045,-10.28,46,0.02,0.14,M.white,{shadow:false});
  for(var tx=-22;tx<=22;tx+=1.1)
@@ -3024,17 +3067,19 @@ function buildStation(){
  box(g,0,3.4,20.4,46.8,6.8,0.8,M.brick,{col:Z,wx:0,wz:20.4,top:6.8});
  [-1,1].forEach(function(sd){
   var shape=new THREE.Shape();
-  shape.moveTo(-19.6,-1);shape.lineTo(20.4,-1);shape.lineTo(20.4,6.8);
+  /* 牆體下緣 -1.4 必須低於隧道洞口下緣 -1.35：洞口一旦超出牆體輪廓，
+     ExtrudeGeometry 三角化會失效、拱門被整面封死（出口消失）。勿再封住。 */
+  shape.moveTo(-19.6,-1.4);shape.lineTo(20.4,-1.4);shape.lineTo(20.4,6.8);
   for(var vz=20.4;vz>=0;vz-=1.7){var t1=(vz-10.2)/10.2;
    shape.lineTo(vz,6.8+3.8*Math.sqrt(Math.max(0,1-t1*t1))*0.92);}
   for(var vz2=0;vz2>=-19.6;vz2-=1.63){var t2=(vz2+9.8)/9.8;
    shape.lineTo(vz2,6.8+3.2*Math.sqrt(Math.max(0,1-t2*t2))*0.92);}
-  shape.lineTo(-19.6,-1);
-  if(sd<0){ /* 西牆拱形隧道口（shape x = -world z，軌道 z=-12.6） */
+  shape.lineTo(-19.6,-1.4);
+  if(sd<0){ /* 西牆拱形隧道口（shape x = -world z，軌道 z=-12.6）：通往外面黑暗的真正出口 */
    var hole=new THREE.Path();
-   hole.moveTo(9.5,-0.95);hole.lineTo(9.5,2.7);
+   hole.moveTo(9.5,-1.35);hole.lineTo(9.5,2.7);
    hole.absarc(12.6,2.7,3.1,Math.PI,0,true);
-   hole.lineTo(15.7,-0.95);hole.closePath();
+   hole.lineTo(15.7,-1.35);hole.closePath();
    shape.holes.push(hole);}
   var wall=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:0.8,bevelEnabled:false}),M.brick);
   wall.rotation.y=Math.PI/2;wall.position.set(sd*22.6-0.4,0,0);
@@ -3102,7 +3147,7 @@ function buildStation(){
  textPlate(g,0,6.12,0.52,12.5,0.95,"CENTRAL STATION","THE LAST TRAIN TO NOWHERE",0,true);
  textPlate(g,-12.5,4.9,0.48,4.4,0.8,"DEPARTURES",null,0,false);
  textPlate(g,12.5,4.9,0.48,4.4,0.8,"ARRIVALS",null,0,false);
- textPlate(g,-12.5,4.9,-0.48,4.4,0.8,"PLATFORM 01 · 02 · 03",null,Math.PI,false);
+ textPlate(g,-12.5,4.9,-0.48,4.4,0.8,"PLATFORM 01 · 02",null,Math.PI,false);
  /* 月台遠牆 + 拱窗夜景 */
  box(g,0,3.4,-19.6,46.8,6.8,0.8,M.brick,{col:Z,wx:0,wz:-19.6,top:6.8});
  box(g,0,6.62,-19.14,46,0.24,0.18,M.brassDark,{shadow:false});
@@ -3267,7 +3312,7 @@ function buildStation(){
  textPlate(hangSign,0,-0.35,0.07,4.4,0.9,"PLATFORM 01","末班車 · 異常區域",0,false);
  textPlate(hangSign,0,-0.35,-0.07,4.4,0.9,"PLATFORM 01","末班車 · 異常區域",Math.PI,false);
  stationRefs.hangSign=hangSign;
- [[-13,"PLATFORM 02"],[13,"PLATFORM 03"]].forEach(function(cfg){
+ [[-13,"PLATFORM 02"],[13,"出口 · EXIT"]].forEach(function(cfg){
   var hs=new THREE.Group();hs.position.set(cfg[0],5.6,-4.5);g.add(hs);
   cyl(hs,-1.8,0.45,0,0.025,0.025,0.9,M.iron,{seg:6,shadow:false});
   cyl(hs,1.8,0.45,0,0.025,0.025,0.9,M.iron,{seg:6,shadow:false});
@@ -3279,7 +3324,7 @@ function buildStation(){
   ironColumn(g,cx,-6,Z,9.44);
   box(g,cx-0.6,3.3,-5.68,0.07,0.07,0.22,M.iron,{shadow:false});
   box(g,cx+0.6,3.3,-5.68,0.07,0.07,0.22,M.iron,{shadow:false});
-  textPlate(g,cx,3.3,-5.58,1.7,0.5,cx<0?"PLATFORM 02":"PLATFORM 03",null,0,false);
+  textPlate(g,cx,3.3,-5.58,1.7,0.5,cx<0?"PLATFORM 02":"EXIT",null,0,false);
   wallSconce(g,cx,4.3,-5.7,0);
  });
  /* 紅毯路線（寬 1.8 一致、平貼地面、轉角銜接、不穿柱）：
@@ -3595,6 +3640,132 @@ function findPath(fromName,toName){
  return path;
 }
 
+/* 隧道入口門面：完整廢棄車站立面 + 土丘 + 月台雨棚，不再是孤立磚牆。
+   px=門面內側面 x，face=朝向站內方向（東口 -1、西口 +1），軌道中心 z=20.35。 */
+function buildPortalFacade(parent,px,face,zone,ox){
+ var cz=20.35,ry=face>0?Math.PI/2:-Math.PI/2;
+ var stone=mat(0x8a7c6c,0.95,0,TEX.concrete),
+  stoneD=mat(0x6e6052,0.97,0,TEX.concrete),
+  earth=mat(0x3d372e,1,0,TEX.gravel),
+  darkGlass=mat(0x14161e,0.35,0.3,null,0x0a0c14,0.5);
+ /* 土丘：兩側丘體 + 拱頂上方覆土，隧道從丘下穿出 */
+ [-1,1].forEach(function(sd){
+  box(parent,px-face*6.6,2.4,cz+sd*6.9,12.5,7.6,5.8,earth,{shadow:false});
+  var slope=box(parent,px-face*6.6,6.35,cz+sd*6.9,12.5,0.5,6.4,earth,{shadow:false});
+  slope.rotation.x=sd*0.32;});
+ box(parent,px-face*6.6,7.55,cz,12.5,1.5,15.4,earth,{shadow:false});
+ box(parent,px-face*6.6,8.36,cz,12.5,0.14,15.4,mat(0x2e3626,1,0),{shadow:false});
+ var tg=new THREE.Group();tg.position.y=8.4;parent.add(tg);
+ deadTree(tg,px-face*5,cz-5.6,null,1.05);
+ deadTree(tg,px-face*8.5,cz+4.8,null,0.9);
+ /* 門面後屋頂（斜向土丘） */
+ var rf=box(parent,px-face*4.2,8.5,cz,8.6,0.22,15.3,M.roof,{shadow:false});
+ rf.rotation.z=face*0.15;
+ /* 山牆 + 圓窗 + 尖飾 */
+ box(parent,px-face*0.45,8.85,cz,0.9,0.95,4.6,M.brick,{shadow:false});
+ box(parent,px-face*0.45,9.5,cz,0.9,0.45,3.0,M.brick,{shadow:false});
+ box(parent,px+face*0.06,8.38,cz,0.3,0.18,4.9,stone,{shadow:false});
+ var ring=new THREE.Mesh(new THREE.TorusGeometry(0.44,0.09,8,22),stone);
+ ring.position.set(px+face*0.05,8.88,cz);ring.rotation.y=Math.PI/2;parent.add(ring);
+ cyl(parent,px+face*0.02,8.88,cz,0.42,0.42,0.08,darkGlass,
+  {rz:Math.PI/2,seg:20,shadow:false});
+ box(parent,px+face*0.08,8.88,cz,0.05,0.84,0.06,M.iron,{shadow:false});
+ box(parent,px+face*0.08,8.88,cz,0.05,0.06,0.84,M.iron,{shadow:false});
+ cyl(parent,px-face*0.45,9.95,cz,0.02,0.07,0.55,M.brassDark,{seg:8,shadow:false});
+ sph(parent,px-face*0.45,10.28,cz,0.09,M.brassDark,{seg:10,shadow:false});
+ /* 站名招牌 + 兩側壁燈（一側損壞熄滅） */
+ textPlate(parent,px+face*0.38,7.18,cz,7.6,1.0,"廢棄中央車站",
+  "ABANDONED CENTRAL STATION",ry,false);
+ [-4.7,4.7].forEach(function(dz,li){
+  var lz=cz+dz,lit=(li===0)===(face<0);
+  box(parent,px+face*0.3,7.42,lz,0.6,0.08,0.08,M.iron,{shadow:false});
+  cyl(parent,px+face*0.58,7.22,lz,0.05,0.2,0.24,M.iron,{seg:10,shadow:false});
+  sph(parent,px+face*0.58,7.08,lz,0.1,lit?M.lampGlow:mat(0x2a2622,0.6,0.2),
+   {shadow:false});
+  if(lit){var gl=glowSprite(0xffc478,2.4,0.5);
+   gl.position.set(px+face*0.75,7.08,lz);parent.add(gl);
+   var fl=new THREE.PointLight(0xffb85c,0.9,18,1.6);
+   fl.position.set(px+face*1.2,7.0,lz);parent.add(fl);
+   lampLights.push({light:fl,glow:gl,base:0.9,flicker:0.35,
+    seed:rand(0,100),zone:zone});}
+ });
+ /* 壁柱 + 拱窗（一側木板封釘、一側暗窗） */
+ [-1,1].forEach(function(sd){
+  var pz=cz+sd*6.9;
+  box(parent,px+face*0.28,3.52,pz,0.56,9.75,0.95,stoneD,{shadow:false});
+  box(parent,px+face*0.32,7.62,pz,0.64,0.34,1.2,stone,{shadow:false});
+  box(parent,px+face*0.32,-0.85,pz,0.64,1.1,1.2,stone,{shadow:false});
+  var wz=cz+sd*5.35;
+  box(parent,px+face*0.1,3.62,wz,0.2,3.5,1.85,stone,{shadow:false});
+  plane(parent,px+face*0.21,3.62,wz,1.45,3.1,
+   sd<0?darkGlass:M.glassCold,{ry:ry});
+  var arch=new THREE.Mesh(new THREE.TorusGeometry(0.73,0.1,8,20,Math.PI),stone);
+  arch.position.set(px+face*0.16,5.17,wz);arch.rotation.y=Math.PI/2;
+  parent.add(arch);
+  box(parent,px+face*0.24,3.62,wz,0.06,3.1,0.07,M.iron,{shadow:false});
+  [2.75,3.62,4.5].forEach(function(wy){
+   box(parent,px+face*0.24,wy,wz,0.06,0.07,1.45,M.iron,{shadow:false});});
+  box(parent,px+face*0.22,1.8,wz,0.44,0.16,2.05,stone,{shadow:false});
+  if(sd>0){ /* 木板封釘 */
+   [-0.7,0.05,0.8].forEach(function(dy,bi){
+    var plank=box(parent,px+face*0.3,3.62+dy,wz,0.06,0.34,2.1,
+     M.woodDark,{shadow:false});
+    plank.rotation.x=bi%2?0.42:-0.38;});
+  }
+ });
+ /* 破損：剝落牆面、裂縫、藤蔓、散落磚塊 */
+ [[6.1,cz-4.2,1.3,0.9],[2.2,cz+4.35,1.0,1.4],[5.6,cz+6.1,0.8,0.7],
+  [1.4,cz-6.2,1.1,0.8]].forEach(function(p){
+  box(parent,px+face*0.035,p[0],p[1],0.07,p[3],p[2],
+   mat(0x33291f,1,0),{shadow:false});});
+ [[4.6,cz-3.95,0.5],[3.1,cz+4.1,-0.4]].forEach(function(p){
+  var crack=box(parent,px+face*0.04,p[0],p[1],0.06,1.9,0.07,
+   mat(0x1e1812,1,0),{shadow:false});
+  crack.rotation.x=p[2];});
+ var vineM=mat(0x2c3d24,1,0);
+ [cz-6.25,cz-3.95,cz+4.05,cz+6.3].forEach(function(vz,vi){
+  var vlen=1.6+((vi*37)%10)*0.16;
+  cyl(parent,px+face*0.16,7.9-vlen/2,vz,0.035,0.05,vlen,vineM,
+   {seg:6,shadow:false});
+  for(var lf=0;lf<4;lf++)
+   sph(parent,px+face*0.2,7.7-lf*(vlen/4),vz+((lf%2)?0.14:-0.14),
+    0.13,vineM,{sy:0.6,seg:8,shadow:false});
+ });
+ for(var bk=0;bk<14;bk++){
+  var brick=box(parent,px+face*rand(0.7,2.4),0.07,cz-rand(2.4,6.6),
+   0.42,0.14,0.2,mat(0x6e3a30,0.95,0),{shadow:false});
+  brick.rotation.y=rand(0,3);brick.rotation.z=rand(-0.15,0.15);
+ }
+ /* 翼牆：門面連到月台後緣圍欄 */
+ box(parent,px+face*2,1.0,13.35,4.2,3.3,0.45,M.brick,{shadow:false});
+ box(parent,px+face*2,2.72,13.35,4.35,0.16,0.62,stone,{shadow:false});
+ if(zone)addCol(zone,ox+px+face*2,13.35,2.1,0.3,2.7);
+ /* 月台雨棚：門面伸出覆蓋月台端部，柱列 + 吊牌 + 吊燈 */
+ var canopy=box(parent,px+face*6.5,3.74,16.1,13,0.12,4.9,
+  mat(0x3c383e,0.9,0.15,TEX.roof),{shadow:false});
+ canopy.rotation.x=0.1;
+ box(parent,px+face*6.5,3.42,18.48,13,0.34,0.08,M.woodDark,{shadow:false});
+ var broken=box(parent,px+face*9.6,3.62,16.9,3.1,0.06,2.3,
+  mat(0x242126,0.9,0.15),{shadow:false});
+ broken.rotation.x=0.22;broken.rotation.z=0.05;
+ [2.5,5.75,9,12.25].forEach(function(d){
+  var colX=px+face*d;
+  cyl(parent,colX,1.8,14.35,0.09,0.11,3.6,M.iron,{seg:10});
+  cyl(parent,colX,0.12,14.35,0.2,0.26,0.24,M.concrete,{seg:10,shadow:false});
+  box(parent,colX,3.52,14.35,0.34,0.16,0.34,M.brassDark,{shadow:false});
+  var brace=box(parent,colX,3.3,15.1,0.07,0.07,1.7,M.iron,{shadow:false});
+  brace.rotation.x=0.62;
+  box(parent,colX,3.62,16.1,0.14,0.16,4.7,M.woodDark,{shadow:false});
+  if(zone)addCol(zone,ox+colX,14.35,0.17,0.17,3.6);
+ });
+ cyl(parent,px+face*4.5,3.32,16.1,0.025,0.025,0.55,M.iron,{seg:6,shadow:false});
+ textPlate(parent,px+face*4.5,2.82,16.1,3.6,0.65,"廢棄中央車站",
+  "ABANDONED STATION",0,false);
+ textPlate(parent,px+face*4.5,2.82,16.02,3.6,0.65,"廢棄中央車站",
+  "ABANDONED STATION",Math.PI,false);
+ hangingLamp(parent,px+face*7.2,3.18,16.1,
+  {intensity:0.75,range:13,zone:zone,flicker:0.55});
+}
 function buildExpedition(){
  var OX=EXP_OX,Z="expedition";
  var g=new THREE.Group();g.position.x=OX;scene.add(g);
@@ -3609,12 +3780,19 @@ function buildExpedition(){
   box(g,x,h/2,(z1+z2)/2,th||0.45,h,d,m||M.brick);
   addCol(Z,W(x),(z1+z2)/2,(th||0.45)/2,d/2,h);
  }
- /* 地面 */
- plane(g,0,0,-6,72,52,M.gravel,{rx:-Math.PI/2});
- plane(g,0,0.02,16,72,4.4,M.concrete,{rx:-Math.PI/2});        /* 月台 */
- box(g,0,-0.5,18.3,72,1.0,0.35,M.concrete,{shadow:false});
- box(g,0,0.03,17.9,72,0.05,0.45,mat(0x9a8432,0.95,0),{shadow:false});
- plane(g,0,-0.92,21,72,5.6,M.gravel,{rx:-Math.PI/2});
+ /* 地面：院子只到月台後緣（13.8），不再延伸蓋住軌道 */
+ plane(g,0,0,-9.1,76,45.8,M.gravel,{rx:-Math.PI/2});
+ /* 月台：實心月台體，邊緣 z=18.57 貼近車門（車側 18.79） */
+ box(g,0,-0.09,16.15,73,0.18,4.7,M.concrete,{shadow:false});
+ plane(g,0,0.015,16.15,73,4.7,M.concrete,{rx:-Math.PI/2});
+ box(g,0,-0.66,18.42,73,1.32,0.3,M.concrete,{shadow:false});  /* 月台邊牆 */
+ box(g,0,0.03,18.05,73,0.05,0.4,mat(0x9a8432,0.95,0),{shadow:false}); /* 黃線 */
+ box(g,0,0.045,18.4,73,0.02,0.12,M.white,{shadow:false});     /* 邊緣白線 */
+ /* 軌道坑底 + 遠側擋土牆與地面（軌道不再懸在虛空邊） */
+ plane(g,0,-1.32,21.2,76,5.6,M.gravel,{rx:-Math.PI/2});
+ box(g,0,-0.66,24.1,76,1.32,0.35,M.concrete,{shadow:false});
+ plane(g,0,0.01,27.15,76,5.7,mat(0x55504a,1,0,TEX.gravel),{rx:-Math.PI/2});
+ box(g,0,-1.18,23.55,76,0.1,0.5,mat(0x3c3833,1,0),{shadow:false}); /* 電纜槽 */
  /* 水窪 */
  [[-8,7,3.4],[10,3,2.6],[-20,-14,3],[18,-24,3.6],[2,-26,2.8]].forEach(function(p){
   var pud=plane(g,p[0],0.03,p[1],p[2],p[2]*0.62,
@@ -3635,7 +3813,8 @@ function buildExpedition(){
    roughness:0.6,metalness:0.6}));
   mesh.rotation.y=Math.PI/2;
  }
- fence(-34,-30,34,-30);fence(-34,-30,-34,18);fence(34,-30,34,18);
+ fence(-34,-30,34,-30);fence(-34,-30,-34,13.8);fence(34,-30,34,13.8);
+ fence(-36,26.5,36,26.5);                        /* 遠側圍欄，兩端接隧道門面 */
  /* --- 主建築 --- */
  var BH=3.9;
  plane(g,0,0.04,-13,33,23,M.concrete,{rx:-Math.PI/2});
@@ -3805,10 +3984,36 @@ function buildExpedition(){
  signMesh(fallen,0,3.0,0.06,3.6,0.8,"霧原站","下一站 · 無",0,"#1e1812","#a89878");
  addCol(Z,W(-4),6,0.3,0.3,2.6);
  /* 火車（車門朝月台 -Z 側） */
- /* 同一台紅色列車真的開來停靠，這裡只有軌道與隧道口 */
- makeTrackRun(g,0,20.35,74);
+ /* 同一台紅色列車真的開來停靠；軌道連續穿過月台、兩端進隧道 */
+ makeTrackRun(g,0,20.35,72);
  buildTunnel(g,36,118,20.35,Z,36,true);
- platformEdge(Z,18.3,OX);
+ buildTunnel(g,-118,-36,20.35,Z,-36,true);
+ buildPortalFacade(g,36,-1,Z,OX);
+ buildPortalFacade(g,-36,1,Z,OX);
+ platformEdge(Z,18.5,OX);
+ /* 矮號誌（月台兩端，紅燈） */
+ [-33.5,33.5].forEach(function(sx){
+  cyl(g,sx,-0.35,19.02,0.05,0.06,1.95,M.iron,{seg:7,shadow:false});
+  box(g,sx,0.78,19.02,0.26,0.5,0.24,M.iron,{shadow:false});
+  sph(g,sx+(sx<0?0.15:-0.15),0.88,19.02,0.08,
+   mat(0xff5a4a,0.4,0,null,0xcc2211,1.6),{shadow:false});
+  var sgl=glowSprite(0xff4a30,1.1,0.4);
+  sgl.position.set(sx+(sx<0?0.22:-0.22),0.88,19.02);g.add(sgl);
+ });
+ /* 軌道邊雜草 */
+ var weedInst=new THREE.InstancedMesh(new THREE.ConeGeometry(0.13,0.34,6),
+  mat(0x222e1c,1,0),110);
+ var wmtx=new THREE.Matrix4(),wrot=new THREE.Quaternion(),
+  weul=new THREE.Euler(),wsc=new THREE.Vector3(),wpos=new THREE.Vector3();
+ for(var wi=0;wi<110;wi++){
+  var wz2=wi%3===0?rand(18.75,19.0):(wi%3===1?rand(21.75,22.6):rand(22.8,23.4));
+  wpos.set(rand(-35,35),-1.05,wz2);
+  weul.set(rand(-0.3,0.3),rand(0,3),rand(-0.3,0.3));wrot.setFromEuler(weul);
+  var ws=rand(0.6,1.05);wsc.set(ws,ws*rand(0.8,1.3),ws);
+  wmtx.compose(wpos,wrot,wsc);weedInst.setMatrixAt(wi,wmtx);
+ }
+ weedInst.instanceMatrix.needsUpdate=true;weedInst.frustumCulled=false;
+ g.add(weedInst);
  expRefs.train=null;
  /* 雨 */
  var rainGeo=new THREE.BufferGeometry();
@@ -8072,7 +8277,19 @@ function coach(cx,label){
  box(car,0,4.02,0,14.0,0.17,2.55,CM.roof);
  box(car,0,3.88,1.44,14.0,0.14,0.9,CM.blackMetal,{rx:0.42});
  box(car,0,3.88,-1.44,14.0,0.14,0.9,CM.blackMetal,{rx:-0.42});
- [-1.74,1.74].forEach(function(z){box(car,0,3.82,z,13.8,0.09,0.07,M.brass,{shadow:false});});
+ [-1,1].forEach(function(sd){                 /* 簷口封板 + clerestory 側牆封縫 */
+  box(car,0,3.84,sd*1.62,14.0,0.26,0.09,CM.redDark,{shadow:false});
+  box(car,0,4.0,sd*1.24,14.0,0.3,0.09,CM.panel,{shadow:false});
+ });
+ [-1.74,1.74].forEach(function(z){box(car,0,3.76,z,13.8,0.09,0.07,M.brass,{shadow:false});});
+ [-6.8,6.8].forEach(function(ex){             /* 兩端屋頂封牆 */
+  var gs=new THREE.Shape();
+  gs.moveTo(-1.66,3.68);gs.lineTo(1.66,3.68);gs.lineTo(1.3,4.13);
+  gs.lineTo(-1.3,4.13);gs.closePath();
+  var gable=new THREE.Mesh(new THREE.ExtrudeGeometry(gs,
+   {depth:0.12,bevelEnabled:false}),CM.redDark);
+  gable.rotation.y=Math.PI/2;gable.position.set(ex-0.06,0,0);car.add(gable);
+ });
  [-4.8,-2.4,0,2.4,4.8].forEach(function(vx){
   cyl(car,vx,4.20,0,0.16,0.21,0.24,CM.iron,{seg:10,shadow:false});
   sph(car,vx,4.36,0,0.18,CM.iron,{sy:0.6,seg:10,shadow:false});});
