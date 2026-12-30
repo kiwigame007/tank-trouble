@@ -4549,15 +4549,19 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     if (side < 0) {
       /* 右手腕橋：連袖口與握筒手掌（手掌手指在 aimG 內隨手電筒） */
       blob(wrist, -0.032, -0.028, 0.028, 0.056, 0.062, 0.06, M.glove, null);
-    } else {
+    }
+    var handN = null, pointG = null;
+    if (side > 0) {
       /* 左手自然垂：掌心朝內（朝大腿 -X）、手背朝外、拇指朝前（+Z），
-         四指沿 Z 排開（食指靠拇指在前）、朝掌心方向彎曲 */
-      blob(wrist, 0.004, -0.038, 0, 0.048, 0.08, 0.066, M.glove, function (v) {
+         四指沿 Z 排開（食指靠拇指在前）、朝掌心方向彎曲。
+         整隻手收進 handN，指向時整隻換成 pointG，不疊手。 */
+      handN = new THREE.Group(); wrist.add(handN);
+      blob(handN, 0.004, -0.038, 0, 0.048, 0.08, 0.066, M.glove, function (v) {
         v.z *= 1 - 0.14 * Math.max(0, -v.y);
         if (v.x > 0) v.x *= 0.85; /* 手背微平 */
         return v;
       });
-      blob(wrist, -0.006, -0.098, 0, 0.042, 0.03, 0.06, M.glove, null); /* 指根肉墊 */
+      blob(handN, -0.006, -0.098, 0, 0.042, 0.03, 0.06, M.glove, null); /* 指根肉墊 */
       var fingerDefs = [ /* dz: 食指在前 → 小指在後 */
         { dz: 0.046, len: 0.078 }, { dz: 0.016, len: 0.096 },
         { dz: -0.015, len: 0.089 }, { dz: -0.044, len: 0.066 }
@@ -4567,20 +4571,55 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
         var j1 = V(-0.028, -0.104 - L * 0.42, bz * 1.1);
         var j2 = V(-0.05, -0.104 - L * 0.72, bz * 1.16);
         var tip = V(-0.068, -0.104 - L * 0.88, bz * 1.18);
-        tube(wrist, [V(-0.008, -0.10, bz), j1, j2, tip],
+        tube(handN, [V(-0.008, -0.10, bz), j1, j2, tip],
           function (t) { return 0.019 - t * 0.006; }, M.glove, 12, true);
-        blob(wrist, j1.x, j1.y, j1.z, 0.0195, 0.0195, 0.0195, M.glove, null);
-        blob(wrist, j2.x, j2.y, j2.z, 0.017, 0.017, 0.017, M.glove, null);
+        blob(handN, j1.x, j1.y, j1.z, 0.0195, 0.0195, 0.0195, M.glove, null);
+        blob(handN, j2.x, j2.y, j2.z, 0.017, 0.017, 0.017, M.glove, null);
       });
       /* 拇指在前方，朝掌心內收 */
       var th1 = V(-0.032, -0.082, 0.064), th2 = V(-0.056, -0.122, 0.052);
-      tube(wrist, [V(-0.006, -0.04, 0.056), th1, th2,
+      tube(handN, [V(-0.006, -0.04, 0.056), th1, th2,
         V(-0.068, -0.152, 0.034)],
         function (t) { return 0.0195 - t * 0.0055; }, M.glove, 12, true);
-      blob(wrist, th1.x, th1.y, th1.z, 0.018, 0.018, 0.018, M.glove, null);
-      blob(wrist, th2.x, th2.y, th2.z, 0.016, 0.016, 0.016, M.glove, null);
+      blob(handN, th1.x, th1.y, th1.z, 0.018, 0.018, 0.018, M.glove, null);
+      blob(handN, th2.x, th2.y, th2.z, 0.016, 0.016, 0.016, M.glove, null);
+
+      /* 指向手：與平常手同一套座標與同一塊 M.glove 材質重作一隻完整的手。
+         掌心朝內（-X）、手背朝外（+X）、拇指側朝前（+Z）；
+         手臂舉向前方時拇指自然朝上、食指直指視線方向。
+         只伸食指，中指/無名指/小指捲回掌心，拇指壓在捲起手指前方。 */
+      pointG = new THREE.Group(); pointG.visible = false; wrist.add(pointG);
+      blob(pointG, 0.004, -0.038, 0, 0.048, 0.08, 0.066, M.glove, function (v) {
+        v.z *= 1 - 0.14 * Math.max(0, -v.y);
+        if (v.x > 0) v.x *= 0.85; /* 手背微平 */
+        return v;
+      });
+      blob(pointG, -0.004, -0.10, 0, 0.044, 0.032, 0.062, M.glove, null); /* 指根肉墊 */
+      /* 食指：指根→指尖一條直線沿 -Y（舉臂時即視線前方），三節微收細 */
+      var ik1 = V(-0.006, -0.148, 0.047), ik2 = V(-0.006, -0.192, 0.047);
+      tube(pointG, [V(-0.004, -0.096, 0.046), ik1, ik2, V(-0.006, -0.228, 0.047)],
+        function (t) { return 0.019 - t * 0.0055; }, M.glove, 12, true);
+      blob(pointG, ik1.x, ik1.y, ik1.z, 0.0195, 0.0195, 0.0195, M.glove, null);
+      blob(pointG, ik2.x, ik2.y, ik2.z, 0.017, 0.017, 0.017, M.glove, null);
+      /* 中指/無名指/小指：捲起貼回掌心，指尖碰掌 */
+      [{ dz: 0.016, s: 1 }, { dz: -0.015, s: 0.94 }, { dz: -0.044, s: 0.8 }]
+        .forEach(function (fd) {
+          var bz = fd.dz, s = fd.s;
+          var c1 = V(-0.032, -0.10 - 0.04 * s, bz);
+          var c2 = V(-0.058, -0.10 - 0.033 * s, bz);
+          tube(pointG, [V(-0.01, -0.098, bz), c1, c2, V(-0.066, -0.098, bz)],
+            function (t) { return 0.019 - t * 0.0055; }, M.glove, 12, true);
+          blob(pointG, c1.x, c1.y, c1.z, 0.0195, 0.0195, 0.0195, M.glove, null);
+          blob(pointG, c2.x, c2.y, c2.z, 0.017, 0.017, 0.017, M.glove, null);
+        });
+      /* 拇指：從掌根前緣斜壓過中指指節前方，指尖停在食指根旁 */
+      var pt1 = V(-0.03, -0.082, 0.064), pt2 = V(-0.04, -0.126, 0.05);
+      tube(pointG, [V(-0.008, -0.04, 0.058), pt1, pt2, V(-0.038, -0.152, 0.02)],
+        function (t) { return 0.0195 - t * 0.0055; }, M.glove, 12, true);
+      blob(pointG, pt1.x, pt1.y, pt1.z, 0.018, 0.018, 0.018, M.glove, null);
+      blob(pointG, pt2.x, pt2.y, pt2.z, 0.016, 0.016, 0.016, M.glove, null);
     }
-    return { sh: sh, el: el, wrist: wrist, handG: wrist };
+    return { sh: sh, el: el, wrist: wrist, handG: wrist, handN: handN, pointG: pointG };
   }
   var armL = makeArm(1), armR = makeArm(-1);
 
@@ -4975,6 +5014,7 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     beakG: beakG, lowerBeakG: lowerBeakG, eyeL: eyeL, eyeR: eyeR,
     eyeGlowL: eyeGlowL, eyeGlowR: eyeGlowR, blinkT: rand(1.5, 4),
     armL: armL, armR: armR, legL: legL, legR: legR, pack: pack,
+    pointG: armL.pointG, handNormalL: armL.handN,
     aimG: aimG, torch: torch, lens: lens, lensGlow: lensGlow,
     spot: spot, cone: cone, dust: dust, blob: blobShadow,
     skirtL: new THREE.Group(), skirtR: new THREE.Group(),
@@ -4994,15 +5034,6 @@ function buildCharacter(outfitIdx, opts) {
     { OUTFITS: OUTFITS, rand: rand, clamp: clamp,
       glowSprite: glowSprite, glowTex: glowTex }, outfitIdx, opts || {});
   setTorch(refs, false, 1);
-  /* 指向手勢：握拳 + 只伸食指（沿手指方向 -y） */
-  var pg=new THREE.Group();pg.visible=false;refs.armL.wrist.add(pg);
-  var fist=new THREE.Mesh(new THREE.SphereGeometry(0.062,12,10),mat(0x2d251e,0.97,0));
-  fist.position.set(-0.03,-0.13,0);fist.scale.set(0.85,1.05,1.15);pg.add(fist);
-  var idx=new THREE.Mesh(new THREE.CylinderGeometry(0.016,0.019,0.13,8),mat(0x2d251e,0.97,0));
-  idx.position.set(-0.012,-0.2,0.046);pg.add(idx);
-  var tip=new THREE.Mesh(new THREE.SphereGeometry(0.016,8,8),mat(0x2d251e,0.97,0));
-  tip.position.set(-0.012,-0.265,0.046);pg.add(tip);
-  refs.pointG=pg;
   return refs;
 }
 function setRevealed(refs, on) {
@@ -5117,13 +5148,21 @@ function animateCharacter(refs, dt, speed, aim) {
     var ap = clamp(refs.act.t / refs.act.dur, 0, 1);
     var env = Math.sin(Math.min(ap * 1.18, 1) * Math.PI);
     var at = refs.act.type, kk = Math.min(1, dt * 16);
+    if (at !== "point") { /* 動作被切換時先換回平常手 */
+      if (refs.pointG) refs.pointG.visible = false;
+      if (refs.handNormalL) refs.handNormalL.visible = true;
+    }
     if (at === "point") {
+      /* 整隻換手：指向手顯示、平常手藏起，不疊出多餘手指 */
       if (refs.pointG) refs.pointG.visible = true;
+      if (refs.handNormalL) refs.handNormalL.visible = false;
+      /* 手臂舉向視線方向：肩抬平、肘腕打直，食指與前臂成一直線 */
       refs.armL.sh.rotation.x = lerp(refs.armL.sh.rotation.x,
-        -1.48 + clamp(refs.aimPitch || 0, -0.4, 0.7) * 0.55, kk);
-      refs.armL.sh.rotation.z = lerp(refs.armL.sh.rotation.z, 0.06, kk);
-      refs.armL.el.rotation.x = lerp(refs.armL.el.rotation.x, -0.04, kk);
-      refs.armL.wrist.rotation.x = lerp(refs.armL.wrist.rotation.x, 0.1, kk);
+        -1.5 + clamp(refs.aimPitch || 0, -0.4, 0.7) * 0.55, kk);
+      refs.armL.sh.rotation.z = lerp(refs.armL.sh.rotation.z, 0.03, kk);
+      refs.armL.el.rotation.x = lerp(refs.armL.el.rotation.x, -0.02, kk);
+      refs.armL.wrist.rotation.x = lerp(refs.armL.wrist.rotation.x, 0.02, kk);
+      refs.armL.wrist.rotation.z = lerp(refs.armL.wrist.rotation.z, 0, kk);
       refs.headG.rotation.y += env * 0.12;
     } else if (at === "bow") {
       refs.torso.rotation.x += env * 0.34;
@@ -5157,7 +5196,11 @@ function animateCharacter(refs, dt, speed, aim) {
       refs.headG.rotation.z += Math.sin(refs.act.t * 10.5 + 0.6) * 0.06 * env;
     }
     if (ap >= 1) { refs.act = null; if (refs.pointG) refs.pointG.visible = false;
+      if (refs.handNormalL) refs.handNormalL.visible = true;
       if (refs.hood) refs.hood.rotation.x = 0; }
+  } else {
+    if (refs.pointG && refs.pointG.visible) refs.pointG.visible = false;
+    if (refs.handNormalL && !refs.handNormalL.visible) refs.handNormalL.visible = true;
   }
   /* 鳥類歪頭、呼喊喙動、眨眼 */
   refs.tiltT -= dt;
