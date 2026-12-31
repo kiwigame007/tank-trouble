@@ -2992,6 +2992,9 @@ function updateRide(dt){
  shiftTrain(dx,0);
  TRAIN.speed=RIDE.speed;
  G.pos.x+=dx;camPos.x+=dx;camTargetS.x+=dx;
+ Object.keys(remotes).forEach(function(_rid){var _r=remotes[_rid];
+  if(_r.trx!=null||insideTrainAt(_r.zone,_r.pos.x,_r.pos.z)){
+   _r.pos.x+=dx;_r.tx+=dx;}});
  if(player)player.group.position.copy(G.pos);
  TRAIN.angle-=dx/0.84;
  TRAIN.wheels.forEach(function(w){w.rotation.z-=dx/w.userData.wheelR;});
@@ -3012,6 +3015,9 @@ function updateRide(dt){
   shiftTrain(sdx,sdz,nz);
   TRAIN.platformSide=nz==="expedition"?-1:1;
   G.pos.x+=sdx;G.pos.z+=sdz;G.zone=nz;
+  Object.keys(remotes).forEach(function(_rid){var _r=remotes[_rid];
+   if(_r.trx!=null){_r.pos.x+=sdx;_r.pos.z+=sdz;_r.tx+=sdx;_r.tz+=sdz;
+    _r.zone=nz;}});
   camPos.x+=sdx;camPos.z+=sdz;camTargetS.x+=sdx;camTargetS.z+=sdz;
   if(player)player.group.position.copy(G.pos);
   netSendState(true);
@@ -6796,10 +6802,10 @@ function disposeLevel(){
     玩幾關後 JS+GPU 記憶體一起爆掉＝當掉。淘汰的下次用到會重畫 */
  [_signTexCache,_posterTexCache].forEach(function(c){
   var keys=Object.keys(c);
-  keys.forEach(function(k){c[k].dispose();});
-  /* 只刪快取參照：還在場景裡的招牌（車站）由 mesh 材質持有，
-     不會被回收；已卸載關卡的貼圖才真正釋放 */
-  while(keys.length>48)delete c[keys.shift()];});
+  /* 只釋放被淘汰的最舊貼圖：舊版每次換關把全部招牌/海報貼圖
+     dispose，車站與新關卡招牌下一幀整批重新上傳 GPU，
+     是進關卡後卡頓/凍結來源之一。保留中的快取直接重用 */
+  while(keys.length>48){var _k=keys.shift();c[_k].dispose();delete c[_k];}});
  if(LVL.event&&LVL.event.plateT){
   clearInterval(LVL.event.plateT);LVL.event.plateT=null;}
  if(LVL.event&&LVL.event.silhouettes){
@@ -9939,8 +9945,16 @@ function updateMonsters(dt){
   /* 最近玩家 */
   var target=null,td=1e9,tsee=null;
   var anyLit=false,anyLooked=false;
+  /* 感知節流：segmentBlocked 是碰撞掃描，舊版每隻怪×每位玩家
+     每幀都跑，上樓後怪與玩家同層全數觸發＝CPU 尖峰卡住。
+     每隻怪 0.15 秒感知一次（錯開相位），行為延遲無感 */
+  m._senseT=(m._senseT==null?mi*0.037:m._senseT)-dt;
+  var _doSense=m._senseT<=0;
+  if(_doSense)m._senseT=0.15;
   players.forEach(function(p){
-   var s=monsterSeesPlayer(m,p);
+   var s=_doSense?monsterSeesPlayer(m,p)
+    :(m._senseCache&&m._senseCache[p.id])||{dist:1e9,seen:false,lit:false};
+   if(_doSense){(m._senseCache=m._senseCache||{})[p.id]=s;}
    if(s.lit)anyLit=true;if(s.looked)anyLooked=true;
    var d=dist2d(m.pos.x,m.pos.z,p.x,p.z)+Math.abs(m.pos.y-(p.y||0))*2;
    if(d<td){td=d;target=p;tsee=s;}
@@ -10134,7 +10148,7 @@ function updateFloorCulling(){
   for(var i=0;i<LVL.farCull.length;i++){
    var o=LVL.farCull[i],u=o.userData;
    var dx=u.wx-px,dz=u.wz-pz,dy=(u.wy-py)*1.6;
-   o.visible=(dx*dx+dz*dz+dy*dy)<441; /* 21m：招牌/光暈再遠也看不清 */
+   o.visible=(dx*dx+dz*dz+dy*dy)<324; /* 18m：招牌/光暈再遠也看不清 */
   }
  }
  /* 合併區塊距離剔除：建築寬 56–60m，另一翼的區塊在霧裡也照畫。
@@ -10146,7 +10160,7 @@ function updateFloorCulling(){
    var co=LVL.chunkCull[ci],cu=co.userData;
    if(!inExp){co.visible=true;continue;}
    var cdx=cu.wx-G.pos.x,cdz=cu.wz-G.pos.z;
-   co.visible=(cdx*cdx+cdz*cdz)<2116; /* 46m */
+   co.visible=(cdx*cdx+cdz*cdz)<1156; /* 34m：室內視線被牆擋，霧中不跳出 */
   }
  }
 }
@@ -10223,7 +10237,9 @@ function updateLevelFx(dt){
    }
    subtitle("？？？","（客房裡站著和你們一樣多的人影）",true);
    setTimeout(function(){
-    (ev.silhouettes||[]).forEach(function(s){scene.remove(s)});},9000);
+    (ev.silhouettes||[]).forEach(function(s){
+     scene.remove(s);disposeObject(s);});
+    ev.silhouettes=null;},9000);
   }
  }
  if(cfg.event==="desks"){
@@ -10239,8 +10255,9 @@ function updateLevelFx(dt){
   });
  }
  if(cfg.event==="mannequins"&&ev.mannequins){
+  if(!updateLevelFx._wp)updateLevelFx._wp=new THREE.Vector3();
   ev.mannequins.forEach(function(mn){
-   var wp=new THREE.Vector3();mn.group.getWorldPosition(wp);
+   var wp=updateLevelFx._wp;mn.group.getWorldPosition(wp);
    var d=dist2d(G.pos.x,G.pos.z,wp.x,wp.z);
    if(d<9&&d>2.2){
     var want=Math.atan2(G.pos.x-wp.x,G.pos.z-wp.z)-mn.group.rotation.y;
@@ -13606,8 +13623,15 @@ function netSend(obj){
   {qos:NET_RELIABLE[obj.t]?1:0})}catch(e){}
 }
 function myState(){
+ var _aboard=(typeof TRAIN!=="undefined"&&TRAIN&&
+  insideTrainAt(G.zone,G.pos.x,G.pos.z));
  return{t:"state",name:S.name,outfit:S.outfit,zone:G.zone,phase:G.phase,
   x:+G.pos.x.toFixed(2),y:+G.pos.y.toFixed(2),z:+G.pos.z.toFixed(2),yaw:+G.yaw.toFixed(2),
+  /* 車上玩家同步火車相對座標：絕對座標經延遲+插值必然落後
+     移動中的火車（滑動抖動根源），相對座標在接收端以本地
+     火車位置還原，延遲只影響車廂內小幅移動 */
+  trx:_aboard?+(G.pos.x-TRAIN.group.position.x).toFixed(2):null,
+  trz:_aboard?+(G.pos.z-TRAIN.group.position.z).toFixed(2):null,
   speed:+G.speedNow.toFixed(2),lightOn:G.lightOn,crouch:G.crouch?1:0,
   aim:G.aim?1:0,hp:Math.ceil(G.hp),ready:G.ready?1:0,host:NET.host?1:0,
   phrase:G.lastPhrase,lightToggles:G.lightToggles,bagVal:bagValue(),
@@ -13887,6 +13911,8 @@ function onRemoteState(m){
   if(NET.host)hostSnapshot(sender);
  }
  r.tx=m.x;r.ty=m.y||0;r.tz=m.z;r.tyaw=m.yaw;r.zone=m.zone;r.phase=m.phase;
+ r.trx=(m.trx!=null?m.trx:null);r.trz=(m.trz!=null?m.trz:null);
+ if(r.trx!=null&&r.crx==null){r.crx=r.trx;r.crz=r.trz;}
  r.name=m.name;r.outfit=m.outfit;r.speed=m.speed||0;
  r.lightOn=!!m.lightOn;r.crouch=m.crouch||0;r.aim=!!m.aim;
  r.hp=m.hp;r.ready=!!m.ready;r.host=!!m.host;
@@ -13911,9 +13937,27 @@ function updateRemotes(dt){
    delete remotes[id];
    updatePartyUI();renderLobby();return;
   }
-  r.pos.x=lerp(r.pos.x,r.tx,Math.min(1,dt*10));
+  if(r.trx!=null&&typeof TRAIN!=="undefined"&&TRAIN){
+   /* 車上：插值相對座標，再以本地火車位置還原絕對位置，
+      遠端玩家與火車同速移動，不再滑動/抖動 */
+   var _k=Math.min(1,dt*12);
+   r.crx=lerp(r.crx==null?r.trx:r.crx,r.trx,_k);
+   r.crz=lerp(r.crz==null?r.trz:r.crz,r.trz,_k);
+   if(Math.abs(r.trx-r.crx)>6)r.crx=r.trx;
+   if(Math.abs(r.trz-r.crz)>6)r.crz=r.trz;
+   r.pos.x=TRAIN.group.position.x+r.crx;
+   r.pos.z=TRAIN.group.position.z+r.crz;
+   r.tx=r.pos.x;r.tz=r.pos.z;
+  }else{
+   r.crx=null;r.crz=null;
+   if(Math.abs(r.tx-r.pos.x)>14||Math.abs(r.tz-r.pos.z)>14){
+    r.pos.x=r.tx;r.pos.z=r.tz; /* 傳送/換區直接貼齊，不滑行 */
+   }else{
+    r.pos.x=lerp(r.pos.x,r.tx,Math.min(1,dt*10));
+    r.pos.z=lerp(r.pos.z,r.tz,Math.min(1,dt*10));
+   }
+  }
   r.pos.y=lerp(r.pos.y,r.ty||0,Math.min(1,dt*10));
-  r.pos.z=lerp(r.pos.z,r.tz,Math.min(1,dt*10));
   r.yaw=angLerp(r.yaw,r.tyaw||0,Math.min(1,dt*10));
   r.refs.group.position.copy(r.pos);
   if(!((r.zone===G.zone)||G.mode==="menu"))r.refs.group.position.y=-80;
@@ -14364,7 +14408,7 @@ function _animateFrame(){
    Math.abs(G.pos.y-_sl.y)>0.22||
    Math.abs(angDiff(G.camYaw,_sl.yaw))>0.035||
    Math.abs(G.camPitch-_sl.pitch)>0.035;
-  if(_shadowForce||(_sMoved&&_frameNo%2===0)||_sNow-_sl.t>280){
+  if(_shadowForce||(_sMoved&&_frameNo%2===0)||_sNow-_sl.t>(G.zone==="expedition"?450:280)){
    renderer.shadowMap.needsUpdate=true;_shadowForce=false;
    _sl.x=G.pos.x;_sl.y=G.pos.y;_sl.z=G.pos.z;
    _sl.yaw=G.camYaw;_sl.pitch=G.camPitch;_sl.t=_sNow;}
@@ -14379,11 +14423,15 @@ function _animateFrame(){
     滿載過熱被系統殺掉 */
  if(G.mode==="play"&&_fpsAvg>0){
   _dynT+=dt;
-  if(_dynT>1){_dynT=0;
-   if(_fpsAvg>0.034&&_shadowEvery<8)_shadowEvery=8;
-   if(_fpsAvg>0.026){
+  if(_dynT>0.7){_dynT=0;
+   if(_fpsAvg>0.03&&_shadowEvery<8)_shadowEvery=8;
+   /* 關卡內更積極降解析度（下限 0.6）：舊版 1 秒才降一步、
+      下限 0.75，手機 GPU 在降下來前已長時間滿載過熱被殺。
+      只降不升，避免 framebuffer 反覆重配 */
+   var _floor=G.zone==="expedition"?0.6:0.75;
+   if(_fpsAvg>0.024){
     var _cur=_dynPr||Math.min(window.devicePixelRatio||1,S.set.quality||1.3);
-    if(_cur>0.75){_dynPr=Math.max(0.75,_cur-0.2);
+    if(_cur>_floor){_dynPr=Math.max(_floor,_cur-0.2);
      renderer.setPixelRatio(_dynPr);applySize();}
    }
   }
