@@ -141,12 +141,14 @@ body.touch #lightBox{bottom:calc(210px + max(env(safe-area-inset-bottom,0px),var
  transform:translateX(-50%);padding:8px 16px;font-size:15px;letter-spacing:.06em;display:none;text-align:center;white-space:nowrap;max-width:96vw}
 #prompt b{color:#ffe9bd;border:1px solid var(--brass2);padding:0 7px;margin-right:8px;background:#1c1208}
 #subtitle{position:absolute;left:50%;bottom:calc(74px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
- transform:translateX(-50%);max-width:min(680px,92vw);text-align:center;font-size:16px;line-height:1.6;text-wrap:balance;
+ transform:translateX(-50%);max-width:min(680px,92vw);text-align:center;font-size:14px;line-height:1.35;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
  color:#f0e2c0;text-shadow:2px 2px 0 #000,0 0 14px rgba(0,0,0,.9);display:none}
 #subtitle .who{color:#9ad8e8}
 #subtitle.mimic{color:#e8d9c9}
-#toast{position:absolute;left:50%;top:19%;transform:translateX(-50%);padding:10px 22px;font-size:15px;
- letter-spacing:.08em;display:none;text-align:center;max-width:min(560px,92vw);line-height:1.55;text-wrap:balance}
+#toast{position:absolute;left:50%;top:19%;transform:translateX(-50%);padding:6px 16px;font-size:13px;
+ letter-spacing:.04em;display:none;text-align:center;max-width:min(560px,92vw);line-height:1.35;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cross{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2px;border-radius:50%;
  background:rgba(240,226,192,.85);box-shadow:0 0 6px rgba(0,0,0,.9);display:none}
 #bagMini{position:absolute;left:max(10px,env(safe-area-inset-left));
@@ -276,7 +278,7 @@ body.playing #joyBase{left:max(16px,env(safe-area-inset-left));
 body.playing .touchBtns{right:max(12px,env(safe-area-inset-right));
  bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 body.playing #prompt{bottom:calc(var(--botH) + 14px);max-width:calc(var(--fw) - 24px)}
-body.playing #subtitle{bottom:calc(var(--botH) + 58px);max-width:calc(var(--fw) - 24px)}
+body.playing #subtitle{bottom:calc(var(--botH) + 62px);max-width:calc(var(--fw) - 24px)}
 body.playing #toast{top:calc(var(--fy) + 12px);max-width:calc(var(--fw) - 24px)}
 body.playing #cross{left:calc(var(--fx) + var(--fw)/2);top:calc(var(--fy) + var(--fh)/2)}
 body.playing #recDot{left:calc(var(--fx) + 12px);bottom:calc(var(--botH) + 10px)}
@@ -1073,8 +1075,11 @@ TEX.tile=makeTex(128,128,function(g,w,h){
  speckle(g,w,h,700,["#332f2a","#6e6658"],0.4,2);
  stains(g,w,h,6,"rgba(16,12,8,0.35)");
 },16,16);
+var _signTexCache={};
 function signTex(main,sub,bg,fg){
- return makeTex(512,128,function(g,w,h){
+ var _k=main+"|"+(sub||"")+"|"+(bg||"")+"|"+(fg||"");
+ if(_signTexCache[_k])return _signTexCache[_k];
+ var _t=makeTex(512,128,function(g,w,h){
   g.fillStyle=bg||"#241a10";g.fillRect(0,0,w,h);
   g.strokeStyle="#c39a4a";g.lineWidth=5;g.strokeRect(7,7,w-14,h-14);
   g.strokeStyle="rgba(195,154,74,0.45)";g.lineWidth=2;g.strokeRect(16,16,w-32,h-32);
@@ -1091,9 +1096,12 @@ function signTex(main,sub,bg,fg){
    g.fillText(sub,w/2,h/2+34);}
   speckle(g,w,h,160,["#120c06","#6b5326"],0.3,2);
  });
+ _signTexCache[_k]=_t;return _t;
 }
+var _flyerTexCache={};
 function flyerTex(variant){
- return makeTex(160,208,function(g,w,h){
+ if(_flyerTexCache[variant%3])return _flyerTexCache[variant%3];
+ var _t=makeTex(160,208,function(g,w,h){
   g.fillStyle=["#d8c49a","#cdb488","#e0cda6"][variant%3];g.fillRect(0,0,w,h);
   stains(g,w,h,7,"rgba(110,80,40,0.35)");
   g.strokeStyle="rgba(60,40,20,0.75)";g.lineWidth=4;g.strokeRect(7,7,w-14,h-14);
@@ -1114,9 +1122,13 @@ function flyerTex(variant){
   g.beginPath();g.moveTo(w,0);g.lineTo(w-20,0);g.lineTo(w,26);g.fill();
   speckle(g,w,h,120,["#8a6c3c","#5c4426"],0.35,2);
  });
+ _flyerTexCache[variant%3]=_t;return _t;
 }
+var _posterTexCache={};
 function posterTex(title,lines,hue){
- return makeTex(128,192,function(g,w,h){
+ var _k=title+"|"+(lines||[]).join("/")+"|"+hue;
+ if(_posterTexCache[_k])return _posterTexCache[_k];
+ var _t=makeTex(128,192,function(g,w,h){
   g.fillStyle=hue;g.fillRect(0,0,w,h);
   g.strokeStyle="rgba(232,217,174,0.8)";g.lineWidth=3;g.strokeRect(6,6,w-12,h-12);
   g.fillStyle="#e8d9ae";g.textAlign="center";
@@ -1128,6 +1140,15 @@ function posterTex(title,lines,hue){
   g.fillStyle="rgba(10,6,4,0.5)";g.beginPath();
   g.moveTo(w,h);g.lineTo(w-26,h);g.lineTo(w,h-30);g.fill();
  });
+ _posterTexCache[_k]=_t;return _t;
+}
+var _posterMatCache={};
+function posterMat(title,lines,hue,rough,side){
+ var t=posterTex(title,lines,hue);
+ var k=t.uuid+"|"+(rough||0.95)+"|"+(side||0);
+ return _posterMatCache[k]||(_posterMatCache[k]=
+  new THREE.MeshStandardMaterial({map:t,roughness:rough||0.95,
+   side:side||THREE.FrontSide}));
 }
 TEX.clock=makeTex(128,128,function(g,w,h){
  g.fillStyle="#e3d5b0";g.beginPath();g.arc(64,64,60,0,7);g.fill();
@@ -1209,6 +1230,14 @@ var M={
  trainRed:mat(0xc8a8a0,0.62,0.25,TEX.trainRed),
  trainDark:mat(0x2c2426,0.6,0.5),
  tile:mat(0xa49c90,0.85,0,TEX.tile),
+ glassPane:new THREE.MeshStandardMaterial({color:0x9ab8c4,transparent:true,
+  opacity:0.28,roughness:0.15,metalness:0.1}),
+ glassPod:new THREE.MeshStandardMaterial({color:0x9ad8c8,transparent:true,
+  opacity:0.3,roughness:0.15,metalness:0.1}),
+ glassFacade:new THREE.MeshStandardMaterial({color:0x8ab8c8,transparent:true,opacity:0.3,
+  roughness:0.15,metalness:0.2,emissive:0x2a3c44,emissiveIntensity:0.5}),
+ crystal:new THREE.MeshStandardMaterial({color:0xd8e4ea,transparent:true,
+  opacity:0.55,roughness:0.12,metalness:0.1,emissive:0x8a9aa8,emissiveIntensity:0.35}),
  glassWarm:new THREE.MeshStandardMaterial({map:TEX.windowWarm,emissive:0xffb85c,
   emissiveMap:TEX.windowWarm,emissiveIntensity:0.95,roughness:0.4}),
  glassCold:mat(0x2c3844,0.25,0.4,null,0x16222e,0.5),
@@ -1235,7 +1264,9 @@ function glowTex(){if(_glow)return _glow;var cv=document.createElement("canvas")
  g.fillStyle=gr;g.fillRect(0,0,128,128);_glow=new THREE.CanvasTexture(cv);return _glow;}
 var _geoCache={};
 var _geoCache={};
-function cachedGeo(key,make){return _geoCache[key]||(_geoCache[key]=make());}
+function cachedGeo(key,make){
+ if(_geoCache[key])return _geoCache[key];
+ var g=make();g.userData.shared=true;_geoCache[key]=g;return g;}
 var _signRedraws=[];
 function sign(parent,x,y,z,w,h,text,sub,ry){
  var cv=document.createElement("canvas");cv.width=512;cv.height=Math.max(64,512*h/w|0);var g=cv.getContext("2d");
@@ -1334,10 +1365,15 @@ function frustum(parent,x,y,z,wt,wb,dt,db,h,material,opts){
  m.castShadow=true;m.receiveShadow=true;
  parent.add(m);return m;
 }
+var _signMatCache={};
+var _buildingLevel=false;
 function signMesh(parent,x,y,z,w,h,main,sub,ry,bg,fg){
  var t=signTex(main,sub,bg,fg);
- var m=plane(parent,x,y,z,w,h,new THREE.MeshStandardMaterial({map:t,roughness:0.85,
-  emissive:0x201408,emissiveMap:t,emissiveIntensity:0.55}),{ry:ry||0});
+ var mtl=_signMatCache[t.uuid]||(_signMatCache[t.uuid]=
+  new THREE.MeshStandardMaterial({map:t,roughness:0.85,
+  emissive:0x201408,emissiveMap:t,emissiveIntensity:0.55}));
+ var m=plane(parent,x,y,z,w,h,mtl,{ry:ry||0});
+ if(_buildingLevel&&typeof LVL!=="undefined")LVL.farCull.push(m);
  return m;
 }
 
@@ -1621,17 +1657,11 @@ function nameSprite(name,color){
  return sp;
 }
 function glowSprite(color,size,opacity){
- var c=document.createElement("canvas");c.width=c.height=64;
- var g=c.getContext("2d");
- var gr=g.createRadialGradient(32,32,1,32,32,32);
- gr.addColorStop(0,"rgba(255,255,255,1)");
- gr.addColorStop(0.35,"rgba(255,255,255,0.45)");
- gr.addColorStop(1,"rgba(255,255,255,0)");
- g.fillStyle=gr;g.fillRect(0,0,64,64);
- var t=new THREE.CanvasTexture(c);
+ var t=glowTex();
  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,color:color,transparent:true,
   opacity:opacity==null?0.8:opacity,depthWrite:false,blending:THREE.AdditiveBlending}));
  sp.scale.set(size,size,1);
+ if(_buildingLevel&&typeof LVL!=="undefined")LVL.farCull.push(sp);
  return sp;
 }
 
@@ -1689,16 +1719,20 @@ function makeBarrel(parent,x,z,zone,rusty){
 }
 var lampLights=[];
 var _lightBudgetT=0;
+var _lightTmpV=null;
 function updateLightBudget(){
- /* 只啟用最近的 6 盞真點光源（其餘保留光暈），控制 shader 成本 */
+ /* 只啟用最近的 8 盞真點光源（其餘保留光暈），控制 shader 成本；
+    距離只算一次，不在 sort 比較裡反覆配置 Vector3 */
  var px=G.mode==="menu"?6.6:G.pos.x,pz=G.mode==="menu"?-7:G.pos.z;
- var sorted=lampLights.slice().sort(function(a,b){
-  var pa=new THREE.Vector3(),pb=new THREE.Vector3();
-  a.light.getWorldPosition(pa);b.light.getWorldPosition(pb);
-  var da=(a.zone&&a.zone!==G.zone&&G.mode!=="menu")?1e9:dist2d(px,pz,pa.x,pa.z);
-  var db=(b.zone&&b.zone!==G.zone&&G.mode!=="menu")?1e9:dist2d(px,pz,pb.x,pb.z);
-  return da-db;});
- sorted.forEach(function(L,i){L.light.visible=i<8;});
+ if(!_lightTmpV)_lightTmpV=new THREE.Vector3();
+ var scored=lampLights.map(function(L){
+  L.light.getWorldPosition(_lightTmpV);
+  var d=(L.zone&&L.zone!==G.zone&&G.mode!=="menu")?1e9
+   :dist2d(px,pz,_lightTmpV.x,_lightTmpV.z);
+  return{d:d,L:L};});
+ scored.sort(function(a,b){return a.d-b.d;});
+ scored.forEach(function(s,i){s.L.light.visible=i<8;
+  if(s.L.glow)s.L.glow.visible=s.d<34;});
 }
 
 function makeLamp(parent,x,z,opts){
@@ -2684,7 +2718,8 @@ function updateTrainDoors(dt){
 function applyTrainDoor(id,open){
  for(var i=0;i<trainDoors.length;i++){
   var d=trainDoors[i];
-  if(d.id===id){d.open=open;if(d.col)d.col.on=!open;SFX.door();return;}
+  if(d.id===id){if(d.open===open)return;
+   d.open=open;if(d.col)d.col.on=!open;SFX.door();return;}
  }
 }
 function toggleTrainDoor(d){
@@ -2695,9 +2730,9 @@ function toggleTrainDoor(d){
   toast("車門口有人，先讓開再關門");SFX.error();return;
  }
  var open=!d.open;
- if(NET.code&&!NET.host){netSend({t:"trainDoorReq",id:d.id,open:open});return;}
  applyTrainDoor(d.id,open);
- netSend({t:"trainDoor",id:d.id,open:open});
+ if(NET.code&&!NET.host)netSend({t:"trainDoorReq",id:d.id,open:open});
+ else netSend({t:"trainDoor",id:d.id,open:open});
 }
 function insideTrainAt(zone,px,pz){
  if(!TRAIN||TRAIN.zone!==zone)return false;
@@ -4131,7 +4166,7 @@ function buildExpedition(){
    ============================================================ */
 var LVL={idx:-1,group:null,cfg:null,slabs:[],ramps:[],ceilings:[],
  floorGroups:[],nodes:[],nodeAdj:{},rooms:[],mons:[],event:{},
- gateId:null,ambT:3,cullT:0,built:false,hallRect:null,fh:5,
+ gateId:null,ambT:3,cullT:0,built:false,hallRect:null,fh:5,farCull:[],
  floorYs:[0],spawnNodes:[]};
 function lvlCfg(){return LEVELS[clamp(G.levelIdx||0,0,LEVELS.length-1)]}
 function lvlSeeded(seed){return seededRng(seed*7919+13)}
@@ -6081,8 +6116,8 @@ var LEVELS=[
   0:["豪華餐廳","酒吧","宴會廳","管理辦公室","行李房","貴賓休息室"],
   1:["客房 201","客房 202","豪華客房 203","客房 204","客房 205","豪華客房 206"],
   2:["客房 301","豪華客房 302","客房 303","客房 304","經理套房","客房 306"]}},
-{id:"hospital",rn:5,rs:4,en:"ST. MERCY HOSPITAL",zh:"廢棄醫院",diff:2,topo:"spine",W:58,D:40,fh:4.9,floors:3,basement:true,
- theme:"hospital",facade:"grid",roof:"flat",quota:200,docs:3,timer:470,mimic:false,event:"plates",amb:"monitor",
+{id:"hospital",rn:5,rs:4,en:"ST. MERCY HOSPITAL",zh:"廢棄醫院",diff:2,topo:"ward",W:58,D:40,fh:4.9,floors:3,basement:true,
+ theme:"hospital",facade:"grid",roof:"flat",quota:200,docs:3,timer:470,mimic:true,event:"plates",amb:"monitor",
  pal:{wall:0x7e8a8a,wallIn:0xa8b0aa,floor:0x5e6a66,trim:0x9ab8b0,accent:0x5e1f1c,ceil:0x3e4644},
  light:{c:0xcfe8e2,flicker:0.85},hall:"急診大廳",
  monsters:["wardkeeper","crawler","nurseWraith","faceless"],boss:"plagueSurgeon",count:4,
@@ -6091,7 +6126,7 @@ var LEVELS=[
   0:["掛號櫃台","候診區","檢查室","護理站","急診病房","醫師辦公室"],
   1:["病房 201","病房 202","手術室","醫療器材室","病房 205","護理站"],
   2:["病房 301","隔離病房","檔案室","醫師辦公室","檢查室","病房 306"]}},
-{id:"academy",rn:4,rs:4,en:"BLACKWOOD ACADEMY",zh:"廢棄學校",diff:3,topo:"cross",W:56,D:44,fh:5.0,floors:3,basement:true,
+{id:"academy",rn:4,rs:4,en:"BLACKWOOD ACADEMY",zh:"廢棄學校",diff:3,topo:"quad",W:56,D:44,fh:5.0,floors:3,basement:true,
  theme:"school",facade:"arched",roof:"gable",quota:220,docs:3,timer:480,mimic:true,event:"desks",amb:"bell",
  pal:{wall:0x7a5c48,wallIn:0x9a8c74,floor:0x5e4c36,trim:0x8a6a42,accent:0x2e4a3a,ceil:0x443a2e},
  light:{c:0xffd9a0,flicker:0.55},hall:"入口大廳",
@@ -6101,8 +6136,8 @@ var LEVELS=[
   0:["普通教室","圖書館","教師辦公室","禮堂","音樂教室","獎盃陳列室"],
   1:["普通教室","電腦教室","自然實驗室","化學教室","普通教室","校長室"],
   2:["普通教室","美術教室","圖書閱覽室","實驗準備室","普通教室","天文教室"]}},
-{id:"arcade",rn:3,rs:3,en:"GRAND ARCADE",zh:"廢棄百貨公司",diff:4,topo:"ring",W:58,D:44,fh:5.4,floors:3,basement:true,
- theme:"mall",facade:"glass",roof:"skylight",quota:260,docs:3,timer:500,mimic:false,event:"mannequins",amb:"chime",
+{id:"arcade",rn:3,rs:3,en:"GRAND ARCADE",zh:"廢棄百貨公司",diff:4,topo:"atrium",W:58,D:44,fh:5.4,floors:3,basement:true,
+ theme:"mall",facade:"glass",roof:"skylight",quota:260,docs:3,timer:500,mimic:true,event:"mannequins",amb:"chime",
  pal:{wall:0x8a7c72,wallIn:0xb0a294,floor:0x6a5e52,trim:0xd8b878,accent:0x6e2438,ceil:0x4c4238},
  light:{c:0xffe2b0,flicker:0.4},hall:"中央中庭",
  monsters:["watcher","husk","mannequinStalker","tracker"],count:4,
@@ -6111,8 +6146,8 @@ var LEVELS=[
   0:["服飾店","精品店","電器店","玩具店","美食街","服務櫃台"],
   1:["服飾店","鞋店","珠寶店","書店","咖啡廳","精品店"],
   2:["家具店","電器店","玩具店","美食街","電影售票廳","管理辦公室"]}},
-{id:"museum",rn:4,rs:4,en:"MUSEUM OF HISTORY",zh:"自然歷史博物館",diff:5,topo:"hall",W:58,D:46,fh:6.2,floors:2,basement:true,
- theme:"museum",facade:"columns",roof:"dome",quota:300,docs:3,timer:520,mimic:false,event:"statues",amb:"echo",
+{id:"museum",rn:4,rs:4,en:"MUSEUM OF HISTORY",zh:"自然歷史博物館",diff:5,topo:"enfilade",W:58,D:46,fh:6.2,floors:2,basement:true,
+ theme:"museum",facade:"columns",roof:"dome",quota:300,docs:3,timer:520,mimic:true,event:"statues",amb:"echo",
  pal:{wall:0x8a8074,wallIn:0xa89c88,floor:0x65584a,trim:0xc8a86a,accent:0x3a4a5a,ceil:0x40382e},
  light:{c:0xffe8c0,flicker:0.25},hall:"恐龍骨骼展廳",
  monsters:["statue","glassman","faceless","fossilBeast"],
@@ -6120,8 +6155,8 @@ var LEVELS=[
  rooms:{b:["地下檔案室","收藏品倉庫","修復工作室","標本儲藏","研究室","設備室"],
   0:["古文明展廳","動物標本展廳","礦物展廳","歷史文物展區","工作人員櫃台","紀念品店"],
   1:["天文展示室","化石展廳","古代雕像廳","研究室","收藏品倉庫","觀景迴廊"]}},
-{id:"ironworks",rn:3,rs:3,en:"IRONWORKS",zh:"廢棄工廠",diff:6,topo:"hall",W:60,D:46,fh:7.0,floors:2,basement:true,
- theme:"factory",facade:"industrial",roof:"sawtooth",quota:330,docs:3,timer:540,mimic:false,event:"conveyor",amb:"machine",
+{id:"ironworks",rn:3,rs:3,en:"IRONWORKS",zh:"廢棄工廠",diff:6,topo:"factory",W:60,D:46,fh:7.0,floors:2,basement:true,
+ theme:"factory",facade:"industrial",roof:"sawtooth",quota:330,docs:3,timer:540,mimic:true,event:"conveyor",amb:"machine",
  pal:{wall:0x6e5c50,wallIn:0x7e7268,floor:0x4c4640,trim:0xb87333,accent:0x6e2c16,ceil:0x322c28},
  light:{c:0xffc478,flicker:0.5},hall:"巨型生產大廳",
  monsters:["mech","boilerBrute","tracker","experiment"],boss:"ironColossus",count:5,
@@ -6129,8 +6164,8 @@ var LEVELS=[
  rooms:{b:["地下設備室","燃料儲藏","維修地道","廢料處理","泵房","工具倉庫"],
   0:["加工區","輸送帶區","機械維修室","鍋爐房","裝卸區","倉庫"],
   1:["控制室","廠務辦公室","金屬走道平台","檢驗室","零件倉庫","休息室"]}},
-{id:"sector09",rn:3,rs:3,en:"SECTOR 09",zh:"地下研究所",diff:7,topo:"cross",W:56,D:44,fh:4.8,floors:2,basement:true,
- theme:"lab",facade:"slit",roof:"flat",quota:370,docs:4,timer:560,mimic:false,event:"monitors",amb:"lab",
+{id:"sector09",rn:3,rs:3,en:"SECTOR 09",zh:"地下研究所",diff:7,topo:"lab",W:56,D:44,fh:4.8,floors:2,basement:true,
+ theme:"lab",facade:"slit",roof:"flat",quota:370,docs:4,timer:560,mimic:true,event:"monitors",amb:"lab",
  pal:{wall:0x5e6a72,wallIn:0x8a969e,floor:0x424a50,trim:0x7dd8c8,accent:0x2a6a7d,ceil:0x2c3438},
  light:{c:0xbfe8e0,flicker:0.65},hall:"接待與監控大廳",
  monsters:["experiment","clone","monitor"],
@@ -6139,7 +6174,7 @@ var LEVELS=[
   0:["監控中心","研究實驗室","玻璃觀察室","研究員辦公室","接待區","設備室"],
   1:["研究實驗室","玻璃觀察室","檔案中心","研究員辦公室","會議室","隔離觀察區"]}},
 {id:"prison",rn:11,rs:11,en:"BLACKGATE PRISON",zh:"廢棄監獄",diff:7.5,topo:"cells",W:58,D:44,fh:4.8,floors:3,basement:true,
- theme:"prison",facade:"slit",roof:"flat",quota:400,docs:4,timer:580,mimic:false,event:"blackout",amb:"chains",
+ theme:"prison",facade:"slit",roof:"flat",quota:400,docs:4,timer:580,mimic:true,event:"blackout",amb:"chains",
  pal:{wall:0x6a6258,wallIn:0x847c70,floor:0x4e4a44,trim:0x8a8f96,accent:0x5a1e1e,ceil:0x322e2a},
  light:{c:0xffd9a0,flicker:0.7},hall:"中央牢房大廳",
  monsters:["darkguard","wanderer","silent","inmate"],
@@ -6148,7 +6183,7 @@ var LEVELS=[
   0:["入口檢查區","行政辦公室","訪客室","鑰匙管理室","管理中心","醫務室"],
   1:["牢房區 A","監視走道","牢房區 B","圖書室","洗衣房","管理辦公室"],
   2:["牢房區 C","監視走道","牢房區 D","隔離牢房","儲藏室","瞭望室"]}},
-{id:"opera",rn:5,rs:4,en:"THE ROYAL OPERA",zh:"廢棄歌劇院",diff:8,topo:"hall",W:56,D:46,fh:6.0,floors:3,basement:true,
+{id:"opera",rn:5,rs:4,en:"THE ROYAL OPERA",zh:"廢棄歌劇院",diff:8,topo:"theatre",W:56,D:46,fh:6.0,floors:3,basement:true,
  theme:"opera",facade:"marquee",roof:"dome",quota:440,docs:4,timer:600,mimic:true,event:"stage",amb:"opera",
  pal:{wall:0x7d6a58,wallIn:0x9a8266,floor:0x54382c,trim:0xd8ab4a,accent:0x57101a,ceil:0x3c2e24},
  light:{c:0xffd9a0,flicker:0.3},hall:"大型觀眾席與主舞台",
@@ -6158,7 +6193,7 @@ var LEVELS=[
   0:["售票區","演員化妝室","服裝室","後台走廊","貴賓休息室","道具室"],
   1:["二樓包廂","化妝室","服裝室","休息廳","排練室","道具倉庫"],
   2:["三樓觀眾席","包廂","燈光控制室","排練室","收藏室","辦公室"]}},
-{id:"estate",rn:4,rs:3,en:"ASHFORD ESTATE",zh:"古老莊園",diff:8.5,topo:"spine",W:56,D:44,fh:5.4,floors:3,basement:true,
+{id:"estate",rn:4,rs:3,en:"ASHFORD ESTATE",zh:"古老莊園",diff:8.5,topo:"manor",W:56,D:44,fh:5.4,floors:3,basement:true,
  theme:"estate",facade:"gothic",roof:"gable",quota:480,docs:4,timer:620,mimic:true,event:"portraits",amb:"clock",
  pal:{wall:0x6e5a4c,wallIn:0x8a7460,floor:0x4e3a2c,trim:0xb08a4a,accent:0x3a2c4a,ceil:0x382c24},
  light:{c:0xffc478,flicker:0.45},hall:"中央大廳",
@@ -6168,8 +6203,8 @@ var LEVELS=[
   0:["大型宴會廳","客廳","餐廳","私人圖書館","收藏室","玄關休息室"],
   1:["主臥室","臥室","書房","收藏室","客房","音樂室"],
   2:["閣樓臥室","臥室","儲藏室","兒童房","觀星室","僕人房"]}},
-{id:"shelter",rn:4,rs:4,en:"SHELTER 17",zh:"地下避難設施",diff:9,topo:"cross",W:58,D:44,fh:4.8,floors:2,basement:true,
- theme:"shelter",facade:"bunker",roof:"flat",quota:530,docs:4,timer:640,mimic:false,event:"phases",amb:"shelter",
+{id:"shelter",rn:4,rs:4,en:"SHELTER 17",zh:"地下避難設施",diff:9,topo:"bunker",W:58,D:44,fh:4.8,floors:2,basement:true,
+ theme:"shelter",facade:"bunker",roof:"flat",quota:530,docs:4,timer:640,mimic:true,event:"phases",amb:"shelter",
  pal:{wall:0x5e6058,wallIn:0x7a7c72,floor:0x44463e,trim:0xc8a83a,accent:0x6e201c,ceil:0x2e302a},
  light:{c:0xffe0b0,flicker:0.6},hall:"中央指揮大廳",
  monsters:["mech","clone","tracker"],
@@ -6178,7 +6213,7 @@ var LEVELS=[
   0:["入口檢查區","生活區","住宿區","通訊室","醫療室","餐廳"],
   1:["中央指揮中心","控制中心","通訊室","住宿區","物資倉庫","監控室"]}},
 {id:"void",rn:7,rs:6,en:"THE VOID",zh:"異常建築核心",diff:10,topo:"void",W:60,D:48,fh:7.0,floors:3,basement:true,
- theme:"void",facade:"void",roof:"void",quota:600,docs:5,timer:700,mimic:false,event:"voidshift",amb:"void",
+ theme:"void",facade:"void",roof:"void",quota:600,docs:5,timer:700,mimic:true,event:"voidshift",amb:"void",
  pal:{wall:0x4a4454,wallIn:0x655e72,floor:0x38323e,trim:0xb88aff,accent:0x5e1e42,ceil:0x241e2c},
  light:{c:0xc8b0ff,flicker:0.8},hall:"巨大環形中庭",
  monsters:["corewatcher","clone","doorman"],boss:"voidHerald",
@@ -6201,11 +6236,20 @@ function groundAt(x,z,curY){
  for(var i=0;i<LVL.slabs.length;i++){var s=LVL.slabs[i];
   if(inSlab(s)&&s.y<=curY+0.65)
    if(best===null||s.y>best)best=s.y;}
+ var rampBest=null;
  for(var j=0;j<LVL.ramps.length;j++){var r=LVL.ramps[j];
   if(lx>=r.x1&&lx<=r.x2&&z>=r.z1&&z<=r.z2){
    var t=r.axis==="x"?(lx-r.x1)/(r.x2-r.x1):(z-r.z1)/(r.z2-r.z1);
    var y=r.y0+(r.y1-r.y0)*clamp(t,0,1);
-   if(y<=curY+0.85&&(best===null||y>best))best=y;}}
+   /* 疊置梯段在落點等距：優先水平/上行的一段，
+      否則永遠被吸到下行段、爬不上上一層 */
+   if(y<=curY+0.85){
+    var up=y>=curY-0.12,upBest=rampBest!==null&&rampBest>=curY-0.12;
+    if(rampBest===null||(up&&!upBest)||
+     (up===upBest&&Math.abs(y-curY)<Math.abs(rampBest-curY)))
+     rampBest=y;}}}
+ if(rampBest!==null&&(best===null||
+  Math.abs(rampBest-curY)<=Math.abs(best-curY)+0.01))best=rampBest;
  if(best===null){ /* 墜落：找下方最高樓板 */
   for(var k=0;k<LVL.slabs.length;k++){var s2=LVL.slabs[k];
    if(inSlab(s2))
@@ -6213,17 +6257,237 @@ function groundAt(x,z,curY){
  }
  return best===null?0:best;
 }
+
+/* ---------- 資源釋放與靜態合併（修到站卡頓/關卡當機根源） ----------
+   舊版每關 5千~1.4萬個 mesh、入口畫面 6千 draw call，
+   且換關不釋放幾何/材質/招牌貼圖，GPU 記憶體只增不減。
+   現在：靜態物件依樓層+16m 分區+材質合併，換關完整釋放。 */
+function _sharedMatSet(){
+ var set=new Set();
+ [_matCache,_matCCache,_signMatCache,_posterMatCache].forEach(function(c){
+  Object.keys(c).forEach(function(k){set.add(c[k]);});});
+ Object.keys(M).forEach(function(k){set.add(M[k]);});
+ return set;
+}
+function disposeObject(root){
+ if(!root)return;
+ var shared=_sharedMatSet();
+ root.traverse(function(o){
+  if(o.geometry&&!(o.geometry.userData&&o.geometry.userData.shared))
+   o.geometry.dispose();
+  if(o.material){
+   var mats=Array.isArray(o.material)?o.material:[o.material];
+   mats.forEach(function(m){
+    if(o.isSprite&&m.map&&m.map!==glowTex())m.map.dispose();
+    if(!shared.has(m))m.dispose();
+   });
+  }
+ });
+}
+function mergeChildren(root){
+ root.updateMatrixWorld(true);
+ var inv=new THREE.Matrix4().copy(root.matrixWorld).invert();
+ var buckets={},meshes=[];
+ root.traverse(function(o){
+  if(o===root||!o.isMesh||Array.isArray(o.material))return;
+  if(!o.geometry||!o.geometry.attributes.position||
+   !o.geometry.attributes.normal)return;
+  meshes.push(o);});
+ meshes.forEach(function(o){
+  o.updateMatrixWorld(true);
+  var mtx=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld);
+  var b=buckets[o.material.uuid]||(buckets[o.material.uuid]={mat:o.material,items:[]});
+  b.items.push({o:o,mtx:mtx});});
+ Object.keys(buckets).forEach(function(k){
+  var b=buckets[k];if(b.items.length<2)return;
+  var vTotal=0,iTotal=0;
+  b.items.forEach(function(it){var g=it.o.geometry;
+   vTotal+=g.attributes.position.count;
+   iTotal+=g.index?g.index.count:g.attributes.position.count;});
+  var posArr=new Float32Array(vTotal*3),norArr=new Float32Array(vTotal*3);
+  var uvArr=new Float32Array(vTotal*2),idxArr=new Uint32Array(iTotal);
+  var vOff=0,iOff=0,v=new THREE.Vector3(),nv=new THREE.Vector3();
+  b.items.forEach(function(it){
+   var g=it.o.geometry,pa=g.attributes.position,na=g.attributes.normal;
+   var ua=g.attributes.uv;
+   var nm=new THREE.Matrix3().getNormalMatrix(it.mtx);
+   for(var i=0;i<pa.count;i++){
+    v.fromBufferAttribute(pa,i).applyMatrix4(it.mtx);
+    posArr[(vOff+i)*3]=v.x;posArr[(vOff+i)*3+1]=v.y;posArr[(vOff+i)*3+2]=v.z;
+    nv.fromBufferAttribute(na,i).applyMatrix3(nm).normalize();
+    norArr[(vOff+i)*3]=nv.x;norArr[(vOff+i)*3+1]=nv.y;norArr[(vOff+i)*3+2]=nv.z;
+    if(ua){uvArr[(vOff+i)*2]=ua.getX(i);uvArr[(vOff+i)*2+1]=ua.getY(i);}
+    else{uvArr[(vOff+i)*2]=v.x*0.25;uvArr[(vOff+i)*2+1]=v.z*0.25;}
+   }
+   if(g.index){for(var j=0;j<g.index.count;j++)
+     idxArr[iOff+j]=g.index.getX(j)+vOff;iOff+=g.index.count;}
+   else{for(var j2=0;j2<pa.count;j2++)idxArr[iOff+j2]=j2+vOff;iOff+=pa.count;}
+   vOff+=pa.count;});
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.BufferAttribute(posArr,3));
+  geo.setAttribute("normal",new THREE.BufferAttribute(norArr,3));
+  geo.setAttribute("uv",new THREE.BufferAttribute(uvArr,2));
+  geo.setIndex(new THREE.BufferAttribute(idxArr,1));
+  geo.computeBoundingSphere();
+  var merged=new THREE.Mesh(geo,b.mat);
+  merged.castShadow=false;merged.receiveShadow=true;
+  root.add(merged);
+  b.items.forEach(function(it){
+   if(it.o.parent)it.o.parent.remove(it.o);
+   if(!(it.o.geometry.userData&&it.o.geometry.userData.shared))
+    it.o.geometry.dispose();});
+ });
+}
+function mergeLevelStatic(){
+ if(!LVL.group)return;
+ var skip=new Set();
+ function mark(root){if(root)root.traverse(function(o){skip.add(o);});}
+ Object.keys(doors).forEach(function(id){
+  if(doors[id].lvl)mark(doors[id].group);});
+ var ev=LVL.event||{};
+ (ev.gears||[]).forEach(mark);
+ (ev.beltItems||[]).forEach(function(b){mark(b.mesh);});
+ mark(ev.crane);mark(ev.core);
+ (ev.coreRings||[]).forEach(mark);
+ (ev.floaters||[]).forEach(function(fl){mark(fl.mesh);});
+ (ev.mannequins||[]).forEach(function(mn){mark(mn.group);});
+ (ev.statues||[]).forEach(mark);
+ (ev.silhouettes||[]).forEach(mark);
+ LVL.rooms.forEach(function(r){if(r.deskGroup)mark(r.deskGroup);});
+ var containers=LVL.floorGroups.map(function(fg){
+  return{root:fg.group,f:fg.f};});
+ containers.push({root:LVL.group,f:null});
+ var CH=16;
+ containers.forEach(function(cont){
+  cont.root.updateMatrixWorld(true);
+  var inv=new THREE.Matrix4().copy(cont.root.matrixWorld).invert();
+  var buckets={};
+  var meshes=[];
+  cont.root.traverse(function(o){
+   if(!o.isMesh||skip.has(o))return;
+   if(cont.f===null){
+    /* g 直屬容器只合併不在樓層群組內的物件 */
+    var p=o.parent,inFloor=false;
+    while(p&&p!==cont.root){
+     for(var i=0;i<LVL.floorGroups.length;i++)
+      if(p===LVL.floorGroups[i].group){inFloor=true;break;}
+     if(inFloor)break;
+     p=p.parent;
+    }
+    if(inFloor)return;
+   }
+   if(!o.geometry||!o.material||Array.isArray(o.material))return;
+   if(o.userData.noMerge)return;
+   var pos=o.geometry.attributes.position;
+   if(!pos||!o.geometry.attributes.normal)return;
+   meshes.push(o);
+  });
+  meshes.forEach(function(o){
+   o.updateMatrixWorld(true);
+   var mtx=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld);
+   var center=new THREE.Vector3().setFromMatrixPosition(mtx);
+   var key=Math.floor(center.x/CH)+","+Math.floor(center.z/CH)+
+    "|"+o.material.uuid;
+   var b=buckets[key]||(buckets[key]={mat:o.material,items:[]});
+   b.items.push({o:o,mtx:mtx});
+  });
+  Object.keys(buckets).forEach(function(key){
+   var b=buckets[key];
+   if(b.items.length<2)return; /* 單一物件不合併，省記憶體 */
+   if(b.mat.transparent&&b.items.length<3)return;
+   var vTotal=0,iTotal=0;
+   b.items.forEach(function(it){
+    var g=it.o.geometry;
+    vTotal+=g.attributes.position.count;
+    iTotal+=g.index?g.index.count:g.attributes.position.count;
+   });
+   var posArr=new Float32Array(vTotal*3);
+   var norArr=new Float32Array(vTotal*3);
+   var uvArr=new Float32Array(vTotal*2);
+   var idxArr=new Uint32Array(iTotal);
+   var vOff=0,iOff=0;
+   var v=new THREE.Vector3(),nv=new THREE.Vector3();
+   b.items.forEach(function(it){
+    var g=it.o.geometry;
+    var pa=g.attributes.position,na=g.attributes.normal;
+    var ua=g.attributes.uv;
+    var nm=new THREE.Matrix3().getNormalMatrix(it.mtx);
+    for(var i=0;i<pa.count;i++){
+     v.fromBufferAttribute(pa,i).applyMatrix4(it.mtx);
+     posArr[(vOff+i)*3]=v.x;posArr[(vOff+i)*3+1]=v.y;
+     posArr[(vOff+i)*3+2]=v.z;
+     nv.fromBufferAttribute(na,i).applyMatrix3(nm).normalize();
+     norArr[(vOff+i)*3]=nv.x;norArr[(vOff+i)*3+1]=nv.y;
+     norArr[(vOff+i)*3+2]=nv.z;
+     if(ua){uvArr[(vOff+i)*2]=ua.getX(i);
+      uvArr[(vOff+i)*2+1]=ua.getY(i);}
+     else{uvArr[(vOff+i)*2]=v.x*0.25;uvArr[(vOff+i)*2+1]=v.z*0.25;}
+    }
+    if(g.index){
+     for(var j=0;j<g.index.count;j++)
+      idxArr[iOff+j]=g.index.getX(j)+vOff;
+     iOff+=g.index.count;
+    }else{
+     for(var j2=0;j2<pa.count;j2++)idxArr[iOff+j2]=j2+vOff;
+     iOff+=pa.count;
+    }
+    vOff+=pa.count;
+   });
+   var geo=new THREE.BufferGeometry();
+   geo.setAttribute("position",new THREE.BufferAttribute(posArr,3));
+   geo.setAttribute("normal",new THREE.BufferAttribute(norArr,3));
+   geo.setAttribute("uv",new THREE.BufferAttribute(uvArr,2));
+   geo.setIndex(new THREE.BufferAttribute(idxArr,1));
+   geo.computeBoundingSphere();
+   var merged=new THREE.Mesh(geo,b.mat);
+   merged.castShadow=false;merged.receiveShadow=true;
+   cont.root.add(merged);
+   b.items.forEach(function(it){
+    if(it.o.parent)it.o.parent.remove(it.o);
+    if(!(it.o.geometry.userData&&it.o.geometry.userData.shared))
+     it.o.geometry.dispose();
+   });
+  });
+ });
+}
+function prebuildLootMeshes(){
+ LOOT_SPOTS.forEach(function(spot){
+  if(lootItems[spot.id])return;
+  var mesh=buildLootMesh(spot.type);
+  mesh.position.set(EXP_OX+spot.x,spot.y,spot.z);
+  mesh.visible=false;
+  scene.add(mesh);
+  lootItems[spot.id]={spot:spot,mesh:mesh,taken:false,active:false,
+   baseY:spot.y,lvl:!!spot.lvl};
+ });
+}
+
 function disposeLevel(){
- if(LVL.group){scene.remove(LVL.group);LVL.group=null;}
+ if(LVL.event&&LVL.event.plateT){
+  clearInterval(LVL.event.plateT);LVL.event.plateT=null;}
+ if(LVL.event&&LVL.event.silhouettes){
+  LVL.event.silhouettes.forEach(function(g){
+   scene.remove(g);disposeObject(g);});
+  LVL.event.silhouettes=null;}
+ if(LVL.group){
+  scene.remove(LVL.group);
+  disposeObject(LVL.group);
+  LVL.group=null;}
  colliders=colliders.filter(function(c){return !c.lvl});
  lampLights=lampLights.filter(function(L){return !L.lvl});
  interactables=interactables.filter(function(it){return !it.lvl});
  Object.keys(doors).forEach(function(id){if(doors[id].lvl)delete doors[id]});
  Object.keys(lootItems).forEach(function(id){
-  if(lootItems[id].lvl){scene.remove(lootItems[id].mesh);delete lootItems[id]}});
- LVL.mons.forEach(function(m){if(m.refs)scene.remove(m.refs.group)});
+  if(lootItems[id].lvl){
+   scene.remove(lootItems[id].mesh);
+   disposeObject(lootItems[id].mesh);
+   delete lootItems[id];}});
+ LVL.mons.forEach(function(m){
+  if(m.refs){scene.remove(m.refs.group);disposeObject(m.refs.group);}});
  LVL.mons=[];LVL.slabs=[];LVL.ramps=[];LVL.ceilings=[];LVL.floorGroups=[];
+ LVL.farCull=[];
  LVL.nodes=[];LVL.nodeAdj={};LVL.rooms=[];LVL.event={};LVL.built=false;
+ LVL._monTpl=null;LVL.hiddenRoom=null;LVL.panelPos=null;
 }
 function selectLevel(idx,fromNet){
  idx=clamp(idx|0,0,LEVELS.length-1);
@@ -6250,101 +6514,158 @@ function layoutFloor(cfg,fi,isGround,rng){
   name:names[ni++%names.length],f:fi});}
  function open(x1,z1,x2,z2,name,kind){var o={x1:x1,z1:z1,x2:x2,z2:z2,
   name:name,kind:kind||"corridor",f:fi};opens.push(o);return o;}
- if(cfg.topo==="spine"){
-  var cz=front-D*0.5,cw=3.6;
-  open(-hw+1,cz-cw/2,hw-1,cz+cw/2,"走廊");
-  var north=splitRow(-hw+0.6,hw-0.6,cfg.rn||4,rng);
-  north.forEach(function(s){room(s[0],back+0.6,s[1],cz-cw/2)});
-  if(isGround){
-   hall=open(-7,cz+cw/2,7,front-0.6,cfg.hall,"hall");
-   var sw=splitRow(-hw+0.6,-7,2,rng),se=splitRow(7,hw-0.6,2,rng);
-   sw.concat(se).forEach(function(s){room(s[0],cz+cw/2,s[1],front-0.6)});
-  }else{
-   var south=splitRow(-hw+0.6,hw-0.6,cfg.rs||4,rng);
-   south.forEach(function(s){room(s[0],cz+cw/2,s[1],front-0.6)});
-   open(-1.8,cz+cw/2,1.8,front-0.6,"樓梯廳","lobby");
-  }
- }else if(cfg.topo==="ring"||cfg.topo==="void"){
-  var hallW=cfg.topo==="void"?W*0.46:W*0.4,hallD=D*0.38;
-  var hcz=front-D*0.52;
+ function rowRooms(x1,x2,z1,z2,n){
+  splitRow(x1,x2,n,rng).forEach(function(sg){room(sg[0],z1,sg[1],z2)});}
+ function colRooms(x1,x2,z1,z2,n){
+  splitRow(z1,z2,n,rng).forEach(function(sg){room(x1,sg[0],x2,sg[1])});}
+ /* 環形平面：南北走廊貫通全寬，四角房間的門都面對走廊，
+    不再像舊版走廊只到中庭寬度、四角整間封死 */
+ function ringPlan(hallW,hallD,hcz,cw,lobbyW){
   hall={x1:-hallW/2,z1:hcz-hallD/2,x2:hallW/2,z2:hcz+hallD/2,
    name:cfg.hall,kind:"hall",f:fi};
   opens.push(hall);
-  var cw2=3.4;
-  open(-hallW/2-cw2,hcz-hallD/2-cw2,hallW/2+cw2,hcz-hallD/2,"環形走廊");
-  open(-hallW/2-cw2,hcz+hallD/2,hallW/2+cw2,hcz+hallD/2+cw2,"環形走廊");
-  open(-hallW/2-cw2,hcz-hallD/2,-hallW/2,hcz+hallD/2,"環形走廊");
-  open(hallW/2,hcz-hallD/2,hallW/2+cw2,hcz+hallD/2,"環形走廊");
-  var nRow=splitRow(-hw+0.6,hw-0.6,cfg.rn||4,rng);
-  nRow.forEach(function(s){room(s[0],back+0.6,s[1],hcz-hallD/2-cw2)});
+  open(-hw+0.6,hall.z1-cw,hw-0.6,hall.z1,"北側走廊");
+  open(-hw+0.6,hall.z2,hw-0.6,hall.z2+cw,"南側走廊");
+  open(-hallW/2-cw,hall.z1,-hallW/2,hall.z2,"西側走廊");
+  open(hallW/2,hall.z1,hallW/2+cw,hall.z2,"東側走廊");
+  rowRooms(-hw+0.6,hw-0.6,back+0.6,hall.z1-cw,cfg.rn||4);
   if(isGround){
-   open(-6,hcz+hallD/2+cw2,6,front-0.6,"入口大廳","lobby");
-   splitRow(-hw+0.6,-6,2,rng).concat(splitRow(6,hw-0.6,2,rng))
-    .forEach(function(s){room(s[0],hcz+hallD/2+cw2,s[1],front-0.6)});
+   open(-lobbyW,hall.z2+cw,lobbyW,front-0.6,"入口大廳","lobby");
+   room(-hw+0.6,hall.z2+cw,-lobbyW,front-0.6);
+   room(lobbyW,hall.z2+cw,hw-0.6,front-0.6);
   }else{
-   splitRow(-hw+0.6,hw-0.6,cfg.rs||4,rng)
-    .forEach(function(s){room(s[0],hcz+hallD/2+cw2,s[1],front-0.6)});
+   rowRooms(-hw+0.6,hw-0.6,hall.z2+cw,front-0.6,cfg.rs||4);
   }
-  room(-hw+0.6,hcz-hallD/2-cw2,-hallW/2-cw2,hcz+hallD/2+cw2);
-  room(hallW/2+cw2,hcz-hallD/2-cw2,hw-0.6,hcz+hallD/2+cw2);
- }else if(cfg.topo==="cross"){
-  var cz2=front-D*0.5,cw3=3.6;
-  open(-hw+1,cz2-cw3/2,hw-1,cz2+cw3/2,"橫向走廊");
-  open(-cw3/2,back+1,cw3/2,front-0.6,isGround?cfg.hall:"縱向走廊",isGround?"hall":"corridor");
-  [[-hw+0.6,-cw3/2,back+0.6,cz2-cw3/2],[cw3/2,hw-0.6,back+0.6,cz2-cw3/2],
-   [-hw+0.6,-cw3/2,cz2+cw3/2,front-0.6],[cw3/2,hw-0.6,cz2+cw3/2,front-0.6]
-  ].forEach(function(q){
-   var parts=splitRow(q[0],q[1],2,rng);
-   parts.forEach(function(s){room(s[0],q[2],s[1],q[3])});
-  });
-  hall=opens[1];
- }else if(cfg.topo==="hall"){
-  var hallW2=W*0.52,hcz2=front-D*0.55,hallD2=D*0.52;
-  hall={x1:-hallW2/2,z1:hcz2-hallD2/2,x2:hallW2/2,z2:hcz2+hallD2/2,
+  colRooms(-hw+0.6,-hallW/2-cw,hall.z1,hall.z2,2);
+  colRooms(hallW/2+cw,hw-0.6,hall.z1,hall.z2,2);
+ }
+ var cz=front-D*0.5;
+ if(cfg.topo==="ring"){           /* 飯店：中庭 + 客房環廊 */
+  ringPlan(W*0.4,D*0.38,front-D*0.52,3.8,6);
+ }else if(cfg.topo==="quad"){     /* 學校：四合院中庭 + 迴廊教室 */
+  ringPlan(W*0.34,D*0.34,front-D*0.54,4.0,7);
+ }else if(cfg.topo==="atrium"){   /* 百貨：大中庭 + 店面環繞 */
+  ringPlan(W*0.47,D*0.42,front-D*0.53,3.9,7);
+ }else if(cfg.topo==="manor"){    /* 莊園：中央大廳 + 大房間環繞 */
+  ringPlan(W*0.34,D*0.44,front-D*0.52,3.7,6);
+ }else if(cfg.topo==="lab"){      /* 研究所：收容核心 + 環形走廊 */
+  ringPlan(W*0.36,D*0.38,front-D*0.53,3.7,5.5);
+ }else if(cfg.topo==="void"){     /* 異常核心：大環形中庭 */
+  ringPlan(W*0.46,D*0.4,front-D*0.52,3.9,6);
+ }else if(cfg.topo==="ward"){
+  /* 醫院：雙走廊病房翼 + 中央護理站 + 兩端連通廊（樓梯） */
+  open(-hw+4.4,cz-7.2,hw-4.4,cz-3.8,"北病房走廊");
+  open(-hw+4.4,cz+3.8,hw-4.4,cz+7.2,"南病房走廊");
+  open(-hw+0.6,cz-7.2,-hw+4.4,cz+7.2,"西連通廊");
+  open(hw-4.4,cz-7.2,hw-0.6,cz+7.2,"東連通廊");
+  open(-1.9,cz-7.2,1.9,cz+7.2,isGround?"護理站":"中央連通廊",
+   isGround?"hall":"corridor");
+  rowRooms(-hw+0.6,hw-0.6,back+0.6,cz-7.2,cfg.rn||5);
+  rowRooms(-hw+4.4,-1.9,cz-3.8,cz+3.8,2);
+  rowRooms(1.9,hw-4.4,cz-3.8,cz+3.8,2);
+  if(isGround){
+   hall=open(-6,cz+7.2,6,front-0.6,cfg.hall,"lobby");
+   room(-hw+0.6,cz+7.2,-6,front-0.6);
+   room(6,cz+7.2,hw-0.6,front-0.6);
+  }else{
+   rowRooms(-hw+0.6,hw-0.6,cz+7.2,front-0.6,cfg.rs||4);
+   hall=opens[4];
+  }
+ }else if(cfg.topo==="bunker"){
+  /* 避難所：中央指揮廳 + 四翼走廊 + 象限房間 */
+  var cw3=3.6;
+  open(-hw+1,cz-cw3/2,hw-1,cz+cw3/2,"主通道");
+  open(-cw3/2,back+1,cw3/2,front-0.6,"縱向通道");
+  hall=open(-8.5,cz-5.2,8.5,cz+5.2,cfg.hall,"hall");
+  [[-hw+0.6,-cw3/2,back+0.6,cz-cw3/2],[cw3/2,hw-0.6,back+0.6,cz-cw3/2],
+   [-hw+0.6,-cw3/2,cz+cw3/2,front-0.6],[cw3/2,hw-0.6,cz+cw3/2,front-0.6]
+  ].forEach(function(q){rowRooms(q[0],q[1],q[2],q[3],2);});
+ }else if(cfg.topo==="enfilade"||cfg.topo==="theatre"){
+  /* 博物館/歌劇院：中央大廳軸線 + 後廊 + 側廊展廳/包廂 */
+  var hallW2=W*(cfg.topo==="theatre"?0.6:0.52);
+  var hallZ1=back+9.4,hallZ2=front-(cfg.topo==="theatre"?8.4:9);
+  hall={x1:-hallW2/2,z1:hallZ1,x2:hallW2/2,z2:hallZ2,
    name:cfg.hall,kind:"hall",f:fi};
   opens.push(hall);
-  if(isGround)open(-6,hall.z2,6,front-0.6,"入口大廳","lobby");
-  else open(-hallW2/2-3.2,hall.z2,hallW2/2+3.2,front-0.6,"迴廊陽台","balcony");
-  open(-hallW2/2-3.2,hcz2-hallD2/2,-hallW2/2,hcz2+hallD2/2,"側廊");
-  open(hallW2/2,hcz2-hallD2/2,hallW2/2+3.2,hcz2+hallD2/2,"側廊");
-  open(-hallW2/2-3.2,back+6.4,hallW2/2+3.2,hcz2-hallD2/2,"後廊");
-  splitRow(-hw+0.6,hw-0.6,cfg.rn||4,rng)
-   .forEach(function(s){room(s[0],back+0.6,s[1],back+6.4)});
-  room(-hw+0.6,hcz2-hallD2/2,-hallW2/2-3.2,hcz2+hallD2/2);
-  room(hallW2/2+3.2,hcz2-hallD2/2,hw-0.6,hcz2+hallD2/2);
+  open(-hw+0.6,back+6.4,hw-0.6,hallZ1,"後廊");
+  open(-hallW2/2-3.7,hallZ1,-hallW2/2,hallZ2,"西側廊");
+  open(hallW2/2,hallZ1,hallW2/2+3.7,hallZ2,"東側廊");
+  rowRooms(-hw+0.6,hw-0.6,back+0.6,back+6.4,cfg.rn||4);
+  colRooms(-hw+0.6,-hallW2/2-3.7,hallZ1,hallZ2,2);
+  colRooms(hallW2/2+3.7,hw-0.6,hallZ1,hallZ2,2);
+  var lobbyW2=cfg.topo==="theatre"?8:7;
   if(isGround){
-   splitRow(-hw+0.6,-6,2,rng).concat(splitRow(6,hw-0.6,2,rng))
-    .forEach(function(s){room(s[0],hall.z2,s[1],front-0.6)});
+   open(-lobbyW2,hallZ2,lobbyW2,front-0.6,
+    cfg.topo==="theatre"?"入口大廳與售票區":"入口大廳","lobby");
+   room(-hw+0.6,hallZ2,-lobbyW2,front-0.6);
+   room(lobbyW2,hallZ2,hw-0.6,front-0.6);
   }else{
-   room(-hw+0.6,hall.z2,-hallW2/2-3.2,front-0.6);
-   room(hallW2/2+3.2,hall.z2,hw-0.6,front-0.6);
+   open(-hallW2/2-3.7,hallZ2,hallW2/2+3.7,front-0.6,"迴廊陽台","balcony");
+   room(-hw+0.6,hallZ2,-hallW2/2-3.7,front-0.6);
+   room(hallW2/2+3.7,hallZ2,hw-0.6,front-0.6);
+  }
+ }else if(cfg.topo==="factory"){
+  {
+   /* 工廠：高挑生產大廳佔大半平面，上層是環繞夾層走道，
+      北側附屬房（鍋爐/控制/倉庫），南側裝卸區 */
+   var hallX=hw-9.0,hallZ1f=back+9.4,hallZ2f=front-6.2;
+   hall={x1:-hallX,z1:hallZ1f,x2:hallX,z2:hallZ2f,
+    name:cfg.hall,kind:"hall",f:fi};
+   opens.push(hall);
+   open(-hw+0.6,back+6.2,hw-0.6,hallZ1f,"北側附屬走廊");
+   open(-hallX-3.8,hallZ1f,-hallX,hallZ2f,"西側走道");
+   open(hallX,hallZ1f,hallX+3.8,hallZ2f,"東側走道");
+   rowRooms(-hw+0.6,hw-0.6,back+0.6,back+6.2,3);
+   colRooms(-hw+0.6,-hallX-3.8,hallZ1f,hallZ2f,2);
+   colRooms(hallX+3.8,hw-0.6,hallZ1f,hallZ2f,2);
+   if(isGround){
+    open(-9,hallZ2f,9,front-0.6,"裝卸區","lobby");
+    room(-hw+0.6,hallZ2f,-9,front-0.6);
+    room(9,hallZ2f,hw-0.6,front-0.6);
+   }else{
+    open(-hallX-3.8,hallZ2f,hallX+3.8,front-0.6,"夾層走道","balcony");
+    room(-hw+0.6,hallZ2f,-hallX-3.8,front-0.6);
+    room(hallX+3.8,hallZ2f,hw-0.6,front-0.6);
+   }
   }
  }else if(cfg.topo==="cells"){
+  /* 監獄：中央挑空 + 全寬監視走道 + 兩側牢房列 */
   var hcz3=front-D*0.52,hallD3=D*0.34,hallW3=W*0.62;
   hall={x1:-hallW3/2,z1:hcz3-hallD3/2,x2:hallW3/2,z2:hcz3+hallD3/2,
    name:cfg.hall,kind:"hall",f:fi};
   opens.push(hall);
-  open(-hallW3/2,hcz3-hallD3/2-3,hallW3/2,hcz3-hallD3/2,"監視走道");
-  open(-hallW3/2,hcz3+hallD3/2,hallW3/2,hcz3+hallD3/2+3,"監視走道");
-  if(isGround)open(-5,hcz3+hallD3/2+3,5,front-0.6,"入口檢查區","lobby");
+  open(-hw+0.6,hall.z1-4.2,hw-0.6,hall.z1,"北監視走道");
+  open(-hw+0.6,hall.z2,hw-0.6,hall.z2+4.2,"南監視走道");
   var cellN=Math.floor(W/5.2);
-  splitRow(-hw+0.6,hw-0.6,cellN,rng)
-   .forEach(function(s){room(s[0],back+0.6,s[1],hcz3-hallD3/2-3)});
+  rowRooms(-hw+0.6,hw-0.6,back+0.6,hall.z1-4.2,cellN);
   if(isGround){
-   splitRow(-hw+0.6,-5,3,rng).concat(splitRow(5,hw-0.6,3,rng))
-    .forEach(function(s){room(s[0],hcz3+hallD3/2+3,s[1],front-0.6)});
+   open(-5,hall.z2+4.2,5,front-0.6,"入口檢查區","lobby");
+   rowRooms(-hw+0.6,-5,hall.z2+4.2,front-0.6,3);
+   rowRooms(5,hw-0.6,hall.z2+4.2,front-0.6,3);
   }else{
-   splitRow(-hw+0.6,hw-0.6,cellN,rng)
-    .forEach(function(s){room(s[0],hcz3+hallD3/2+3,s[1],front-0.6)});
+   rowRooms(-hw+0.6,hw-0.6,hall.z2+4.2,front-0.6,cellN);
   }
-  room(-hw+0.6,hcz3-hallD3/2-3,-hallW3/2,hcz3+hallD3/2+3);
-  room(hallW3/2,hcz3-hallD3/2-3,hw-0.6,hcz3+hallD3/2+3);
+  colRooms(-hw+0.6,-hallW3/2,hall.z1,hall.z2,2);
+  colRooms(hallW3/2,hw-0.6,hall.z1,hall.z2,2);
+ }else{ /* spine（保留給地下層等） */
+  var cw=3.6;
+  open(-hw+1,cz-cw/2,hw-1,cz+cw/2,"走廊");
+  rowRooms(-hw+0.6,hw-0.6,back+0.6,cz-cw/2,cfg.rn||4);
+  if(isGround){
+   hall=open(-7,cz+cw/2,7,front-0.6,cfg.hall,"hall");
+   room(-hw+0.6,cz+cw/2,-7,front-0.6);
+   room(7,cz+cw/2,hw-0.6,front-0.6);
+  }else{
+   rowRooms(-hw+0.6,hw-0.6,cz+cw/2,front-0.6,cfg.rs||4);
+   open(-1.8,cz+cw/2,1.8,front-0.6,"樓梯廳","lobby");
+   hall=opens[0];
+  }
  }
  return{rooms:rooms,opens:opens,hall:hall};
 }
 
-
 function buildLevel(idx){
+ _buildingLevel=true;
  disposeLevel();LVL.gateId=null;
  var cfg=LEVELS[idx];LVL.idx=idx;LVL.cfg=cfg;LVL.fh=cfg.fh;
  var rng=lvlSeeded(idx+1);
@@ -6397,30 +6718,46 @@ function buildLevel(idx){
  for(var fi0=0;fi0<cfg.floors;fi0++)floorList.push(fi0);
  LVL.floorYs=floorList.map(function(f){return f*fh});
  var topY=cfg.floors*fh;
- var atrium=(cfg.topo==="ring"||cfg.topo==="void"||cfg.topo==="hall"||cfg.topo==="cells");
+ var atrium=["ring","void","quad","atrium","manor","lab","enfilade",
+  "theatre","factory","cells"].indexOf(cfg.topo)>=0;
  /* 樓梯位置（西梯連通各層，東梯連地下室與一樓） */
  var zc=front-D*0.5;
  var stairW,stairE;
- if(cfg.topo==="hall"){
-  var hallW2=W*0.52,hcz2=front-D*0.55;
-  stairW={x1:-hallW2/2-3.0,x2:-hallW2/2-1.0,z1:hcz2-4.8,z2:hcz2+4.8,axis:"z"};
-  stairE={x1:hallW2/2+1.0,x2:hallW2/2+3.0,z1:hcz2-4.8,z2:hcz2+4.8,axis:"z"};
- }else if(cfg.topo==="ring"||cfg.topo==="void"){
-  /* 樓梯放側廊（縱向），不再橫在北側一排房門前面 */
-  var hallD=D*0.38,hcz=front-D*0.52;
-  var hallWs=cfg.topo==="void"?W*0.46:W*0.4,cwS=3.4;
-  stairW={x1:-hallWs/2-cwS+0.15,x2:-hallWs/2-cwS+1.95,
-   z1:hcz-4.5,z2:hcz+4.5,axis:"z"};
-  stairE={x1:hallWs/2+cwS-1.95,x2:hallWs/2+cwS-0.15,
-   z1:hcz-4.5,z2:hcz+4.5,axis:"z"};
+ var _hallW={"ring":W*0.4,"quad":W*0.34,"atrium":W*0.47,"manor":W*0.34,
+  "lab":W*0.36,"void":W*0.46}[cfg.topo];
+ var _hallD={"ring":D*0.38,"quad":D*0.34,"atrium":D*0.42,"manor":D*0.44,
+  "lab":D*0.38,"void":D*0.4}[cfg.topo];
+ var _hcz={"ring":front-D*0.52,"quad":front-D*0.54,"atrium":front-D*0.53,
+  "manor":front-D*0.52,"lab":front-D*0.53,"void":front-D*0.52}[cfg.topo];
+ var _cw={"ring":3.8,"quad":4.0,"atrium":3.9,"manor":3.7,"lab":3.7,
+  "void":3.9}[cfg.topo];
+ if(_hallW){
+  /* 樓梯放側廊（縱向），不橫在房門前面 */
+  stairW={x1:-_hallW/2-_cw+0.15,x2:-_hallW/2-_cw+1.95,
+   z1:_hcz-4.5,z2:_hcz+4.5,axis:"z"};
+  stairE={x1:_hallW/2+_cw-1.95,x2:_hallW/2+_cw-0.15,
+   z1:_hcz-4.5,z2:_hcz+4.5,axis:"z"};
+ }else if(cfg.topo==="enfilade"||cfg.topo==="theatre"){
+  var _hw2=W*(cfg.topo==="theatre"?0.6:0.52);
+  var _hz1=back+9.4,_hz2=front-(cfg.topo==="theatre"?8.4:9);
+  var _hcz2=(_hz1+_hz2)/2;
+  stairW={x1:-_hw2/2-3.55,x2:-_hw2/2-1.75,z1:_hcz2-4.8,z2:_hcz2+4.8,axis:"z"};
+  stairE={x1:_hw2/2+1.75,x2:_hw2/2+3.55,z1:_hcz2-4.8,z2:_hcz2+4.8,axis:"z"};
+ }else if(cfg.topo==="factory"){
+  var _fx=hw-9.0,_fz1=back+9.4,_fz2=front-6.2,_fcz=(_fz1+_fz2)/2;
+  stairW={x1:-_fx-3.65,x2:-_fx-1.85,z1:_fcz-4.8,z2:_fcz+4.8,axis:"z"};
+  stairE={x1:_fx+1.85,x2:_fx+3.65,z1:_fcz-4.8,z2:_fcz+4.8,axis:"z"};
  }else if(cfg.topo==="cells"){
-  /* 樓梯貼中央大廳兩側縱向，上層有走道接監視走道，
-     不再擋北側一排牢房門 */
-  var hallD3=D*0.34,hcz3=front-D*0.52,hallW3=W*0.62;
-  stairW={x1:-hallW3/2+0.15,x2:-hallW3/2+1.95,
-   z1:hcz3-4.5,z2:hcz3+4.5,axis:"z"};
-  stairE={x1:hallW3/2-1.95,x2:hallW3/2-0.15,
-   z1:hcz3-4.5,z2:hcz3+4.5,axis:"z"};
+  /* 監獄樓梯在加寬的側監視走道內，旁邊留旁通車道 */
+  var _hallD3=D*0.34,_hcz3=front-D*0.52,_hallW3=W*0.62;
+  stairW={x1:-_hallW3/2+0.15,x2:-_hallW3/2+1.85,
+   z1:_hcz3-4.5,z2:_hcz3+4.5,axis:"z"};
+  stairE={x1:_hallW3/2-1.85,x2:_hallW3/2-0.15,
+   z1:_hcz3-4.5,z2:_hcz3+4.5,axis:"z"};
+ }else if(cfg.topo==="ward"){
+  /* 醫院樓梯在兩端連通廊（縱向） */
+  stairW={x1:-hw+0.85,x2:-hw+2.65,z1:zc-4.5,z2:zc+4.5,axis:"z"};
+  stairE={x1:hw-2.65,x2:hw-0.85,z1:zc-4.5,z2:zc+4.5,axis:"z"};
  }else{
   /* 主走廊樓梯縮短貼端牆，房門可沿牆挪開梯段 */
   stairW={x1:-hw+1.2,x2:-hw+7.7,z1:zc-1.8,z2:zc+0.2,axis:"x"};
@@ -6488,7 +6825,7 @@ function buildLevel(idx){
   }
  }
  /* 各層佈局先算好（決定電力門房間） */
- var layouts={};
+ var layouts={};LVL.layouts=layouts;
  floorList.forEach(function(f){layouts[f]=layoutFloor(cfg,f,f===0,rng);});
  var hallRect=layouts[0].hall;LVL.hallRect=hallRect;
  var allRooms=[];
@@ -6512,6 +6849,7 @@ function buildLevel(idx){
     if(gp.at-gp.w/2>s[0])out.push([s[0],Math.min(s[1],gp.at-gp.w/2)]);
     if(gp.at+gp.w/2<s[1])out.push([Math.max(s[0],gp.at+gp.w/2),s[1]]);
    });segs=out;
+   if(gp.trim===false)return;
    /* 門楣 + 門框線腳（兩側立柱/楣樑/門檻） */
    var lh=h-(gp.h||2.65),gh=gp.h||2.65;
    if(lh>0.05){
@@ -6554,7 +6892,7 @@ function buildLevel(idx){
   var fg=new THREE.Group();g.add(fg);LVL.floorGroups.push({f:f,group:fg});
   /* 樓板（分塊，含樓梯/中庭開口）+ 天花板淡出塊 */
   var holes=[];
-  if(f===0&&cfg.basement)holes.push(stairE);
+  if(f===0&&cfg.basement)holes.push(stairW);
   if(f>=1){holes.push(stairW);if(f===1)holes.push(stairE);
    if(atrium&&hallRect)holes.push(hallRect);}
   if(f===-1)holes=[];
@@ -6575,14 +6913,15 @@ function buildLevel(idx){
    rects=out;
   });
   rects.forEach(function(r){
-   var nx=Math.max(1,Math.ceil((r.x2-r.x1)/7));
-   var nz=Math.max(1,Math.ceil((r.z2-r.z1)/7));
+   var nx=Math.max(1,Math.ceil((r.x2-r.x1)/11));
+   var nz=Math.max(1,Math.ceil((r.z2-r.z1)/11));
    for(var ix=0;ix<nx;ix++)for(var iz=0;iz<nz;iz++){
     var x1=r.x1+(r.x2-r.x1)*ix/nx,x2=r.x1+(r.x2-r.x1)*(ix+1)/nx;
     var z1=r.z1+(r.z2-r.z1)*iz/nz,z2=r.z1+(r.z2-r.z1)*(iz+1)/nz;
     var mx=(x1+x2)/2,mz=(z1+z2)/2;
     var cm=(f===0?floorM:ceilM).clone();cm.transparent=true;
     var slab=B(fg,mx,slabY-0.18,mz,x2-x1+0.03,0.36,z2-z1,cm);
+    slab.userData.noMerge=true;
     if(f!==0||cfg.basement){
      LVL.ceilings.push({mesh:slab,mat:cm,x1:x1,x2:x2,z1:z1,z2:z2,y:slabY-0.36,op:1});
     }
@@ -6664,138 +7003,191 @@ function buildLevel(idx){
     windowAt(hw-0.05,wz,-Math.PI/2,rng()<0.22);
    }
   }
-  /* 房間牆與門 */
-  var wallKeys={};
+  /* 房間牆與門：先把所有房間邊依共線分組、在交點切段，
+     每段判定兩側是房間/公共空間/戶外，再規劃門位。
+     舊版逐房建牆：長邊房間的整面牆會蓋住短邊房間的門洞，
+     四角與北側房間整間封死——這是走不通的主因。 */
+  var _edges=[];
   lay.rooms.forEach(function(r){
-   var edges=[
-    {x1:r.x1,z1:r.z1,x2:r.x2,z2:r.z1,ox:0,oz:-0.5},
-    {x1:r.x1,z1:r.z2,x2:r.x2,z2:r.z2,ox:0,oz:0.5},
-    {x1:r.x1,z1:r.z1,x2:r.x1,z2:r.z2,ox:-0.5,oz:0},
-    {x1:r.x2,z1:r.z1,x2:r.x2,z2:r.z2,ox:0.5,oz:0}];
-   /* 門開向走廊/陽台優先；面向大廳中庭的邊若另有走廊門就不開，
-      避免門直接開進中庭欄杆、櫃台或舞台 */
-   var edgeKind=edges.map(function(e){
-    var sx=(e.x1+e.x2)/2+e.ox,sz=(e.z1+e.z2)/2+e.oz;
-    if(sx<-hw+0.2||sx>hw-0.2||sz<back+0.2||sz>front-0.2)return null;
-    var o=lay.opens.filter(function(op){return insideRect(op,sx,sz)})[0];
-    return o?o.kind:null;});
-   var hasNonHall=edgeKind.some(function(k){return k&&k!=="hall"});
-   edges.forEach(function(e,ei){
-    var mx=(e.x1+e.x2)/2,mz=(e.z1+e.z2)/2;
-    var sx=mx+e.ox,sz=mz+e.oz;
-    if(sx<-hw+0.2||sx>hw-0.2||sz<back+0.2||sz>front-0.2)return;
-    var key=[Math.round(e.x1*2),Math.round(e.z1*2),Math.round(e.x2*2),Math.round(e.z2*2)].join(",");
-    var keyR=[Math.round(e.x2*2),Math.round(e.z2*2),Math.round(e.x1*2),Math.round(e.z1*2)].join(",");
-    if(wallKeys[key]||wallKeys[keyR])return;
-    wallKeys[key]=1;
-    var toOpen=!!edgeKind[ei]&&!(edgeKind[ei]==="hall"&&hasNonHall);
-    var horiz=Math.abs(e.z2-e.z1)<0.01;
-    var gaps=[];
-    if(toOpen){
-     var at=horiz?clamp(mx,r.x1+1.2,r.x2-1.2):clamp(mz,r.z1+1.2,r.z2-1.2);
-     /* 門位避讓：門洞全寬必須面對公共空間（不能挪出走廊範圍
-        撞上隔壁房間的牆），且避開樓梯、電梯井、T 型牆交界、大廳柱 */
-     var doorScore=function(atC){
-      var dx=horiz?atC:e.x1,dz=horiz?e.z1:atC;
-      var ox=dx+e.ox*1.7,oz=dz+e.oz*1.7,score=0;
-      var inOpen=function(px,pz){return lay.opens.some(function(o){
-       return px>=o.x1-0.05&&px<=o.x2+0.05&&pz>=o.z1-0.05&&pz<=o.z2+0.05})};
-      if(inOpen(ox,oz))score+=10;
-      var ax=horiz?0.62:0,az=horiz?0:0.62;
-      if(inOpen(ox-ax,oz-az))score+=5;
-      if(inOpen(ox+ax,oz+az))score+=5;
-      var rects=[];
-      if(f>-1)rects.push(stairW);
-      if(f<=1)rects.push(stairE);
-      for(var ri=0;ri<rects.length;ri++){var rc=rects[ri];
-       if(ox>rc.x1-0.85&&ox<rc.x2+0.85&&oz>rc.z1-0.85&&oz<rc.z2+0.85)
-        score-=9;}
-      if(cfg.id!=="estate"&&cfg.id!=="void"
-       &&Math.abs(ox-(hw-3.4))<2.3&&Math.abs(oz-(front-3.2))<2.3)
-       score-=7;
-      for(var rj=0;rj<lay.rooms.length;rj++){var r2=lay.rooms[rj];
-       if(horiz){
-        if(e.z1>r2.z1-0.15&&e.z1<r2.z2+0.15
-         &&(Math.abs(atC-r2.x1)<1.08||Math.abs(atC-r2.x2)<1.08))
-         score-=7;
-       }else{
-        if(e.x1>r2.x1-0.15&&e.x1<r2.x2+0.15
-         &&(Math.abs(atC-r2.z1)<1.08||Math.abs(atC-r2.z2)<1.08))
-         score-=7;
-       }}
-      /* 門內淨空區不能壓到家具錨點（床頭櫃/馬桶/機器/櫃台等） */
-      var ix2=-e.ox*2,iz2=-e.oz*2;
-      var anchors=[[r.x1+1.9,r.z1+1.15,1.35],[r.x2-1.3,r.z1+1.15,1.35],
-       [(r.x1+r.x2)/2,r.z1+1.15,2.7],[(r.x1+r.x2)/2,(r.z1+r.z2)/2,2.5],
-       [r.x2-1.3,(r.z1+r.z2)/2,1.5],[r.x1+1.3,(r.z1+r.z2)/2,1.5],
-       [r.x2-1.3,r.z2-1.15,1.35],[r.x1+1.3,r.z2-1.15,1.35],
-       [(r.x1+r.x2)/2,r.z2-1.15,2.2]];
-      for(var ai=0;ai<anchors.length;ai++){
-       var relx=anchors[ai][0]-dx,relz=anchors[ai][1]-dz;
-       var along=relx*ix2+relz*iz2;
-       var across=Math.abs(relx-along*ix2)+Math.abs(relz-along*iz2);
-       if(along>-0.3&&along<2.4&&across<anchors[ai][2]){score-=8;break;}}
-      /* 房間中央通常有櫃台/桌椅/展櫃，門位避開中央 */
-      if(horiz){if(Math.abs(atC-(r.x1+r.x2)/2)<3.2)score-=6;}
-      else if(Math.abs(atC-(r.z1+r.z2)/2)<3.2)score-=6;
-      if(hallRect&&(hallRect.x2-hallRect.x1)>9){
-       var cols=[[hallRect.x1+1.2,hallRect.z1+1.2],
-        [hallRect.x2-1.2,hallRect.z1+1.2],
-        [hallRect.x1+1.2,hallRect.z2-1.2],
-        [hallRect.x2-1.2,hallRect.z2-1.2]];
-       for(var ci=0;ci<4;ci++)
-        if(Math.abs(ox-cols[ci][0])<1.05&&Math.abs(oz-cols[ci][1])<1.05)
-         score-=5;
-      }
-      return score;};
-     if(doorScore(at)<20){
-      var lo=horiz?r.x1+1.15:r.z1+1.15,hi=horiz?r.x2-1.15:r.z2-1.15;
-      var offs=[1.2,-1.2,2.4,-2.4,3.6,-3.6,4.8,-4.8,6.0,-6.0,7.2,-7.2];
-      var bestAt=at,bestScore=doorScore(at);
-      for(var oi=0;oi<offs.length;oi++){
-       var cand=clamp(at+offs[oi],lo,hi),sc=doorScore(cand);
-       if(sc>=20){bestAt=cand;bestScore=sc;break;}
-       if(sc>bestScore){bestScore=sc;bestAt=cand;}}
-      at=bestAt;
-     }
-     gaps.push({at:at,w:1.5,h:2.65});
-     var doorX=horiz?at:e.x1,doorZ=horiz?e.z1:at;
-     (r._doors=r._doors||[]).push({x:doorX,z:doorZ,ix:-e.ox*2,iz:-e.oz*2});
-     var isGate=(r===gateRoom&&!LVL.gateId);
-     if(isGate){
-      var gate=makeGate(fg,"expedition","lvlGate",doorX,doorZ,horiz?0:Math.PI/2,EXP_OX+doorX);
-      gate.group.position.y=y;gate.y=y;gate.lvl=true;gate.locked=true;
-      gate.col.base=y;gate.col.top=y+2.8;gate.col.lvl=true;
-      LVL.gateId="lvlGate";
-      signMesh(fg,doorX+(horiz?0:e.ox*0.6),y+3.15,doorZ+(horiz?e.oz*0.6:0),
-       2.6,0.5,"電力門 · "+r.name,"需恢復供電",horiz?(e.oz>0?0:Math.PI):(e.ox>0?Math.PI/2:-Math.PI/2),
-       "#2a1418","#e0b8a8");
-     }else if(rng()<0.72){
-      var did="lvlDoor"+(doorSeq++);
-      var door=makeDoor(fg,"expedition",did,doorX,doorZ,horiz?0:Math.PI/2,
-       {label:r.name+"門",wx:EXP_OX+doorX,h:2.55,w:1.35,
-        mat:cfg.theme==="prison"||cfg.theme==="lab"||cfg.theme==="shelter"?M.metal:M.woodDark});
-      door.group.position.y=y;door.y=y;door.lvl=true;
-      door.col.base=y;door.col.top=y+2.55;door.col.lvl=true;
-     }
-     /* 房間招牌：置於門正上方，不與相鄰招牌重疊（電力門已有專屬牌） */
-     if(!isGate){
-      var signRy=horiz?(e.oz>0?0:Math.PI):(e.ox>0?Math.PI/2:-Math.PI/2);
-      var sw2=Math.min(2.9,1.15+r.name.length*0.32);
-      B(fg,doorX+(horiz?0:e.ox*0.52),y+3.08,doorZ+(horiz?e.oz*0.52:0),
-       horiz?sw2+0.14:0.07,0.58,horiz?0.07:sw2+0.14,M.woodDark);
-      var roomEn={"豪華餐廳":"RESTAURANT","酒吧":"BAR","宴會廳":"BALLROOM",
-       "管理辦公室":"OFFICE","行李房":"LUGGAGE","貴賓休息室":"LOUNGE",
-       "地下廚房":"KITCHEN","洗衣房":"LAUNDRY","酒窖儲藏":"STORAGE",
-       "員工更衣室":"STAFF ONLY","鍋爐間":"BOILER","儲藏室":"STORAGE",
-       "經理套房":"SUITE"}[r.name]||(/客房/.test(r.name)?"ROOMS":cfg.en);
-      signMesh(fg,doorX+(horiz?0:e.ox*0.57),y+3.08,doorZ+(horiz?e.oz*0.57:0),
-       sw2,0.48,r.name,
-       (f<0?"B1":(f+1)+"F")+" · "+roomEn,signRy,"#1e1812","#e8d9ae");
-     }
+   _edges.push({r:r,horiz:true,fixed:r.z1,a:r.x1,b:r.x2,ox:0,oz:-1,dir:"N"});
+   _edges.push({r:r,horiz:true,fixed:r.z2,a:r.x1,b:r.x2,ox:0,oz:1,dir:"S"});
+   _edges.push({r:r,horiz:false,fixed:r.x1,a:r.z1,b:r.z2,ox:-1,oz:0,dir:"W"});
+   _edges.push({r:r,horiz:false,fixed:r.x2,a:r.z1,b:r.z2,ox:1,oz:0,dir:"E"});
+  });
+  function _openKindAt(x,z){
+   var o=lay.opens.filter(function(op){return insideRect(op,x,z)})[0];
+   return o?o.kind:null;}
+  function _roomAt(x,z){
+   for(var i=0;i<lay.rooms.length;i++){var r=lay.rooms[i];
+    if(x>r.x1+0.05&&x<r.x2-0.05&&z>r.z1+0.05&&z<r.z2-0.05)return r;}
+   return null;}
+  var _groups={};
+  _edges.forEach(function(e){
+   var k=(e.horiz?"h":"v")+e.fixed.toFixed(2);
+   (_groups[k]=_groups[k]||{horiz:e.horiz,fixed:e.fixed,edges:[],gaps:[]})
+    .edges.push(e);});
+  var _subsegs=[];
+  Object.keys(_groups).forEach(function(k){
+   var grp=_groups[k],pts=[];
+   grp.edges.forEach(function(e){pts.push(e.a);pts.push(e.b);});
+   pts.sort(function(a,b){return a-b});
+   for(var i=0;i<pts.length-1;i++){
+    var a=pts[i],b=pts[i+1];
+    if(b-a<0.05)continue;
+    var mid=(a+b)/2;
+    var mx=grp.horiz?mid:grp.fixed,mz=grp.horiz?grp.fixed:mid;
+    /* 兩側取樣：負側 = 北/西，正側 = 南/東 */
+    var nx=grp.horiz?0:-1,nz=grp.horiz?-1:0;
+    function side(sign){
+     var sx=mx-nx*sign*0.55,sz=mz-nz*sign*0.55;
+     if(sx<-hw+0.15||sx>hw-0.15||sz<back+0.15||sz>front-0.15)
+      return{type:"outside"};
+     var ok=_openKindAt(sx,sz);
+     if(ok)return{type:"open",kind:ok};
+     var rm=_roomAt(sx,sz);
+     if(rm)return{type:"room",room:rm};
+     return{type:"void"};
     }
-    wallRun(fg,e.x1,e.z1,e.x2,e.z2,y,fh,wallInM,gaps);
+    var seg={grp:grp,horiz:grp.horiz,fixed:grp.fixed,a:a,b:b,mid:mid,
+     neg:side(-1),pos:side(1)};
+    _subsegs.push(seg);
+    grp.edges.forEach(function(e){
+     if(mid>=e.a-0.01&&mid<=e.b+0.01){
+      var other=(e.ox===nx&&e.oz===nz)?seg.neg:seg.pos;
+      /* e 的外側 = other；記錄此邊面對的空間 */
+      (e.segs=e.segs||[]).push({seg:seg,other:other});
+     }});
+   }
+  });
+  /* 門位評分：門洞全寬面對公共空間，避樓梯/電梯/T交界/家具錨點 */
+  function _doorScore(r,e,at){
+   var horiz=e.horiz;
+   var dx=horiz?at:e.fixed,dz=horiz?e.fixed:at;
+   var ox=dx+e.ox*0.85,oz=dz+e.oz*0.85,score=0;
+   var inOpen=function(px,pz){return lay.opens.some(function(o){
+    return px>=o.x1-0.05&&px<=o.x2+0.05&&pz>=o.z1-0.05&&pz<=o.z2+0.05})};
+   if(inOpen(ox,oz))score+=10;
+   var ax=horiz?0.62:0,az=horiz?0:0.62;
+   if(inOpen(ox-ax,oz-az))score+=5;
+   if(inOpen(ox+ax,oz+az))score+=5;
+   var rects=[];
+   if(f>-1)rects.push(stairW);
+   if(f<=1)rects.push(stairE);
+   for(var ri=0;ri<rects.length;ri++){var rc=rects[ri];
+    if(ox>rc.x1-0.85&&ox<rc.x2+0.85&&oz>rc.z1-0.85&&oz<rc.z2+0.85)
+     score-=26;}
+   if(cfg.id!=="estate"&&cfg.id!=="void"
+    &&Math.abs(ox-5.4)<2.6&&Math.abs(oz-(front-1.9))<2.6)
+    score-=7;
+   for(var rj=0;rj<lay.rooms.length;rj++){var r2=lay.rooms[rj];
+    if(horiz){
+     if(e.fixed>r2.z1-0.15&&e.fixed<r2.z2+0.15
+      &&(Math.abs(at-r2.x1)<1.08||Math.abs(at-r2.x2)<1.08))score-=7;
+    }else{
+     if(e.fixed>r2.x1-0.15&&e.fixed<r2.x2+0.15
+      &&(Math.abs(at-r2.z1)<1.08||Math.abs(at-r2.z2)<1.08))score-=7;
+    }}
+   var ix2=-e.ox,iz2=-e.oz;
+   var anchors=[[r.x1+1.9,r.z1+1.15,1.35],[r.x2-1.3,r.z1+1.15,1.35],
+    [(r.x1+r.x2)/2,r.z1+1.15,2.7],[(r.x1+r.x2)/2,(r.z1+r.z2)/2,2.5],
+    [r.x2-1.3,(r.z1+r.z2)/2,1.5],[r.x1+1.3,(r.z1+r.z2)/2,1.5],
+    [r.x2-1.3,r.z2-1.15,1.35],[r.x1+1.3,r.z2-1.15,1.35],
+    [(r.x1+r.x2)/2,r.z2-1.15,2.2]];
+   for(var ai=0;ai<anchors.length;ai++){
+    var relx=anchors[ai][0]-dx,relz=anchors[ai][1]-dz;
+    var along=relx*ix2+relz*iz2;
+    var across=Math.abs(relx-along*ix2)+Math.abs(relz-along*iz2);
+    if(along>-0.3&&along<2.4&&across<anchors[ai][2]){score-=8;break;}}
+   if(horiz){if(Math.abs(at-(r.x1+r.x2)/2)<3.2)score-=6;}
+   else if(Math.abs(at-(r.z1+r.z2)/2)<3.2)score-=6;
+   return score;
+  }
+  /* 每間房每個面對公共空間的方向開一扇門（電力門房只留電力門） */
+  lay.rooms.forEach(function(r){
+   var myEdges=_edges.filter(function(e){return e.r===r});
+   var hasNonHall=myEdges.some(function(e){
+    return (e.segs||[]).some(function(sg){
+     return sg.other.type==="open"&&sg.other.kind!=="hall"});});
+   myEdges.forEach(function(e){
+    var cand=(e.segs||[]).filter(function(sg){
+     return sg.other.type==="open"&&
+      !(sg.other.kind==="hall"&&hasNonHall);});
+    if(!cand.length)return;
+    if(r===gateRoom&&LVL.gateId)return;
+    /* 合併連續候選段，取最長一段放門 */
+    cand.sort(function(p,q){return p.seg.a-q.seg.a});
+    var runs=[],cur={a:cand[0].seg.a,b:cand[0].seg.b,seg:cand[0].seg};
+    for(var ci=1;ci<cand.length;ci++){
+     if(Math.abs(cand[ci].seg.a-cur.b)<0.06)cur.b=cand[ci].seg.b;
+     else{runs.push(cur);cur={a:cand[ci].seg.a,b:cand[ci].seg.b,
+      seg:cand[ci].seg};}}
+    runs.push(cur);
+    runs.sort(function(p,q){return (q.b-q.a)-(p.b-p.a)});
+    var run=runs[0];
+    if(run.b-run.a<1.7)return;
+    var lo=run.a+1.0,hi=run.b-1.0;
+    var center=e.horiz?(r.x1+r.x2)/2:(r.z1+r.z2)/2;
+    var bestAt=clamp(center,lo,hi),bestScore=-1e9;
+    for(var at=lo;at<=hi+0.01;at+=0.55){
+     var sc=_doorScore(r,e,at);
+     if(sc>bestScore){bestScore=sc;bestAt=at;}}
+    var horiz=e.horiz;
+    var doorX=horiz?bestAt:e.fixed,doorZ=horiz?e.fixed:bestAt;
+    (r._doors=r._doors||[]).push({x:doorX,z:doorZ,ix:-e.ox,iz:-e.oz});
+    run.seg.grp.gaps.push({at:bestAt,w:1.5,h:2.65});
+    var isGate=(r===gateRoom&&!LVL.gateId);
+    if(isGate){
+     var gate=makeGate(fg,"expedition","lvlGate",doorX,doorZ,
+      horiz?0:Math.PI/2,EXP_OX+doorX);
+     gate.group.position.y=y;gate.y=y;gate.lvl=true;gate.locked=true;
+     gate.col.base=y;gate.col.top=y+2.8;gate.col.lvl=true;
+     LVL.gateId="lvlGate";
+     signMesh(fg,doorX+(horiz?0:e.ox*0.6),y+3.15,
+      doorZ+(horiz?e.oz*0.6:0),2.6,0.5,"電力門 · "+r.name,"需恢復供電",
+      horiz?(e.oz>0?0:Math.PI):(e.ox>0?Math.PI/2:-Math.PI/2),
+      "#2a1418","#e0b8a8");
+    }else if(rng()<0.72){
+     var did="lvlDoor"+(doorSeq++);
+     var door=makeDoor(fg,"expedition",did,doorX,doorZ,
+      horiz?0:Math.PI/2,
+      {label:r.name+"門",wx:EXP_OX+doorX,h:2.55,w:1.35,
+       mat:cfg.theme==="prison"||cfg.theme==="lab"||
+        cfg.theme==="shelter"||cfg.theme==="factory"?M.metal:M.woodDark});
+     door.group.position.y=y;door.y=y;door.lvl=true;
+     door.col.base=y;door.col.top=y+2.55;door.col.lvl=true;
+    }
+    if(!isGate){
+     var signRy=horiz?(e.oz>0?0:Math.PI):(e.ox>0?Math.PI/2:-Math.PI/2);
+     var sw2=Math.min(2.9,1.15+r.name.length*0.32);
+     B(fg,doorX+(horiz?0:e.ox*0.52),y+3.08,doorZ+(horiz?e.oz*0.52:0),
+      horiz?sw2+0.14:0.07,0.58,horiz?0.07:sw2+0.14,M.woodDark);
+     var roomEn={"豪華餐廳":"RESTAURANT","酒吧":"BAR","宴會廳":"BALLROOM",
+      "管理辦公室":"OFFICE","行李房":"LUGGAGE","貴賓休息室":"LOUNGE",
+      "地下廚房":"KITCHEN","洗衣房":"LAUNDRY","酒窖儲藏":"STORAGE",
+      "員工更衣室":"STAFF ONLY","鍋爐間":"BOILER","儲藏室":"STORAGE",
+      "經理套房":"SUITE"}[r.name]||(/客房/.test(r.name)?"ROOMS":cfg.en);
+     signMesh(fg,doorX+(horiz?0:e.ox*0.57),y+3.08,
+      doorZ+(horiz?e.oz*0.57:0),sw2,0.48,r.name,
+      (f<0?"B1":(f+1)+"F")+" · "+roomEn,signRy,"#1e1812","#e8d9ae");
+    }
    });
+  });
+  /* 建牆：房間-公共/房間-房間/房間-未定義 才建；外牆已另建 */
+  _subsegs.forEach(function(seg){
+   var types=[seg.neg.type,seg.pos.type];
+   if(types.indexOf("room")<0)return;
+   if(types.indexOf("outside")>=0)return;
+   var gaps=seg.grp.gaps.filter(function(gp){
+    return gp.at+gp.w/2>seg.a&&gp.at-gp.w/2<seg.b;})
+    .map(function(gp){
+     return{at:gp.at,w:gp.w,h:gp.h,
+      trim:gp.at>=seg.a&&gp.at<=seg.b};});
+   if(seg.horiz)
+    wallRun(fg,seg.a,seg.fixed,seg.b,seg.fixed,y,fh,wallInM,gaps);
+   else
+    wallRun(fg,seg.fixed,seg.a,seg.fixed,seg.b,y,fh,wallInM,gaps);
+  });
+  lay.rooms.forEach(function(r){
    furnishRoom(cfg,r,y,rng,fg,col,B,lamp);
   });
   /* 公共空間：柱、吊燈、招牌、出口標示 */
@@ -6862,27 +7254,39 @@ function buildLevel(idx){
   /* 監獄上層大廳兩側走道：側邊房門開到走道，不開進中庭空井 */
   if(f>=1&&cfg.topo==="cells"&&hallRect){
    var hrw=hallRect,hczw=(hrw.z1+hrw.z2)/2;
-   [[hrw.x1,hrw.x1+1.7,true],[hrw.x2-1.7,hrw.x2,f===1]].forEach(function(wk){
-    var segsW=wk[2]?[[hrw.z1,hczw-4.5],[hczw+4.5,hrw.z2]]
-     :[[hrw.z1,hrw.z2]];
+   [[hrw.x1,hrw.x1+3.4],[hrw.x2-3.4,hrw.x2]].forEach(function(wk){
+    var segsW=[[hrw.z1,hczw-4.5],[hczw+4.5,hrw.z2]];
     segsW.forEach(function(sg){
      if(sg[1]-sg[0]<0.3)return;
      B(fg,(wk[0]+wk[1])/2,y-0.18,(sg[0]+sg[1])/2,wk[1]-wk[0],0.36,
       sg[1]-sg[0],floorM);
      LVL.slabs.push({x1:wk[0],x2:wk[1],z1:sg[0],z2:sg[1],y:y});
-    });});
+    });
+    var laneX1=wk[0]<0?hrw.x1+1.85:hrw.x2-3.4;
+    var laneX2=wk[0]<0?hrw.x1+3.4:hrw.x2-1.85;
+    B(fg,(laneX1+laneX2)/2,y-0.18,hczw,laneX2-laneX1,0.36,9.0,floorM);
+    LVL.slabs.push({x1:laneX1,x2:laneX2,z1:hczw-4.5,z2:hczw+4.5,y:y});
+   });
   }
   /* 中庭陽台欄杆（上層） */
   if(f>=1&&atrium&&hallRect){
    var hr=hallRect;
-   var railX1=cfg.topo==="cells"?hr.x1+1.7:hr.x1;
-   var railX2=cfg.topo==="cells"?hr.x2-1.7:hr.x2;
+   var railX1=cfg.topo==="cells"?hr.x1+3.4:hr.x1;
+   var railX2=cfg.topo==="cells"?hr.x2-3.4:hr.x2;
    [[railX1,hr.z1,railX2,hr.z1],[railX1,hr.z2,railX2,hr.z2],
     [railX1,hr.z1,railX1,hr.z2],[railX2,hr.z1,railX2,hr.z2]].forEach(function(e){
     var horiz3=Math.abs(e[3]-e[1])<0.01;
     var a3=horiz3?e[0]:e[1],b3=horiz3?e[2]:e[3];
     /* 欄杆在面向大廳的門口留缺口，不橫擋門洞 */
     var segs3=[[a3,b3]];
+    if((cfg.id==="hotel"||cfg.id==="estate")&&horiz3
+     &&Math.abs(e[1]-hr.z1)<0.1){
+     var gx1=hr.x1+0.1,gx2=hr.x1+2.3,outG=[];
+     segs3.forEach(function(sg){
+      if(gx1>sg[0])outG.push([sg[0],Math.min(sg[1],gx1)]);
+      if(gx2<sg[1])outG.push([Math.max(sg[0],gx2),sg[1]]);});
+     segs3=outG;
+    }
     Object.keys(doors).forEach(function(id){
      var d=doors[id];
      if(!d.lvl||Math.abs((d.y||0)-y)>0.1)return;
@@ -6903,8 +7307,7 @@ function buildLevel(idx){
      var mx3=horiz3?mid3:e[0],mz3=horiz3?e[1]:mid3;
      B(fg,mx3,y+1.05,mz3,horiz3?len3:0.11,0.1,horiz3?0.11:len3,M.brassDark);
      B(fg,mx3,y+0.52,mz3,horiz3?len3:0.04,0.92,horiz3?0.04:len3,
-      new THREE.MeshStandardMaterial({color:0x9ab8c4,transparent:true,
-       opacity:0.26,roughness:0.14,metalness:0.15}));
+      M.glassPane);
      B(fg,mx3,y+0.08,mz3,horiz3?len3:0.09,0.14,horiz3?0.09:len3,trimM);
      for(var bp=0;bp<=len3;bp+=1.4)
       cyl(fg,horiz3?sg[0]+bp:mx3,y+0.52,horiz3?mz3:sg[0]+bp,
@@ -6919,16 +7322,16 @@ function buildLevel(idx){
  floorList.forEach(function(f){
   if(f>=cfg.floors-1&&f>=0)return;
   var fg=LVL.floorGroups.filter(function(x){return x.f===f})[0].group;
-  if(f===-1){buildStairs(stairE,-fh,true,fg);rampFor(stairE,-fh,0,true);}
-  else{
-   var flipW=(cfg.topo==="ring"||cfg.topo==="void"||cfg.topo==="cells");
-   buildStairs(stairW,f*fh,flipW,fg);rampFor(stairW,f*fh,(f+1)*fh,flipW);
-   if(f===0){buildStairs(stairE,0,true,fg);rampFor(stairE,0,fh,true);}
-  }
+  /* 西梯連通地下到頂層（同向疊置梯段，每層入口同一端）；
+     東梯是地面到二樓的第二座樓梯 */
+  var flipW=stairW.axis==="z";
+  buildStairs(stairW,f*fh,flipW,fg);
+  rampFor(stairW,f*fh,(f+1)*fh,flipW);
+  if(f===0){buildStairs(stairE,0,true,fg);rampFor(stairE,0,fh,true);}
  });
  /* 電梯（部分建築）：井道 + 每層互動切換樓層 */
  if(cfg.id!=="estate"&&cfg.id!=="void"){
-  var ex=hw-3.4,ez=front-3.2;
+  var ex=5.4,ez=front-1.9; /* 電梯在入口大廳東側角落，不占客房 */
   floorList.forEach(function(f){
    var y=f*fh,fg=LVL.floorGroups.filter(function(x){return x.f===f})[0].group;
    B(fg,ex,y+fh/2,ez,2.6,fh,2.6,mat(pal.wall,0.7,0.4,TEX.metal));
@@ -6937,7 +7340,7 @@ function buildLevel(idx){
    signMesh(fg,ex,y+3.05,ez-1.36,1.8,0.45,"電梯 "+(f<0?"B1":(f+1)+"F"),
     "ELEVATOR",Math.PI,"#1e1812","#e8d9ae");
    col(ex,ez,1.35,1.35,y+fh,y);
-   var it={zone:"expedition",x:EXP_OX+ex,z:ez-2.1,r:2.0,lvl:true,
+   var it={zone:"expedition",x:EXP_OX+ex,z:ez-2.3,r:2.0,lvl:true,
     label:"搭電梯（切換樓層）",
     cond:(function(fy){return function(){return Math.abs(G.pos.y-fy)<2.2}})(y),
     act:(function(curF){return function(){
@@ -6949,7 +7352,17 @@ function buildLevel(idx){
      next=sorted[ni2>=sorted.length?0:ni2];
      SFX.gate();
      fadeTo(function(){
-      G.pos.x=EXP_OX+ex;G.pos.z=ez-2.4;G.pos.y=next*fh;
+      /* 抵達點落在該層南側公共空間，不落在房間家具裡 */
+      var dest={x:ex,z:ez-2.7};
+      var cand=(layouts[next]?layouts[next].opens:[]).filter(function(o){
+       return o.kind!=="hall"&&o.z2>front-7&&ex>o.x1-2&&ex<o.x2+2;});
+      if(cand.length){
+       cand.sort(function(a,b){return b.z2-a.z2});
+       var o=cand[0];
+       dest.x=clamp(ex,o.x1+1.1,o.x2-1.1);
+       dest.z=(o.z1+o.z2)/2;
+      }
+      G.pos.x=EXP_OX+dest.x;G.pos.z=dest.z;G.pos.y=next*fh;
       player.group.position.copy(G.pos);
       toast("電梯抵達 "+(next<0?"B1":(next+1)+"F"),2400);
       netSendState(true);
@@ -6965,7 +7378,25 @@ function buildLevel(idx){
  buildLevelNodes(cfg,layouts,floorList,stairW,stairE);
  spawnLevelMonsters(cfg);
  LVL.built=true;
+ /* 靜態合併 + 物資預建 + shader/貼圖暖機：
+    到站瞬間不再建置、編譯、上傳，只剩開門下車 */
+ Object.keys(doors).forEach(function(id){
+  var d=doors[id];if(!d.lvl)return;
+  if(d.pivot)mergeChildren(d.pivot);
+  if(d.bars)mergeChildren(d.bars);
+ });
+ mergeLevelStatic();
+ _buildingLevel=false;
+ if(LVL.group)LVL.group.updateMatrixWorld(true);
+ LVL.farCull=LVL.farCull.filter(function(o){
+  if(!o.parent)return false;
+  var wp=new THREE.Vector3();o.getWorldPosition(wp);
+  o.userData.wx=wp.x;o.userData.wz=wp.z;o.userData.wy=wp.y;
+  return true;});
+ prebuildLootMeshes();
  updateLightBudget();
+ updateFloorCulling();
+ try{renderer.compile(scene,camera);}catch(e){}
 }
 
 
@@ -7104,8 +7535,8 @@ function furnishRoom(cfg,room,y,rng,fg,col,B,lamp){
   var pg=new THREE.Group();pg.position.set(x,y+2.5,z);
   pg.rotation.y=ry;fg.add(pg);
   B(pg,0,0,-0.04,1.35,1.75,0.08,trimM);
-  plane(pg,0,0,0.02,1.15,1.55,new THREE.MeshStandardMaterial({
-   map:posterTex(name.slice(0,4),["",""],hue||"#3a2c22"),roughness:0.95}));}
+  plane(pg,0,0,0.02,1.15,1.55,posterMat(name.slice(0,4),["",""],
+   hue||"#3a2c22",0.95));}
  function clockWall(x,z,ry){
   if((room._doors||[]).some(function(dr){
    return Math.abs(dr.x-x)<1.4&&Math.abs(dr.z-z)<1.4}))return;
@@ -7158,8 +7589,8 @@ function furnishRoom(cfg,room,y,rng,fg,col,B,lamp){
    cyl(fg,cx,y+2.6,cz,0.5,0.65,0.3,M.steel,{seg:16,shadow:false});
    sph(fg,cx,y+2.42,cz,0.3,mat(0xe8f4f0,0.3,0,null,0xbfe8e0,1.8),{seg:12,shadow:false});
    cabinet(lx,nz,0);table(rx,cz,1.4,M.metal);}
-  else if(/護理|掛號|候診/.test(name)){B(fg,cx,y+0.55,cz,3.6,1.1,0.9,M.woodDark);
-   B(fg,cx,y+1.14,cz,3.8,0.08,1.05,M.wood);item(cx,cz,1.9,0.55,1.2);
+  else if(/護理|掛號|候診/.test(name)){var cw2=Math.min(3.6,w-2.3);B(fg,cx,y+0.55,cz,cw2,1.1,0.9,M.woodDark);
+   B(fg,cx,y+1.14,cz,cw2+0.2,0.08,1.05,M.wood);item(cx,cz,cw2/2+0.1,0.55,1.2);
    chair(cx-1.6,sz,Math.PI);chair(cx,sz,Math.PI);chair(cx+1.6,sz,Math.PI);
    clockWall(cx,nz-0.85,0);}
   else if(/檔案|藥品|器材|倉庫|儲藏|太平/.test(name)){shelf(lx,cz,Math.PI/2);
@@ -7264,7 +7695,7 @@ function furnishRoom(cfg,room,y,rng,fg,col,B,lamp){
    [[-0.4,-0.24],[0.4,-0.24],[-0.4,0.24],[0.4,0.24]].forEach(function(c){
     sph(cart,c[0],0.1,c[1],0.1,M.iron,{seg:8});});
    item(cx+2.0,sz-0.5,0.52,0.4,0.95);}
-  else{B(fg,cx,y+0.55,cz,3.4,1.1,0.9,M.woodDark);item(cx,cz,1.75,0.5,1.15);
+  else{var cw3=Math.min(3.4,w-2.3);B(fg,cx,y+0.55,cz,cw3,1.1,0.9,M.woodDark);item(cx,cz,cw3/2+0.05,0.5,1.15);
    mannequin(fg,lx+0.5,nz,rng,room);shelf(rx,cz,-Math.PI/2);}
   /* 店鋪櫥窗招牌 */
   signMesh(fg,cx,y+3.3,room.z2-0.26,Math.min(4.4,1.6+name.length*0.5),0.62,name,
@@ -7274,8 +7705,7 @@ function furnishRoom(cfg,room,y,rng,fg,col,B,lamp){
    for(var dc=0;dc<3;dc++){var dxp=cx-2.6+dc*2.6;
     if(blocksDoor(dxp,cz,0.8,0.5))continue;
     B(fg,dxp,y+0.5,cz,1.5,1.0,0.9,M.woodDark);
-    B(fg,dxp,y+1.35,cz,1.4,0.7,0.8,new THREE.MeshStandardMaterial({
-     color:0x9ab8c4,transparent:true,opacity:0.28,roughness:0.15,metalness:0.1}));
+    B(fg,dxp,y+1.35,cz,1.4,0.7,0.8,M.glassPane);
     sph(fg,dxp,y+1.15,cz,0.26,[mat(0xc8a86a,0.5,0.6),mat(0x7d5a8a,0.6,0.2),
      mat(0x8a6a4a,0.9,0)][dc%3],{sy:0.8,seg:10});
     item(dxp,cz,0.8,0.5,1.75);
@@ -7287,16 +7717,17 @@ function furnishRoom(cfg,room,y,rng,fg,col,B,lamp){
   }
   else if(/研究|修復|檔案|倉庫|儲藏|設備/.test(name)){shelf(lx,cz,Math.PI/2);
    table(cx,cz,2.4);chair(cx,cz+1.0,Math.PI);crates(rx,sz);cabinet(cx,nz,0);}
-  else{B(fg,cx,y+0.55,cz,3.4,1.1,0.9,M.woodDark);item(cx,cz,1.75,0.5,1.15);
+  else{var cw3=Math.min(3.4,w-2.3);B(fg,cx,y+0.55,cz,cw3,1.1,0.9,M.woodDark);item(cx,cz,cw3/2+0.05,0.5,1.15);
    shelf(rx,cz,-Math.PI/2);painting(cx,nz-0.85,0);}
  }else if(theme==="factory"||theme==="shelter"){
   if(/加工|輸送|生產|裝卸/.test(name)&&!blocksDoor(cx,cz,2.35,0.7)){
-   B(fg,cx,y+0.55,cz,4.6,0.5,1.3,M.metal);item(cx,cz,2.35,0.7,1.0);
-   B(fg,cx,y+0.84,cz,4.6,0.08,1.1,M.dark);
+   var beltL=Math.min(4.6,w-2.3);
+   B(fg,cx,y+0.55,cz,beltL,0.5,1.3,M.metal);item(cx,cz,beltL/2+0.05,0.7,1.0);
+   B(fg,cx,y+0.84,cz,beltL,0.08,1.1,M.dark);
    (LVL.event.beltItems=LVL.event.beltItems||[]);
    for(var bxi=0;bxi<4;bxi++){var bxm=B(fg,cx-1.8+bxi*1.2,y+1.08,cz,0.55,0.4,0.55,
      [M.wood,mat(0x6b4a30,0.8,0.4),M.metal][bxi%3]);
-    LVL.event.beltItems.push({mesh:bxm,x0:cx-2.1,x1:cx+2.1});}
+    LVL.event.beltItems.push({mesh:bxm,x0:cx-beltL/2+0.3,x1:cx+beltL/2-0.3});}
    if(!blocksDoor(lx+0.7,nz,0.9,0.8))machine(fg,lx+0.7,nz,y,item,B);if(!blocksDoor(rx-0.7,sz,0.9,0.8))machine(fg,rx-0.7,sz,y,item,B);
   }
   else if(/鍋爐|發電|設備|泵|水處理|燃料/.test(name)&&!blocksDoor(cx,cz,1.2,1.2)){
@@ -7313,7 +7744,8 @@ function furnishRoom(cfg,room,y,rng,fg,col,B,lamp){
       0.55+pp*0.32,M.iron,{seg:6,shadow:false});});}
   }
   else if(/控制|指揮|監控|通訊|檢驗/.test(name)){
-   B(fg,cx,y+0.65,nz,4.4,1.3,0.8,M.iron);item(cx,nz,2.25,0.45,1.35);
+   var conL=Math.min(4.4,w-2.0);
+   B(fg,cx,y+0.65,nz,conL,1.3,0.8,M.iron);item(cx,nz,conL/2+0.05,0.45,1.35);
    for(var sc=0;sc<4;sc++){plane(fg,cx-1.65+sc*1.1,y+1.75,nz+0.42,0.95,0.68,
      mat(0x10241c,0.3,0.4,null,0x1a5a3a,0.9));
     sph(fg,cx-1.65+sc*1.1,y+1.18,nz+0.42,0.045,
@@ -7343,8 +7775,7 @@ function furnishRoom(cfg,room,y,rng,fg,col,B,lamp){
   if(/實驗室|觀察|隔離|研究區|設備/.test(name)){
    for(var pod=0;pod<2;pod++){var px=cx-2.0+pod*4.0;
     if(blocksDoor(px,cz,0.95,0.95))continue;
-    cyl(fg,px,y+1.35,cz,0.78,0.85,2.7,new THREE.MeshStandardMaterial({
-     color:0x9ad8c8,transparent:true,opacity:0.3,roughness:0.15,metalness:0.1}),{seg:16});
+    cyl(fg,px,y+1.35,cz,0.78,0.85,2.7,M.glassPod,{seg:16});
     cyl(fg,px,y+0.14,cz,0.95,1.0,0.28,M.iron,{seg:16});
     cyl(fg,px,y+2.84,cz,0.9,0.95,0.28,M.iron,{seg:16});
     var fig=buildMonsterMesh(pod?"experiment":"clone");
@@ -7382,9 +7813,9 @@ function furnishRoom(cfg,room,y,rng,fg,col,B,lamp){
    B(fg,cx,y+3.55,room.z1+0.33,1.34,0.055,0.04,M.steel);
   }
   else if(/檢查|訪客|鑰匙|管理|行政|醫務|圖書|洗衣|瞭望|監視/.test(name)){
-   B(fg,cx,y+0.55,cz,3.4,1.1,0.9,M.metal);item(cx,cz,1.75,0.5,1.15);
+   var cw4=Math.min(3.4,w-2.3);B(fg,cx,y+0.55,cz,cw4,1.1,0.9,M.metal);item(cx,cz,cw4/2+0.05,0.5,1.15);
    chair(cx-1.2,sz,Math.PI,M.metal);chair(cx+1.2,sz,Math.PI,M.metal);
-   cabinet(lx,nz,0,M.metal);shelf(rx,cz,-Math.PI/2);clockWall(cx,nz-0.85,0);
+   cabinet(lx,nz,0,M.metal);shelf(rx,nz,-Math.PI/2);clockWall(cx,nz-0.85,0);
    if(/鑰匙/.test(name))for(var ky=0;ky<6;ky++)
     sph(fg,cx-1.2+ky*0.48,y+1.9,nz-0.7,0.07,M.brass,{seg:8,shadow:false});
   }
@@ -7398,7 +7829,7 @@ function furnishRoom(cfg,room,y,rng,fg,col,B,lamp){
      0.045,M.lampGlow,{seg:8,shadow:false});}
    cabinet(rx,cz,-Math.PI/2);}
   else if(/服裝|道具|樂器|儲藏|倉庫/.test(name)){
-   for(var rk2=0;rk2<2;rk2++){var rxp2=cx-1.9+rk2*3.8;
+   for(var rk2=0;rk2<2;rk2++){var rxp2=cx-1.55+rk2*3.1;
     cyl(fg,rxp2,y+1.6,cz,0.035,0.035,2.6,M.brassDark,{rz:Math.PI/2,seg:8});
     [-1.25,1.25].forEach(function(dx){
      cyl(fg,rxp2+dx,y+0.8,cz,0.035,0.04,1.6,M.brassDark,{seg:8});
@@ -7412,8 +7843,8 @@ function furnishRoom(cfg,room,y,rng,fg,col,B,lamp){
    B(fg,cx,y+0.5,cz+1.15,w-2.0,1.0,0.14,trimM);item(cx,cz+1.15,(w-2.0)/2,0.12,1.05);
    painting(cx,nz-0.85,0,"#3a1c1c");}
   else if(/售票|休息|收藏|辦公|燈光|設備|機關|走廊/.test(name)){
-   B(fg,cx,y+0.55,cz,3.2,1.1,0.9,M.woodDark);item(cx,cz,1.65,0.5,1.15);
-   sofa(lx+0.8,sz,0);painting(cx,nz-0.85,0,"#2e2418");cabinet(rx,nz,0);}
+   var cw5=Math.min(3.2,w-2.3);B(fg,cx,y+0.55,cz,cw5,1.1,0.9,M.woodDark);item(cx,cz,cw5/2+0.05,0.5,1.15);
+   sofa(lx+0.8,nz,0);painting(cx,nz-0.85,0,"#2e2418");cabinet(rx,sz,0);}
   else{table(cx,cz,2.0);chair(cx,cz+1.0,Math.PI);cabinet(lx,nz,0);}
  }else if(theme==="void"){
   /* 重複房間：同一張桌椅以不同角度重複，懸浮畫框 */
@@ -7559,8 +7990,7 @@ function buildFacadeRoof(cfg,g,B,col,lamp,rng,topY){
    });
   }
  }else if(cfg.facade==="glass"){
-  var glassM=new THREE.MeshStandardMaterial({color:0x8ab8c8,transparent:true,opacity:0.3,
-    roughness:0.15,metalness:0.2,emissive:0x2a3c44,emissiveIntensity:0.5});
+  var glassM=M.glassFacade;
   [-1,1].forEach(function(sd){
    B(g,sd*(3.6+W*0.18),topY/2,front+0.32,W*0.36,topY-1.6,0.14,glassM);});
   B(g,0,(topY+4.6)/2,front+0.32,7.2,topY-4.6,0.14,glassM);
@@ -7676,6 +8106,7 @@ function buildFacadeRoof(cfg,g,B,col,lamp,rng,topY){
   var rz1=back+D*riz/rnz,rz2=back+D*(riz+1)/rnz;
   var cm0=mat(pal.ceil,0.98,0).clone();cm0.transparent=true;
   var roofSlab=B(g,(rx1+rx2)/2,topY-0.18,(rz1+rz2)/2,rx2-rx1+0.03,0.36,rz2-rz1,cm0);
+  roofSlab.userData.noMerge=true;
   LVL.ceilings.push({mesh:roofSlab,mat:cm0,x1:rx1,x2:rx2,z1:rz1,z2:rz2,y:topY-0.36,op:1});
  }
  col(0,(front+back)/2,hw,D/2,topY,topY-0.36);
@@ -7702,8 +8133,7 @@ function buildFacadeRoof(cfg,g,B,col,lamp,rng,topY){
    mat(pal.wall,0.92,0,TEX.stone),{seg:24});
  }else if(cfg.roof==="skylight"){
   var sky=B(g,0,topY+1.5,(front+back)/2,W*0.46,0.18,D*0.42,
-   new THREE.MeshStandardMaterial({color:0x8ab8c8,transparent:true,opacity:0.42,
-    roughness:0.15,metalness:0.2,emissive:0x2a3c44,emissiveIntensity:0.6}));
+   M.glassFacade);
   sky.rotation.z=0.06;
   for(var sk=-3;sk<=3;sk++)B(g,sk*W*0.07,topY+1.62,(front+back)/2,0.16,0.14,D*0.42,M.iron);
   [-0.2,0.2].forEach(function(fx){[-0.17,0.17].forEach(function(fz){
@@ -7728,6 +8158,38 @@ function buildFacadeRoof(cfg,g,B,col,lamp,rng,topY){
  }
 }
 /* ---------- 大廳特色裝置（每座建築的視覺核心） ---------- */
+function buildGrandStair(cfg,g,B,col,carpetM,hall){
+ /* 沿大廳西牆上升到二樓北走廊的真樓梯（紅毯踏步、木欄杆） */
+ var fh=cfg.fh,x1=hall.x1+0.25,x2=hall.x1+2.15;
+ var zTop=hall.z1+1.6,zBot=hall.z2-1.2,run=zBot-zTop;
+ var steps=16;
+ for(var i=0;i<steps;i++){
+  var t=i/(steps-1),sy=t*fh,sz=zBot-t*run;
+  B(g,(x1+x2)/2,sy/2+0.02,sz,x2-x1,sy+0.04,run/steps+0.24,
+   matC(0x4a3423,0.9,0,TEX.woodFloor));
+  B(g,(x1+x2)/2,sy+0.06,sz,(x2-x1)-0.55,0.05,run/steps+0.2,carpetM);
+ }
+ /* 落點平台接北走廊 */
+ B(g,(x1+x2)/2,fh-0.18,zTop-0.85,x2-x1,0.36,1.9,
+  matC(0x4a3423,0.9,0,TEX.woodFloor));
+ LVL.slabs.push({x1:x1,x2:x2,z1:zTop-1.8,z2:zTop+0.1,y:fh});
+ LVL.ramps.push({x1:x1,x2:x2,z1:zTop,z2:zBot,axis:"z",y0:fh,y1:0});
+ /* 內側木欄杆：扶手斜桿 + 立柱 + 碰撞 */
+ var railLen=Math.hypot(run,fh);
+ var hand=B(g,x2+0.06,fh/2+0.95,(zTop+zBot)/2,0.11,0.09,railLen,
+  M.woodDark);
+ hand.rotation.x=Math.atan2(fh,run);
+ for(var bp=0;bp<=8;bp++){
+  var bt=bp/8,by=bt*fh,bz=zBot-bt*run;
+  cyl(g,x2+0.06,by+0.48,bz,0.035,0.045,0.96,M.woodDark,{seg:8});
+  sph(g,x2+0.06,by+0.99,bz,0.055,M.brass,{seg:8,shadow:false});}
+ cyl(g,x2+0.06,0.55,zBot+0.15,0.09,0.11,1.1,M.woodDark,{seg:10});
+ sph(g,x2+0.06,1.16,zBot+0.15,0.1,M.brass,{seg:10,shadow:false});
+ col(x2+0.06,(zTop+zBot)/2,0.14,run/2,fh+1.05,0);
+ /* 樓梯下儲藏門（裝飾，貼西牆） */
+ B(g,x1+0.06,1.05,zBot-2.2,0.08,2.1,1.1,M.woodDark);
+ sph(g,x1+0.14,1.05,zBot-1.85,0.05,M.brass,{seg:8,shadow:false});
+}
 function buildHallFeature(cfg,g,B,col,lamp,rng,layouts){
  var hall=layouts[0].hall;if(!hall)return;
  var cx=(hall.x1+hall.x2)/2,cz=(hall.z1+hall.z2)/2,pal=cfg.pal;
@@ -7849,7 +8311,7 @@ function buildHallFeature(cfg,g,B,col,lamp,rng,layouts){
   var sc5=makeSuitcase(g,-2.15,cz+4.75,-0.2,0x3d4a3a);
   col(-2.5,cz+4.65,0.85,0.45,0.85,0);
   for(var pp=0;pp<6;pp++){
-   var paper=plane(g,-1.5+pp*0.55,0.07+(pp%2)*0.012,cz+3.4+(pp%3)*0.4,
+   var paper=plane(g,-3.4+pp*0.55,0.07+(pp%2)*0.012,cz+4.9+(pp%3)*0.4,
     0.42,0.56,M.paper,{rx:-Math.PI/2});
    paper.rotation.z=pp*0.7;}
   /* 行李推車 */
@@ -7879,6 +8341,30 @@ function buildHallFeature(cfg,g,B,col,lamp,rng,layouts){
    {rx:Math.PI/2,seg:7,shadow:false});
   B(g,hall.x1+0.95,0.05,cz,0.85,0.1,2.2,matC(0x65584a,0.95,0,TEX.stone));
   col(hall.x1+0.6,cz,0.58,1.42,2.65,0);
+  /* 紅毯走道：入口直達櫃台，破損地毯補丁 */
+  plane(g,cx,0.07,(hall.z1+hall.z2)/2+1.1,3.3,hall.z2-hall.z1-0.6,
+   carpetM,{rx:-Math.PI/2});
+  var torn=plane(g,cx+1.9,0.085,cz+3.1,1.7,2.3,
+   matC(0x4a2028,0.98,0,TEX.velvet),{rx:-Math.PI/2});
+  torn.rotation.z=0.4;
+  /* 燭台一對：櫃台兩側 */
+  [-5.6,5.6].forEach(function(px){
+   cyl(g,px,0.08,hall.z1+2.5,0.3,0.38,0.16,M.brassDark,{seg:14});
+   cyl(g,px,0.95,hall.z1+2.5,0.045,0.06,1.75,M.brassDark,{seg:10});
+   sph(g,px,1.55,hall.z1+2.5,0.11,M.brass,{seg:10,shadow:false});
+   [-0.34,0,0.34].forEach(function(dx,i){
+    var cy2=1.86+(i===1?0.22:0);
+    if(dx)cyl(g,px+dx/2,1.72,hall.z1+2.5,0.025,0.025,0.36,M.brassDark,
+     {rz:Math.PI/2,seg:7,shadow:false});
+    cyl(g,px+dx,cy2,hall.z1+2.5,0.035,0.04,0.3,M.paper,{seg:9,shadow:false});
+    sph(g,px+dx,cy2+0.2,hall.z1+2.5,0.045,
+     mat(0xffc478,0.4,0,null,0xcc7a22,2.2),{seg:8,shadow:false});});
+   var cgl2=glowSprite(0xffc478,2.4,0.4);
+   cgl2.position.set(px,2.0,hall.z1+2.5);g.add(cgl2);
+   col(px,hall.z1+2.5,0.36,0.36,2.2,0);
+  });
+  /* 中央大樓梯（西側，可走）：紅毯踏步 + 木欄杆 + 上層落點 */
+  buildGrandStair(cfg,g,B,col,carpetM,hall);
  }else if(cfg.id==="hospital"){
   B(g,cx,0.6,hall.z1+1.7,8,1.2,1.1,mat(0x9aa8a2,0.8,0.1));
   col(cx,hall.z1+1.7,4.05,0.6,1.25,0);
@@ -7894,16 +8380,29 @@ function buildHallFeature(cfg,g,B,col,lamp,rng,layouts){
    col(cx-4.4+st*4.4,cz+2.4,0.52,1.25,0.95,0);}
  }else if(cfg.id==="academy"){
   B(g,cx,1.15,hall.z1+1.1,3.2,2.3,0.7,M.woodDark);col(cx,hall.z1+1.1,1.65,0.4,2.35,0);
-  B(g,cx,1.3,hall.z1+1.48,2.9,1.9,0.06,new THREE.MeshStandardMaterial({
-   color:0x9ab8c4,transparent:true,opacity:0.3,roughness:0.15}));
+  B(g,cx,1.3,hall.z1+1.48,2.9,1.9,0.06,M.glassPane);
   for(var tr=0;tr<5;tr++){
    cyl(g,cx-1.2+tr*0.6,1.05,hall.z1+1.25,0.09,0.16,0.5,M.brass,{seg:10,shadow:false});
    sph(g,cx-1.2+tr*0.6,1.42,hall.z1+1.25,0.13,M.brass,{seg:10,shadow:false});}
   [-1.9,1.9].forEach(function(px){
    cyl(g,cx+px,2.55,hall.z1+1.42,0.035,0.035,0.55,M.brassDark,{seg:8,shadow:false});});
   B(g,cx,2.85,hall.z1+1.4,4.8,0.78,0.07,M.woodDark);
-  signMesh(g,cx,2.85,hall.z1+1.46,4.6,0.65,"獎盃櫃 TROPHIES","BLACKWOOD ACADEMY",0,
+   signMesh(g,cx,2.85,hall.z1+1.46,4.6,0.65,"獎盃櫃 TROPHIES","BLACKWOOD ACADEMY",0,
    "#1e1812","#e8c87c");
+  /* 中庭噴泉 + 長椅 + 庭園樹 */
+  cyl(g,cx,0.42,cz+1.2,2.5,2.7,0.84,matC(0x77685a,0.95,0,TEX.stone),{seg:20});
+  cyl(g,cx,0.8,cz+1.2,2.25,2.25,0.1,
+   mat(0x2a4a52,0.25,0.3,null,0x14343e,0.7),{seg:20,shadow:false});
+  cyl(g,cx,1.35,cz+1.2,0.24,0.42,1.15,matC(0x65584a,0.95,0,TEX.stone),{seg:14});
+  cyl(g,cx,2.05,cz+1.2,0.85,0.55,0.28,matC(0x77685a,0.95,0,TEX.stone),{seg:16});
+  sph(g,cx,2.42,cz+1.2,0.2,M.brass,{seg:10,shadow:false});
+  col(cx,cz+1.2,2.72,2.72,0.9,0);
+  [-4.6,4.6].forEach(function(px){
+   B(g,cx+px,0.52,cz+1.2,0.55,0.1,2.4,M.wood);
+   B(g,cx+px+(px<0?-0.3:0.3),0.85,cz+1.2,0.09,0.75,2.4,M.woodDark);
+   [-1.0,1.0].forEach(function(dz){
+    B(g,cx+px,0.25,cz+1.2+dz,0.5,0.5,0.14,M.iron);});
+   col(cx+px,cz+1.2,0.36,1.25,0.95,0);});
  }else if(cfg.id==="arcade"){
   /* 電扶梯（視覺 + 可走斜坡） */
   [-3.4,3.4].forEach(function(px,ei){
@@ -7916,8 +8415,7 @@ function buildHallFeature(cfg,g,B,col,lamp,rng,layouts){
     B(g,px,(ei?1-t:t)*cfg.fh+0.06,cz-4.7+step*1.04,1.9,0.1,0.95,M.iron);}
    [-1.18,1.18].forEach(function(off){
     var side=B(g,px+off,cfg.fh/2+0.55,cz,0.08,1.05,
-     Math.hypot(10.5,cfg.fh),new THREE.MeshStandardMaterial({
-     color:0x9ab8c4,transparent:true,opacity:0.32,roughness:0.15}));
+     Math.hypot(10.5,cfg.fh),M.glassPane);
     side.rotation.x=(ei?1:-1)*Math.atan2(cfg.fh,10.5);
     var hand=B(g,px+off,cfg.fh/2+1.1,cz,0.14,0.09,
      Math.hypot(10.5,cfg.fh),M.iron);
@@ -7929,6 +8427,16 @@ function buildHallFeature(cfg,g,B,col,lamp,rng,layouts){
   signMesh(g,cx,topY-2.2,hall.z1+0.5,8.5,1.0,"GRAND ARCADE","中央中庭 · 各樓層互通",0,
    "#241428","#ffd9e8");
   mannequin(g,cx-6.4,cz+3.4,rng,{y:0});mannequin(g,cx+6.4,cz+3.4,rng,{y:0});
+  /* 電扶梯落點橋：上端接陽台，不走出電扶梯就掉下去 */
+  [[-3.4,cz+5.2,hall.z2],[3.4,hall.z1,cz-5.2]].forEach(function(br){
+   var bz1=Math.min(br[1],br[2]),bz2=Math.max(br[1],br[2]);
+   B(g,br[0],cfg.fh-0.18,(bz1+bz2)/2,2.3,0.36,bz2-bz1,M.metal);
+   LVL.slabs.push({x1:br[0]-1.15,x2:br[0]+1.15,z1:bz1,z2:bz2,y:cfg.fh});
+   [-1.18,1.18].forEach(function(off){
+    B(g,br[0]+off,cfg.fh+0.55,(bz1+bz2)/2,0.07,1.0,bz2-bz1,M.glassPane);
+    B(g,br[0]+off,cfg.fh+1.08,(bz1+bz2)/2,0.13,0.09,bz2-bz1,M.iron);
+    col(br[0]+off,(bz1+bz2)/2,0.1,(bz2-bz1)/2,cfg.fh+1.1,cfg.fh);});
+  });
  }else if(cfg.id==="museum"){
   /* 巨型恐龍骨架 */
   var boneM=mat(0xd8cbb2,0.92,0);
@@ -7977,6 +8485,74 @@ function buildHallFeature(cfg,g,B,col,lamp,rng,layouts){
    cyl(g,hall.x1+0.45,2.6+gr*1.5,hall.z1+2.2+gr*2.4,0.07,0.07,0.6,
     M.iron,{rz:Math.PI/2,seg:9,shadow:false});
    (LVL.event.gears=LVL.event.gears||[]).push(gear);}
+  /* 工業吊燈列（生產大廳照明） */
+  [-9,0,9].forEach(function(px){
+   cyl(g,cx+px,topY-1.1,cz,0.03,0.03,2.2,M.iron,{seg:7,shadow:false});
+   cyl(g,cx+px,topY-2.35,cz,0.18,0.62,0.5,M.iron,{seg:14,shadow:false});
+   sph(g,cx+px,topY-2.55,cz,0.16,
+    mat(0xffd9a0,0.4,0,null,0xcc8a3a,2.0),{seg:10,shadow:false});
+   lamp(cx+px,topY-2.7,cz,1.15,26);});
+  /* 鋼柱網格 + 屋頂桁架（高挑廠房結構） */
+  [-8.5,8.5].forEach(function(px){
+   [hall.z1+3.5,cz,hall.z2-3.5].forEach(function(pz){
+    B(g,cx+px,topY/2,pz,0.42,topY,0.42,M.iron);
+    B(g,cx+px,0.14,pz,0.85,0.28,0.85,M.iron);
+    B(g,cx+px,topY-0.35,pz,0.8,0.3,0.8,M.iron);
+    col(cx+px,pz,0.3,0.3,topY,0);});});
+  [hall.z1+3.5,cz,hall.z2-3.5].forEach(function(pz){
+   B(g,cx,topY-0.75,pz,hall.x2-hall.x1-0.6,0.3,0.3,M.iron);
+   B(g,cx,topY-1.85,pz,hall.x2-hall.x1-2.2,0.22,0.22,M.iron);
+   for(var dg2=0;dg2<9;dg2++){
+    var dxp=hall.x1+2.2+dg2*((hall.x2-hall.x1-4.4)/8);
+    var diag=B(g,dxp,topY-1.3,pz,0.13,1.45,0.13,M.steel);
+    diag.rotation.z=(dg2%2?1:-1)*0.62;}
+  });
+  /* 第二條輸送帶（南北向，中央留 crossing 缺口） */
+  [[cz-6.4,cz-1.7],[cz+1.7,cz+6.4]].forEach(function(seg){
+   var segL=seg[1]-seg[0],segC=(seg[0]+seg[1])/2;
+   B(g,hall.x2-3.1,0.65,segC,1.6,0.55,segL,M.metal);
+   B(g,hall.x2-3.1,0.97,segC,1.35,0.08,segL,M.dark);
+   col(hall.x2-3.1,segC,0.85,segL/2+0.05,1.05,0);
+   for(var rl=0;rl<5;rl++)
+    cyl(g,hall.x2-3.1,0.92,seg[0]+0.5+rl*(segL-1)/4,0.09,0.09,1.3,
+     M.steel,{rz:Math.PI/2,seg:9,shadow:false});
+  });
+  /* 機械列（西側貼牆，留走道） */
+  [cz-5.2,cz,cz+5.2].forEach(function(pz,mi){
+   B(g,hall.x1+1.7,1.05,pz,2.3,2.1,3.1,M.metal);
+   B(g,hall.x1+1.7,2.3,pz,1.9,0.42,2.6,M.iron);
+   cyl(g,hall.x1+2.95,1.5,pz-0.8,0.34,0.34,0.5,M.brassDark,
+    {rz:Math.PI/2,seg:12,shadow:false});
+   sph(g,hall.x1+2.9,1.95,pz+0.7,0.07,
+    mat(mi===1?0x7dd87d:0xff8a3a,0.4,0,null,mi===1?0x2e8a3a:0xcc5a16,1.6),
+    {seg:8,shadow:false});
+   col(hall.x1+1.7,pz,1.2,1.6,2.55,0);});
+  /* 管線沿東牆高處 */
+  [3.9,4.35].forEach(function(py,pi){
+   cyl(g,hall.x2-0.55,py,cz,0.13-pi*0.03,0.13-pi*0.03,hall.z2-hall.z1-1,
+    pi?M.brassDark:M.steel,{rx:Math.PI/2,seg:10,shadow:false});});
+  /* 鍋爐（西北角）+ 煙囪管 */
+  cyl(g,hall.x1+2.3,2.1,hall.z1+2.3,1.55,1.7,4.2,
+   mat(0x5a4a42,0.6,0.6,TEX.metal),{seg:18});
+  cyl(g,hall.x1+2.3,4.9,hall.z1+2.3,0.34,0.4,1.6,M.iron,{seg:12});
+  sph(g,hall.x1+2.3,1.1,hall.z1+3.95,0.34,
+   mat(0xff8a3a,0.4,0,null,0xcc5a16,1.9),{seg:10,shadow:false});
+  col(hall.x1+2.3,hall.z1+2.3,1.75,1.75,4.3,0);
+  signMesh(g,hall.x1+2.3,3.6,hall.z1+4.05,2.6,0.55,"鍋爐 BOILER",
+   "高壓蒸汽 · 小心",0,"#2a1c08","#ffd24a");
+  /* 裝卸區捲門（南牆東側）+ 貨箱堆 */
+  for(var sh=0;sh<7;sh++)
+   B(g,hall.x2-4.6,0.45+sh*0.52,hall.z2-0.22,4.6,0.44,0.14,
+    sh%2?M.metal:M.iron);
+  B(g,hall.x2-4.6,4.05,hall.z2-0.22,5.0,0.4,0.3,M.iron);
+  signMesh(g,hall.x2-4.6,4.62,hall.z2-0.3,3.6,0.6,"裝卸區 LOADING",
+   "貨物進出 · 保持淨空",Math.PI,"#2a1c08","#ffd24a");
+  col(hall.x2-4.6,hall.z2-0.22,2.4,0.2,4.2,0);
+  [[hall.x2-8.2,hall.z2-1.5],[hall.x2-8.2,hall.z2-3.1],
+   [hall.x2-6.9,hall.z2-2.3]].forEach(function(p,i){
+   B(g,p[0],0.55+(i===2?1.1:0),p[1],1.15,1.1,1.15,
+    matC(0x6b4a30,0.9,0,TEX.woodFloor));
+   if(i<2)col(p[0],p[1],0.62,0.62,2.3,0);});
  }else if(cfg.id==="sector09"||cfg.id==="shelter"){
   var narrow=(hall.x2-hall.x1)<8,conX=narrow?hall.x2-0.75:cx,conW=narrow?1.3:7.5;
   B(g,conX,0.65,cz+1.8,conW,1.3,narrow?5.2:1.4,M.iron);
@@ -7994,8 +8570,7 @@ function buildHallFeature(cfg,g,B,col,lamp,rng,layouts){
    cfg.en,narrow?-Math.PI/2:Math.PI,"#10181e","#9ad8e8");
   for(var pod=0;pod<2;pod++){
    cyl(g,narrow?hall.x2-1.0:cx-5.6+pod*11.2,1.5,hall.z1+2.0+pod*(narrow?3.4:0),0.85,0.95,3.0,
-    new THREE.MeshStandardMaterial({color:0x9ad8c8,transparent:true,opacity:0.3,
-     roughness:0.15}),{seg:16});
+    M.glassPod,{seg:16});
    col(narrow?hall.x2-1.0:cx-5.6+pod*11.2,hall.z1+2.0+pod*(narrow?3.4:0),0.98,0.98,3.1,0);}
  }else if(cfg.id==="prison"){
   /* 中央監視塔 */
@@ -8027,16 +8602,30 @@ function buildHallFeature(cfg,g,B,col,lamp,rng,layouts){
   LVL.event.stageSpot=spot;
   var sgl=glowSprite(0xffe8c0,3.2,0);sgl.position.set(cx,2.4,stageZ);g.add(sgl);
   LVL.event.stageGlow=sgl;
-  /* 觀眾席紅絨椅列 */
+  /* 觀眾席紅絨椅列（中央走道 + 平台可站 + 舞台側階梯可上台） */
+  LVL.slabs.push({x1:cx-(hall.x2-hall.x1-1.5)/2,
+   x2:cx+(hall.x2-hall.x1-1.5)/2,z1:stageZ-2.5,z2:stageZ+2.5,y:1.1});
+  [-1,1].forEach(function(sd){
+   var stx=cx+sd*((hall.x2-hall.x1-1.5)/2-0.75);
+   for(var stp=0;stp<4;stp++)
+    B(g,stx,0.14+stp*0.27,stageZ+3.6-stp*0.42,1.5,0.28+stp*0.54,0.46,
+     M.woodDark);
+   LVL.ramps.push({x1:stx-0.75,x2:stx+0.75,z1:stageZ+2.3,z2:stageZ+3.9,
+    axis:"z",y0:1.1,y1:0});
+  });
   for(var row=0;row<3;row++){
    B(g,cx,row*0.32,cz+0.8+row*2.1,15.4,0.34+row*0.64,1.9,
     matC(0x3a2c22,0.94,0,TEX.woodFloor));
+   LVL.slabs.push({x1:cx-7.7,x2:cx+7.7,z1:cz-0.15+row*2.1,
+    z2:cz+1.75+row*2.1,y:row*0.64});
    for(var seat=0;seat<7;seat++){
+    if(seat===3)continue; /* 中央走道 */
     var sx=cx-6.6+seat*2.2,sz2=cz+0.8+row*2.1;
     makeArmchair(g,sx,row*0.64,sz2,Math.PI,accentM,M.woodDark);
-    col(sx,sz2,0.46,0.46,1.45+row*0.64,0);
+    col(sx,sz2,0.46,0.46,1.45+row*0.64,row*0.64);
    }
   }
+  plane(g,cx,0.06,cz+2.9,2.0,6.6,carpetM,{rx:-Math.PI/2});
  }else if(cfg.id==="estate"){
   /* 壁爐 + 肖像牆（真樓梯在走廊兩端，大廳不再放假樓梯踏步） */
   B(g,cx,1.25,hall.z1+0.75,3.4,2.5,0.95,mat(0x6e4a3a,0.94,0,TEX.brick));
@@ -8047,12 +8636,14 @@ function buildHallFeature(cfg,g,B,col,lamp,rng,layouts){
    var pg=new THREE.Group();pg.position.set(hall.x1+0.4,3.1,hall.z1+3+pt*3.4);
    pg.rotation.y=Math.PI/2;g.add(pg);
    B(pg,0,0,-0.05,1.5,2.0,0.09,trimM);
-   plane(pg,0,0,0.02,1.3,1.8,new THREE.MeshStandardMaterial({
-    map:posterTex("ASHFORD",["",""],"#2a2030"),roughness:0.95}));
+   plane(pg,0,0,0.02,1.3,1.8,posterMat("ASHFORD",["",""],"#2a2030",0.95));
    var eyes=sph(pg,0,0.42,0.06,0.07,mat(0xffd24a,0.4,0,null,0xcc9922,0),
     {seg:8,shadow:false});
    LVL.event.portraits.push(eyes);
   }
+  plane(g,cx,0.07,(hall.z1+hall.z2)/2+1.1,3.3,hall.z2-hall.z1-0.6,
+   carpetM,{rx:-Math.PI/2});
+  buildGrandStair(cfg,g,B,col,carpetM,hall);
  }else if(cfg.id==="void"){
   /* 中央異常裝置 + 環形平台 */
   cyl(g,cx,1.0,cz,2.6,3.1,2.0,mat(0x2c2636,0.7,0.4,TEX.metal),{seg:18});
@@ -8113,8 +8704,7 @@ function buildLevelDetails(cfg,g,B,col,lamp,rng,layouts,allRooms,floorList){
   var pg2=new THREE.Group();pg2.position.set(x,y,z);pg2.rotation.y=ry;g.add(pg2);
   B(pg2,0,0,-0.035,1.08,1.54,0.06,M.woodDark);
   B(pg2,0,0,-0.005,0.99,1.45,0.03,trimM);
-  plane(pg2,0,0,0.015,0.92,1.38,new THREE.MeshStandardMaterial({
-   map:posterTex(title,lines,hue),roughness:0.95}));
+  plane(pg2,0,0,0.015,0.92,1.38,posterMat(title,lines,hue,0.95));
  }
  function noticeBoard(x,y,z,ry,title){
   var bg=new THREE.Group();bg.position.set(x,y,z);bg.rotation.y=ry;g.add(bg);
@@ -8205,8 +8795,8 @@ function buildLevelDetails(cfg,g,B,col,lamp,rng,layouts,allRooms,floorList){
    cyl(bg,dx,0.85,-0.42,0.026,0.026,0.85,M.iron,
     {rx:Math.PI/2,seg:7,shadow:false});
    sph(bg,dx,0.85,0.02,0.05,M.brass,{seg:8,shadow:false});});
-  plane(bg,0,0,0,1.45,1.65,new THREE.MeshStandardMaterial({
-   map:posterTex(text,[cfg.en],hue),roughness:0.96,side:THREE.DoubleSide}));
+  plane(bg,0,0,0,1.45,1.65,posterMat(text,[cfg.en],hue,0.96,
+   THREE.DoubleSide));
  }
  /* 立面專屬招牌與裝飾 */
  if(theme==="hospital"){
@@ -8309,8 +8899,10 @@ function buildLevelDetails(cfg,g,B,col,lamp,rng,layouts,allRooms,floorList){
      if(theme==="hotel"||theme==="museum"||theme==="mall")
       plane(g,cx,y+0.04,cz,o.x2-o.x1-0.4,o.z2-o.z1-0.4,
        matC(0x8f8272,0.55,0.05,TEX.marble),{rx:-Math.PI/2});
-     plane(g,cx,y+0.055,cz,Math.min(o.x2-o.x1-2,10),
-      Math.min(o.z2-o.z1-1.5,8),carpetM,{rx:-Math.PI/2});
+     if(theme==="hotel"||theme==="estate"||theme==="opera"
+      ||theme==="museum"||theme==="mall"||theme==="school")
+      plane(g,cx,y+0.055,cz,Math.min(o.x2-o.x1-2,10),
+       Math.min(o.z2-o.z1-1.5,8),carpetM,{rx:-Math.PI/2});
      /* 中庭天花橫樑與線腳 */
      for(var hb2=0;hb2<4;hb2++){
       var beamZ=o.z1+1.2+hb2*((o.z2-o.z1-2.4)/3);
@@ -8407,11 +8999,15 @@ function buildLevelDetails(cfg,g,B,col,lamp,rng,layouts,allRooms,floorList){
    grandfatherClock(hall.x2-0.45,0,hz,-Math.PI/2);}
   if(theme==="museum"){
    /* 恐龍展品圍繩 */
-   [-5.8,5.8].forEach(function(px){
+   [-5.8,-1.3,1.3,5.8].forEach(function(px){
     cyl(g,hx+px,0.5,hz+2.6,0.05,0.07,1.0,M.brassDark,{seg:8});
-    sph(g,hx+px,1.05,hz+2.6,0.09,M.brass,{seg:9,shadow:false});});
-   var rope=cyl(g,hx,0.92,hz+2.6,0.035,0.035,11.6,accentM,{rz:Math.PI/2,seg:8,shadow:false});
-   col(hx,hz+2.6,5.85,0.1,1.05,0); /* 圍繩有碰撞，不再穿繩而過 */
+    sph(g,hx+px,1.05,hz+2.6,0.09,M.brass,{seg:9,shadow:false});
+    col(hx+px,hz+2.6,0.12,0.12,1.05,0);});
+   /* 圍繩兩段，中央留入口不橫擋 */
+   [-3.55,3.55].forEach(function(px){
+    cyl(g,hx+px,0.92,hz+2.6,0.035,0.035,4.5,accentM,
+     {rz:Math.PI/2,seg:8,shadow:false});
+    col(hx+px,hz+2.6,2.3,0.1,1.05,0);});
    standBoard(hall.x1+2.6,hall.z2-1.35,Math.PI,"博物館地圖");
   }
   if(theme==="factory"){
@@ -8518,13 +9114,73 @@ function placeLevelGameplay(cfg,g,B,col,lamp,rng,allRooms,layouts,floorList){
  var types=lootTypesByTheme[cfg.theme]||["scrap","parts","doc"];
  LOOT_SPOTS=[];WAYPOINTS=[];WAY_EDGES=[];
  var seq=0;
- function addLoot(type,x,z,y,always,rec){
-  LOOT_SPOTS.push({id:"lv"+cfg.id+"_"+(seq++),type:type,x:x,z:z,y:y,
-   always:!!always,rec:!!rec,lvl:true});
+ function roomAnchor(r){
+  var d=(r._doors||[])[0];
+  if(d)return{x:d.x+d.ix*1.3,z:d.z+d.iz*1.3};
+  return{x:(r.x1+r.x2)/2,z:(r.z1+r.z2)/2};
+ }
+ function lootReachable(px,pz,fy,anchor){
+  /* 迷你 BFS：物資點必須真的走得到房門/公共空間，不是家具口袋 */
+  if(!anchor)return true;
+  var step=0.45,rad=13;
+  var x0=Math.min(px,anchor.x)-2,x1=Math.max(px,anchor.x)+2;
+  var z0=Math.min(pz,anchor.z)-2,z1=Math.max(pz,anchor.z)+2;
+  if(x1-x0>rad*2||z1-z0>rad*2)return true;
+  var local=colliders.filter(function(c){
+   return c.on&&c.zone==="expedition"&&c.top>=fy+0.55&&
+    (c.base==null||c.base<=fy+1.7)&&
+    c.maxX>EXP_OX+x0-1&&c.minX<EXP_OX+x1+1&&c.maxZ>z0-1&&c.minZ<z1+1;});
+  function blocked(bx,bz){
+   if(Math.abs(groundAt(EXP_OX+bx,bz,fy)-fy)>0.4)return true;
+   for(var i=0;i<local.length;i++){var c=local[i];
+    if(EXP_OX+bx>c.minX-0.34&&EXP_OX+bx<c.maxX+0.34&&
+     bz>c.minZ-0.34&&bz<c.maxZ+0.34)return true;}
+   return false;
+  }
+  var seen={},q=[[px,pz]];seen[Math.round(px/step)+","+Math.round(pz/step)]=1;
+  var qi=0;
+  while(qi<q.length){
+   var cur=q[qi++];
+   if(Math.hypot(cur[0]-anchor.x,cur[1]-anchor.z)<1.25)return true;
+   var dirs=[[step,0],[-step,0],[0,step],[0,-step]];
+   for(var di=0;di<4;di++){
+    var nx2=cur[0]+dirs[di][0],nz2=cur[1]+dirs[di][1];
+    if(nx2<x0||nx2>x1||nz2<z0||nz2>z1)continue;
+    var k=Math.round(nx2/step)+","+Math.round(nz2/step);
+    if(seen[k])continue;seen[k]=1;
+    if(blocked(nx2,nz2))continue;
+    q.push([nx2,nz2]);
+   }
+   if(qi>2600)break;
+  }
+  return false;
+ }
+ function addLoot(type,x,z,y,always,rec,anchor){
+  /* 淨空生成：不在家具碰撞盒內、不浮空、走得到門口 */
+  var fy=y-0.8,found=null;
+  var offs=[[0,0]];
+  for(var ring=0.7;ring<=3.2;ring+=0.7)
+   for(var ai=0;ai<8;ai++)
+    offs.push([Math.cos(ai*Math.PI/4)*ring,Math.sin(ai*Math.PI/4)*ring]);
+  for(var oi=0;oi<offs.length;oi++){
+   var px=x+offs[oi][0],pz=z+offs[oi][1];
+   if(Math.abs(groundAt(EXP_OX+px,pz,fy)-fy)>0.35)continue;
+   if(hitCollider(EXP_OX+px,pz,0.42,"expedition",fy))continue;
+   var nb=0;
+   [[0.95,0],[-0.95,0],[0,0.95],[0,-0.95]].forEach(function(d){
+    if(Math.abs(groundAt(EXP_OX+px+d[0],pz+d[1],fy)-fy)<=0.35&&
+     !hitCollider(EXP_OX+px+d[0],pz+d[1],0.34,"expedition",fy))nb++;});
+   if(nb<2)continue;
+   if(!lootReachable(px,pz,fy,anchor))continue;
+   found=[px,pz];break;
+  }
+  if(!found)return;
+  LOOT_SPOTS.push({id:"lv"+cfg.id+"_"+(seq++),type:type,x:found[0],
+   z:found[1],y:y,always:!!always,rec:!!rec,lvl:true});
  }
  /* 保險絲：入口層遠端房間；電力面板：地下/後勤房；紀錄：分散各層 */
  var fr=LVL.fuseRoom;
- addLoot("fuse",(fr.x1+fr.x2)/2,(fr.z1+fr.z2)/2,fr.y+0.95,true);
+ addLoot("fuse",(fr.x1+fr.x2)/2,(fr.z1+fr.z2)/2,fr.y+0.95,true,false,roomAnchor(fr));
  var pr=LVL.panelRoom;
  var panelX=(pr.x1+pr.x2)/2,panelZ=pr.z1+0.85;
  B(g,panelX,pr.y+1.25,panelZ-0.35,1.7,2.5,0.65,M.iron);
@@ -8546,27 +9202,53 @@ function placeLevelGameplay(cfg,g,B,col,lamp,rng,allRooms,layouts,floorList){
  for(var di=0;di<cfg.docs-1&&di<far.length;di++)
   docRooms.push(far[Math.floor(di*far.length/Math.max(1,cfg.docs-1))]);
  docRooms.forEach(function(r){
-  addLoot("doc",(r.x1+r.x2)/2+0.8,(r.z1+r.z2)/2,r.y+0.95,true,true);
+  addLoot("doc",(r.x1+r.x2)/2+0.8,(r.z1+r.z2)/2,r.y+0.95,true,true,roomAnchor(r));
  });
  G.docsNeed=cfg.docs;
- /* 一般物資：每間房 0-1 件 + 公共空間 */
+ /* 一般物資：越深處越豐盛，入口附近稀疏，鼓勵往裡探索 */
+ var backZ=11-cfg.D;
  allRooms.forEach(function(r,i){
-  if(rng()<0.62){
-   var t=types[Math.floor(rng()*types.length)];
-   addLoot(t,r.x1+1.2+rng()*Math.max(0.5,(r.x2-r.x1-2.4)),
-    r.z1+1.2+rng()*Math.max(0.5,(r.z2-r.z1-2.4)),r.y+0.8,false);
-  }
+  var cxr=(r.x1+r.x2)/2,czr=(r.z1+r.z2)/2;
+  var depth=clamp(Math.hypot(cxr,czr-13)/42,0,1)
+   +(r.f!==0?0.22:0)+(czr<backZ+11?0.15:0);
+  var put=function(){
+   addLoot(types[Math.floor(rng()*types.length)],
+    cxr+(rng()-0.5)*Math.min(3.2,Math.max(0.6,(r.x2-r.x1-2.6))),
+    czr+(rng()-0.5)*Math.min(3.2,Math.max(0.6,(r.z2-r.z1-2.6))),
+    r.y+0.8,false,false,roomAnchor(r));};
+  if(rng()<0.38+depth*0.5)put();
+  if(depth>0.72&&rng()<0.42)put();
  });
  floorList.forEach(function(f){
   layouts[f].opens.forEach(function(o){
-   if(rng()<0.75)addLoot(types[Math.floor(rng()*types.length)],
-    (o.x1+o.x2)/2+(rng()-0.5)*3,(o.z1+o.z2)/2+(rng()-0.5)*2,f*cfg.fh+0.75,false);
+   if(o.kind==="hall"&&f>0)return; /* 中庭空井上不浮物資 */
+   if(rng()<0.6){
+    var edgeX=rng()<0.5?o.x1+1.15:o.x2-1.15;
+    addLoot(types[Math.floor(rng()*types.length)],
+     edgeX,(o.z1+o.z2)/2+(rng()-0.5)*Math.max(0,(o.z2-o.z1-2.4)),
+     f*cfg.fh+0.75,false,false,{x:(o.x1+o.x2)/2,z:(o.z1+o.z2)/2});
+   }
   });
  });
+ /* 每層保證消耗品：遠端房各一份醫療與電池 */
+ floorList.forEach(function(f){
+  var fr2=allRooms.filter(function(r){return r.f===f});
+  if(!fr2.length)return;
+  fr2.sort(function(a,b){
+   return Math.hypot((b.x1+b.x2)/2,(b.z1+b.z2)/2-13)
+    -Math.hypot((a.x1+a.x2)/2,(a.z1+a.z2)/2-13);});
+  var r1=fr2[0],r2=fr2[Math.min(2,fr2.length-1)];
+  addLoot("medkit",(r1.x1+r1.x2)/2,(r1.z1+r1.z2)/2,r1.y+0.8,true,false,roomAnchor(r1));
+  addLoot("battery",(r2.x1+r2.x2)/2,(r2.z1+r2.z2)/2,r2.y+0.8,true,false,roomAnchor(r2));
+ });
+ /* 電力門房藏匿點：高價值物資簇 */
+ var gr=LVL.gateRoom;
+ addLoot("relic",(gr.x1+gr.x2)/2-1.1,(gr.z1+gr.z2)/2,gr.y+0.8,true,false,roomAnchor(gr));
+ addLoot("parts",(gr.x1+gr.x2)/2+1.1,(gr.z1+gr.z2)/2,gr.y+0.8,true,false,roomAnchor(gr));
  addLoot("battery",-6,12.6,0.75,true);
  addLoot("medkit",6,12.6,0.75,true);
  /* 建築平面圖互動（入口） */
- interactables.push({zone:"expedition",x:EXP_OX+3.4,z:10.2,r:2.2,lvl:true,
+ interactables.push({zone:"expedition",x:EXP_OX-3.4,z:10.2,r:2.2,lvl:true,
   label:"看建築平面圖",
   cond:function(){return Math.abs(G.pos.y)<2.4},
   act:function(){
@@ -8575,12 +9257,17 @@ function placeLevelGameplay(cfg,g,B,col,lamp,rng,allRooms,layouts,floorList){
    subtitle("平面圖",cfg.zh+"："+names.slice(0,120)+"…",false);
    toast(cfg.zh+" · "+cfg.obj+" · 紀錄 "+G.docsGot+"/"+G.docsNeed,4200);
   }});
- B(g,3.4,1.05,10.72,1.7,2.1,0.12,M.woodDark);col(3.4,10.72,0.88,0.12,2.15,0);
- signMesh(g,3.4,2.2,10.64,2.2,0.55,"建築平面圖","FLOOR PLAN",Math.PI,"#1e1812","#e8d9ae");
- /* 隱藏房間提示物資（高價值，隨機一間房角落） */
- var hidden=allRooms[Math.floor(rng()*allRooms.length)];
- addLoot("relic",hidden.x1+0.9,hidden.z1+0.9,hidden.y+0.7,true);
- LVL.hiddenRoom=hidden;
+ B(g,-3.4,1.05,10.72,1.7,2.1,0.12,M.woodDark);col(-3.4,10.72,0.88,0.12,2.15,0);
+ signMesh(g,-3.4,2.2,10.64,2.2,0.55,"建築平面圖","FLOOR PLAN",Math.PI,"#1e1812","#e8d9ae");
+ /* 隱藏房：最深處的房間，高價值物資簇 + 首次進入事件 */
+ var hidden=allRooms.slice().sort(function(a,b){
+  var da=Math.hypot((a.x1+a.x2)/2,(a.z1+a.z2)/2-13)+(a.f!==0?14:0);
+  var db=Math.hypot((b.x1+b.x2)/2,(b.z1+b.z2)/2-13)+(b.f!==0?14:0);
+  return db-da;})[0];
+ addLoot("relic",hidden.x1+1.1,hidden.z1+1.1,hidden.y+0.7,true,false,roomAnchor(hidden));
+ addLoot("copper",hidden.x2-1.1,hidden.z1+1.1,hidden.y+0.7,true,false,roomAnchor(hidden));
+ addLoot("medkit",(hidden.x1+hidden.x2)/2,hidden.z2-1.2,hidden.y+0.7,true,false,roomAnchor(hidden));
+ LVL.hiddenRoom=hidden;LVL.hiddenSeen=false;
 }
 /* ---------- 導航節點圖（怪物與模仿者共用） ---------- */
 function buildLevelNodes(cfg,layouts,floorList,stairW,stairE){
@@ -8611,7 +9298,7 @@ function buildLevelNodes(cfg,layouts,floorList,stairW,stairE){
   lay.rooms.forEach(function(r){
    node((r.x1+r.x2)/2,(r.z1+r.z2)/2,y,f,"room");
   });
-  var flipW=(cfg.topo==="ring"||cfg.topo==="void"||cfg.topo==="cells");
+  var flipW=stairW.axis==="z";
   stairNodes[f]={
    wB:node(stairW.axis==="x"?(flipW?stairW.x2+1.2:stairW.x1-1.2):(stairW.x1+stairW.x2)/2,
      stairW.axis==="x"?(stairW.z1+stairW.z2)/2:(flipW?stairW.z2+1.2:stairW.z1-1.2),y,f,"stair"),
@@ -8644,7 +9331,7 @@ function buildLevelNodes(cfg,layouts,floorList,stairW,stairE){
  floorList.forEach(function(f){
   var sn=stairNodes[f];
   if(f>=-1&&f<cfg.floors-1)link(sn.wB,sn.wT);
-  if(f===-1||f===0)link(sn.eB,sn.eT);
+  if(f===0)link(sn.eB,sn.eT);
  });
  LVL.nodeAdj=adj;wayAdj=adj;
  LVL.spawnNodes=nodes.filter(function(n){return n.kind!=="platform"&&n.kind!=="entrance"});
@@ -8917,13 +9604,28 @@ function updateCeilingFade(dt){
  });
 }
 function updateFloorCulling(){
- if(G.zone!=="expedition"||!LVL.built)return;
+ if(!LVL.built)return;
  var pf=Math.round(G.pos.y/LVL.fh);
- var atrium=LVL.cfg&&(LVL.cfg.topo==="ring"||LVL.cfg.topo==="void"||
-  LVL.cfg.topo==="hall"||LVL.cfg.topo==="cells");
+ var atrium=LVL.cfg&&["ring","void","quad","atrium","manor","lab",
+  "enfilade","theatre","factory","cells"].indexOf(LVL.cfg.topo)>=0;
+ var onStairs=Math.abs(G.pos.y/LVL.fh-pf)>0.1;
  LVL.floorGroups.forEach(function(fg){
-  fg.group.visible=Math.abs(fg.f-pf)<=1;
+  if(G.zone!=="expedition"){fg.group.visible=true;return;}
+  if(fg.f===pf){fg.group.visible=true;return;}
+  if(onStairs&&Math.abs(fg.f-pf)===1){fg.group.visible=true;return;}
+  /* 地面層看不到地下室；挑空只往上/往下看相鄰地面層 */
+  if(atrium&&pf>=0&&fg.f>=0&&Math.abs(fg.f-pf)===1){
+   fg.group.visible=true;return;}
+  fg.group.visible=false;
  });
+ if(G.zone==="expedition"&&LVL.farCull.length){
+  var px=G.pos.x,pz=G.pos.z,py=G.pos.y;
+  for(var i=0;i<LVL.farCull.length;i++){
+   var o=LVL.farCull[i],u=o.userData;
+   var dx=u.wx-px,dz=u.wz-pz,dy=(u.wy-py)*1.6;
+   o.visible=(dx*dx+dz*dz+dy*dy)<1600; /* 40m */
+  }
+ }
 }
 function lvlAmbience(cfg){
  var a=cfg.amb;
@@ -9088,8 +9790,8 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
   function V(x, y, z) { return new THREE.Vector3(x, y, z); }
   function col(hex) { return new THREE.Color(hex).convertSRGBToLinear(); }
 
-  /* 布料紋理：細織紋 + 污漬斑駁（灰階乘色） */
-  var clothTex = (function () {
+  /* 布料紋理：細織紋 + 污漬斑駁（灰階乘色，全域快取共用） */
+  var clothTex = env._clothTex || (env._clothTex = (function () {
     var c = document.createElement("canvas"); c.width = c.height = 256;
     var g = c.getContext("2d");
     g.fillStyle = "#e9e4d9"; g.fillRect(0, 0, 256, 256);
@@ -9117,7 +9819,7 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1.3, 1.3);
     t.encoding = THREE.sRGBEncoding;
     return t;
-  })();
+  })());
   function cloth(hex, rough) {
     return new THREE.MeshStandardMaterial({
       color: col(hex), map: clothTex, roughness: rough == null ? 0.97 : rough,
@@ -10071,10 +10773,11 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
   return refs;
 }
 
+var _heroEnv=null;
 function buildCharacter(outfitIdx, opts) {
-  var refs = createHeroCharacter(THREE,
-    { OUTFITS: OUTFITS, rand: rand, clamp: clamp,
-      glowSprite: glowSprite, glowTex: glowTex }, outfitIdx, opts || {});
+  if(!_heroEnv)_heroEnv={ OUTFITS: OUTFITS, rand: rand, clamp: clamp,
+      glowSprite: glowSprite, glowTex: glowTex };
+  var refs = createHeroCharacter(THREE,_heroEnv, outfitIdx, opts || {});
   setTorch(refs, false, 1);
   return refs;
 }
@@ -11153,12 +11856,12 @@ function useDoor(door){
   SFX.locked();toast("門鎖著");return;
  }
  var open=!door.open;
- if(NET.code&&!NET.host){netSend({t:"doorReq",id:door.id,open:open});return;}
- applyDoor(door.id,open);
- netSend({t:"door",id:door.id,open:open});
+ applyDoor(door.id,open); /* 客機先即時套用，房主權威確認/糾正 */
+ if(NET.code&&!NET.host)netSend({t:"doorReq",id:door.id,open:open});
+ else netSend({t:"door",id:door.id,open:open});
 }
 function applyDoor(id,open){
- var door=doors[id];if(!door)return;
+ var door=doors[id];if(!door||door.open===open)return;
  setDoorState(door,open,false);
  if(door.electric)SFX.gate();else SFX.door();
  G.noiseLevel=Math.min(1,G.noiseLevel+0.18);
@@ -11244,24 +11947,44 @@ function pullLever(){
  }
  departTrain();
 }
+var _warmQueue=[],_warmTotal=0;
+function scheduleLevelWarmup(){
+ /* 行駛期間分幀預載：建置幾何/編譯材質/暖機陰影與怪物，到站直接下車 */
+ var tasks=[];
+ if(LVL.idx!==G.levelIdx||!LVL.built)
+  tasks.push(function(){buildLevel(G.levelIdx);});
+ tasks.push(
+  function(){try{renderer.compile(scene,camera);}catch(e){}},
+  function(){updateFloorCulling();},
+  function(){updateLightBudget();},
+  function(){renderer.shadowMap.needsUpdate=true;},
+  function(){
+   /* 怪物模型暖機：預建模仿者/木頭假人材質 */
+   try{if(mimic.refs)mimic.refs.group.visible=false;
+    renderer.compile(scene,camera);}catch(e){}},
+  function(){updateFloorCulling();updateLightBudget();}
+ );
+ _warmQueue=tasks;_warmTotal=tasks.length;
+}
 function departTrain(){
  if(G.phase!=="carriage"||!TRAIN||TRAIN.moving)return;
- if(LVL.idx!==G.levelIdx||!LVL.built)buildLevel(G.levelIdx);
+ scheduleLevelWarmup();
  G.seed=Math.floor(Math.random()*1e9);
  G.phase="riding";G.rideKind="out";
  startRide("out");
  subtitle("列車員","末班車出發——下一站，"+lvlCfg().zh+"。",false);
- toast("車門關閉，同一台列車真的開出月台了",3400);
+ toast("車門關閉，列車出發",2400);
  netSend({t:"depart",seed:G.seed,idx:G.levelIdx});
  updateObjective();netSendState(true);
 }
 function startRideGuest(seed,idx){
  G.seed=seed||G.seed;
- if(idx!=null&&(LVL.idx!==idx||!LVL.built)){G.levelIdx=idx;buildLevel(idx);}
+ if(idx!=null)G.levelIdx=idx;
  if(!insideTrainAt("station",G.pos.x,G.pos.z))
   teleport("station",6.3,-12.6,0,Math.PI);
  G.phase="riding";G.rideKind="out";
  startRide("out");
+ scheduleLevelWarmup();
  subtitle("列車員","末班車出發——下一站，"+lvlCfg().zh+"。",false);
  updateObjective();
 }
@@ -11314,8 +12037,9 @@ function resetRun(seed){
 function arriveExpedition(){
  resetRun(G.seed);
  G.phase="expedition";
- subtitle("列車員","到了。從車門下車，進入"+lvlCfg().zh+"探索——別相信落單的隊友。",false);
- toast(lvlCfg().en+" "+lvlCfg().zh+"："+lvlCfg().obj+"（物資 ◉"+G.quota+" · 紀錄 "+G.docsNeed+" 份）",4600);
+ updateFloorCulling();updateLightBudget();
+ subtitle("列車員","到了，下車探索。別相信落單的隊友。",false);
+ toast(lvlCfg().zh+" · 物資 ◉"+G.quota+" · 紀錄 "+G.docsNeed+" 份",3800);
  updateObjective();updateHUD();netSendState(true);
 }
 function pickupItem(item){
@@ -11326,13 +12050,20 @@ function pickupItem(item){
    toast("太重了（"+bagWeight().toFixed(1)+"/"+weightCap()+"kg）——升級背包或放棄重物");
    SFX.error();return;}
  }
- if(NET.code&&!NET.host){netSend({t:"pickReq",id:item.spot.id});return;}
+ if(NET.code&&!NET.host){
+  netSend({t:"pickReq",id:item.spot.id});
+  /* QoS1 之外再加兩次重試，訊息遺失時撿物不會毫無反應 */
+  [900,2100].forEach(function(ms){
+   setTimeout(function(){
+    if(NET.code&&!NET.host&&!item.taken)
+     netSend({t:"pickReq",id:item.spot.id});},ms);});
+  return;}
  applyPickup(item,NET.id);
  netSend({t:"taken",id:item.spot.id,to:NET.id});
 }
 function applyPickup(item,toId){
  if(item.taken)return;
- item.taken=true;item.mesh.visible=false;
+ item.taken=true;item.takenBy=toId;item.mesh.visible=false;
  if(toId!==NET.id){
   var r=remotes[toId];
   if(r)toast((r.name||"隊友")+" 撿走了 "+LOOT_TYPES[item.spot.type].name,2200);
@@ -11379,9 +12110,9 @@ function useGenerator(){
   SFX.locked();
   toast("電力面板缺保險絲——在入口層的房間裡找找",3400);return;
  }
- if(NET.code&&!NET.host){netSend({t:"powerReq"});return;}
  applyPower();
- netSend({t:"power"});
+ if(NET.code&&!NET.host)netSend({t:"powerReq"});
+ else netSend({t:"power"});
 }
 function applyPower(){
  if(G.powerOn)return;
@@ -11569,7 +12300,7 @@ function updateHUD(){
  $("stNum").textContent=Math.ceil(G.stamina);
  var bp=clamp(G.battery/battMax(),0,1);
  $("btFill2").style.transform="scaleX("+bp+")";
- $("btNum2").textContent=Math.ceil(G.battery)+"%";
+ $("btNum2").textContent=Math.round(clamp(G.battery/battMax(),0,1)*100)+"%";
  $("lightState").textContent=G.lightOn?"開":"關";
  $("bagNum").textContent=G.bag.length+"/"+bagCap();
  $("bagVal").textContent="◉ "+bagValue()+" · "+bagWeight().toFixed(1)+"kg";
@@ -11706,7 +12437,7 @@ var mimic={
 };
 function mimicReset(){
  mimic.active=false;mimic.state="idle";mimic.visible=false;
- mimic.spawnT=rand(45,65);mimic.exposure=0;mimic.repel=0;
+ mimic.spawnT=rand(16,26);mimic.exposure=0;mimic.repel=0;
  if(mimic.refs)mimic.refs.group.visible=false;
 }
 function mimicSchedule(sec){
@@ -11740,7 +12471,15 @@ function mimicSpawn(){
  var candidates=WAYPOINTS.filter(function(w){
   var wx=EXP_OX+w.x;
   return players.every(function(p){
-   return dist2d(wx,w.z,p.x,p.z)>15&&
+   var dd=dist2d(wx,w.z,p.x,p.z);
+   return dd>14&&dd<34&&
+    segmentBlocked(p.x,p.z,wx,w.z,"expedition",(p.y||0)+1.1);
+  });
+ });
+ if(!candidates.length)candidates=WAYPOINTS.filter(function(w){
+  var wx=EXP_OX+w.x;
+  return players.every(function(p){
+   return dist2d(wx,w.z,p.x,p.z)>13&&
     segmentBlocked(p.x,p.z,wx,w.z,"expedition",(p.y||0)+1.1);
   });
  });
@@ -11752,7 +12491,7 @@ function mimicSpawn(){
  mimic.yaw=rand(0,Math.PI*2);
  mimic.state="stalk";mimic.active=true;mimic.visible=true;
  mimic.exposure=0;mimic.repel=0;mimic.path=[];mimic.repathT=0;
- mimic.emoteT=rand(7,13);mimic.blinkT=rand(4,8);mimic.grabT=0;
+ mimic.emoteT=rand(5,9);mimic.blinkT=rand(3.5,7);mimic.grabT=0;mimic.callT=rand(8,14);mimic.doorWaitT=0;
  buildMimicRefs();
  SFX.whisper();
  subtitle("？？？","（遠處有腳步聲，像是有人跟著）",true);
@@ -11776,7 +12515,7 @@ function buildMimicRefs(){
 }
 function mimicVanish(reason){
  mimic.active=false;mimic.visible=false;mimic.state="cooldown";
- mimic.cooldownT=reason==="repel"?55:38;
+ mimic.cooldownT=reason==="repel"?36:24;
  mimic.exposure=0;mimic.repel=0;
  if(mimic.refs)mimic.refs.group.visible=false;
  netSend({t:"mimic",active:false});
@@ -11875,7 +12614,7 @@ function updateMimic(dt){
    Math.min(1,dt*3));
   mimic.emoteT-=dt;
   if(mimic.emoteT<=0){
-   mimic.emoteT=rand(8,15);
+   mimic.emoteT=rand(6,11);
    mimic.refs.waveT=1.1;
    var phrasePool=PHRASES.filter(function(ph){return ph!==mimic.lastPhrase;});
    var phrase=pick(phrasePool);
@@ -11888,18 +12627,33 @@ function updateMimic(dt){
   }
   mimic.blinkT-=dt;
   if(mimic.blinkT<=0){
-   mimic.blinkT=rand(5,10);
+   mimic.blinkT=rand(3.5,7);
    mimic.lightOn=!mimic.lightOn;
    setTimeout(function(){mimic.lightOn=true},420);
   }
+ }else if(mimic.doorWaitT>0){
+  /* 門口停留：站在門框裡面向玩家，像在等隊友 */
+  mimic.doorWaitT-=dt;speed=0;
+  mimic.yaw=angLerp(mimic.yaw,Math.atan2(target.x-mimic.pos.x,
+   target.z-mimic.pos.z),Math.min(1,dt*3));
  }else{
   /* 沒被看著：沿路徑接近，保持距離假裝落單隊友；聽到聲音會往聲音去 */
+  mimic.callT-=dt;
+  if(mimic.callT<=0&&td>7&&td<30){
+   mimic.callT=rand(13,21);
+   var pool2=PHRASES.filter(function(ph){return ph!==mimic.lastPhrase;});
+   var ph2=pick(pool2);mimic.lastPhrase=ph2;mimic.phrase=ph2;
+   subtitle(mimic.copyName,glitchText(ph2),true);
+   SFX.mimicCall(clamp(0.13-td*0.004,0.03,0.13),rand(0.92,1.08));
+   mimicSpeak(ph2,td);
+   netSend({t:"mimicSay",name:mimic.copyName,phrase:ph2});
+  }
   var goalX=target.x,goalZ=target.z;
   if(mimic.heardT>0){mimic.heardT-=dt;goalX=mimic.heardX;goalZ=mimic.heardZ;}
-  var wantDist=G.danger>62?4.2:7.5;
+  var wantDist=G.danger>62?3.8:6.2;
   if(td>wantDist||mimic.heardT>0){
    moveTarget={x:goalX,z:goalZ};
-   speed=td>16?3.4:2.35;
+   speed=td>16?3.85:2.5;
   }else{
    speed=0;
    mimic.yaw=angLerp(mimic.yaw,Math.atan2(target.x-mimic.pos.x,target.z-mimic.pos.z),
@@ -11935,6 +12689,7 @@ function updateMimic(dt){
       applyDoor(mdid,true);
       netSend({t:"door",id:mdid,open:true});
       subtitle("？？？","（某扇門自己打開了）",true);
+      if(Math.random()<0.4)mimic.doorWaitT=rand(1.8,3.0);
      }
     }
    }
@@ -12183,6 +12938,17 @@ function updateWoodenGuest(dt){
 /* ---------- 心理恐怖事件 ---------- */
 function updateHorrorEvents(dt){
  if(G.phase!=="expedition"||!G.runActive)return;
+ var hr2=LVL.hiddenRoom;
+ if(hr2&&!LVL.hiddenSeen&&G.zone==="expedition"
+  &&Math.abs(G.pos.y-hr2.y)<2.4
+  &&G.pos.x-EXP_OX>hr2.x1&&G.pos.x-EXP_OX<hr2.x2
+  &&G.pos.z>hr2.z1&&G.pos.z<hr2.z2){
+  LVL.hiddenSeen=true;
+  G.danger=Math.min(100,G.danger+7);
+  SFX.whisper();
+  subtitle("？？？","（這間房……好像有人長期住在這裡）",true);
+  toast("發現隱藏房間："+hr2.name,3600);
+ }
  var isAuthority=!NET.code||NET.host;
  /* 滴水聲 */
  G.dripT-=dt;
@@ -12250,10 +13016,18 @@ var NET={client:null,code:null,host:false,
 var BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt",
  "wss://test.mosquitto.org:8081/mqtt","wss://mqtt.eclipseprojects.io:443/mqtt"];
 function netTopic(){return "oddcommute/v3/room/"+NET.code}
+var NET_RELIABLE={hello:1,full:1,snapshot:1,depart:1,levelSel:1,doorReq:1,
+ door:1,trainDoorReq:1,trainDoor:1,pickReq:1,taken:1,sampleDrop:1,
+ powerReq:1,power:1,evacReq:1,evacStart:1,evacEnd:1,hurt:1,event:1,bye:1,
+ act:1,emote:1,mimicReveal:1,mimicSay:1};
 function netSend(obj){
  if(!NET.client||!NET.client.connected||!NET.code)return;
- obj.id=NET.id;obj.seq=++G.seq;
- try{NET.client.publish(netTopic(),JSON.stringify(obj),{qos:0})}catch(e){}
+ /* 寄件者放 from：id 保留給門/車門/物品編號。
+    舊版 obj.id=NET.id 會蓋掉 doorReq/pickReq 的物件編號，
+    房主查不到門與物品——這就是客機不能開門撿東西的根源。 */
+ obj.from=NET.id;obj.seq=++G.seq;
+ try{NET.client.publish(netTopic(),JSON.stringify(obj),
+  {qos:NET_RELIABLE[obj.t]?1:0})}catch(e){}
 }
 function myState(){
  return{t:"state",name:S.name,outfit:S.outfit,zone:G.zone,phase:G.phase,
@@ -12291,7 +13065,7 @@ function netConnect(code,isHost,onReady,onFail){
    else if(!done)onFail("連線逾時，請重試或檢查網路");
   },10000);
   client.on("connect",function(){
-   client.subscribe(netTopic(),{qos:0},function(err){
+   client.subscribe(netTopic(),{qos:1},function(err){
     if(err){clearTimeout(failTimer);if(tried<4)attempt();else onFail("加入房間失敗");return;}
     clearTimeout(failTimer);
     if(!done){done=true;onReady();}
@@ -12307,7 +13081,9 @@ function netConnect(code,isHost,onReady,onFail){
 function netLeave(silent){
  netSend({t:"bye"});
  if(NET.client){try{NET.client.end(true)}catch(e){}NET.client=null;}
- Object.keys(remotes).forEach(function(id){scene.remove(remotes[id].refs.group);});
+ Object.keys(remotes).forEach(function(id){
+  scene.remove(remotes[id].refs.group);
+  disposeObject(remotes[id].refs.group);});
  remotes={};NET.code=null;NET.host=false;NET.latency=null;
  if(NET.joinTimer){clearTimeout(NET.joinTimer);NET.joinTimer=null;}
  updatePartyUI();renderLobby();
@@ -12366,17 +13142,19 @@ function applySnapshot(m){
 }
 function netOnMessage(payload){
  var m;try{m=JSON.parse(payload.toString())}catch(e){return;}
- if(!m||m.id===NET.id)return;
- if(m.seq){var key=m.id+":"+m.seq;
+ var sender=m&&(m.from||m.id);
+ if(!m||sender===NET.id)return;
+ if(m.seq){var key=sender+":"+m.seq;
   if(NET.seenSeq[key])return;NET.seenSeq[key]=1;
-  if(Object.keys(NET.seenSeq).length>800)NET.seenSeq={};}
+  NET._seenN=(NET._seenN||0)+1;
+  if(NET._seenN>1200){NET.seenSeq={};NET._seenN=0;}}
  switch(m.t){
   case "hello":
    if(NET.host){
     if(Object.keys(remotes).length>=3){
-     netSend({t:"full",to:m.id});return;
+     netSend({t:"full",to:sender});return;
     }
-    hostSnapshot(m.id);
+    hostSnapshot(sender);
    }
    netSendState(true);
    break;
@@ -12384,22 +13162,23 @@ function netOnMessage(payload){
    if(m.to===NET.id){toast("房間已滿（最多 4 人）");netLeave(true);renderLobby();}
    break;
   case "snapshot":if(!NET.host)applySnapshot(m);break;
-  case "ping":netSend({t:"pong",ts:m.ts,to:m.id});break;
+  case "ping":netSend({t:"pong",ts:m.ts,to:sender});break;
   case "pong":
    if(m.to===NET.id){NET.latency=Math.round(performance.now()-m.ts);updatePartyUI();}
    break;
   case "bye":
-   if(remotes[m.id]){scene.remove(remotes[m.id].refs.group);
-    delete remotes[m.id];updatePartyUI();renderLobby();}
+   if(remotes[sender]){scene.remove(remotes[sender].refs.group);
+    disposeObject(remotes[sender].refs.group);
+    delete remotes[sender];updatePartyUI();renderLobby();}
    break;
   case "state":onRemoteState(m);break;
   case "act":{
-   var ra=remotes[m.id];
+   var ra=remotes[sender];
    if(ra){if(m.act==="sit"){ra.refs.floorSit=true;}
     else playAction(ra.refs,m.act);}
    break;}
   case "emote":{
-   var r=remotes[m.id];
+   var r=remotes[sender];
    if(r){r.refs.waveT=1.1;r.lastPhrase=m.phrase;
     subtitle(r.name||"隊友",m.phrase,false);SFX.call();}
    break;}
@@ -12416,7 +13195,8 @@ function netOnMessage(payload){
    });break;
   case "doorReq":
    if(NET.host&&doors[m.id]){
-    if(doors[m.id].locked)break;
+    if(doors[m.id].locked){
+     netSend({t:"door",id:m.id,open:doors[m.id].open});break;}
     applyDoor(m.id,m.open);
     netSend({t:"door",id:m.id,open:m.open});
    }break;
@@ -12427,9 +13207,10 @@ function netOnMessage(payload){
    break;
   case "trainDoor":applyTrainDoor(m.id,m.open);break;
   case "pickReq":
-   if(NET.host&&lootItems[m.id]&&!lootItems[m.id].taken){
-    applyPickup(lootItems[m.id],m.id);
-    netSend({t:"taken",id:m.id,to:m.id});
+   if(NET.host&&lootItems[m.id]){
+    if(!lootItems[m.id].taken)applyPickup(lootItems[m.id],sender);
+    netSend({t:"taken",id:m.id,
+     to:lootItems[m.id].takenBy||sender});
    }break;
   case "taken":
    if(lootItems[m.id])applyPickup(lootItems[m.id],m.to);
@@ -12442,7 +13223,7 @@ function netOnMessage(payload){
      mesh:mesh,taken:false,active:true,baseY:m.y||0.15};
    }break;
   case "powerReq":
-   if(NET.host&&!G.powerOn){applyPower();netSend({t:"power"});}
+   if(NET.host){if(!G.powerOn)applyPower();netSend({t:"power"});}
    break;
   case "power":applyPower();break;
   case "evacReq":if(NET.host)startEvac("manual");break;
@@ -12500,11 +13281,13 @@ function netOnMessage(payload){
    break;
  }
 }
+var _partySig="",_partyUiT=0;
 function onRemoteState(m){
- var r=remotes[m.id];
+ var sender=m.from||m.id;
+ var r=remotes[sender];
  var sig=m.outfit+"|"+m.name;
  if(!r||r.sig!==sig){
-  if(r)scene.remove(r.refs.group);
+  if(r){scene.remove(r.refs.group);disposeObject(r.refs.group);}
   var refs=buildCharacter(m.outfit||0,{});
   var ns=nameSprite(m.name||"通勤者","#9ad8e8");
   ns.position.y=1.80;refs.group.add(ns);
@@ -12512,9 +13295,9 @@ function onRemoteState(m){
   scene.add(refs.group);
   r={refs:refs,sig:sig,pos:new THREE.Vector3(m.x,0,m.z),
    tx:m.x,tz:m.z,yaw:m.yaw,zone:m.zone,last:performance.now()};
-  remotes[m.id]=r;
+  remotes[sender]=r;
   if(G.mode==="play")toast((m.name||"通勤者")+" 來到車站了",3000);
-  if(NET.host)hostSnapshot(m.id);
+  if(NET.host)hostSnapshot(sender);
  }
  r.tx=m.x;r.ty=m.y||0;r.tz=m.z;r.tyaw=m.yaw;r.zone=m.zone;r.phase=m.phase;
  r.name=m.name;r.outfit=m.outfit;r.speed=m.speed||0;
@@ -12523,14 +13306,22 @@ function onRemoteState(m){
  r.lastPhrase=m.phrase||r.lastPhrase;r.lightToggles=m.lightToggles||0;
  r.bagVal=m.bagVal||0;r.sit=!!m.sit;r.last=performance.now();
  if(!NET.host&&m.host)NET.gotHost=true;
- updatePartyUI();renderLobby();
+ /* state 每位客人約 11 次/秒：DOM 只在隊伍資訊真的變了才重建，
+    否則房主三位客人時每秒重建 innerHTML 約 33 次，是房主卡頓來源 */
+ var sig=Object.keys(remotes).map(function(id){var q=remotes[id];
+  return id+q.name+(q.host?1:0)+q.zone+(q.ready?1:0)+q.hp;}).join("|")+
+  G.phase+(G.ready?1:0)+(NET.latency||"");
+ var now=performance.now();
+ if(sig!==_partySig||now-_partyUiT>1500){
+  _partySig=sig;_partyUiT=now;updatePartyUI();renderLobby();}
 }
 function updateRemotes(dt){
  var now=performance.now();
  Object.keys(remotes).forEach(function(id){
   var r=remotes[id];
   if(now-r.last>12000){
-   scene.remove(r.refs.group);delete remotes[id];
+   scene.remove(r.refs.group);disposeObject(r.refs.group);
+   delete remotes[id];
    updatePartyUI();renderLobby();return;
   }
   r.pos.x=lerp(r.pos.x,r.tx,Math.min(1,dt*10));
@@ -12942,10 +13733,13 @@ refreshCharUI();refreshSettingsUI();updatePartyUI();renderLobby();
 
 /* ---------- 主迴圈 ---------- */
 var clock=new THREE.Clock();
-var hudT=0,promptT=0,noiseT=0,chuffT=0,syncT=0,warned60=false,warned30=false;
+var hudT=0,promptT=0,noiseT=0,chuffT=0,syncT=0,_metaT=0,warned60=false,warned30=false;
+var _noiseImg=null;
 function drawNoise(){
  var c=$("noise"),g=c.getContext("2d");
- var img=g.createImageData(c.width,c.height);
+ if(!_noiseImg||_noiseImg.width!==c.width||_noiseImg.height!==c.height)
+  _noiseImg=g.createImageData(c.width,c.height);
+ var img=_noiseImg;
  for(var i=0;i<img.data.length;i+=4){
   var v=Math.random()*255;
   img.data[i]=v;img.data[i+1]=v;img.data[i+2]=v;img.data[i+3]=255;}
@@ -12968,6 +13762,10 @@ function animate(){
  }
  if(!frozen){
   updateRide(dt);
+  if(RIDE&&RIDE.kind==="out"&&_warmQueue.length&&RIDE.dist>6){
+   var _wt=_warmQueue.shift();try{_wt();}catch(e){}
+   var _wp=Math.round((1-_warmQueue.length/Math.max(1,_warmTotal))*100);
+   subtitle("列車員","下一站 "+lvlCfg().zh+" · 載入 "+_wp+"%",false);}
   if(G.mode==="play"&&!modalOpen())updatePlayer(dt);
   else if(player)animateCharacter(player,dt,0,false);
   updateRemotes(dt);
@@ -13055,7 +13853,8 @@ function animate(){
    if(G.evacT>=0){
     G.evacT-=dt;
     if(G.evacT<=0&&authority)finishEvacCountdown();
-    updateObjectiveMeta();
+    _metaT-=dt;
+    if(_metaT<=0){_metaT=0.25;updateObjectiveMeta();}
    }
    G.recT+=dt;
    $("recDot").style.display="block";
@@ -13116,14 +13915,19 @@ window.ODD={G:G,S:S,NET:NET,remotes:remotes,mimic:mimic,doors:doors,
  pullLever:pullLever,departTrain:departTrain,arriveExpedition:arriveExpedition,
  teleport:teleport,pickupItem:pickupItem,useGenerator:useGenerator,
  startEvac:startEvac,mimicSpawn:mimicSpawn,createRoom:createRoom,
- joinRoom:joinRoom,applyPickup:applyPickup,currentInteract:currentInteract,
+ joinRoom:joinRoom,hostSnapshot:hostSnapshot,netSend:netSend,
+ applyPickup:applyPickup,currentInteract:currentInteract,
  doInteract:doInteract,hurtPlayer:hurtPlayer,player:function(){return player},
  seats:seats,trainDoors:trainDoors,insideTrainAt:insideTrainAt,
  train:function(){return TRAIN},ride:function(){return RIDE},
  updateRide:updateRide,placeTrainAt:placeTrainAt,
  rideBackAndSettle:rideBackAndSettle,requestEvac:requestEvac,
  finishEvacCountdown:finishEvacCountdown,camPos:camPos,
- doAction:doAction,perf:function(){return{fps:_fpsAvg?Math.round(1/_fpsAvg):0,frameMs:_fpsAvg?+(_fpsAvg*1000).toFixed(1):0,calls:renderer.info.render.calls,tris:renderer.info.render.triangles};},camState:function(){return{dist:camDistS,lat:camLatS,lift:camLiftS,
+ doAction:doAction,scene:function(){return scene},renderer:function(){return renderer},
+ camera:function(){return camera},updateFloorCulling:updateFloorCulling,
+ perf:function(){return{fps:_fpsAvg?Math.round(1/_fpsAvg):0,frameMs:_fpsAvg?+(_fpsAvg*1000).toFixed(1):0,calls:renderer.info.render.calls,tris:renderer.info.render.triangles,
+  geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures,
+  prog:renderer.info.programs?renderer.info.programs.length:0};},camState:function(){return{dist:camDistS,lat:camLatS,lift:camLiftS,
   inside:camInsideS,pos:camPos.toArray()};},
  nearestSeat:nearestSeat,sitDown:sitDown,standUp:standUp,
  heroModel:function(){return {state:'procedural',parts:player?player.partCount:0};},
