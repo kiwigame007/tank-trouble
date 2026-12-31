@@ -592,7 +592,7 @@ function _crashWrite(extra){
   localStorage.setItem(CRASH_KEY,JSON.stringify(rec));
  }catch(e){}
 }
-function markAction(a){_lastAction=a;_crashWrite();}
+function markAction(a){_lastAction=a;/* 不同步寫 localStorage：開關手電筒等高頻動作會卡主執行緒，心跳每 2 秒已記錄 */}
 window.addEventListener("error",function(e){
  _crashWrite({error:String(e.message||e.type).slice(0,180),
   at:(e.filename||"")+":"+(e.lineno||"")});});
@@ -955,7 +955,10 @@ var SFX={
 
 /* ---------- Three 場景 ---------- */
 var renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=true;
+/* 觸控裝置用 PCF（每像素陰影取樣比 PCFSoft 便宜一半以上），桌機保留 PCFSoft */
+renderer.shadowMap.type=(("ontouchstart" in window)||navigator.maxTouchPoints>0)
+ ?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;
@@ -1804,10 +1807,11 @@ function setTorch(refs,on,bright){
  /* spot 永遠 visible、只改強度：開關 visible 會改變燈光數量，
     觸發全部 shader 重編譯（手電筒/偽人閃爍＝凍結甚至當掉） */
  refs.spot.visible=true;
- refs.spot.intensity=on?2.3*(bright==null?1:bright):0;
+ refs.spot.intensity=on?4.4*(bright==null?1:bright):0;
  refs.cone.visible=on;refs.lensGlow.visible=on;
+ if(refs.dust)refs.dust.visible=on;
  refs.lens.material.emissiveIntensity=on?2.4:0.05;
- if(on)refs.cone.material.opacity=0.05*(bright==null?1:bright);
+ if(on)refs.cone.material.opacity=0.042*(bright==null?1:bright);
 }
 /* 角色停放：移到地下而非 visible=false，聚光燈數量恆定不重編譯 */
 function parkRig(refs){
@@ -1880,26 +1884,30 @@ var _poolAssign=[null,null,null,null,null,null];
 var _eventSpot=new THREE.SpotLight(0xffe8c0,0,34,0.42,0.5,1.2);
 _eventSpot.position.set(0,-60,0);scene.add(_eventSpot);
 scene.add(_eventSpot.target);_eventSpot.target.position.set(0,-61,0);
-function registerLamp(anchor,color,base,range,decay,flicker,seed,zone,glow,lvl){
+function registerLamp(anchor,color,base,range,decay,flicker,seed,zone,glow,lvl,prio){
  var L={anchor:anchor,color:color,base:base,range:range||15,
   decay:decay||1.6,flicker:flicker||0,seed:seed==null?rand(0,100):seed,
-  zone:zone||"",glow:glow||null,lvl:!!lvl};
+  zone:zone||"",glow:glow||null,lvl:!!lvl,prio:prio||1};
  lampLights.push(L);return L;
 }
 function updateLightBudget(){
  var px=G.mode==="menu"?6.6:G.pos.x,pz=G.mode==="menu"?-7:G.pos.z;
+ var py=G.mode==="menu"?1.6:G.pos.y+1.5;
  if(!_lightTmpV)_lightTmpV=new THREE.Vector3();
  var scored=lampLights.map(function(L){
   L.anchor.getWorldPosition(_lightTmpV);
-  var d=(L.zone&&L.zone!==G.zone&&G.mode!=="menu")?1e9
-   :dist2d(px,pz,_lightTmpV.x,_lightTmpV.z);
-  return{d:d,L:L};});
+  var dy=(_lightTmpV.y-py)*1.5;
+  var raw=(L.zone&&L.zone!==G.zone&&G.mode!=="menu")?1e9
+   :Math.sqrt((px-_lightTmpV.x)*(px-_lightTmpV.x)+
+    (pz-_lightTmpV.z)*(pz-_lightTmpV.z)+dy*dy);
+  /* 大廳/走廊燈優先級高：不被隔牆房間燈搶走光源池名額 */
+  return{d:raw/(L.prio||1),raw:raw,L:L};});
  scored.sort(function(a,b){return a.d-b.d;});
- scored.forEach(function(s){if(s.L.glow)s.L.glow.visible=s.d<26;});
+ scored.forEach(function(s){if(s.L.glow)s.L.glow.visible=s.raw<26;});
  for(var i=0;i<_pointPool.length;i++){
   var s=scored[i],pool=_pointPool[i];
   _poolAssign[i]=s?s.L:null;
-  if(s&&s.d<1e8){
+  if(s&&s.raw<1e8){
    s.L.anchor.getWorldPosition(pool.position);
    pool.color.setHex(s.L.color);
    pool.distance=s.L.range;pool.decay=s.L.decay;
@@ -2921,6 +2929,9 @@ function shiftTrain(dx,dz,newZone){
   d.x+=dx;d.z+=dz;if(newZone)d.zone=newZone;});
  TRAIN.lamps.forEach(function(L){if(newZone)L.zone=newZone;});
  if(newZone)TRAIN.zone=newZone;
+ /* 碰撞格以舊位置/區域索引：火車移位後必須失效重建，
+    否則探索區車廂牆壁查不到碰撞、玩家直接穿牆 */
+ if(typeof _colGrid!=="undefined")_colGrid=null;
 }
 function setGateCols(zone,on){
  (GATE_COLS[zone]||[]).forEach(function(c){c.on=on;});
@@ -6506,6 +6517,7 @@ function mergeChildren(root){
   geo.computeBoundingSphere();
   var merged=new THREE.Mesh(geo,b.mat);
   merged.castShadow=false;merged.receiveShadow=true;
+  merged.matrixAutoUpdate=false;merged.updateMatrix();
   root.add(merged);
   b.items.forEach(function(it){
    if(it.o.parent)it.o.parent.remove(it.o);
@@ -6551,20 +6563,46 @@ function mergeLevelStatic(){
     }
     if(inFloor)return;
    }
-   if(!o.geometry||!o.material||Array.isArray(o.material))return;
+   if(!o.geometry||!o.material)return;
+   if(Array.isArray(o.material)&&
+    (!o.geometry.groups||!o.geometry.groups.length||!o.geometry.index))
+    return;
    if(o.userData.noMerge)return;
    var pos=o.geometry.attributes.position;
    if(!pos||!o.geometry.attributes.normal)return;
    meshes.push(o);
   });
+  /* 多材質物件（外牆內襯）依 geometry group 拆進各材質桶合併；
+     任一面所在桶不足 2 件就不拆，整件保留避免缺面 */
+  var _items=[];
   meshes.forEach(function(o){
    o.updateMatrixWorld(true);
    var mtx=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld);
    var center=new THREE.Vector3().setFromMatrixPosition(mtx);
-   var key=Math.floor(center.x/CH)+","+Math.floor(center.z/CH)+
-    "|"+o.material.uuid;
-   var b=buckets[key]||(buckets[key]={mat:o.material,items:[]});
-   b.items.push({o:o,mtx:mtx});
+   var chunk=Math.floor(center.x/CH)+","+Math.floor(center.z/CH);
+   if(Array.isArray(o.material)){
+    o.geometry.groups.forEach(function(gr){
+     var gm=o.material[gr.materialIndex];
+     if(!gm)return;
+     _items.push({o:o,mtx:mtx,mat:gm,key:chunk+"|"+gm.uuid,
+      gStart:gr.start,gCount:gr.count,multi:true});});
+   }else{
+    _items.push({o:o,mtx:mtx,mat:o.material,
+     key:chunk+"|"+o.material.uuid});
+   }
+  });
+  var _keyCount={};
+  _items.forEach(function(it){
+   _keyCount[it.key]=(_keyCount[it.key]||0)+1;});
+  var _multiOk={};
+  _items.forEach(function(it){
+   if(!it.multi)return;
+   if(_multiOk[it.o.uuid]==null)_multiOk[it.o.uuid]=true;
+   if(_keyCount[it.key]<2)_multiOk[it.o.uuid]=false;});
+  _items.forEach(function(it){
+   if(it.multi&&!_multiOk[it.o.uuid])return;
+   var b=buckets[it.key]||(buckets[it.key]={mat:it.mat,items:[]});
+   b.items.push(it);
   });
   Object.keys(buckets).forEach(function(key){
    var b=buckets[key];
@@ -6574,7 +6612,8 @@ function mergeLevelStatic(){
    b.items.forEach(function(it){
     var g=it.o.geometry;
     vTotal+=g.attributes.position.count;
-    iTotal+=g.index?g.index.count:g.attributes.position.count;
+    iTotal+=it.gCount!=null?it.gCount:
+     (g.index?g.index.count:g.attributes.position.count);
    });
    var posArr=new Float32Array(vTotal*3);
    var norArr=new Float32Array(vTotal*3);
@@ -6599,9 +6638,10 @@ function mergeLevelStatic(){
      else{uvArr[(vOff+i)*2]=v.x*0.25;uvArr[(vOff+i)*2+1]=v.z*0.25;}
     }
     if(g.index){
-     for(var j=0;j<g.index.count;j++)
-      idxArr[iOff+j]=g.index.getX(j)+vOff;
-     iOff+=g.index.count;
+     var _gs=it.gStart||0,_gc=it.gCount!=null?it.gCount:g.index.count;
+     for(var j=0;j<_gc;j++)
+      idxArr[iOff+j]=g.index.getX(_gs+j)+vOff;
+     iOff+=_gc;
     }else{
      for(var j2=0;j2<pa.count;j2++)idxArr[iOff+j2]=j2+vOff;
      iOff+=pa.count;
@@ -6616,6 +6656,7 @@ function mergeLevelStatic(){
    geo.computeBoundingSphere();
    var merged=new THREE.Mesh(geo,b.mat);
    merged.castShadow=false;merged.receiveShadow=true;
+   merged.matrixAutoUpdate=false;merged.updateMatrix();
    cont.root.add(merged);
    if(geo.boundingSphere){
     merged.userData.wx=EXP_OX+geo.boundingSphere.center.x;
@@ -6699,6 +6740,7 @@ function mergeStaticChunked(root,skip){
   geo.computeBoundingSphere();
   var merged=new THREE.Mesh(geo,b.mat);
   merged.castShadow=b.cast;merged.receiveShadow=b.recv;
+  merged.matrixAutoUpdate=false;merged.updateMatrix();
   root.add(merged);
   b.items.forEach(function(it){
    if(it.o.parent)it.o.parent.remove(it.o);
@@ -6983,11 +7025,12 @@ function buildLevel(idx){
   opera:{out:TEX.brick,in:TEX.wallPanel,floor:TEX.woodFloor},
   estate:{out:TEX.brick,in:TEX.wallPanel,floor:TEX.woodFloor},
   shelter:{out:TEX.concrete,in:TEX.concrete,floor:TEX.concrete},
-  void:{out:TEX.concrete,in:TEX.plaster,floor:TEX.marble}
+  void:{out:TEX.concrete,in:TEX.plaster,floor:TEX.stone}
  }[cfg.theme]||{out:TEX.brick,in:TEX.plaster,floor:TEX.tile};
  var wallOutM=matC(lvlTint(pal.wall,0.58),0.96,0,themeMats.out),
-  wallInM=matC(lvlTint(pal.wallIn,0.55),0.97,0,themeMats.in),
-  floorM=matC(lvlTint(pal.floor,0.6),0.88,0,themeMats.floor),
+  wallInM=matC(lvlTint(pal.wallIn,0.5),0.97,0,themeMats.in),
+  baseWallM=matC(lvlTint(pal.wallIn,0.22),0.97,0,TEX.concrete),
+  floorM=matC(lvlTint(pal.floor,0.48),0.88,0,themeMats.floor),
   trimM=matC(pal.trim,0.46,0.62),
   accentM=velvetMat(pal.accent),
   carpetM=carpetMat(pal.accent),
@@ -7004,11 +7047,15 @@ function buildLevel(idx){
   var rim=new THREE.Mesh(new THREE.TorusGeometry(0.38,0.028,7,24),M.brass);
   rim.position.set(x,y-0.05,z);rim.rotation.x=Math.PI/2;g.add(rim);
   sph(g,x,y-0.04,z,0.15,mat(cfg.light.c,0.4,0,null,cfg.light.c,2),{seg:12,shadow:false});
-  var gl=glowSprite(cfg.light.c,2.7,0.45);gl.position.set(x,y-0.02,z);g.add(gl);
+  var _base=y<0;
+  var gl=glowSprite(cfg.light.c,2.7,_base?0.34:0.45);
+  gl.position.set(x,y-0.02,z);g.add(gl);
   var liAnchor=new THREE.Object3D();
   liAnchor.position.set(x,y-0.15,z);g.add(liAnchor);
-  registerLamp(liAnchor,cfg.light.c,inten||0.85,range||15,1.6,
-   flicker==null?cfg.light.flicker:flicker,null,"expedition",gl,true);
+  registerLamp(liAnchor,cfg.light.c,(inten||0.85)*(_base?0.72:1),
+   range||15,1.6,
+   (flicker==null?cfg.light.flicker:flicker)+(_base?0.35:0),
+   null,"expedition",gl,true,(inten||0.85)>=2?1.7:1.25);
  }
  /* 樓層表 */
  var floorList=[];
@@ -7136,8 +7183,15 @@ function buildLevel(idx){
   allRooms.filter(function(r){return r.f===0})[1];
  LVL.gateRoom=gateRoom;LVL.fuseRoom=fuseRoom;LVL.panelRoom=panelRoom;
  /* 牆段（含門洞） */
- function wallRun(fg,x1,z1,x2,z2,y,h,m,gaps){
+ function wallRun(fg,x1,z1,x2,z2,y,h,m,gaps,inner){
   var horiz=Math.abs(z2-z1)<0.01;
+  /* 外牆內襯：同一面牆外側是立面材質、內側是室內牆面，
+     周邊房間不再露出外牆磚面/混凝土立面 */
+  function wallMat(){
+   if(!inner)return m;
+   var arr=[m,m,m,m,m,m];
+   arr[{px:0,nx:1,pz:4,nz:5}[inner.side]]=inner.mat;
+   return arr;}
   var a=horiz?Math.min(x1,x2):Math.min(z1,z2);
   var b=horiz?Math.max(x1,x2):Math.max(z1,z2);
   var segs=[[a,b]];
@@ -7151,8 +7205,8 @@ function buildLevel(idx){
    /* 門楣 + 門框線腳（兩側立柱/楣樑/門檻） */
    var lh=h-(gp.h||2.65),gh=gp.h||2.65;
    if(lh>0.05){
-    if(horiz)B(fg,gp.at,y+gh+lh/2,z1,gp.w,lh,0.42,m);
-    else B(fg,x1,y+gh+lh/2,gp.at,0.42,lh,gp.w,m);
+    if(horiz)B(fg,gp.at,y+gh+lh/2,z1,gp.w,lh,0.42,wallMat());
+    else B(fg,x1,y+gh+lh/2,gp.at,0.42,lh,gp.w,wallMat());
    }
    [-1,1].forEach(function(sd){
     if(horiz)B(fg,gp.at+sd*(gp.w/2+0.09),y+gh/2,z1,0.18,gh,0.54,trimM);
@@ -7165,9 +7219,9 @@ function buildLevel(idx){
   segs.forEach(function(s){
    if(s[1]-s[0]<0.05)return;
    var mid=(s[0]+s[1])/2,len=s[1]-s[0];
-   if(horiz){B(fg,mid,y+h/2,z1,len,h,0.42,m);
+   if(horiz){B(fg,mid,y+h/2,z1,len,h,0.42,wallMat());
     col(mid,z1,len/2,0.24,y+h,y-0.1);}
-   else{B(fg,x1,y+h/2,mid,0.42,h,len,m);
+   else{B(fg,x1,y+h/2,mid,0.42,h,len,wallMat());
     col(x1,mid,0.24,len/2,y+h,y-0.1);}
   });
   /* 踢腳線/護牆腰線/掛畫線/天花線腳：只沿實牆段走，
@@ -7217,9 +7271,10 @@ function buildLevel(idx){
     var x1=r.x1+(r.x2-r.x1)*ix/nx,x2=r.x1+(r.x2-r.x1)*(ix+1)/nx;
     var z1=r.z1+(r.z2-r.z1)*iz/nz,z2=r.z1+(r.z2-r.z1)*(iz+1)/nz;
     var mx=(x1+x2)/2,mz=(z1+z2)/2;
-    var cm=(f===0?floorM:ceilM).clone();cm.transparent=true;
+    var cm=(f===0?floorM:ceilM).clone();cm.transparent=false;
     var slab=B(fg,mx,slabY-0.18,mz,x2-x1+0.03,0.36,z2-z1,cm);
     slab.userData.noMerge=true;
+    slab.matrixAutoUpdate=false;slab.updateMatrix();
     if(f!==0||cfg.basement){
      LVL.ceilings.push({mesh:slab,mat:cm,x1:x1,x2:x2,z1:z1,z2:z2,y:slabY-0.36,op:1});
     }
@@ -7245,10 +7300,11 @@ function buildLevel(idx){
   });
   /* 外牆 */
   var gapsS=f===0?[{at:0,w:3.6,h:3.4}]:[];
-  wallRun(fg,-hw,front,hw,front,y,fh,wallOutM,gapsS);
-  wallRun(fg,-hw,back,hw,back,y,fh,wallOutM,[]);
-  wallRun(fg,-hw,back,-hw,front,y,fh,wallOutM,[]);
-  wallRun(fg,hw,back,hw,front,y,fh,wallOutM,[]);
+  var _innerM=f<0?baseWallM:wallInM;
+  wallRun(fg,-hw,front,hw,front,y,fh,wallOutM,gapsS,{mat:_innerM,side:"nz"});
+  wallRun(fg,-hw,back,hw,back,y,fh,wallOutM,[],{mat:_innerM,side:"pz"});
+  wallRun(fg,-hw,back,-hw,front,y,fh,wallOutM,[],{mat:_innerM,side:"px"});
+  wallRun(fg,hw,back,hw,front,y,fh,wallOutM,[],{mat:_innerM,side:"nx"});
   /* 窗戶（地上層） */
   if(f>=0){
    function windowAt(x,z,ry,lit){
@@ -7510,7 +7566,7 @@ function buildLevel(idx){
      B(fg,p[0],y+fh-0.18,p[1],1.04,0.36,1.04,trimM);
      col(p[0],p[1],0.48,0.48,y+fh,y);
     });
-    lamp(cx,y+fh-1.1,cz4,1.05,20);
+    lamp(cx,y+fh-1.1,cz4,2.3,22);
     /* 大廳招牌高掛中庭牆面，與櫃台/房間招牌拉開距離不重疊 */
     if(f===0||!atrium){
      var hallSignY=atrium?y+fh+1.35:y+fh-1.15;
@@ -7530,7 +7586,7 @@ function buildLevel(idx){
     var horiz2=(o.x2-o.x1)>(o.z2-o.z1);
     var len=horiz2?o.x2-o.x1:o.z2-o.z1;
     for(var d=4;d<len-2;d+=9){
-     lamp(horiz2?o.x1+d:cx,y+fh-0.9,horiz2?cz4:o.z1+d,0.7,14);
+     lamp(horiz2?o.x1+d:cx,y+fh-0.9,horiz2?cz4:o.z1+d,1.55,16);
     }
     if(o.kind!=="lobby"&&o.kind!=="balcony"&&o.kind!=="corridor"){
      B(fg,cx,y+fh-2.15,horiz2?o.z1+0.24:cz4,horiz2?3.6:0.08,0.68,
@@ -7684,6 +7740,27 @@ function buildLevel(idx){
   if(d.bars)mergeChildren(d.bars);
  });
  mergeLevelStatic();
+ /* 靜態物件凍結矩陣：每幀不再重算上千個不動 mesh 的 local matrix。
+    會動的事件物件（齒輪/輸送帶/吊車/核心/浮 slab/假人頭/桌椅組）保留 */
+ (function(){
+  var anim=new Set(),ev=LVL.event||{};
+  (ev.gears||[]).forEach(function(o){anim.add(o)});
+  (ev.beltItems||[]).forEach(function(b){anim.add(b.mesh)});
+  if(ev.crane)anim.add(ev.crane);
+  if(ev.core)anim.add(ev.core);
+  (ev.coreRings||[]).forEach(function(o){anim.add(o)});
+  (ev.floaters||[]).forEach(function(f){anim.add(f.mesh)});
+  (ev.mannequins||[]).forEach(function(mn){if(mn.head)anim.add(mn.head)});
+  LVL.rooms.forEach(function(r){if(r.deskGroup)anim.add(r.deskGroup)});
+  Object.keys(doors).forEach(function(id){
+   var d=doors[id];if(!d.lvl)return;
+   if(d.pivot)anim.add(d.pivot);
+   if(d.bars)anim.add(d.bars);});
+  g.traverse(function(o){
+   if(anim.has(o))return;
+   if(o.isMesh||o.isSprite||o.isGroup){
+    o.matrixAutoUpdate=false;o.updateMatrix();}});
+ })();
  _buildingLevel=false;
  if(LVL.group)LVL.group.updateMatrixWorld(true);
  LVL.farCull=LVL.farCull.filter(function(o){
@@ -7867,6 +7944,10 @@ function furnishRoom(cfg,room,y,rng,fg,col,B,lamp){
  sph(fg,cx,y+cfg.fh-0.48,cz,0.12,mat(cfg.light.c,0.4,0,null,cfg.light.c,1.6),
   {seg:10,shadow:false});
  var gl=glowSprite(cfg.light.c,2.0,0.32);gl.position.set(cx,y+cfg.fh-0.5,cz);fg.add(gl);
+ var _rAnchor=new THREE.Object3D();
+ _rAnchor.position.set(cx,y+cfg.fh-0.7,cz);fg.add(_rAnchor);
+ registerLamp(_rAnchor,cfg.light.c,y<0?0.85:1.25,12,1.6,
+  cfg.light.flicker*0.7+(y<0?0.3:0),null,"expedition",gl,true,0.8);
  /* 地毯 */
  if(rng()<0.6)plane(fg,cx,y+0.05,cz,Math.min(w-1.4,4.8),Math.min(d-1.4,3.8),
   carpetM,{rx:-Math.PI/2});
@@ -8683,6 +8764,22 @@ function buildHallFeature(cfg,g,B,col,lamp,rng,layouts){
  }else if(cfg.id==="hospital"){
   B(g,cx,0.6,hall.z1+1.7,8,1.2,1.1,mat(0x9aa8a2,0.8,0.1));
   col(cx,hall.z1+1.7,4.05,0.6,1.25,0);
+  B(g,cx,1.24,hall.z1+1.7,8.3,0.09,1.32,M.steel);
+  B(g,cx,0.08,hall.z1+1.74,8.15,0.16,1.18,M.metal);
+  for(var hp=0;hp<5;hp++)
+   B(g,cx-3.1+hp*1.55,0.62,hall.z1+2.26,1.28,0.84,0.045,
+    mat(0x7e8a84,0.85,0.05));
+  B(g,cx-3.55,0.72,hall.z1+2.3,0.16,0.52,0.05,
+   mat(0xd84a3a,0.5,0,null,0xaa2211,0.9));
+  B(g,cx-3.55,0.72,hall.z1+2.3,0.52,0.16,0.05,
+   mat(0xd84a3a,0.5,0,null,0xaa2211,0.9));
+  signMesh(g,cx+0.6,0.78,hall.z1+2.31,4.6,0.5,"掛號 REGISTRATION",
+   "ST. MERCY HOSPITAL",0,"#1c2c28","#bfe8e0");
+  B(g,cx-1.9,1.32,hall.z1+1.85,0.8,0.05,0.55,M.paper).rotation.y=0.3;
+  B(g,cx+2.3,1.32,hall.z1+1.6,0.7,0.05,0.5,M.paper).rotation.y=-0.2;
+  cyl(g,cx+3.4,1.5,hall.z1+1.55,0.03,0.04,0.45,M.iron,{seg:8,shadow:false});
+  sph(g,cx+3.4,1.76,hall.z1+1.55,0.11,
+   mat(0xcfe8e2,0.4,0,null,0x9ad8c8,1.8),{seg:10,shadow:false});
   B(g,cx,2.7,hall.z1+0.38,6.5,1.0,0.09,M.woodDark);
   [-3.0,3.0].forEach(function(px){
    cyl(g,cx+px,1.35,hall.z1+0.38,0.045,0.055,2.7,M.iron,{seg:9});});
@@ -8707,7 +8804,7 @@ function buildHallFeature(cfg,g,B,col,lamp,rng,layouts){
   /* 中庭噴泉 + 長椅 + 庭園樹 */
   cyl(g,cx,0.42,cz+1.2,2.5,2.7,0.84,matC(0x77685a,0.95,0,TEX.stone),{seg:20});
   cyl(g,cx,0.8,cz+1.2,2.25,2.25,0.1,
-   mat(0x2a4a52,0.25,0.3,null,0x14343e,0.7),{seg:20,shadow:false});
+   mat(0x1c343c,0.22,0.3,null,0x0c222a,0.45),{seg:20,shadow:false});
   cyl(g,cx,1.35,cz+1.2,0.24,0.42,1.15,matC(0x65584a,0.95,0,TEX.stone),{seg:14});
   cyl(g,cx,2.05,cz+1.2,0.85,0.55,0.28,matC(0x77685a,0.95,0,TEX.stone),{seg:16});
   sph(g,cx,2.42,cz+1.2,0.2,M.brass,{seg:10,shadow:false});
@@ -8754,7 +8851,7 @@ function buildHallFeature(cfg,g,B,col,lamp,rng,layouts){
   });
  }else if(cfg.id==="museum"){
   /* 巨型恐龍骨架 */
-  var boneM=mat(0xd8cbb2,0.92,0);
+  var boneM=mat(0xb3a284,0.94,0);
   B(g,cx,0.4,cz,11,0.8,3.6,mat(0x65584a,0.95,0,TEX.stone));
   col(cx,cz,5.55,1.85,0.85,0);
   for(var vb=0;vb<9;vb++){
@@ -8771,6 +8868,9 @@ function buildHallFeature(cfg,g,B,col,lamp,rng,layouts){
   [[-2.4,-0.75],[-2.4,0.75],[2.5,-0.75],[2.5,0.75]].forEach(function(p){
    cyl(g,cx+p[0],1.75,cz+p[1],0.17,0.22,2.1,boneM,{seg:9});
    B(g,cx+p[0]+0.12,0.85,cz+p[1],0.62,0.14,0.4,boneM);});
+  [-3.2,-0.6,2.0,4.2].forEach(function(px){
+   cyl(g,cx+px,1.95,cz,0.045,0.045,2.3,M.iron,{seg:7,shadow:false});
+   B(g,cx+px,0.86,cz,0.34,0.12,0.34,M.iron);});
   signMesh(g,cx,1.35,cz+2.05,5.4,0.7,"恐龍骨骼展廳","請勿觸摸展品",0,"#1e1812","#e8d9ae");
  }else if(cfg.id==="ironworks"){
   /* 輸送帶 + 吊車 + 齒輪牆 */
@@ -8806,7 +8906,38 @@ function buildHallFeature(cfg,g,B,col,lamp,rng,layouts){
    cyl(g,cx+px,topY-2.35,cz,0.18,0.62,0.5,M.iron,{seg:14,shadow:false});
    sph(g,cx+px,topY-2.55,cz,0.16,
     mat(0xffd9a0,0.4,0,null,0xcc8a3a,2.0),{seg:10,shadow:false});
-   lamp(cx+px,topY-2.7,cz,1.15,26);});
+   var _fgl=glowSprite(0xffc478,3.4,0.5);
+   _fgl.position.set(cx+px,topY-2.6,cz);g.add(_fgl);
+   var _fAnchor=new THREE.Object3D();
+   _fAnchor.position.set(cx+px,topY-2.75,cz);g.add(_fAnchor);
+   registerLamp(_fAnchor,0xffc478,2.9,30,1.5,0.5,null,"expedition",_fgl,true,2.0);});
+  /* 低吊燈列照輸送帶（長吊桿連到屋頂桁架，不浮空） */
+  [-4.5,4.5].forEach(function(px){
+   cyl(g,cx+px,(topY+6.9)/2,cz,0.025,0.025,topY-6.9,M.iron,
+    {seg:7,shadow:false});
+   cyl(g,cx+px,6.75,cz,0.14,0.5,0.42,M.iron,{seg:14,shadow:false});
+   sph(g,cx+px,6.58,cz,0.13,mat(0xffd9a0,0.4,0,null,0xcc8a3a,2.0),
+    {seg:10,shadow:false});
+   var _pgl=glowSprite(0xffc478,2.8,0.45);
+   _pgl.position.set(cx+px,6.55,cz);g.add(_pgl);
+   var _pAnchor=new THREE.Object3D();
+   _pAnchor.position.set(cx+px,6.4,cz);g.add(_pAnchor);
+   registerLamp(_pAnchor,0xffc478,2.2,22,1.5,0.4,null,"expedition",_pgl,true,1.8);});
+  /* 地面步道標線 + 南側棧板/油桶（貼邊，不擋入口動線） */
+  [-2.3,2.3].forEach(function(dz){
+   plane(g,cx,0.06,cz+dz,15,0.18,matC(0xc8a83a,0.92,0),{rx:-Math.PI/2});});
+  plane(g,cx-7.8,0.06,cz,0.18,9,matC(0xc8a83a,0.92,0),{rx:-Math.PI/2});
+  [[cx-6.8,hall.z2-2.1],[cx-5.5,hall.z2-2.1]].forEach(function(p,i){
+   B(g,p[0],0.12,p[1],1.2,0.24,1.2,M.woodDark);
+   B(g,p[0],0.72,p[1],1.05,0.95,1.05,matC(0x6b4a30,0.9,0,TEX.woodFloor));
+   if(i===0)B(g,p[0],1.55,p[1],0.85,0.7,0.85,matC(0x7d5a38,0.9,0,TEX.woodFloor));
+   col(p[0],p[1],0.65,0.65,2.0,0);});
+  [0,0.78,1.56].forEach(function(dx){
+   cyl(g,cx+6.2+dx,0.45,hall.z2-2.0,0.32,0.32,0.9,
+    mat(0x6b4a30,0.8,0.4,TEX.metal),{seg:12});
+   cyl(g,cx+6.2+dx,0.72,hall.z2-2.0,0.335,0.335,0.05,M.iron,
+    {seg:12,shadow:false});});
+  col(cx+7.0,hall.z2-2.0,1.15,0.4,0.95,0);
   /* 鋼柱網格 + 屋頂桁架（高挑廠房結構） */
   [-8.5,8.5].forEach(function(px){
    [hall.z1+3.5,cz,hall.z2-3.5].forEach(function(pz){
@@ -8883,6 +9014,17 @@ function buildHallFeature(cfg,g,B,col,lamp,rng,layouts){
   signMesh(g,narrow?conX-0.66:cx,3.35,narrow?cz+1.8:cz+1.08,narrow?4.6:6.4,0.75,
    cfg.id==="sector09"?"監控中心":"中央指揮中心",
    cfg.en,narrow?-Math.PI/2:Math.PI,"#10181e","#9ad8e8");
+  if(!narrow){
+   B(g,cx,1.34,cz+1.8,conW+0.25,0.09,1.6,M.steel);
+   for(var cp2=0;cp2<5;cp2++){
+    B(g,cx-2.9+cp2*1.45,0.66,cz+2.52,1.24,1.05,0.045,M.metal);
+    sph(g,cx-2.9+cp2*1.45+0.42,1.02,cz+2.56,0.035,
+     mat(cp2%2?0x7dd87d:0xff8a3a,0.4,0,null,cp2%2?0x2e8a3a:0xcc5a16,1.5),
+     {seg:7,shadow:false});}
+   signMesh(g,cx,1.62,cz+2.54,4.8,0.42,
+    cfg.id==="sector09"?"SECTOR 09 · 監控":"SHELTER 17 · 指揮",
+    "未授權禁止操作",0,"#10181e","#9ad8e8");
+  }
   for(var pod=0;pod<2;pod++){
    cyl(g,narrow?hall.x2-1.0:cx-5.6+pod*11.2,1.5,hall.z1+2.0+pod*(narrow?3.4:0),0.85,0.95,3.0,
     M.glassPod,{seg:16});
@@ -8943,7 +9085,19 @@ function buildHallFeature(cfg,g,B,col,lamp,rng,layouts){
  }else if(cfg.id==="estate"){
   /* 壁爐 + 肖像牆（真樓梯在走廊兩端，大廳不再放假樓梯踏步） */
   B(g,cx,1.25,hall.z1+0.75,3.4,2.5,0.95,mat(0x6e4a3a,0.94,0,TEX.brick));
-  plane(g,cx,0.8,hall.z1+1.26,1.7,1.25,mat(0xff9a4a,0.5,0,null,0xcc5a16,1.9));
+  B(g,cx,0.95,hall.z1+1.1,1.9,1.7,0.3,M.dark);
+  plane(g,cx,0.72,hall.z1+1.27,1.55,1.05,mat(0x8a3c14,0.6,0,null,0x9a4416,1.15));
+  [-0.42,0,0.42].forEach(function(dx,i){
+   var fl=cone(g,cx+dx,0.78+(i===1?0.22:0),hall.z1+1.34,0.21,
+    i===1?1.05:0.78,mat(0xff8a3a,0.5,0,null,0xcc5a16,1.7),
+    {seg:9,shadow:false});
+   fl.scale.z=0.55;});
+  [-0.35,0.3].forEach(function(dx){
+   var lg=cyl(g,cx+dx,0.32,hall.z1+1.36,0.09,0.1,0.95,M.woodDark,
+    {rz:Math.PI/2,seg:9});
+   lg.rotation.y=dx;});
+  var _fgl2=glowSprite(0xff9a4a,2.6,0.42);
+  _fgl2.position.set(cx,0.95,hall.z1+1.55);g.add(_fgl2);
   col(cx,hall.z1+0.75,1.75,0.55,2.55,0);
   LVL.event.portraits=[];
   for(var pt=0;pt<4;pt++){
@@ -8962,9 +9116,9 @@ function buildHallFeature(cfg,g,B,col,lamp,rng,layouts){
   /* 中央異常裝置 + 環形平台 */
   cyl(g,cx,1.0,cz,2.6,3.1,2.0,mat(0x2c2636,0.7,0.4,TEX.metal),{seg:18});
   col(cx,cz,3.15,3.15,2.05,0);
-  var core=sph(g,cx,4.6,cz,1.35,mat(0x8a6ad8,0.3,0.2,null,0x7d2ae0,1.5),{seg:20,shadow:false});
+  var core=sph(g,cx,4.6,cz,1.35,mat(0x4a2f7d,0.35,0.2,null,0x5a2a9a,0.85),{seg:20,shadow:false});
   LVL.event.core=core;
-  var cgl=glowSprite(0xb88aff,8,0.5);cgl.position.set(cx,4.6,cz);g.add(cgl);
+  var cgl=glowSprite(0xb88aff,7,0.32);cgl.position.set(cx,4.6,cz);g.add(cgl);
   LVL.event.coreGlow=cgl;
   [2.2,3.4].forEach(function(r,ri){
    var ring=new THREE.Mesh(new THREE.TorusGeometry(r,0.12,8,36),
@@ -8973,7 +9127,7 @@ function buildHallFeature(cfg,g,B,col,lamp,rng,layouts){
    (LVL.event.coreRings=LVL.event.coreRings||[]).push(ring);});
   for(var fp=0;fp<6;fp++){var a=fp/6*Math.PI*2;
    var slab=B(g,cx+Math.cos(a)*6.4,2.2+((fp*37)%3)*1.6,cz+Math.sin(a)*5.2,
-    2.6,0.32,1.9,mat(pal.wall,0.92,0));
+    2.6,0.32,1.9,matC(lvlTint(pal.wall,0.12),0.92,0,TEX.stone));
    slab.rotation.y=a;slab.rotation.z=0.1;
    (LVL.event.floaters=LVL.event.floaters||[]).push({mesh:slab,y0:slab.position.y,ph:fp});}
  }
@@ -9184,7 +9338,7 @@ function buildLevelDetails(cfg,g,B,col,lamp,rng,layouts,allRooms,floorList){
      B(g,horiz?o.x1+bm:cx,y+cfg.fh-0.28,horiz?cz:o.z1+bm,
       horiz?0.3:o.x2-o.x1,0.4,horiz?o.z2-o.z1:0.3,mat(pal.ceil,0.95,0));
     /* 管線沿走廊 */
-    if(theme==="factory"||theme==="lab"||theme==="shelter"||theme==="hospital"){
+    if(theme==="factory"||theme==="lab"||theme==="shelter"||theme==="hospital"||f<0){
      cyl(g,cx,y+cfg.fh-0.72,horiz?o.z1+0.45:cz,0.09,0.09,len-0.3,
       theme==="hospital"?M.steel:M.brassDark,
       horiz?{rz:Math.PI/2,seg:8,shadow:false}:{rx:Math.PI/2,seg:8,shadow:false});
@@ -9229,6 +9383,41 @@ function buildLevelDetails(cfg,g,B,col,lamp,rng,layouts,allRooms,floorList){
   });
   /* 走廊牆面裝飾（依主題） */
   var corridor=lay.opens.filter(function(o){return o.kind==="corridor"})[0];
+  if(f<0&&corridor){
+   var _ch=(corridor.x2-corridor.x1)>(corridor.z2-corridor.z1);
+   var _ccx=(corridor.x1+corridor.x2)/2,_ccz=(corridor.z1+corridor.z2)/2;
+   var _pudM=mat(0x161c20,0.16,0.25,null,0x0c1418,0.35);
+   [-0.28,0.05,0.34].forEach(function(fr,i){
+    var px2=_ch?corridor.x1+(corridor.x2-corridor.x1)*(0.5+fr):_ccx+(i-1)*0.5;
+    var pz2=_ch?_ccz+(i-1)*0.55:corridor.z1+(corridor.z2-corridor.z1)*(0.5+fr);
+    var pud=cyl(g,px2,y+0.045,pz2,0.95+i*0.22,0.95+i*0.22,0.025,_pudM,
+     {seg:18,shadow:false});
+    pud.scale.z=0.72;});
+   /* 天花垂纜：半環電纜兩端入天花 */
+   for(var cb=0;cb<3;cb++){
+    var cbx=_ch?corridor.x1+(corridor.x2-corridor.x1)*(0.24+cb*0.26):_ccx;
+    var cbz=_ch?_ccz:corridor.z1+(corridor.z2-corridor.z1)*(0.24+cb*0.26);
+    var loop=new THREE.Mesh(new THREE.TorusGeometry(0.85,0.035,6,18,Math.PI),
+     M.iron);
+    loop.position.set(cbx,y+cfg.fh-0.06,cbz);
+    loop.rotation.z=Math.PI;loop.rotation.y=_ch?0:Math.PI/2;
+    g.add(loop);}
+   if(_ch){
+    var _crX=clearX(corridor.x1+5.2,corridor.z2,y);
+    B(g,_crX,y+0.5,corridor.z2-0.72,1.0,1.0,1.0,
+     matC(0x5c4632,0.92,0,TEX.woodFloor));
+    B(g,_crX+0.15,y+1.35,corridor.z2-0.72,0.72,0.7,0.72,
+     matC(0x6b4a30,0.92,0,TEX.woodFloor));
+    col(_crX,corridor.z2-0.72,0.55,0.55,y+1.75,y);
+    var _brX=clearX(corridor.x2-5.2,corridor.z2,y);
+    [0,0.78].forEach(function(dx){
+     cyl(g,_brX+dx,y+0.45,corridor.z2-0.68,0.32,0.32,0.9,
+      mat(0x5a4a3a,0.82,0.35,TEX.metal),{seg:12});
+     cyl(g,_brX+dx,y+0.72,corridor.z2-0.68,0.335,0.335,0.05,M.iron,
+      {seg:12,shadow:false});});
+    col(_brX+0.39,corridor.z2-0.68,0.78,0.4,y+0.95,y);
+   }
+  }
   if(corridor){
    var cy=y+2.45;
    if(theme==="hotel"||theme==="estate"||theme==="opera"){
@@ -9596,7 +9785,7 @@ function buildLevelNodes(cfg,layouts,floorList,stairW,stairE){
   var n={n:"n"+nodes.length,x:x,z:z,y:y,f:f,kind:kind||"open"};
   nodes.push(n);return n;
  }
- var stairNodes={};
+ var stairNodes={},doorLinks=[];
  floorList.forEach(function(f){
   var y=f*cfg.fh,lay=layouts[f];
   lay.opens.forEach(function(o){
@@ -9610,7 +9799,12 @@ function buildLevelNodes(cfg,layouts,floorList,stairW,stairE){
    }
   });
   lay.rooms.forEach(function(r){
-   node((r.x1+r.x2)/2,(r.z1+r.z2)/2,y,f,"room");
+   var rn=node((r.x1+r.x2)/2,(r.z1+r.z2)/2,y,f,"room");
+   /* 門口節點：房間節點直連走廊會被牆擋，怪物永遠進不了房間；
+      經門洞節點連通，巡邏/追擊/偽人都能真的進房 */
+   (r._doors||[]).forEach(function(d){
+    var dn={n:"n"+nodes.length,x:d.x,z:d.z,y:y,f:f,kind:"door"};
+    nodes.push(dn);doorLinks.push([rn,dn]);});
   });
   var flipW=stairW.axis==="z";
   stairNodes[f]={
@@ -9642,6 +9836,7 @@ function buildLevelNodes(cfg,layouts,floorList,stairW,stairE){
     link(a,b);linked++;}
   }
  });
+ doorLinks.forEach(function(pr){link(pr[0],pr[1]);});
  floorList.forEach(function(f){
   var sn=stairNodes[f];
   if(f>=-1&&f<cfg.floors-1)link(sn.wB,sn.wT);
@@ -9911,6 +10106,9 @@ function updateCeilingFade(dt){
     target=Math.min(target,0.16);
   }
   c.op=lerp(c.op,target,1-Math.exp(-dt*7));
+  if(Math.abs(c.op-target)<0.01)c.op=target;
+  var _wantTrans=c.op<0.99;
+  if(c.mat.transparent!==_wantTrans)c.mat.transparent=_wantTrans;
   c.mat.opacity=c.op;
   c.mat.depthWrite=c.op>0.6;
   c.mesh.visible=c.op>0.04;
@@ -9993,7 +10191,7 @@ function updateLevelFx(dt){
   f.mesh.rotation.y+=dt*0.05;});
  if(ev.core){ev.core.rotation.y+=dt*0.6;
   var s=1+Math.sin(now*0.0022)*0.07;ev.core.scale.setScalar(s);
-  if(ev.coreGlow)ev.coreGlow.material.opacity=0.38+0.2*Math.abs(Math.sin(now*0.0016));}
+  if(ev.coreGlow)ev.coreGlow.material.opacity=0.24+0.12*Math.abs(Math.sin(now*0.0016));}
  if(ev.coreRings)ev.coreRings.forEach(function(r,i){
   r.rotation.x+=dt*(0.4+i*0.23);r.rotation.y+=dt*0.3;});
  if(ev.voidRing)ev.voidRing.rotation.z+=dt*0.12;
@@ -11028,7 +11226,7 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
   })();
   var lensGlow = env.glowSprite(0xffdf9a, 0.20, 0.36);
   lensGlow.position.set(0, 0, 0.20); torch.add(lensGlow);
-  var spot = new THREE.SpotLight(0xffd9a0, 2.4, 20, 0.46, 0.55, 1.3);
+  var spot = new THREE.SpotLight(0xffd9a0, 2.4, 20, 0.46, 0.55, 1.05);
   spot.position.set(0, 0, 0.14); aimG.add(spot);
   spot.target.position.set(0, 0, 12); aimG.add(spot.target);
   if (opts.shadow) {
@@ -11036,13 +11234,13 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     spot.shadow.mapSize.set(2048, 2048);
     spot.shadow.camera.near = 0.3; spot.shadow.camera.far = 30;
     spot.shadow.bias = -0.0005; spot.shadow.normalBias = 0.03;
-    spot.shadow.radius = 4;
+    spot.shadow.radius = 2;
   }
   var coneLen = 11;
-  var cone = new THREE.Mesh(new THREE.ConeGeometry(2.6, coneLen, 20, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.045,
+  var cone = new THREE.Mesh(new THREE.ConeGeometry(2.15, coneLen, 18, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.06,
       blending: THREE.AdditiveBlending, depthWrite: false,
-      side: THREE.DoubleSide, fog: false }));
+      side: THREE.FrontSide, fog: false }));
   cone.rotation.x = -Math.PI / 2; cone.position.set(0, 0, 0.14 + coneLen / 2);
   aimG.add(cone);
   var dustGeo = new THREE.BufferGeometry();
@@ -11773,7 +11971,7 @@ function toggleLight(){
  if(!G.lightOn&&G.battery<=0.5){toast("電池沒電了——撿電池或使用備用電池");SFX.error();return;}
  G.lightOn=!G.lightOn;G.lightToggles++;
  markAction(G.lightOn?"開手電筒":"關手電筒");
- if(G.lightOn)renderer.shadowMap.needsUpdate=true;
+ _shadowForce=true; /* 下一幀只重算一次陰影，即按即亮不凍結 */
  if(G.lightOn)SFX.lightOn();else SFX.lightOff();
  $("btnLight").classList.toggle("on",G.lightOn);
 }
@@ -11923,7 +12121,7 @@ function updatePlayer(dt){
   if(md<9&&Math.random()<dt*2.2)bright*=rand(0.25,0.7);
  }
  setTorch(player,G.lightOn,bright);
- player.cone.scale.set(1,1,lightRange()/11);
+ player.cone.scale.set(1,1,Math.min(1.55,lightRange()/11));
 }
 var camPos=new THREE.Vector3(10,3,4),camTarget=new THREE.Vector3();
 var camTargetS=new THREE.Vector3(0,1.3,0);
@@ -14151,14 +14349,26 @@ function animate(){
  try{_animateFrame();}
  catch(e){if(!window._animErr){window._animErr=1;console.error(e);}}
 }
-var _dynPr=0,_dynT=0,_shadowEvery=4;
+var _dynPr=0,_dynT=0,_shadowEvery=4,_shadowForce=true,_shadowLast={x:1e9,y:0,z:0,yaw:0,pitch:0,t:0};
 function _animateFrame(){
  var dt=Math.min(clock.getDelta(),0.05);
  _frameNo++;
  /* 陰影只由玩家手電筒投射：手電筒關著時整趟 shadow pass 是純浪費，
     舊版每 3 幀照算一次，手機 GPU 長時間滿載。亮著才每 _shadowEvery 幀更新 */
- if(G.lightOn&&_frameNo%_shadowEvery===0)
-  renderer.shadowMap.needsUpdate=true;
+ /* 陰影只在真的需要時重算：站著不動開關手電筒只算一次，
+    移動/轉頭才跟著更新，門與怪物靠 280ms 保底刷新。
+    舊版亮著就每 4 幀整趟 shadow pass，是開關卡頓與過熱主因之一 */
+ if(G.lightOn){
+  var _sNow=performance.now(),_sl=_shadowLast;
+  var _sMoved=Math.abs(G.pos.x-_sl.x)+Math.abs(G.pos.z-_sl.z)+
+   Math.abs(G.pos.y-_sl.y)>0.22||
+   Math.abs(angDiff(G.camYaw,_sl.yaw))>0.035||
+   Math.abs(G.camPitch-_sl.pitch)>0.035;
+  if(_shadowForce||(_sMoved&&_frameNo%2===0)||_sNow-_sl.t>280){
+   renderer.shadowMap.needsUpdate=true;_shadowForce=false;
+   _sl.x=G.pos.x;_sl.y=G.pos.y;_sl.z=G.pos.z;
+   _sl.yaw=G.camYaw;_sl.pitch=G.camPitch;_sl.t=_sNow;}
+ }
  if(dt>0&&dt<0.1){_fpsAcc+=dt;_fpsN++;
   if(_fpsN>=30){_fpsAvg=_fpsAcc/_fpsN;_fpsAcc=0;_fpsN=0;}}
  /* 當機前兆心跳：每 2 秒記錄最後狀態 */
