@@ -21,7 +21,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#070505;color:var(--in
  font-family:"Cinzel","Microsoft JhengHei","微軟正黑體","Noto Sans TC",sans-serif;font-weight:700;line-break:strict;word-break:normal;-webkit-font-smoothing:antialiased;touch-action:none}
 #gl{position:fixed;inset:0}
 #gl canvas{width:100%;height:100%;display:block}
-#noise{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:.07;z-index:12;mix-blend-mode:overlay}
+#noise{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:.05;z-index:12}
+#crashLog{display:none;max-width:min(92vw,520px);margin:14px auto 0;padding:10px 14px;
+ background:rgba(24,10,8,.88);border:1px solid #a8543c;color:#f0d9b8;
+ font-size:13px;line-height:1.65;text-align:left;letter-spacing:.02em}
+#crashLog b{color:#ffb08a}
+#crashLog button{float:right;background:none;border:1px solid #a8543c;color:#f0d9b8;
+ padding:2px 10px;font:inherit;font-size:12px;cursor:pointer}
 .scan{position:fixed;inset:0;pointer-events:none;z-index:13;opacity:.14;
  background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px)}
 .vig{position:fixed;inset:0;pointer-events:none;z-index:14;
@@ -343,6 +349,7 @@ body.playing #recDot{left:calc(var(--fx) + 12px);bottom:calc(var(--botH) + 10px)
    <button class="coverBtn" id="btnEnter"><svg viewBox="0 0 64 64" fill="none" stroke="#e8c87c" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="17" y="10" width="30" height="34" rx="7"/><rect x="23" y="16" width="18" height="11" rx="2" fill="#e8c87c" stroke="none"/><circle cx="32" cy="35" r="4.5" fill="#ffe2a0" stroke="none"/><path d="M20 44 L14 56 M44 44 L50 56 M11 56 H53"/></svg><span>進入遊戲</span><small>開始通勤</small></button>
    <button class="coverBtn" id="btnMenuSettings"><svg viewBox="0 0 64 64" fill="none" stroke="#e8c87c" stroke-width="5" stroke-linecap="round" aria-hidden="true"><circle cx="32" cy="32" r="10.5"/><path d="M32 12v7M32 45v7M12 32h7M45 32h7M17.9 17.9l5 5M41.1 41.1l5 5M46.1 17.9l-5 5M22.9 41.1l-5 5"/><circle cx="32" cy="32" r="3.5" fill="#e8c87c" stroke="none"/></svg><span>設定</span></button>
   </div>
+  <div id="crashLog" role="status"></div>
  </div>
 </div>
 
@@ -553,6 +560,72 @@ function fmtTime(s){s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+("0"+
 
 /* ---------- 存檔 ---------- */
 var SAVE_KEY="oddcommute3d_v1";
+/* ---------- 當機前兆記錄 ----------
+   每 2 秒把最後狀態（階段/關卡/動作/幀時間/繪製量/記憶體）寫進
+   localStorage；正常關閉時 beforeunload 清除存活旗標。若下次開啟
+   發現旗標還在＝上次被系統殺掉或凍結，主選單直接顯示最後紀錄，
+   不用再靠猜。錯誤與 WebGL context lost 也即時記錄。 */
+var CRASH_KEY="oddcommute_crash_v1";
+var _lastAction="開啟遊戲",_crashPrev=null,_heartbeatT=0;
+try{_crashPrev=JSON.parse(localStorage.getItem(CRASH_KEY)||"null");}catch(e){}
+function _crashWrite(extra){
+ try{
+  var rec={alive:1,t:Date.now(),action:_lastAction};
+  if(typeof G!=="undefined"&&G){
+   rec.mode=G.mode;rec.phase=G.phase;rec.zone=G.zone;
+   rec.level=(typeof LEVELS!=="undefined"&&LEVELS[G.levelIdx])?
+    LEVELS[G.levelIdx].zh:G.levelIdx;
+   rec.pos=[Math.round(G.pos.x),Math.round(G.pos.y),Math.round(G.pos.z)];
+   rec.light=!!G.lightOn;rec.net=!!(typeof NET!=="undefined"&&NET.code);
+  }
+  if(typeof _fpsAvg!=="undefined"&&_fpsAvg>0)
+   rec.frameMs=Math.round(_fpsAvg*1000);
+  if(typeof renderer!=="undefined"&&renderer.info){
+   rec.calls=renderer.info.render.calls;
+   rec.tris=renderer.info.render.triangles;
+   rec.geo=renderer.info.memory.geometries;
+   rec.tex=renderer.info.memory.textures;
+  }
+  if(performance.memory)
+   rec.heapMB=Math.round(performance.memory.usedJSHeapSize/1048576);
+  if(extra)for(var k in extra)rec[k]=extra[k];
+  localStorage.setItem(CRASH_KEY,JSON.stringify(rec));
+ }catch(e){}
+}
+function markAction(a){_lastAction=a;_crashWrite();}
+window.addEventListener("error",function(e){
+ _crashWrite({error:String(e.message||e.type).slice(0,180),
+  at:(e.filename||"")+":"+(e.lineno||"")});});
+window.addEventListener("unhandledrejection",function(e){
+ _crashWrite({error:"promise: "+String(e.reason&&e.reason.message||
+  e.reason).slice(0,180)});});
+window.addEventListener("beforeunload",function(){
+ try{var r=JSON.parse(localStorage.getItem(CRASH_KEY)||"null");
+  if(r){r.alive=0;localStorage.setItem(CRASH_KEY,JSON.stringify(r));}}
+ catch(e){}});
+function showCrashLog(){
+ var el=document.getElementById("crashLog");
+ if(!el||!_crashPrev||!_crashPrev.alive)return;
+ var r=_crashPrev;
+ var when=new Date(r.t).toLocaleString("zh-TW",{hour12:false});
+ el.innerHTML="<button id=\"crashLogOk\">知道了</button>"+
+  "<b>上次異常結束</b>（"+esc(when)+"）<br>"+
+  "最後動作："+esc(r.action||"?")+
+  (r.level?" · 關卡："+esc(r.level):"")+
+  (r.phase?" · 階段："+esc(r.phase):"")+
+  (r.zone?" · 區域："+esc(r.zone):"")+"<br>"+
+  (r.frameMs?"幀時間 "+r.frameMs+"ms · ":"")+
+  (r.calls!=null?"draw calls "+r.calls+" · 三角面 "+
+   Math.round((r.tris||0)/1000)+"k · 幾何 "+r.geo+" · 貼圖 "+r.tex+" · ":"")+
+  (r.heapMB?"JS 記憶體 "+r.heapMB+"MB":"")+
+  (r.error?"<br>錯誤："+esc(r.error)+(r.at?"（"+esc(r.at)+"）":""):"")+
+  (r.ctxLost?"<br>WebGL 畫面被系統回收":"");
+ el.style.display="block";
+ var b=document.getElementById("crashLogOk");
+ if(b)b.addEventListener("click",function(){
+  el.style.display="none";_crashPrev=null;});
+}
+_crashWrite();
 var OUTFITS=[
  {name:"灰褐",coat:0x4a443e,hood:0x575046,scarf:0x4f4438,pants:0x2f2a26,pack:0x483c30,beak:0x9a8468,trim:0x55442f},
  {name:"炭黑",coat:0x35322f,hood:0x3d3a37,scarf:0x2c2a27,pants:0x242220,pack:0x322c26,beak:0x8f7d62,trim:0x4e4438},
@@ -591,8 +664,16 @@ function audioInit(){
   startTrainAudio();
  }catch(e){}
 }
-function noiseBuf(sec){var b=AC.createBuffer(1,AC.sampleRate*sec,AC.sampleRate);
- var d=b.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
+var _noiseBufCache=null;
+function noiseBuf(sec){
+ /* 共用同一段 3 秒噪聲：舊版每次音效都新建 buffer 並逐樣本填隨機數，
+    腳步/環境音頻繁觸發＝持續 GC 壓力。長度不足時靠 loop 補 */
+ if(!_noiseBufCache){
+  _noiseBufCache=AC.createBuffer(1,AC.sampleRate*3,AC.sampleRate);
+  var d=_noiseBufCache.getChannelData(0);
+  for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ }
+ return _noiseBufCache;}
 function startAmbience(){
  /* 風聲 + 低頻嗡鳴 */
  var src=AC.createBufferSource();src.buffer=noiseBuf(3);src.loop=true;
@@ -721,7 +802,7 @@ function noiseHit(dur,freq,vol,type,delay){
  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
  src.connect(f);f.connect(g);g.connect(masterGain);
  src.onended=function(){try{src.disconnect();f.disconnect();g.disconnect();}catch(e){}};
- src.start(t);src.stop(t+dur+0.05);
+ src.start(t,Math.random()*2);src.stop(t+dur+0.05);
 }
 /* ---------- 蒸汽列車音效：長汽笛、行駛聲（主選單/車廂/發車） ---------- */
 var trainBus=null,trainEcho=null,trainNodes=null,trainClickNext=0,trainWhistleNext=0;
@@ -762,7 +843,7 @@ function railClick(vol,bright){
   g.gain.setValueAtTime(vol*(i?0.75:1),t);
   g.gain.exponentialRampToValueAtTime(0.0001,t+0.085);
   src.connect(f);f.connect(g);g.connect(trainBus);
-  src.start(t);src.stop(t+0.1);
+  src.start(t,Math.random()*2);src.stop(t+0.1);
   var o=AC.createOscillator();o.type="sine";o.frequency.value=88;
   var og=AC.createGain();og.gain.setValueAtTime(vol*0.8,t);
   og.gain.exponentialRampToValueAtTime(0.0001,t+0.11);
@@ -838,7 +919,7 @@ function steamWhistle(dur,volScale){
  ng.gain.setValueAtTime(0.02,t+dur-0.6);
  ng.gain.exponentialRampToValueAtTime(0.0001,t+dur);
  src.connect(nf);nf.connect(ng);ng.connect(out);
- src.start(t);src.stop(t+dur+0.05);
+ src.start(t,Math.random()*2);src.stop(t+dur+0.05);
 }
 var SFX={
  click:function(){tone(660,0.07,"square",0.05)},
@@ -884,6 +965,7 @@ $("gl").appendChild(renderer.domElement);
 var _ctxLost=false;
 renderer.domElement.addEventListener("webglcontextlost",function(e){
  e.preventDefault();_ctxLost=true;
+ _crashWrite({ctxLost:1});
  var d=document.getElementById("ctxLost");
  if(!d){d=document.createElement("div");d.id="ctxLost";
   d.style.cssText="position:fixed;inset:0;z-index:999;display:flex;"+
@@ -910,13 +992,19 @@ renderer.domElement.addEventListener("webglcontextrestored",function(){
 var scene=new THREE.Scene();
 scene.background=new THREE.Color(0x0a0a12);
 scene.fog=new THREE.FogExp2(0x0b0b13,0.028);
-var camera=new THREE.PerspectiveCamera(58,1,0.1,220);
+var camera=new THREE.PerspectiveCamera(58,1,0.1,130);
 var hemi=new THREE.HemisphereLight(0x4a4660,0x1c130c,0.55);scene.add(hemi);
 var moon=new THREE.DirectionalLight(0x8a94b8,0.22);moon.position.set(-30,50,-20);scene.add(moon);
 
 function applySize(){
  var w=window.innerWidth,h=window.innerHeight,q=S.set.quality||1.3;
  if(q<1)q=1.3;
+ /* 觸控裝置像素比封頂 1.15（使用者在設定選到最高畫質才放行）：
+    1.3 在手機上 framebuffer 面積多 28%，換來的銳利度有限，
+    卻讓 GPU 長時間滿載。動態解析度仍會再往下修 */
+ if(q<2&&((window.matchMedia&&
+   window.matchMedia("(pointer: coarse)").matches)||
+   "ontouchstart" in window))q=Math.min(q,1.15);
  var _pr=Math.min(window.devicePixelRatio||1,q);
  if(typeof _dynPr!=="undefined"&&_dynPr>0)_pr=Math.min(_pr,_dynPr);
  renderer.setPixelRatio(_pr);
@@ -958,12 +1046,17 @@ window.addEventListener("resize",applySize);
 
 /* ---------- 程序化復古貼圖 ---------- */
 function makeTex(w,h,fn,rx,ry){
- var c=document.createElement("canvas");c.width=w*2;c.height=h*2;
- var ctx=c.getContext("2d");ctx.scale(2,2);
+ /* 實際畫布封頂 384px：舊版一律 2 倍，256 的貼圖變 512，
+    每張連 mipmap 約 1.4MB GPU 記憶體，數十張累積成手機殺手。
+    1.5 倍在遊戲框尺寸下看不出差別，記憶體少 44% */
+ var sc=Math.min(2,384/Math.max(w,h));
+ var c=document.createElement("canvas");
+ c.width=Math.round(w*sc);c.height=Math.round(h*sc);
+ var ctx=c.getContext("2d");ctx.scale(sc,sc);
  fn(ctx,w,h);
  var t=new THREE.CanvasTexture(c);
  t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;
- t.anisotropy=4;
+ t.anisotropy=2;
  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx||1,ry||1);
  t.encoding=THREE.sRGBEncoding;
  return t;
@@ -1293,6 +1386,9 @@ TEX.stone=makeTex(128,128,function(g,w,h){g.fillStyle="#4a4238";g.fillRect(0,0,w
   g.fillRect(x+1,y+1,sz-2,sz-2);}
  speckle(g,w,h,700,["#000000","#8a7c62","#5c5142"],0.25,2);},11,7);
 M.gold=mat(0xd8ab4a,0.3,0.9);
+M.crystalWarm=new THREE.MeshStandardMaterial({color:0xd8e4ea,
+ transparent:true,opacity:0.52,roughness:0.15,metalness:0.1,
+ emissive:0x8a6a2f,emissiveIntensity:0.32});
 M.leatherBr=mat(0x4c3018,0.8,0.05);
 M.white=mat(0xe8e0cc,0.8,0);
 var _glow=null;
@@ -1306,7 +1402,7 @@ function cachedGeo(key,make){
  var g=make();g.userData.shared=true;_geoCache[key]=g;return g;}
 var _signRedraws=[];
 function sign(parent,x,y,z,w,h,text,sub,ry){
- var cv=document.createElement("canvas");cv.width=512;cv.height=Math.max(64,512*h/w|0);var g=cv.getContext("2d");
+ var cv=document.createElement("canvas");cv.width=384;cv.height=Math.max(48,384*h/w|0);var g=cv.getContext("2d");
  function draw(){
   g.fillStyle="#241708";g.fillRect(0,0,cv.width,cv.height);g.strokeStyle="#c39a4a";g.lineWidth=6;g.strokeRect(9,9,cv.width-18,cv.height-18);
   g.fillStyle="#ecd9ac";g.textAlign="center";g.textBaseline="middle";
@@ -1315,11 +1411,16 @@ function sign(parent,x,y,z,w,h,text,sub,ry){
   if(sub){g.fillStyle="#b7a582";g.font=Math.min(cv.height*0.2,34)+"px 'OddCommutePixel','Cinzel','Microsoft JhengHei','微軟正黑體','Noto Sans TC',sans-serif";g.fillText(sub,cv.width/2,cv.height*0.74);}}
  draw();
  var t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.magFilter=THREE.NearestFilter;
- _signRedraws.push(function(){draw();t.needsUpdate=true;});
+ /* 字體載入後就不再登記：舊版清單只進不出，每次重建關卡都留著
+    已釋放的招牌 canvas 與貼圖閉包，記憶體只增不減 */
+ if(!window._signFontReady)
+  _signRedraws.push(function(){draw();t.needsUpdate=true;});
  var ms=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:t,roughness:.8,emissive:0x664d1e,emissiveIntensity:.35,emissiveMap:t}));
  ms.position.set(x,y,z);if(ry)ms.rotation.y=ry;parent.add(ms);return ms;}
 
-if(document.fonts&&document.fonts.load)document.fonts.load('16px "OddCommutePixel"').then(function(){_signRedraws.forEach(function(f){f();});});
+if(document.fonts&&document.fonts.load)document.fonts.load('16px "OddCommutePixel"').then(function(){
+ window._signFontReady=true;
+ _signRedraws.forEach(function(f){f();});_signRedraws.length=0;});
 function cone(parent,x,y,z,r,h,material,o){o=o||{};var sg3=o.seg||12;
  var ms=new THREE.Mesh(cachedGeo("k"+r+","+h+","+sg3,function(){return new THREE.ConeGeometry(r,h,sg3);}),material);
  ms.position.set(x,y,z);if(o.rx)ms.rotation.x=o.rx;if(o.ry)ms.rotation.y=o.ry;if(o.rz)ms.rotation.z=o.rz;
@@ -1639,10 +1740,7 @@ function makeChandelier(parent,cx,ceilY,cz,scale,lightColor){
   {seg:10,shadow:false});
  sph(cg,0,stemY-0.18*s,0,0.11*s,M.brass,{seg:12,shadow:false});
  sph(cg,0,stemY-1.22*s,0,0.14*s,M.brass,{seg:12,shadow:false});
- var drop=cone(cg,0,stemY-1.48*s,0,0.09*s,0.3*s,
-  new THREE.MeshStandardMaterial({color:0xd8e4ea,transparent:true,
-   opacity:0.55,roughness:0.15,metalness:0.1,
-   emissive:0x8a6a2f,emissiveIntensity:0.35}),
+ var drop=cone(cg,0,stemY-1.48*s,0,0.09*s,0.3*s,M.crystalWarm,
   {rx:Math.PI,seg:10,shadow:false});
  /* 兩層燭臂：彎臂 + 燭台 + 蠟燭 + 火焰 + 水晶墜 */
  var tiers=[{r:1.05,n:8,y:stemY-1.02*s},{r:0.68,n:6,y:stemY-0.42*s}];
@@ -1671,9 +1769,7 @@ function makeChandelier(parent,cx,ceilY,cz,scale,lightColor){
    flame.scale.set(0.75,1.5,0.75);
    /* 水晶墜串 */
    for(var cr=0;cr<3;cr++)
-    cone(cg,ex,tier.y-(0.1+cr*0.11)*s,ez,0.035*s,0.1*s,
-     new THREE.MeshStandardMaterial({color:0xd8e4ea,transparent:true,
-      opacity:0.5,roughness:0.15,emissive:0x8a6a2f,emissiveIntensity:0.3}),
+    cone(cg,ex,tier.y-(0.1+cr*0.11)*s,ez,0.035*s,0.1*s,M.crystalWarm,
      {rx:Math.PI,seg:8,shadow:false});
   }
  });
@@ -1771,11 +1867,14 @@ var _lightTmpV=null;
    舊版逐盞開關 light.visible，每次燈光數量改變 THREE 就重編譯全部
    shader（手機上凍結數秒、GPU watchdog 殺掉頁面＝關卡動不動當掉）。
    現在數量永遠不變，只改位置/顏色/強度，不再重編譯。 */
+/* 燈光池 6 盞（原 8）：每盞點光都進每個材質的 fragment shader，
+   手機上逐像素成本與編譯時間都隨燈數線性成長；最近 6 盞＋光暈
+   精靈已足夠，遠處燈靠 emissive 與 glow 假裝 */
 var _pointPool=[];
-for(var _ppi=0;_ppi<8;_ppi++){
+for(var _ppi=0;_ppi<6;_ppi++){
  var _pl=new THREE.PointLight(0xffb85c,0,15,1.6);
  _pl.position.set(0,-60,0);scene.add(_pl);_pointPool.push(_pl);}
-var _poolAssign=[null,null,null,null,null,null,null,null];
+var _poolAssign=[null,null,null,null,null,null];
 /* 關卡事件聚光燈（歌劇院舞台）：常駐一盞，強度 0 待命，
    避免進歌劇院時聚光燈數量改變觸發重編譯 */
 var _eventSpot=new THREE.SpotLight(0xffe8c0,0,34,0.42,0.5,1.2);
@@ -1796,8 +1895,8 @@ function updateLightBudget(){
    :dist2d(px,pz,_lightTmpV.x,_lightTmpV.z);
   return{d:d,L:L};});
  scored.sort(function(a,b){return a.d-b.d;});
- scored.forEach(function(s){if(s.L.glow)s.L.glow.visible=s.d<34;});
- for(var i=0;i<8;i++){
+ scored.forEach(function(s){if(s.L.glow)s.L.glow.visible=s.d<26;});
+ for(var i=0;i<_pointPool.length;i++){
   var s=scored[i],pool=_pointPool[i];
   _poolAssign[i]=s?s.L:null;
   if(s&&s.d<1e8){
@@ -4236,6 +4335,7 @@ function buildExpedition(){
 var LVL={idx:-1,group:null,cfg:null,slabs:[],ramps:[],ceilings:[],
  floorGroups:[],nodes:[],nodeAdj:{},rooms:[],mons:[],event:{},
  gateId:null,ambT:3,cullT:0,built:false,hallRect:null,fh:5,farCull:[],
+ chunkCull:[],
  floorYs:[0],spawnNodes:[]};
 function lvlCfg(){return LEVELS[clamp(G.levelIdx||0,0,LEVELS.length-1)]}
 function lvlSeeded(seed){return seededRng(seed*7919+13)}
@@ -6517,6 +6617,10 @@ function mergeLevelStatic(){
    var merged=new THREE.Mesh(geo,b.mat);
    merged.castShadow=false;merged.receiveShadow=true;
    cont.root.add(merged);
+   if(geo.boundingSphere){
+    merged.userData.wx=EXP_OX+geo.boundingSphere.center.x;
+    merged.userData.wz=geo.boundingSphere.center.z;
+    LVL.chunkCull.push(merged);}
    b.items.forEach(function(it){
     if(it.o.parent)it.o.parent.remove(it.o);
     if(!(it.o.geometry.userData&&it.o.geometry.userData.shared))
@@ -6645,10 +6749,15 @@ function prebuildLootMeshes(){
 
 function disposeLevel(){
  _eventSpot.intensity=0;
- /* 招牌/海報貼圖只釋放 GPU 端（canvas 保留、需要時自動重傳）：
-    舊版快取只增不減，玩幾關後 GPU 記憶體爆掉＝當掉 */
+ /* 招牌/海報貼圖釋放 GPU 端，且快取設上限淘汰最舊的：
+    每張 canvas 連貼圖約 0.3MB，12 關房名各異、快取只增不減，
+    玩幾關後 JS+GPU 記憶體一起爆掉＝當掉。淘汰的下次用到會重畫 */
  [_signTexCache,_posterTexCache].forEach(function(c){
-  Object.keys(c).forEach(function(k){c[k].dispose();});});
+  var keys=Object.keys(c);
+  keys.forEach(function(k){c[k].dispose();});
+  /* 只刪快取參照：還在場景裡的招牌（車站）由 mesh 材質持有，
+     不會被回收；已卸載關卡的貼圖才真正釋放 */
+  while(keys.length>48)delete c[keys.shift()];});
  if(LVL.event&&LVL.event.plateT){
   clearInterval(LVL.event.plateT);LVL.event.plateT=null;}
  if(LVL.event&&LVL.event.silhouettes){
@@ -6671,14 +6780,16 @@ function disposeLevel(){
  LVL.mons.forEach(function(m){
   if(m.refs){scene.remove(m.refs.group);disposeObject(m.refs.group);}});
  LVL.mons=[];LVL.slabs=[];LVL.ramps=[];LVL.ceilings=[];LVL.floorGroups=[];
- LVL.farCull=[];
+ LVL.farCull=[];LVL.chunkCull=[];
  LVL.nodes=[];LVL.nodeAdj={};LVL.rooms=[];LVL.event={};LVL.built=false;
  LVL._monTpl=null;LVL.hiddenRoom=null;LVL.panelPos=null;
 }
 function selectLevel(idx,fromNet){
  idx=clamp(idx|0,0,LEVELS.length-1);
  G.levelIdx=idx;S.levelIdx=idx;save();
- if(LVL.idx!==idx||!LVL.built)buildLevel(idx);
+ /* 不在車站同步建整關（凍結數秒的尖峰）：發車後行駛期間預載，
+    到站 resetRun 也有保底建置 */
+ if(G.phase==="expedition"&&(LVL.idx!==idx||!LVL.built))buildLevel(idx);
  if(!fromNet&&NET.code&&NET.host)netSend({t:"levelSel",idx:idx});
  updateObjective();
 }
@@ -6852,6 +6963,8 @@ function layoutFloor(cfg,fi,isGround,rng){
 
 function buildLevel(idx){
  _buildingLevel=true;
+ var _bt0=performance.now();
+ markAction("建置關卡 "+LEVELS[idx].zh);
  disposeLevel();LVL.gateId=null;
  var cfg=LEVELS[idx];LVL.idx=idx;LVL.cfg=cfg;LVL.fh=cfg.fh;
  var rng=lvlSeeded(idx+1);
@@ -7581,7 +7694,24 @@ function buildLevel(idx){
  prebuildLootMeshes();
  updateLightBudget();
  updateFloorCulling();
- try{renderer.compile(scene,camera);}catch(e){}
+ /* 不在這裡 compile 全場景：行駛預載有專門的暖機任務，
+    這裡再編一次是到站凍結的主因之一 */
+ var _bms=Math.round(performance.now()-_bt0);
+ _crashWrite({buildMs:_bms});
+ markAction("關卡建置完成 "+cfg.zh);
+ /* 逐關建置統計：mesh 數/碰撞體/燈具/建置耗時存起來，
+    當機記錄與壓測都看得到哪一關最重 */
+ try{
+  var _meshN=0;if(LVL.group)LVL.group.traverse(function(o){
+   if(o.isMesh||o.isSprite)_meshN++;});
+  var _stats=JSON.parse(localStorage.getItem("odd_level_stats")||"{}");
+  _stats[cfg.id]={zh:cfg.zh,buildMs:_bms,meshes:_meshN,
+   chunks:LVL.chunkCull.length,farCull:LVL.farCull.length,
+   colliders:colliders.filter(function(c){return c.lvl}).length,
+   lamps:lampLights.filter(function(L){return L.lvl}).length,
+   mons:LVL.mons.length,t:Date.now()};
+  localStorage.setItem("odd_level_stats",JSON.stringify(_stats));
+ }catch(e){}
 }
 
 
@@ -9613,14 +9743,13 @@ function updateMonsters(dt){
   m.attackCd=Math.max(0,m.attackCd-dt);
   /* 最近玩家 */
   var target=null,td=1e9,tsee=null;
+  var anyLit=false,anyLooked=false;
   players.forEach(function(p){
    var s=monsterSeesPlayer(m,p);
+   if(s.lit)anyLit=true;if(s.looked)anyLooked=true;
    var d=dist2d(m.pos.x,m.pos.z,p.x,p.z)+Math.abs(m.pos.y-(p.y||0))*2;
    if(d<td){td=d;target=p;tsee=s;}
   });
-  var anyLit=false,anyLooked=false;
-  players.forEach(function(p){var s=monsterSeesPlayer(m,p);
-   if(s.lit)anyLit=true;if(s.looked)anyLooked=true;});
   if(m.stunT>0){m.stunT-=dt;m.speedNow=0;
    animateMonster(m,dt);return;}
   /* 行為狀態 */
@@ -9807,7 +9936,19 @@ function updateFloorCulling(){
   for(var i=0;i<LVL.farCull.length;i++){
    var o=LVL.farCull[i],u=o.userData;
    var dx=u.wx-px,dz=u.wz-pz,dy=(u.wy-py)*1.6;
-   o.visible=(dx*dx+dz*dz+dy*dy)<784; /* 28m */
+   o.visible=(dx*dx+dz*dz+dy*dy)<441; /* 21m：招牌/光暈再遠也看不清 */
+  }
+ }
+ /* 合併區塊距離剔除：建築寬 56–60m，另一翼的區塊在霧裡也照畫。
+    中心 46m 外整塊不畫（區塊半徑約 11m，最近邊仍在 35m 外，
+    室內視線被牆擋、室外有霧，不會看到跳出） */
+ if(LVL.chunkCull&&LVL.chunkCull.length){
+  var inExp=G.zone==="expedition";
+  for(var ci=0;ci<LVL.chunkCull.length;ci++){
+   var co=LVL.chunkCull[ci],cu=co.userData;
+   if(!inExp){co.visible=true;continue;}
+   var cdx=cu.wx-G.pos.x,cdz=cu.wz-G.pos.z;
+   co.visible=(cdx*cdx+cdz*cdz)<2116; /* 46m */
   }
  }
 }
@@ -11349,15 +11490,59 @@ var remotes={};
 var _parkedRigs=[]; /* 預建停放的隊友角色，聚光燈數量恆定 */
 
 /* ---------- 碰撞 ---------- */
-function hitCollider(x,z,r,zone,py){
+/* 碰撞空間格網：舊版每次查詢掃全部碰撞體（車站+關卡上千個），
+   玩家/怪物/偽人/木頭假人每幀多次查詢＋視線判定，手機 CPU 被吃滿。
+   8m 格網只查附近格子；超大碰撞體放溢出清單照常檢查，判定邏輯不變 */
+var _colGrid=null,_colGridN=-1,_colStamp=0;
+function _buildColGrid(){
+ _colGrid={};_colGridN=colliders.length;
  for(var i=0;i<colliders.length;i++){
   var c=colliders[i];
-  if(!c.on||c.zone!==zone)continue;
-  if(py==null){if(c.top<0.55)continue;}
-  else if(c.top<py+0.55||(c.base!=null&&c.base>py+1.7))continue;
-  if(x>c.minX-r&&x<c.maxX+r&&z>c.minZ-r&&z<c.maxZ+r)return c;
+  var gx0=Math.floor(c.minX/8),gx1=Math.floor(c.maxX/8);
+  var gz0=Math.floor(c.minZ/8),gz1=Math.floor(c.maxZ/8);
+  if(gx1-gx0>5||gz1-gz0>5){
+   var ok=c.zone+"|*";
+   (_colGrid[ok]||(_colGrid[ok]=[])).push(c);continue;}
+  for(var gx=gx0;gx<=gx1;gx++)for(var gz=gz0;gz<=gz1;gz++){
+   var k=c.zone+"|"+gx+"|"+gz;
+   (_colGrid[k]||(_colGrid[k]=[])).push(c);}
  }
- return null;
+}
+function _colCandidates(zone,minX,minZ,maxX,maxZ,fn){
+ if(!_colGrid||_colGridN!==colliders.length)_buildColGrid();
+ _colStamp++;
+ var gx0=Math.floor(minX/8),gx1=Math.floor(maxX/8);
+ var gz0=Math.floor(minZ/8),gz1=Math.floor(maxZ/8);
+ if((gx1-gx0+1)*(gz1-gz0+1)>81){ /* 範圍太大直接全掃 */
+  for(var i=0;i<colliders.length;i++){
+   var c0=colliders[i];
+   if(c0.zone===zone&&fn(c0))return true;}
+  return false;}
+ for(var gx=gx0;gx<=gx1;gx++)for(var gz=gz0;gz<=gz1;gz++){
+  var cell=_colGrid[zone+"|"+gx+"|"+gz];
+  if(!cell)continue;
+  for(var j=0;j<cell.length;j++){
+   var c=cell[j];
+   if(c._qs===_colStamp)continue;c._qs=_colStamp;
+   if(fn(c))return true;}
+ }
+ var over=_colGrid[zone+"|*"];
+ if(over)for(var m=0;m<over.length;m++){
+  var co=over[m];
+  if(co._qs===_colStamp)continue;co._qs=_colStamp;
+  if(fn(co))return true;}
+ return false;
+}
+function hitCollider(x,z,r,zone,py){
+ var found=null;
+ _colCandidates(zone,x-r,z-r,x+r,z+r,function(c){
+  if(!c.on)return false;
+  if(py==null){if(c.top<0.55)return false;}
+  else if(c.top<py+0.55||(c.base!=null&&c.base>py+1.7))return false;
+  if(x>c.minX-r&&x<c.maxX+r&&z>c.minZ-r&&z<c.maxZ+r){
+   found=c;return true;}
+  return false;});
+ return found;
 }
 function moveWithCollision(pos,dx,dz,r,zone){
  if(!hitCollider(pos.x+dx,pos.z,r,zone,pos.y||0))pos.x+=dx;
@@ -11367,22 +11552,23 @@ function moveWithCollision(pos,dx,dz,r,zone){
   pos.x=clamp(pos.x,b.minX,b.maxX);pos.z=clamp(pos.z,b.minZ,b.maxZ);}
 }
 function segmentBlocked(x1,z1,x2,z2,zone,py,ignoreDoors){
- for(var i=0;i<colliders.length;i++){
-  var c=colliders[i];
-  if(!c.on||c.zone!==zone)continue;
-  if(ignoreDoors&&c.isDoor)continue;
-  if(py==null){if(c.top<1.35)continue;}
-  else if(c.top<py||(c.base!=null&&c.base>py))continue;
-  var dx=x2-x1,dz=z2-z1,tmin=0,tmax=1;
-  if(Math.abs(dx)<1e-6){if(x1<c.minX||x1>c.maxX)continue;}
+ var dx=x2-x1,dz=z2-z1;
+ return _colCandidates(zone,
+  Math.min(x1,x2),Math.min(z1,z2),Math.max(x1,x2),Math.max(z1,z2),
+  function(c){
+  if(!c.on)return false;
+  if(ignoreDoors&&c.isDoor)return false;
+  if(py==null){if(c.top<1.35)return false;}
+  else if(c.top<py||(c.base!=null&&c.base>py))return false;
+  var tmin=0,tmax=1;
+  if(Math.abs(dx)<1e-6){if(x1<c.minX||x1>c.maxX)return false;}
   else{var t1=(c.minX-x1)/dx,t2=(c.maxX-x1)/dx;
    tmin=Math.max(tmin,Math.min(t1,t2));tmax=Math.min(tmax,Math.max(t1,t2));}
-  if(Math.abs(dz)<1e-6){if(z1<c.minZ||z1>c.maxZ)continue;}
+  if(Math.abs(dz)<1e-6){if(z1<c.minZ||z1>c.maxZ)return false;}
   else{var t3=(c.minZ-z1)/dz,t4=(c.maxZ-z1)/dz;
    tmin=Math.max(tmin,Math.min(t3,t4));tmax=Math.min(tmax,Math.max(t3,t4));}
-  if(tmax>=tmin&&tmin<0.98&&tmax>0.02)return true;
- }
- return false;
+  return tmax>=tmin&&tmin<0.98&&tmax>0.02;
+ });
 }
 
 /* ---------- 輸入 ---------- */
@@ -11586,6 +11772,8 @@ function toggleLight(){
  if(G.mode!=="play")return;
  if(!G.lightOn&&G.battery<=0.5){toast("電池沒電了——撿電池或使用備用電池");SFX.error();return;}
  G.lightOn=!G.lightOn;G.lightToggles++;
+ markAction(G.lightOn?"開手電筒":"關手電筒");
+ if(G.lightOn)renderer.shadowMap.needsUpdate=true;
  if(G.lightOn)SFX.lightOn();else SFX.lightOff();
  $("btnLight").classList.toggle("on",G.lightOn);
 }
@@ -12090,10 +12278,12 @@ function teleport(zone,x,z,yaw,camYaw){
  _lightBudgetT=0;renderer.shadowMap.needsUpdate=true;
 }
 function enterGame(){
+ markAction("進入遊戲");
+ if(window.__coverStop)window.__coverStop();
  if(detectTouch())markTouch();
  G.levelIdx=clamp(S.levelIdx||0,0,LEVELS.length-1);
  ensureWorld();
- if(LVL.idx!==G.levelIdx||!LVL.built)buildLevel(G.levelIdx);
+ /* 關卡不在進遊戲時建：發車後行駛期間預載，車站先順暢 */
  audioInit();
  G.mode="play";G.paused=false;
  $("menu").style.display="none";
@@ -12153,6 +12343,7 @@ function scheduleLevelWarmup(){
 }
 function departTrain(){
  if(G.phase!=="carriage"||!TRAIN||TRAIN.moving)return;
+ markAction("發車");
  scheduleLevelWarmup();
  G.seed=Math.floor(Math.random()*1e9);
  G.phase="riding";G.rideKind="out";
@@ -12220,6 +12411,7 @@ function resetRun(seed){
  S.stats.runs++;save();
 }
 function arriveExpedition(){
+ markAction("到站");
  resetRun(G.seed);
  G.phase="expedition";
  updateFloorCulling();updateLightBudget();
@@ -12327,6 +12519,7 @@ function requestEvac(){
 }
 function startEvac(kind){
  if(G.phase!=="expedition"||G.evacT>=0)return;
+ markAction("開始撤離");
  G.evacKind=kind;
  G.evacT=NET.code?12:4;
  SFX.evac();
@@ -13760,8 +13953,7 @@ var WORLD_STEPS=[
  ["組裝紅色列車車廂",function(){buildCarriage();}],
  ["喚醒霧原站月台",function(){buildExpedition();}],
  ["鋪設月台欄杆",function(){buildExpeditionExtras();}],
- ["建造目的地建築",function(){G.levelIdx=clamp(S.levelIdx||0,0,LEVELS.length-1);
-   buildLevel(G.levelIdx);}],
+ ["確認目的地",function(){G.levelIdx=clamp(S.levelIdx||0,0,LEVELS.length-1);}],
  ["合併車站與列車幾何",function(){mergeWorldStatic();}],
  ["登記互動點與燈光",function(){registerInteractables();updateLightBudget();}],
  ["暖機材質與陰影",function(){
@@ -13769,8 +13961,7 @@ var WORLD_STEPS=[
    if(sg)sg.visible=true;if(eg)eg.visible=true;
    if(stationRefs.extras)stationRefs.extras.visible=true;
    try{renderer.compile(scene,camera);}catch(e){}
-   for(var wf=0;wf<3;wf++){renderer.shadowMap.needsUpdate=true;
-    try{renderer.render(scene,camera);}catch(e){}}
+   try{renderer.render(scene,camera);}catch(e){}
    if(eg)eg.visible=false;}]
 ];
 function ensureWorld(){
@@ -13916,7 +14107,9 @@ $("btnToMenu").addEventListener("click",function(){
  mimicReset();woodenReset();placeTrainAt("station");
  $("hud").classList.remove("on");document.body.classList.remove("playing");applySize();
  $("menu").style.display="block";
+ if(window.__coverRestart)window.__coverRestart();
  $("cover").style.display="block";
+ markAction("回到主選單");
  G.pos.set(6.6,0,-7.4);G.yaw=-2.25;G.zone="station";
  player.group.position.copy(G.pos);player.group.rotation.y=G.yaw;
 });
@@ -13935,6 +14128,7 @@ document.addEventListener("keydown",function(){audioInit()},{once:false});
    上面第一次任何點擊/按鍵立即補播 */
 audioInit();
 refreshCharUI();refreshSettingsUI();updatePartyUI();renderLobby();
+showCrashLog();markAction("主選單");
 
 /* ---------- 主迴圈 ---------- */
 var clock=new THREE.Clock();
@@ -13957,22 +14151,29 @@ function animate(){
  try{_animateFrame();}
  catch(e){if(!window._animErr){window._animErr=1;console.error(e);}}
 }
-var _dynPr=0,_dynT=0,_shadowEvery=3;
+var _dynPr=0,_dynT=0,_shadowEvery=4;
 function _animateFrame(){
  var dt=Math.min(clock.getDelta(),0.05);
  _frameNo++;
- if(_frameNo%_shadowEvery===0)renderer.shadowMap.needsUpdate=true;
+ /* 陰影只由玩家手電筒投射：手電筒關著時整趟 shadow pass 是純浪費，
+    舊版每 3 幀照算一次，手機 GPU 長時間滿載。亮著才每 _shadowEvery 幀更新 */
+ if(G.lightOn&&_frameNo%_shadowEvery===0)
+  renderer.shadowMap.needsUpdate=true;
  if(dt>0&&dt<0.1){_fpsAcc+=dt;_fpsN++;
   if(_fpsN>=30){_fpsAvg=_fpsAcc/_fpsN;_fpsAcc=0;_fpsN=0;}}
+ /* 當機前兆心跳：每 2 秒記錄最後狀態 */
+ _heartbeatT+=dt;
+ if(_heartbeatT>2){_heartbeatT=0;_crashWrite();}
  /* 動態解析度：持續掉幀就降像素比/陰影更新率（只降不升，避免反覆
-    重配 framebuffer），GPU 不再長時間滿載過熱被系統殺掉 */
+    重配 framebuffer），反應加快到 1 秒、一步降 0.2，GPU 不再長時間
+    滿載過熱被系統殺掉 */
  if(G.mode==="play"&&_fpsAvg>0){
   _dynT+=dt;
-  if(_dynT>2.5){_dynT=0;
-   if(_fpsAvg>0.034&&_shadowEvery<6)_shadowEvery=6;
-   if(_fpsAvg>0.028){
+  if(_dynT>1){_dynT=0;
+   if(_fpsAvg>0.034&&_shadowEvery<8)_shadowEvery=8;
+   if(_fpsAvg>0.026){
     var _cur=_dynPr||Math.min(window.devicePixelRatio||1,S.set.quality||1.3);
-    if(_cur>0.8){_dynPr=Math.max(0.8,_cur-0.15);
+    if(_cur>0.75){_dynPr=Math.max(0.75,_cur-0.2);
      renderer.setPixelRatio(_dynPr);applySize();}
    }
   }
@@ -14009,8 +14210,8 @@ function _animateFrame(){
    if(stationRefs.extras)stationRefs.extras.visible=showStation;
    if(expRefs.group)expRefs.group.visible=showExp;
    if(LVL.group)LVL.group.visible=showExp;}
-  /* 燈光閃爍（只動固定燈光池的 8 盞，位置跟隨燈具錨點如行駛中的火車） */
-  for(var _li=0;_li<8;_li++){
+  /* 燈光閃爍（只動固定燈光池的 6 盞，位置跟隨燈具錨點如行駛中的火車） */
+  for(var _li=0;_li<_pointPool.length;_li++){
    var _L=_poolAssign[_li],_pool=_pointPool[_li];
    if(!_L){_pool.intensity=0;continue;}
    _L.anchor.getWorldPosition(_pool.position);
@@ -14083,8 +14284,10 @@ function _animateFrame(){
     if(_metaT<=0){_metaT=0.25;updateObjectiveMeta();}
    }
    G.recT+=dt;
-   $("recDot").style.display="block";
-   $("recTime").textContent="REC "+fmtTime(G.recT)+" · 危險 "+Math.round(G.danger)+"%";
+   if($("recDot").style.display!=="block")$("recDot").style.display="block";
+   var _recS="REC "+fmtTime(G.recT)+" · 危險 "+Math.round(G.danger)+"%";
+   if(_recS!==window._recLast){window._recLast=_recS;
+    $("recTime").textContent=_recS;}
   }else{
    $("recDot").style.display="none";
    if(G.phase!=="expedition"){warned60=false;warned30=false;G.recT=0;}
@@ -14124,8 +14327,10 @@ function _animateFrame(){
   promptT=0.12;
   var it=G.mode==="play"?currentInteract():null;
   var pr=$("prompt");
-  if(it){pr.innerHTML="<b>E</b>"+esc(it.label);pr.style.display="block";}
-  else pr.style.display="none";
+  var _pl=it?it.label:null;
+  if(_pl!==window._promptLast){window._promptLast=_pl;
+   if(it){pr.innerHTML="<b>E</b>"+esc(it.label);pr.style.display="block";}
+   else pr.style.display="none";}
  }
  if(S.set.noise){
   noiseT-=dt;
@@ -14151,6 +14356,32 @@ window.ODD={G:G,S:S,NET:NET,remotes:remotes,mimic:mimic,doors:doors,
  finishEvacCountdown:finishEvacCountdown,camPos:camPos,
  doAction:doAction,scene:function(){return scene},renderer:function(){return renderer},
  camera:function(){return camera},updateFloorCulling:updateFloorCulling,
+ /* 逐關壓測：依序建置 12 關、每關渲染一幀記錄 draw calls/三角面/
+    幾何/貼圖/建置耗時，最後還原原關卡。結果存 localStorage 並回傳 */
+ stressLevels:function(done){
+  var orig=G.levelIdx,results=[],i=0;
+  function step(){
+   if(i>=LEVELS.length){
+    buildLevel(orig);G.levelIdx=orig;
+    try{localStorage.setItem("odd_stress",
+     JSON.stringify({t:Date.now(),results:results}));}catch(e){}
+    if(done)done(results);return;}
+   var t0=performance.now();
+   buildLevel(i);
+   if(LVL.group)LVL.group.visible=true;
+   updateFloorCulling();updateLightBudget();
+   renderer.render(scene,camera);
+   results.push({id:LEVELS[i].id,zh:LEVELS[i].zh,
+    buildMs:Math.round(performance.now()-t0),
+    calls:renderer.info.render.calls,
+    tris:renderer.info.render.triangles,
+    geo:renderer.info.memory.geometries,
+    tex:renderer.info.memory.textures,
+    heapMB:performance.memory?
+     Math.round(performance.memory.usedJSHeapSize/1048576):null});
+   i++;setTimeout(step,60);
+  }
+  step();},
  perf:function(){return{fps:_fpsAvg?Math.round(1/_fpsAvg):0,frameMs:_fpsAvg?+(_fpsAvg*1000).toFixed(1):0,calls:renderer.info.render.calls,tris:renderer.info.render.triangles,
   geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures,
   prog:renderer.info.programs?renderer.info.programs.length:0};},camState:function(){return{dist:camDistS,lat:camLatS,lift:camLiftS,
@@ -14177,8 +14408,36 @@ else setTimeout(window.__oddInit,0);
 /* ================= 封面：真 3D 場景 =================
    紅色蒸汽列車逐件建模（鍋爐/煙囪/駕駛室/煤水車/客廂/動輪/連桿/活塞/管線/鉚釘/燈），
    以固定速度行駛於高架橋：列車留在構圖中，橋欄、軌道、路燈、霧夜城鎮持續向後移動。 */
+var _coverRunning=false;
 function _coverStart(){
+if(_coverRunning)return;
 var cv=document.getElementById("cover");if(!cv||typeof THREE==="undefined")return;
+_coverRunning=true;
+var _coverStopped=false,_coverRaf=0;
+window.__coverStop=function(){
+ /* 進遊戲後完整釋放封面：舊版封面 WebGL context 與整列火車場景
+    （幾何/貼圖/陰影）整場遊戲都占著 GPU 記憶體，與主場景雙 context
+    並存是手機被系統殺掉的主因之一。回主選單時用新 canvas 重建 */
+ if(_coverStopped)return;_coverStopped=true;_coverRunning=false;
+ cancelAnimationFrame(_coverRaf);
+ window.removeEventListener("resize",layout);
+ try{
+  scene.traverse(function(o){
+   if(o.geometry)o.geometry.dispose();
+   if(o.material){(Array.isArray(o.material)?o.material:[o.material])
+    .forEach(function(m){
+     if(m.map)m.map.dispose();
+     if(m.emissiveMap)m.emissiveMap.dispose();
+     m.dispose();});}
+  });
+  renderer.dispose();
+  if(renderer.forceContextLoss)renderer.forceContextLoss();
+ }catch(e){}
+ var fresh=cv.cloneNode(false);
+ fresh.style.display="none";
+ cv.parentNode.replaceChild(fresh,cv);
+};
+window.__coverRestart=function(){_coverStart();};
 var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 var SPEED=reduced?3.2:13.5;              /* 固定行駛速度（單位/秒） */
 var renderer=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:"high-performance"});
@@ -15352,7 +15611,8 @@ for(var pi=0;pi<40;pi++){
 var theta=0,lastChuff=0,tGlobal=0,last=performance.now(),frameNo=0,dtAcc=0,dtCount=0;
 var menuEl=document.getElementById("menu");
 function frame(now){
- requestAnimationFrame(frame);
+ if(_coverStopped)return;
+ _coverRaf=requestAnimationFrame(frame);
  var dt=Math.min((now-last)/1000,0.05);last=now;
  if(!menuEl||menuEl.style.display==="none"||document.hidden)return;
  tGlobal+=dt;frameNo++;
@@ -15416,7 +15676,7 @@ function frame(now){
  if(loco.userData.halo)loco.userData.halo.material.opacity=0.58+Math.sin(tGlobal*17)*0.05;
  if(typeof G==="undefined"||G.mode==="menu")renderer.render(scene,camera);
 }
-requestAnimationFrame(frame);
+_coverRaf=requestAnimationFrame(frame);
 }
 (function waitMain(){if(window.box&&window.TEX)setTimeout(_coverStart,40);
  else setTimeout(waitMain,60);})();
