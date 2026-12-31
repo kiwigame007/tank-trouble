@@ -230,6 +230,7 @@ body.touch #bagMini{bottom:calc(196px + max(env(safe-area-inset-bottom,0px),var(
 .setRow label{flex:0 0 min(118px,32vw);letter-spacing:.1em}
 .setRow input[type=range]{flex:1;min-width:0;accent-color:var(--brass);min-height:32px;padding:0}
 .setRow select{flex:1;min-width:0;max-width:100%;background:#120d08;color:var(--ink);border:1px solid var(--brass2);min-height:42px;padding:6px 10px;font-size:15px}
+#verTag{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:999;color:#ffe9a8;background:rgba(120,10,10,.92);border:2px solid #ffd24a;border-radius:8px;padding:6px 12px;font-size:20px;font-weight:900;letter-spacing:.06em;pointer-events:none;box-shadow:0 2px 12px rgba(0,0,0,.6)}
 #recDot{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
  z-index:16;font-family:"OddPixel",monospace;font-size:12px;letter-spacing:.2em;color:rgba(230,217,189,.8);
  text-shadow:1px 1px 0 #000;pointer-events:none;display:none}
@@ -336,6 +337,7 @@ body.playing #recDot{left:calc(var(--fx) + 12px);bottom:calc(var(--botH) + 10px)
 <canvas id="noise" width="160" height="90"></canvas>
 <div class="scan"></div><div class="vig"></div><div id="hurtVin"></div>
 <div id="recDot"><i></i><span id="recTime">REC 00:00</span></div>
+<div id="verTag">v12 立體細節+燈光</div>
 
 <canvas id="cover" aria-hidden="true"></canvas>
 <div id="menu">
@@ -439,10 +441,10 @@ body.playing #recDot{left:calc(var(--fx) + 12px);bottom:calc(var(--botH) + 10px)
  <div class="helpTxt">
   <b>流程</b>：中央車站大廳集合 → 走上月台、從車門走進紅色列車（三節車廂都能走過去，
   車站長椅與車上座椅靠近按互動可坐下）→ 第一節任務車廂拉下出發拉桿 →
-  在任務公告板選擇 12 座建築目的地之一 → 抵達後從車門下車，進入建築室內探索多樓層、蒐集物資與任務紀錄 → 達標後走回車廂拉撤離拉桿結算 → 回大廳升級裝備。<br>
+  在任務公告板選擇 8 座迷宮目的地之一（後花園／走廊／下水道／機械迷宮）→ 抵達後從車門下車，進入迷宮到達最深處終點祭壇領取獎勵、蒐集物資與任務紀錄 → 達標後走回車廂拉撤離拉桿結算 → 回大廳升級裝備。<br>
   <b>操作</b>：WASD 移動、滑鼠拖曳或點擊鎖定轉鏡頭、Shift 奔跑、E 互動、F 手電筒、
   C 蹲下、Q 短按呼喊／長按動作輪盤、H 使用醫療包、按住右鍵瞄準。手機：左搖桿移動、右側拖曳轉鏡頭、長按「動作」放射選動作。<br>
-  <b>探索</b>：入口層房間有保險絲，帶到電力控制面板恢復供電，才能打開封閉區域的電力門，裡面有任務紀錄。各建築有樓梯與電梯連通樓層，怪物會巡邏、搜尋與追擊，手電筒持續照射可逼退。
+  <b>探索</b>：迷宮死路藏著物資與任務紀錄，地標（噴泉／畫框／鐵柵／齒輪）幫助辨認方向；找到最深處的出口拉桿拉下，再回列車撤離。機械迷宮的牆會移動，去程與回程可能不一樣。走進迷宮後腳下會自動留下藍色粉末記錄路線，回程循著藍粉找路。怪物只有木頭假人與偽人：假人被看著就凍結、移開視線才接近，偽人會模仿隊友。怪物會搜尋與追擊，手電筒持續照射可逼退。
   背包有容量上限，電池會耗盡——撿電池補充。列車停留時間有限，逾時未上車將被留在異常區。<br>
   <b>模仿者</b>：它會複製你或隊友的外觀、名字、呼喊的話，甚至手電筒閃爍的習慣，
   在遠處假裝成隊友。破綻很細微：影子不對勁、名字偶爾閃爍、腳步聲像有回音。
@@ -552,7 +554,7 @@ function rand(a,b){return a+Math.random()*(b-a)}
 function randi(a,b){return Math.floor(rand(a,b+1))}
 function pick(arr){return arr[Math.floor(Math.random()*arr.length)]}
 function dist2d(ax,az,bx,bz){var dx=ax-bx,dz=az-bz;return Math.sqrt(dx*dx+dz*dz)}
-function angLerp(a,b,t){var d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return a+d*t}
+function angLerp(a,b,t){if(!isFinite(a))a=0;if(!isFinite(b))return a;if(!isFinite(t))t=0;var d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return a+d*t}
 function angDiff(a,b){var d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
  return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -570,7 +572,9 @@ var _lastAction="開啟遊戲",_crashPrev=null,_heartbeatT=0;
 try{_crashPrev=JSON.parse(localStorage.getItem(CRASH_KEY)||"null");}catch(e){}
 function _crashWrite(extra){
  try{
-  var rec={alive:1,t:Date.now(),action:_lastAction};
+  var rec={alive:1,ver:"v12",t:Date.now(),action:_lastAction};
+  if(typeof wooden!=="undefined"&&wooden)rec.wooden=wooden.active?(wooden.frozen?"frozen":"moving"):"off";
+  if(typeof _subOff!=="undefined"&&Object.keys(_subOff).length){rec.subOff=Object.keys(_subOff).join(",");if(window._subErr)rec.subErr=window._subErr;}
   if(typeof G!=="undefined"&&G){
    rec.mode=G.mode;rec.phase=G.phase;rec.zone=G.zone;
    rec.level=(typeof LEVELS!=="undefined"&&LEVELS[G.levelIdx])?
@@ -738,7 +742,7 @@ function musicNote(midi,t,dur,type,vol,echo){
  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
  o.connect(g);g.connect(musicGain);
  if(echo&&musicGain._echo)g.connect(musicGain._echo);
- o.onended=function(){try{o.disconnect();g.disconnect();}catch(e){}};
+ o.onended=function(){_toneN=Math.max(0,_toneN-1);try{o.disconnect();g.disconnect();}catch(e){}};
  o.start(t);o.stop(t+dur+0.05);
 }
 function musicPad(midi,t,dur,vol){
@@ -784,8 +788,9 @@ function musicSchedule(){
   musicBar++;musicNextT+=barDur;
  }
 }
+var _toneN=0;
 function tone(freq,dur,type,vol,slideTo,delay){
- if(!AC)return;var t=AC.currentTime+(delay||0);
+ if(!AC||_toneN>24)return;_toneN++;var t=AC.currentTime+(delay||0);
  var o=AC.createOscillator(),g=AC.createGain();
  o.type=type||"sine";o.frequency.setValueAtTime(freq,t);
  if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo),t+dur);
@@ -795,13 +800,13 @@ function tone(freq,dur,type,vol,slideTo,delay){
  o.start(t);o.stop(t+dur+0.05);
 }
 function noiseHit(dur,freq,vol,type,delay){
- if(!AC)return;var t=AC.currentTime+(delay||0);
+ if(!AC||_toneN>24)return;_toneN++;var t=AC.currentTime+(delay||0);
  var src=AC.createBufferSource();src.buffer=noiseBuf(Math.max(0.1,dur));
  var f=AC.createBiquadFilter();f.type=type||"bandpass";f.frequency.value=freq;f.Q.value=0.9;
  var g=AC.createGain();g.gain.setValueAtTime(vol||0.15,t);
  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
  src.connect(f);f.connect(g);g.connect(masterGain);
- src.onended=function(){try{src.disconnect();f.disconnect();g.disconnect();}catch(e){}};
+ src.onended=function(){_toneN=Math.max(0,_toneN-1);try{src.disconnect();f.disconnect();g.disconnect();}catch(e){}};
  src.start(t,Math.random()*2);src.stop(t+dur+0.05);
 }
 /* ---------- 蒸汽列車音效：長汽笛、行駛聲（主選單/車廂/發車） ---------- */
@@ -954,7 +959,11 @@ var SFX={
 };
 
 /* ---------- Three 場景 ---------- */
-var renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
+/* 觸控裝置關 antialias：MSAA framebuffer 在手機 GPU 是持續成本，
+   直式框內畫面本來就小，關掉換穩定幀時（防過熱被系統殺掉） */
+var renderer=new THREE.WebGLRenderer({
+ antialias:!(("ontouchstart" in window)||navigator.maxTouchPoints>0),
+ powerPreference:"high-performance"});
 renderer.shadowMap.enabled=true;
 /* 觸控裝置用 PCF（每像素陰影取樣比 PCFSoft 便宜一半以上），桌機保留 PCFSoft */
 renderer.shadowMap.type=(("ontouchstart" in window)||navigator.maxTouchPoints>0)
@@ -967,7 +976,8 @@ $("gl").appendChild(renderer.domElement);
    顯示提示，恢復後釋放全部 GPU 資源讓 THREE 重新上傳，遊戲不整頁死 */
 var _ctxLost=false;
 renderer.domElement.addEventListener("webglcontextlost",function(e){
- e.preventDefault();_ctxLost=true;
+ e.preventDefault();_ctxLost=true;window._ctxLostN=(window._ctxLostN||0)+1;
+ _dynPr=0.5; /* v5恢復後降解析度 */
  _crashWrite({ctxLost:1});
  var d=document.getElementById("ctxLost");
  if(!d){d=document.createElement("div");d.id="ctxLost";
@@ -1007,7 +1017,7 @@ function applySize(){
     卻讓 GPU 長時間滿載。動態解析度仍會再往下修 */
  if(q<2&&((window.matchMedia&&
    window.matchMedia("(pointer: coarse)").matches)||
-   "ontouchstart" in window))q=Math.min(q,1.15);
+   "ontouchstart" in window))q=Math.min(q,1.0);
  var _pr=Math.min(window.devicePixelRatio||1,q);
  if(typeof _dynPr!=="undefined"&&_dynPr>0)_pr=Math.min(_pr,_dynPr);
  renderer.setPixelRatio(_pr);
@@ -1047,12 +1057,13 @@ function applySize(){
 }
 window.addEventListener("resize",applySize);
 
+var _isTouch=(("ontouchstart" in window)||navigator.maxTouchPoints>0);
 /* ---------- 程序化復古貼圖 ---------- */
 function makeTex(w,h,fn,rx,ry){
  /* 實際畫布封頂 384px：舊版一律 2 倍，256 的貼圖變 512，
     每張連 mipmap 約 1.4MB GPU 記憶體，數十張累積成手機殺手。
     1.5 倍在遊戲框尺寸下看不出差別，記憶體少 44% */
- var sc=Math.min(2,384/Math.max(w,h));
+ var sc=Math.min(2,(_isTouch?256:384)/Math.max(w,h)); /* v5: 觸控貼圖封頂256 */
  var c=document.createElement("canvas");
  c.width=Math.round(w*sc);c.height=Math.round(h*sc);
  var ctx=c.getContext("2d");ctx.scale(sc,sc);
@@ -1632,6 +1643,184 @@ TEX.velvet=makeTex(128,128,function(g,w,h){
   gr.addColorStop(0,"rgba(90,60,58,0.16)");gr.addColorStop(1,"rgba(0,0,0,0)");
   g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
 },3,3);
+
+/* ---------- v11 精緻迷宮貼圖 ---------- */
+TEX.hedge=makeTex(256,256,function(g,w,h){
+ g.fillStyle="#22401e";g.fillRect(0,0,w,h);
+ for(var i=0;i<2600;i++){var x=rand(0,w),y=rand(0,h),r=rand(3,9);
+  g.fillStyle=pick(["#2e5626","#3a6a30","#1c3618","#477a38","#2a4e2e","#558544"]);
+  g.beginPath();g.ellipse(x,y,r,r*0.62,rand(0,3.14),0,7);g.fill();
+  g.fillStyle="rgba(190,230,160,0.20)";
+  g.beginPath();g.ellipse(x-r*0.3,y-r*0.35,r*0.42,r*0.24,rand(0,3.14),0,7);g.fill();}
+ for(var f=0;f<46;f++){g.fillStyle=pick(["#e8d8f0","#f0c8d8","#f4e6a8","#d8a8e8"]);
+  g.beginPath();g.arc(rand(0,w),rand(0,h),rand(1.6,3.2),0,7);g.fill();}
+ stains(g,w,h,7,"rgba(6,14,6,0.45)");
+ g.fillStyle="rgba(10,20,8,0.55)";g.fillRect(0,h-16,w,16);
+},3,1.6);
+TEX.grass=makeTex(256,256,function(g,w,h){
+ g.fillStyle="#2c4426";g.fillRect(0,0,w,h);
+ for(var i=0;i<4200;i++){var x=rand(0,w),y=rand(0,h);
+  g.strokeStyle=pick(["#3a5c30","#243a1e","#4a7038","#567c40"]);
+  g.lineWidth=1.2;g.beginPath();g.moveTo(x,y);
+  g.lineTo(x+rand(-2.5,2.5),y-rand(3,7));g.stroke();}
+ speckle(g,w,h,500,["#1e3018","#5c7c44","#6b5c3a"],0.4,2.4);
+ stains(g,w,h,8,"rgba(10,18,8,0.4)");
+},16,16);
+TEX.pathStone=makeTex(256,256,function(g,w,h){
+ g.fillStyle="#3e3a30";g.fillRect(0,0,w,h);
+ var rows=4;
+ for(var ry=0;ry<rows;ry++)for(var rx=0;rx<3;rx++){
+  var x=rx*(w/3)+(ry%2?18:-8),y=ry*(h/rows),sw=w/3-12,sh=h/rows-10;
+  g.fillStyle=pick(["#7c7668","#8a8272","#6e685c","#948a76"]);
+  g.beginPath();g.roundRect(x+5,y+5,sw,sh,14);g.fill();
+  g.fillStyle="rgba(255,248,225,0.16)";
+  g.beginPath();g.roundRect(x+9,y+8,sw-8,sh*0.38,10);g.fill();
+  g.strokeStyle="rgba(30,26,20,0.7)";g.lineWidth=2.4;
+  g.beginPath();g.roundRect(x+5,y+5,sw,sh,14);g.stroke();}
+ speckle(g,w,h,900,["#4c463c","#a29884","#5c6a48"],0.4,2.6);
+},2,2);
+TEX.panelRich=makeTex(256,256,function(g,w,h){
+ g.fillStyle="#7a6750";g.fillRect(0,0,w,h);
+ for(var x=0;x<w;x+=18){g.fillStyle=(x/18)%2?"#7e6c54":"#75624a";g.fillRect(x,0,18,h);}
+ g.fillStyle="rgba(216,171,74,0.20)";
+ for(var y=16;y<h*0.5;y+=30)for(var x2=9;x2<w;x2+=18){
+  g.save();g.translate(x2,y);g.rotate(Math.PI/4);g.fillRect(-3.4,-3.4,6.8,6.8);g.restore();}
+ g.fillStyle="#4a3826";g.fillRect(0,h*0.5,w,10);
+ g.fillStyle="#c39a4a";g.fillRect(0,h*0.5,w,2.4);g.fillRect(0,h*0.5+7.6,w,1.6);
+ for(var px=0;px<2;px++){
+  var bx=14+px*(w/2),bw2=w/2-28,by=h*0.56,bh=h*0.36;
+  g.fillStyle="#5e4c36";g.fillRect(bx,by,bw2,bh);
+  g.strokeStyle="#2e2114";g.lineWidth=5;g.strokeRect(bx,by,bw2,bh);
+  g.strokeStyle="rgba(216,190,140,0.55)";g.lineWidth=2.2;
+  g.strokeRect(bx+7,by+7,bw2-14,bh-14);
+  g.strokeStyle="rgba(46,32,18,0.8)";g.lineWidth=2;
+  g.strokeRect(bx+14,by+14,bw2-28,bh-28);
+  g.fillStyle="rgba(216,171,74,0.5)";
+  [[bx+7,by+7],[bx+bw2-7,by+7],[bx+7,by+bh-7],[bx+bw2-7,by+bh-7]].forEach(function(pt){
+   g.save();g.translate(pt[0],pt[1]);g.rotate(Math.PI/4);g.fillRect(-3,-3,6,6);g.restore();});}
+ g.fillStyle="#3a2a1a";g.fillRect(0,h-14,w,14);
+ g.fillStyle="rgba(216,190,140,0.35)";g.fillRect(0,h-14,w,2);
+ speckle(g,w,h,520,["#5c4a34","#94805e"],0.32,2.4);
+ stains(g,w,h,6,"rgba(30,20,10,0.38)");
+},2.4,1.35);
+TEX.sewerBrick=makeTex(256,256,function(g,w,h){
+ g.fillStyle="#2e3230";g.fillRect(0,0,w,h);
+ var bh=20,bw=52;
+ for(var y=0,row=0;y<h;y+=bh,row++){
+  for(var x=-bw;x<w+bw;x+=bw){
+   var ox=x+(row%2?bw/2:0);
+   g.fillStyle=pick(["#5e4a42","#6b544a","#52423c","#63524a","#4c3e3a"]);
+   g.fillRect(ox+2,y+2,bw-4,bh-4);
+   g.fillStyle="rgba(230,240,225,0.10)";g.fillRect(ox+2,y+2,bw-4,3);
+   g.fillStyle="rgba(20,30,24,0.35)";g.fillRect(ox+2,y+bh-6,bw-4,4);}}
+ for(var s2=0;s2<16;s2++){var sx=rand(0,w),sy=rand(0,h*0.6),sl=rand(40,150);
+  var gr=g.createLinearGradient(0,sy,0,sy+sl);
+  gr.addColorStop(0,"rgba(24,44,32,0.75)");gr.addColorStop(1,"rgba(24,44,32,0)");
+  g.fillStyle=gr;g.fillRect(sx,sy,rand(3,10),sl);}
+ for(var m=0;m<40;m++){g.fillStyle="rgba(72,120,80,"+rand(0.15,0.45)+")";
+  g.beginPath();g.ellipse(rand(0,w),h-rand(0,70),rand(4,14),rand(2,6),0,0,7);g.fill();}
+ speckle(g,w,h,700,["#22261f","#7a6a5c","#3c5244"],0.42,2.6);
+ g.fillStyle="rgba(14,22,18,0.65)";g.fillRect(0,h-20,w,20);
+},2.6,1.5);
+TEX.metalPlate=makeTex(256,256,function(g,w,h){
+ g.fillStyle="#5c564c";g.fillRect(0,0,w,h);
+ for(var py=0;py<2;py++)for(var px=0;px<2;px++){
+  var x=px*128,y=py*128;
+  g.fillStyle=pick(["#655e52","#5a544a","#6e6658","#544e44"]);
+  g.fillRect(x+3,y+3,122,122);
+  g.strokeStyle="rgba(18,16,14,0.9)";g.lineWidth=4;g.strokeRect(x+3,y+3,122,122);
+  g.strokeStyle="rgba(235,225,205,0.18)";g.lineWidth=2;g.strokeRect(x+7,y+7,114,114);
+  g.fillStyle="#332e28";
+  [[16,16],[112,16],[16,112],[112,112],[64,16],[64,112],[16,64],[112,64]].forEach(function(pt){
+   g.beginPath();g.arc(x+pt[0],y+pt[1],5,0,7);g.fill();
+   g.fillStyle="rgba(240,230,210,0.5)";
+   g.beginPath();g.arc(x+pt[0]-1.6,y+pt[1]-1.6,1.8,0,7);g.fill();
+   g.fillStyle="#332e28";});}
+ for(var i=0;i<14;i++){var rx=rand(0,w),ry=rand(0,90);
+  var rg=g.createLinearGradient(0,ry,0,ry+rand(50,150));
+  rg.addColorStop(0,"rgba(140,74,36,0.65)");rg.addColorStop(1,"rgba(140,74,36,0)");
+  g.fillStyle=rg;g.fillRect(rx,ry,rand(2,7),rand(50,150));}
+ speckle(g,w,h,900,["#403a32","#7d7466","#8a5c34"],0.42,2.6);
+ stains(g,w,h,7,"rgba(16,12,10,0.42)");
+},2.2,1.3);
+TEX.floorPlate=makeTex(256,256,function(g,w,h){
+ g.fillStyle="#453f36";g.fillRect(0,0,w,h);
+ for(var py=0;py<2;py++)for(var px=0;px<2;px++){
+  var x=px*128,y=py*128;
+  g.fillStyle=pick(["#4e483e","#463f36","#554d42"]);
+  g.fillRect(x+2,y+2,124,124);
+  g.strokeStyle="rgba(14,12,10,0.9)";g.lineWidth=3;g.strokeRect(x+2,y+2,124,124);
+  g.fillStyle="rgba(230,220,200,0.20)";
+  for(var d=0;d<5;d++)for(var e=0;e<5;e++){
+   g.save();g.translate(x+20+d*22,y+20+e*22);g.rotate(Math.PI/4);
+   g.fillRect(-4,-1.6,8,3.2);g.restore();}
+  g.fillStyle="#2c2822";
+  [[12,12],[116,12],[12,116],[116,116]].forEach(function(pt){
+   g.beginPath();g.arc(x+pt[0],y+pt[1],4.4,0,7);g.fill();});}
+ speckle(g,w,h,800,["#332e28","#6b6152","#7a522c"],0.4,2.6);
+ stains(g,w,h,8,"rgba(12,10,8,0.45)");
+},14,14);
+TEX.wetStone=makeTex(256,256,function(g,w,h){
+ g.fillStyle="#39413e";g.fillRect(0,0,w,h);
+ for(var y=0;y<4;y++)for(var x=0;x<4;x++){
+  g.fillStyle=pick(["#454f4a","#3e4742","#4c554e","#363e3a"]);
+  g.fillRect(x*64+2,y*64+2,60,60);
+  g.fillStyle="rgba(200,235,215,0.10)";g.fillRect(x*64+2,y*64+2,60,7);}
+ speckle(g,w,h,1000,["#262c2a","#5c6a62","#44604e"],0.42,2.6);
+ stains(g,w,h,10,"rgba(14,26,20,0.5)");
+ for(var m=0;m<30;m++){g.fillStyle="rgba(80,130,92,"+rand(0.12,0.4)+")";
+  g.beginPath();g.ellipse(rand(0,w),rand(0,h),rand(4,13),rand(2,5),0,0,7);g.fill();}
+},14,14);
+TEX.ceilPanel=makeTex(256,256,function(g,w,h){
+ g.fillStyle="#5c4c3a";g.fillRect(0,0,w,h);
+ for(var y=0;y<2;y++)for(var x=0;x<2;x++){
+  g.strokeStyle="#33261a";g.lineWidth=6;g.strokeRect(x*128+8,y*128+8,112,112);
+  g.strokeStyle="rgba(216,190,140,0.45)";g.lineWidth=2.4;
+  g.strokeRect(x*128+18,y*128+18,92,92);
+  g.strokeStyle="rgba(51,38,26,0.8)";g.lineWidth=2;
+  g.strokeRect(x*128+30,y*128+30,68,68);
+  g.fillStyle="rgba(216,171,74,0.55)";
+  g.save();g.translate(x*128+64,y*128+64);g.rotate(Math.PI/4);
+  g.fillRect(-7,-7,14,14);g.restore();}
+ speckle(g,w,h,520,["#453626","#75624a"],0.34,2.4);
+ stains(g,w,h,6,"rgba(26,18,10,0.4)");
+},10,10);
+var _paintTexCache={};
+function paintingTex(variant){
+ var k=variant%4;
+ if(_paintTexCache[k])return _paintTexCache[k];
+ var t=makeTex(160,208,function(g,w,h){
+  var skies=[["#2c3450","#7a5a44"],["#1e2e2a","#5c6a4a"],["#3a2438","#8a4a3a"],["#24303e","#6a7a8a"]][k];
+  var gr=g.createLinearGradient(0,0,0,h);
+  gr.addColorStop(0,skies[0]);gr.addColorStop(0.62,skies[1]);gr.addColorStop(1,"#1c1610");
+  g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.fillStyle="#e8e2cc";g.beginPath();g.arc(w*0.72,h*0.2,13,0,7);g.fill();
+  g.fillStyle=skies[0];g.beginPath();g.arc(w*0.78,h*0.17,11,0,7);g.fill();
+  g.fillStyle="rgba(16,14,20,0.92)";
+  g.beginPath();g.moveTo(0,h*0.66);
+  for(var x=0;x<=w;x+=16)g.lineTo(x,h*0.62+Math.sin(x*0.06+k)*12);
+  g.lineTo(w,h);g.lineTo(0,h);g.fill();
+  /* 遠處火車剪影與車窗 */
+  g.fillStyle="#0e0c12";g.fillRect(w*0.12,h*0.7,w*0.76,h*0.09);
+  g.fillStyle="#f2c877";
+  for(var i=0;i<7;i++)g.fillRect(w*0.17+i*w*0.1,h*0.725,w*0.055,h*0.04);
+  g.fillStyle="rgba(10,8,12,0.95)";
+  for(var t2=0;t2<9;t2++){var tx=rand(0,w),th=rand(26,58);
+   g.fillRect(tx-1.5,h-th*0.4,3,th*0.4);
+   g.beginPath();g.moveTo(tx-th*0.26,h-th*0.38);g.lineTo(tx,h-th);
+   g.lineTo(tx+th*0.26,h-th*0.38);g.fill();}
+  speckle(g,w,h,260,["#0e0c10","#c8b890"],0.28,2);
+  stains(g,w,h,5,"rgba(12,8,6,0.42)");
+ });
+ _paintTexCache[k]=t;return t;
+}
+function uvScaleMesh(mesh,sx,sy){
+ var uv=mesh.geometry&&mesh.geometry.attributes.uv;
+ if(!uv)return mesh;
+ for(var i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*sx,uv.getY(i)*sy);
+ uv.needsUpdate=true;return mesh;
+}
+
 /* 色彩正確轉換的材質（避免深紅變粉紅）：關卡建築專用 */
 var _matCCache={};
 function matC(color,rough,metal,tex,emissive,ei){
@@ -1781,13 +1970,40 @@ function makeChandelier(parent,cx,ceilY,cz,scale,lightColor){
  return cg;
 }
 
+/* v11 預建重用：名字牌貼圖快取、角色換裝只改材質顏色不重建 rig，
+   場景燈光總數恆定，生成/加入/換裝不觸發 shader 重編譯 */
+var _nameTexCache={};
+function recolorRig(refs,outfitIdx){
+ if(!refs||!refs.mats)return refs;
+ var o=OUTFITS[((outfitIdx||0)%OUTFITS.length+OUTFITS.length)%OUTFITS.length];
+ function setC(mat,hex,mult){
+  if(!mat)return;
+  var c=new THREE.Color(hex);
+  if(mult)c.multiplyScalar(mult);
+  mat.color.copy(c.convertSRGBToLinear());
+ }
+ setC(refs.mats.coat,o.coat);setC(refs.mats.hood,o.hood);
+ setC(refs.mats.scarf,o.scarf);setC(refs.mats.pants,o.pants);
+ setC(refs.mats.pack,o.pack);setC(refs.mats.trim,o.trim);
+ setC(refs.mats.beak,o.beak,0.55);
+ setC(refs.mats.coatDark,o.coat,0.78);
+ setC(refs.mats.hoodDark,o.hood,0.8);
+ refs.outfit=outfitIdx||0;
+ return refs;
+}
 function nameSprite(name,color){
  var c=document.createElement("canvas");c.width=256;c.height=56;
  var g=c.getContext("2d");
  g.font="700 30px 'Microsoft JhengHei','微軟正黑體','Noto Sans TC',sans-serif";g.textAlign="center";g.textBaseline="middle";
  g.shadowColor="rgba(0,0,0,0.95)";g.shadowBlur=6;g.shadowOffsetY=2;
  g.fillStyle=color||"#e8d9ae";g.fillText(name,128,28);
- var t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+ var _nk=name+"|"+(color||"");
+ var t=_nameTexCache[_nk];
+ if(!t){t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+  if(Object.keys(_nameTexCache).length>24){
+   var _ok=Object.keys(_nameTexCache)[0];
+   _nameTexCache[_ok].dispose();delete _nameTexCache[_ok];}
+  _nameTexCache[_nk]=t;}
  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));
  sp.scale.set(1.5,0.33,1);
  return sp;
@@ -2971,6 +3187,19 @@ function startRide(kind){
 }
 function finishRide(){
  var kind=RIDE.kind;RIDE=null;
+ /* 停靠精確對齊月台缺口（防任何累積偏移讓車門錯位出不了車）：
+    殘差連同玩家/隊友/鏡頭一起平移，畫面上只是停穩瞬間的微調 */
+ var _fx=kind==="out"?EXP_OX:0,_fz=kind==="out"?20.35:-12.6;
+ var _dx=_fx-TRAIN.group.position.x,_dz=_fz-TRAIN.group.position.z;
+ if(Math.abs(_dx)>0.001||Math.abs(_dz)>0.001){
+  shiftTrain(_dx,_dz);
+  G.pos.x+=_dx;G.pos.z+=_dz;
+  Object.keys(remotes).forEach(function(_rid){var _r=remotes[_rid];
+   if(_r.trx!=null||insideTrainAt(_r.zone,_r.pos.x,_r.pos.z)){
+    _r.pos.x+=_dx;_r.pos.z+=_dz;_r.tx+=_dx;_r.tz+=_dz;}});
+  camPos.x+=_dx;camPos.z+=_dz;camTargetS.x+=_dx;camTargetS.z+=_dz;
+  if(player)player.group.position.copy(G.pos);
+ }
  TRAIN.moving=false;TRAIN.speed=0;
  TRAIN.group.rotation.x=0;TRAIN.group.position.y=-0.92;
  if(TRAIN.lever)TRAIN.lever.rotation.z=0;
@@ -2978,7 +3207,7 @@ function finishRide(){
  setGateCols(TRAIN.zone,false);
  SFX.whistle(2.0,0.85);SFX.bell();steamBoost=0.7;
  if(kind==="out")arriveExpedition();
- else{G.phase="carriage";settleRun();updateObjective();netSendState(true);}
+ else{if(_isTouch&&typeof LVL!=="undefined")_disposeGeo(LVL.group);G.phase="carriage";settleRun();updateObjective();netSendState(true);}
 }
 function updateRide(dt){
  if(!RIDE||!TRAIN)return;
@@ -3009,8 +3238,13 @@ function updateRide(dt){
  if(!RIDE.swapped&&RIDE.dist>=72){
   RIDE.swapped=true;
   var tx,tz,nz;
-  if(RIDE.kind==="out"){tx=EXP_OX+72;tz=20.35;nz="expedition";}
-  else{tx=-72;tz=-12.6;nz="station";}
+  /* 換區落點要扣掉這一幀跨過 72m 的 overshoot：舊版固定傳送到
+     目的地±72m，overshoot（手機掉幀時一幀可達 0.6m 以上）全變成
+     停靠偏移，車門與月台缺口錯位、玩家被月台邊緣碰撞擋在踏板上
+     出不了火車。落點=終點-方向×剩餘距離，到站精確對齊缺口 */
+  var _rem=RIDE.total-RIDE.dist;
+  if(RIDE.kind==="out"){tx=EXP_OX-RIDE.dir*_rem;tz=20.35;nz="expedition";}
+  else{tx=0-RIDE.dir*_rem;tz=-12.6;nz="station";}
   var sdx=tx-TRAIN.group.position.x,sdz=tz-TRAIN.group.position.z;
   shiftTrain(sdx,sdz,nz);
   TRAIN.platformSide=nz==="expedition"?-1:1;
@@ -3028,8 +3262,8 @@ function updateRide(dt){
 
 /* ---------- 中央車站重製：真文字招牌 / 穹頂 / 三軌 / 細節 ---------- */
 function textPlate(parent,x,y,z,w,h,main,sub,ry,serif){
- var cv=document.createElement("canvas");cv.width=1024;
- cv.height=Math.max(96,Math.round(1024*h/w));
+ var cv=document.createElement("canvas");cv.width=_isTouch?512:1024;
+ cv.height=Math.max(48,Math.round(cv.width*h/w));
  var g=cv.getContext("2d"),W=cv.width,H=cv.height;
  g.fillStyle="#1d150e";g.fillRect(0,0,W,H);
  g.strokeStyle="#c39a4a";g.lineWidth=7;g.strokeRect(12,12,W-24,H-24);
@@ -3044,7 +3278,7 @@ function textPlate(parent,x,y,z,w,h,main,sub,ry,serif){
  if(sub){try{g.letterSpacing="4px";}catch(e){}
   g.font="700 "+(H*0.20)+"px 'Cinzel','Microsoft JhengHei','微軟正黑體','Noto Sans TC',sans-serif";g.fillStyle="#b7a582";
   g.fillText(sub,W/2,H*0.74);}
- var t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;
+ var t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=_isTouch?2:8;
  var grp=new THREE.Group();grp.position.set(x,y,z);grp.rotation.y=ry||0;parent.add(grp);
  box(grp,0,0,-0.045,w+0.12,h+0.12,0.07,M.iron,{shadow:false});
  plane(grp,0,0,0.005,w,h,new THREE.MeshStandardMaterial({map:t,roughness:0.82,
@@ -3079,7 +3313,7 @@ function departuresBoard(parent,x,y,z,ry){
   g.fillStyle=r[2]==="BOARDING"?"#9ad8a8":"#b7a582";
   g.textAlign="right";g.fillText(r[2],954,yy);
  });
- var t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;
+ var t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=_isTouch?2:8;
  var grp=new THREE.Group();grp.position.set(x,y,z);grp.rotation.y=ry||0;parent.add(grp);
  box(grp,0,0,-0.06,4.7,2.95,0.1,M.woodDark,{shadow:false});
  plane(grp,0,0,0.005,4.5,2.81,new THREE.MeshStandardMaterial({map:t,roughness:0.85,
@@ -6286,128 +6520,60 @@ function animateMonster(m,dt){
   r.lanternG.rotation.x=Math.sin(ph*1.15)*0.16*(0.3+moveK);
   r.lanternG.rotation.z=Math.sin(ph*0.85)*0.12;
  }
- r.group.position.y=m.pos.y;
+ if(m.pos)r.group.position.y=m.pos.y; /* 木頭假人曾傳缺 pos 的假物件，每幀拋錯凍結主迴圈 */
 }
 
 
 /* ---------- 12 關設定：各自獨立的建築語言/空間/家具/照明/音效 ---------- */
 var LEVELS=[
-{id:"hotel",rn:6,rs:5,en:"THE GRAND HOTEL",zh:"廢棄大飯店",diff:1,topo:"ring",W:56,D:42,fh:5.2,floors:3,basement:true,
- theme:"hotel",facade:"columns",roof:"mansard",quota:170,docs:2,timer:460,mimic:true,event:"silhouettes",amb:"piano",
+{id:"garden1",en:"HEDGE GARDEN I",zh:"後花園迷宮・一",diff:1,topo:"maze",W:39,D:39,fh:4.2,floors:1,basement:false,
+ theme:"garden",quota:120,docs:1,timer:420,mimic:true,amb:"echo",
+ pal:{wall:0x3d6032,wallIn:0x4a703c,floor:0x5a5a4c,trim:0x8a9a6a,accent:0x2a3a5c,ceil:0x1a2233},
+ light:{c:0xbdd2ff,flicker:0.15},hall:"樹籬入口",
+ maze:{n:13,cell:3.0,seed:101,loops:6,pairs:0},
+ obj:"穿過樹籬迷宮，找到出口拉桿與紀錄",rooms:{0:["後花園迷宮"]}},
+{id:"garden2",en:"HEDGE GARDEN II",zh:"後花園迷宮・二",diff:2,topo:"maze",W:45,D:45,fh:4.2,floors:1,basement:false,
+ theme:"garden",quota:160,docs:2,timer:450,mimic:true,amb:"echo",
+ pal:{wall:0x37582e,wallIn:0x446838,floor:0x545448,trim:0x7d8f60,accent:0x24324e,ceil:0x161e2e},
+ light:{c:0xaec6f2,flicker:0.2},hall:"樹籬入口",
+ maze:{n:15,cell:3.0,seed:202,loops:5,pairs:0},
+ obj:"霧裡的樹籬更深了，靠噴泉與雕像辨向",rooms:{0:["後花園迷宮"]}},
+{id:"corridor1",en:"CORRIDOR MAZE I",zh:"走廊迷宮・一",diff:3,topo:"maze",W:51,D:51,fh:4.2,floors:1,basement:false,
+ theme:"corridor",quota:200,docs:2,timer:480,mimic:true,amb:"clock",
  pal:{wall:0x8a7a68,wallIn:0x9a8a76,floor:0x5c4632,trim:0xc39a4a,accent:0x57101a,ceil:0x4a3c30},
- light:{c:0xffb85c,flicker:0.35},hall:"雙層挑高接待大廳",
- monsters:["silent","watcher","crawler","mimicMon"],boss:"grandMatron",count:5,
- obj:"搜尋飯店紀錄、蒐集物資，開啟撤離",
- rooms:{b:["地下廚房","洗衣房","酒窖儲藏","員工更衣室","鍋爐間","儲藏室"],
-  0:["豪華餐廳","酒吧","宴會廳","管理辦公室","行李房","貴賓休息室"],
-  1:["客房 201","客房 202","豪華客房 203","客房 204","客房 205","豪華客房 206"],
-  2:["客房 301","豪華客房 302","客房 303","客房 304","經理套房","客房 306"]}},
-{id:"hospital",rn:5,rs:4,en:"ST. MERCY HOSPITAL",zh:"廢棄醫院",diff:2,topo:"ward",W:58,D:40,fh:4.9,floors:3,basement:true,
- theme:"hospital",facade:"grid",roof:"flat",quota:200,docs:3,timer:470,mimic:true,event:"plates",amb:"monitor",
- pal:{wall:0x7e8a8a,wallIn:0xa8b0aa,floor:0x5e6a66,trim:0x9ab8b0,accent:0x5e1f1c,ceil:0x3e4644},
- light:{c:0xcfe8e2,flicker:0.85},hall:"急診大廳",
- monsters:["wardkeeper","crawler","nurseWraith","faceless"],boss:"plagueSurgeon",count:4,
- obj:"尋找醫療檔案、恢復部分電力，取得通行資料",
- rooms:{b:["地下醫療倉庫","設備控制室","太平間","藥品儲藏","洗衣消毒室","檔案地窖"],
-  0:["掛號櫃台","候診區","檢查室","護理站","急診病房","醫師辦公室"],
-  1:["病房 201","病房 202","手術室","醫療器材室","病房 205","護理站"],
-  2:["病房 301","隔離病房","檔案室","醫師辦公室","檢查室","病房 306"]}},
-{id:"academy",rn:4,rs:4,en:"BLACKWOOD ACADEMY",zh:"廢棄學校",diff:3,topo:"quad",W:56,D:44,fh:5.0,floors:3,basement:true,
- theme:"school",facade:"arched",roof:"gable",quota:220,docs:3,timer:480,mimic:true,event:"desks",amb:"bell",
- pal:{wall:0x7a5c48,wallIn:0x9a8c74,floor:0x5e4c36,trim:0x8a6a42,accent:0x2e4a3a,ceil:0x443a2e},
- light:{c:0xffd9a0,flicker:0.55},hall:"入口大廳",
- monsters:["blackboard","mimicMon","wanderer"],boss:"headmistress",
- obj:"尋找校務文件、恢復校內電力，開啟主要出口",
- rooms:{b:["地下儲藏室","體育器材室","鍋爐房","舊檔案室","清潔用品室","地下通道"],
-  0:["普通教室","圖書館","教師辦公室","禮堂","音樂教室","獎盃陳列室"],
-  1:["普通教室","電腦教室","自然實驗室","化學教室","普通教室","校長室"],
-  2:["普通教室","美術教室","圖書閱覽室","實驗準備室","普通教室","天文教室"]}},
-{id:"arcade",rn:3,rs:3,en:"GRAND ARCADE",zh:"廢棄百貨公司",diff:4,topo:"atrium",W:58,D:44,fh:5.4,floors:3,basement:true,
- theme:"mall",facade:"glass",roof:"skylight",quota:260,docs:3,timer:500,mimic:true,event:"mannequins",amb:"chime",
- pal:{wall:0x8a7c72,wallIn:0xb0a294,floor:0x6a5e52,trim:0xd8b878,accent:0x6e2438,ceil:0x4c4238},
- light:{c:0xffe2b0,flicker:0.4},hall:"中央中庭",
- monsters:["watcher","husk","mannequinStalker","tracker"],count:4,
- obj:"尋找商場控制中心、恢復電力，取得出口通行資料",
- rooms:{b:["地下超市","倉庫","貨物電梯區","員工休息室","冷藏庫","管理辦公室"],
-  0:["服飾店","精品店","電器店","玩具店","美食街","服務櫃台"],
-  1:["服飾店","鞋店","珠寶店","書店","咖啡廳","精品店"],
-  2:["家具店","電器店","玩具店","美食街","電影售票廳","管理辦公室"]}},
-{id:"museum",rn:4,rs:4,en:"MUSEUM OF HISTORY",zh:"自然歷史博物館",diff:5,topo:"enfilade",W:58,D:46,fh:6.2,floors:2,basement:true,
- theme:"museum",facade:"columns",roof:"dome",quota:300,docs:3,timer:520,mimic:true,event:"statues",amb:"echo",
- pal:{wall:0x8a8074,wallIn:0xa89c88,floor:0x65584a,trim:0xc8a86a,accent:0x3a4a5a,ceil:0x40382e},
- light:{c:0xffe8c0,flicker:0.25},hall:"恐龍骨骼展廳",
- monsters:["statue","glassman","faceless","fossilBeast"],
- obj:"取得收藏品紀錄、搜尋封閉展覽區，完成資料收集",
- rooms:{b:["地下檔案室","收藏品倉庫","修復工作室","標本儲藏","研究室","設備室"],
-  0:["古文明展廳","動物標本展廳","礦物展廳","歷史文物展區","工作人員櫃台","紀念品店"],
-  1:["天文展示室","化石展廳","古代雕像廳","研究室","收藏品倉庫","觀景迴廊"]}},
-{id:"ironworks",rn:3,rs:3,en:"IRONWORKS",zh:"廢棄工廠",diff:6,topo:"factory",W:60,D:46,fh:7.0,floors:2,basement:true,
- theme:"factory",facade:"industrial",roof:"sawtooth",quota:330,docs:3,timer:540,mimic:true,event:"conveyor",amb:"machine",
- pal:{wall:0x6e5c50,wallIn:0x7e7268,floor:0x4c4640,trim:0xb87333,accent:0x6e2c16,ceil:0x322c28},
- light:{c:0xffc478,flicker:0.5},hall:"巨型生產大廳",
- monsters:["mech","boilerBrute","tracker","experiment"],boss:"ironColossus",count:5,
- obj:"恢復部分設備運作、搜尋控制資料，開啟運輸出口",
- rooms:{b:["地下設備室","燃料儲藏","維修地道","廢料處理","泵房","工具倉庫"],
-  0:["加工區","輸送帶區","機械維修室","鍋爐房","裝卸區","倉庫"],
-  1:["控制室","廠務辦公室","金屬走道平台","檢驗室","零件倉庫","休息室"]}},
-{id:"sector09",rn:3,rs:3,en:"SECTOR 09",zh:"地下研究所",diff:7,topo:"lab",W:56,D:44,fh:4.8,floors:2,basement:true,
- theme:"lab",facade:"slit",roof:"flat",quota:370,docs:4,timer:560,mimic:true,event:"monitors",amb:"lab",
- pal:{wall:0x5e6a72,wallIn:0x8a969e,floor:0x424a50,trim:0x7dd8c8,accent:0x2a6a7d,ceil:0x2c3438},
- light:{c:0xbfe8e0,flicker:0.65},hall:"接待與監控大廳",
- monsters:["experiment","clone","monitor"],
- obj:"搜尋研究資料、解鎖封閉區域，找到中央控制室",
- rooms:{b:["深層異常研究區","隔離區","實驗設備室","樣本冷藏庫","檔案中心","中央控制室"],
-  0:["監控中心","研究實驗室","玻璃觀察室","研究員辦公室","接待區","設備室"],
-  1:["研究實驗室","玻璃觀察室","檔案中心","研究員辦公室","會議室","隔離觀察區"]}},
-{id:"prison",rn:11,rs:11,en:"BLACKGATE PRISON",zh:"廢棄監獄",diff:7.5,topo:"cells",W:58,D:44,fh:4.8,floors:3,basement:true,
- theme:"prison",facade:"slit",roof:"flat",quota:400,docs:4,timer:580,mimic:true,event:"blackout",amb:"chains",
- pal:{wall:0x6a6258,wallIn:0x847c70,floor:0x4e4a44,trim:0x8a8f96,accent:0x5a1e1e,ceil:0x322e2a},
- light:{c:0xffd9a0,flicker:0.7},hall:"中央牢房大廳",
- monsters:["darkguard","wanderer","silent","inmate"],
- obj:"找到控制室、解鎖指定區域，完成撤離條件",
- rooms:{b:["地下禁閉區","設備室","刑具儲藏","檔案室","鍋爐房","舊牢房"],
-  0:["入口檢查區","行政辦公室","訪客室","鑰匙管理室","管理中心","醫務室"],
-  1:["牢房區 A","監視走道","牢房區 B","圖書室","洗衣房","管理辦公室"],
-  2:["牢房區 C","監視走道","牢房區 D","隔離牢房","儲藏室","瞭望室"]}},
-{id:"opera",rn:5,rs:4,en:"THE ROYAL OPERA",zh:"廢棄歌劇院",diff:8,topo:"theatre",W:56,D:46,fh:6.0,floors:3,basement:true,
- theme:"opera",facade:"marquee",roof:"dome",quota:440,docs:4,timer:600,mimic:true,event:"stage",amb:"opera",
- pal:{wall:0x7d6a58,wallIn:0x9a8266,floor:0x54382c,trim:0xd8ab4a,accent:0x57101a,ceil:0x3c2e24},
- light:{c:0xffd9a0,flicker:0.3},hall:"大型觀眾席與主舞台",
- monsters:["mimicMon","reflection","watcher"],boss:"operaDiva",
- obj:"探索後台與包廂、取得演出紀錄，啟動撤離",
- rooms:{b:["地下設備室","道具倉庫","服裝儲藏","樂器庫","舞台機關室","儲藏室"],
-  0:["售票區","演員化妝室","服裝室","後台走廊","貴賓休息室","道具室"],
-  1:["二樓包廂","化妝室","服裝室","休息廳","排練室","道具倉庫"],
-  2:["三樓觀眾席","包廂","燈光控制室","排練室","收藏室","辦公室"]}},
-{id:"estate",rn:4,rs:3,en:"ASHFORD ESTATE",zh:"古老莊園",diff:8.5,topo:"manor",W:56,D:44,fh:5.4,floors:3,basement:true,
- theme:"estate",facade:"gothic",roof:"gable",quota:480,docs:4,timer:620,mimic:true,event:"portraits",amb:"clock",
- pal:{wall:0x6e5a4c,wallIn:0x8a7460,floor:0x4e3a2c,trim:0xb08a4a,accent:0x3a2c4a,ceil:0x382c24},
- light:{c:0xffc478,flicker:0.45},hall:"中央大廳",
- monsters:["statue","faceless","mimicMon","butler"],
- obj:"探索莊園房間、取得家族紀錄，開啟隱藏儲藏室",
- rooms:{b:["地下酒窖","隱藏儲藏室","僕人房","廚房地窖","燃料室","舊檔案室"],
-  0:["大型宴會廳","客廳","餐廳","私人圖書館","收藏室","玄關休息室"],
-  1:["主臥室","臥室","書房","收藏室","客房","音樂室"],
-  2:["閣樓臥室","臥室","儲藏室","兒童房","觀星室","僕人房"]}},
-{id:"shelter",rn:4,rs:4,en:"SHELTER 17",zh:"地下避難設施",diff:9,topo:"bunker",W:58,D:44,fh:4.8,floors:2,basement:true,
- theme:"shelter",facade:"bunker",roof:"flat",quota:530,docs:4,timer:640,mimic:true,event:"phases",amb:"shelter",
- pal:{wall:0x5e6058,wallIn:0x7a7c72,floor:0x44463e,trim:0xc8a83a,accent:0x6e201c,ceil:0x2e302a},
- light:{c:0xffe0b0,flicker:0.6},hall:"中央指揮大廳",
- monsters:["mech","clone","tracker"],
- obj:"恢復發電機、取得指揮紀錄，開啟深層封閉區",
- rooms:{b:["深層封閉區","發電機房","物資倉庫","設備維修區","水處理室","檔案室"],
-  0:["入口檢查區","生活區","住宿區","通訊室","醫療室","餐廳"],
-  1:["中央指揮中心","控制中心","通訊室","住宿區","物資倉庫","監控室"]}},
-{id:"void",rn:7,rs:6,en:"THE VOID",zh:"異常建築核心",diff:10,topo:"void",W:60,D:48,fh:7.0,floors:3,basement:true,
- theme:"void",facade:"void",roof:"void",quota:600,docs:5,timer:700,mimic:true,event:"voidshift",amb:"void",
- pal:{wall:0x4a4454,wallIn:0x655e72,floor:0x38323e,trim:0xb88aff,accent:0x5e1e42,ceil:0x241e2c},
- light:{c:0xc8b0ff,flicker:0.8},hall:"巨大環形中庭",
- monsters:["corewatcher","clone","doorman"],boss:"voidHerald",
- obj:"完成核心區域探索、啟動最終撤離流程，返回火車",
- rooms:{b:["不可能存在的房間","重複房間","中央控制室","異常檔案室","深層核心","鏡像房間"],
-  0:["巨型接待大廳","異常會議室","重複房間","觀察室","控制室","等待室"],
-  1:["重複房間","異常會議室","不可能存在的房間","觀察室","檔案室","等待室"],
-  2:["最終核心大廳","中央控制室","重複房間","異常會議室","核心觀察室","出口房間"]}}
+ light:{c:0xffb85c,flicker:0.35},hall:"走廊入口",
+ maze:{n:17,cell:3.0,seed:303,loops:5,pairs:0},
+ obj:"無盡走廊與畫框，找出口拉桿與紀錄",rooms:{0:["走廊迷宮"]}},
+{id:"corridor2",en:"CORRIDOR MAZE II",zh:"走廊迷宮・二",diff:4.5,topo:"maze",W:57,D:57,fh:4.2,floors:1,basement:false,
+ theme:"corridor",quota:240,docs:3,timer:510,mimic:true,amb:"clock",
+ pal:{wall:0x7d6c5c,wallIn:0x8d7c68,floor:0x543e2c,trim:0xb8903f,accent:0x4a0e16,ceil:0x40342a},
+ light:{c:0xffa84e,flicker:0.45},hall:"走廊入口",
+ maze:{n:19,cell:3.0,seed:404,loops:4,pairs:0},
+ obj:"畫框裡的人好像換了位置，別回頭太久",rooms:{0:["走廊迷宮"]}},
+{id:"sewer1",en:"SEWER MAZE I",zh:"下水道迷宮・一",diff:6,topo:"maze",W:63,D:63,fh:4.2,floors:1,basement:false,
+ theme:"sewer",quota:290,docs:3,timer:540,mimic:true,amb:"chains",
+ pal:{wall:0x4a5548,wallIn:0x5a6858,floor:0x3c4440,trim:0x6a7a68,accent:0x1e3a2a,ceil:0x2a322c},
+ light:{c:0x8fe8a8,flicker:0.6},hall:"下水道入口",
+ maze:{n:21,cell:3.0,seed:505,loops:4,pairs:0},
+ obj:"磚拱與水聲之間，找出口拉桿與紀錄",rooms:{0:["下水道迷宮"]}},
+{id:"sewer2",en:"SEWER MAZE II",zh:"下水道迷宮・二",diff:7,topo:"maze",W:69,D:69,fh:4.2,floors:1,basement:false,
+ theme:"sewer",quota:340,docs:3,timer:570,mimic:true,amb:"chains",
+ pal:{wall:0x42503f,wallIn:0x52624e,floor:0x363e3a,trim:0x5f705c,accent:0x18301f,ceil:0x242c26},
+ light:{c:0x7dde96,flicker:0.75},hall:"下水道入口",
+ maze:{n:23,cell:3.0,seed:606,loops:3,pairs:0},
+ obj:"水裡的倒影比你慢半拍，繼續走",rooms:{0:["下水道迷宮"]}},
+{id:"mech1",en:"MECHANICAL MAZE I",zh:"機械迷宮・一",diff:8.5,topo:"maze",W:75,D:75,fh:4.2,floors:1,basement:false,
+ theme:"mech",quota:400,docs:4,timer:600,mimic:true,amb:"machine",
+ pal:{wall:0x5c5348,wallIn:0x6e6455,floor:0x454038,trim:0xb87333,accent:0x6e2c16,ceil:0x322c28},
+ light:{c:0xff9a3c,flicker:0.4},hall:"機械入口",
+ maze:{n:25,cell:3.0,seed:707,loops:4,pairs:6,wallEvery:30},
+ obj:"牆會移動——去程的路，回程可能不見",rooms:{0:["機械迷宮"]}},
+{id:"mech2",en:"MECHANICAL MAZE II",zh:"機械迷宮・二",diff:10,topo:"maze",W:75,D:75,fh:4.2,floors:1,basement:false,
+ theme:"mech",quota:470,docs:4,timer:630,mimic:true,amb:"machine",
+ pal:{wall:0x524a40,wallIn:0x62584c,floor:0x3e3933,trim:0xc47a38,accent:0x5e2412,ceil:0x2b2622},
+ light:{c:0xff8a2e,flicker:0.55},hall:"機械入口",
+ maze:{n:25,cell:3.0,seed:808,loops:2,pairs:9,wallEvery:24},
+ obj:"齒輪聲響起時，記住隊友在哪一側",rooms:{0:["機械迷宮"]}}
 ];
 
 
@@ -6427,15 +6593,16 @@ function groundAt(x,z,curY){
   if(lx>=r.x1&&lx<=r.x2&&z>=r.z1&&z<=r.z2){
    var t=r.axis==="x"?(lx-r.x1)/(r.x2-r.x1):(z-r.z1)/(r.z2-r.z1);
    var y=r.y0+(r.y1-r.y0)*clamp(t,0,1);
-   /* 疊置梯段在落點等距：優先水平/上行的一段，
-      否則永遠被吸到下行段、爬不上上一層 */
-   if(y<=curY+0.85){
-    var up=y>=curY-0.12,upBest=rampBest!==null&&rampBest>=curY-0.12;
-    if(rampBest===null||(up&&!upBest)||
-     (up===upBest&&Math.abs(y-curY)<Math.abs(rampBest-curY)))
-     rampBest=y;}}}
+   /* 疊置梯段選離目前高度最近的一段：舊版 y>curY+0.85 就排除，
+      爬樓時 y 上升稍落後斜坡，上行段被排除、改選下行段，
+      人就掉到下一層梯段（樓梯用不了）。最近段永遠是腳下那段 */
+   if(rampBest===null||
+    Math.abs(y-curY)<Math.abs(rampBest-curY)-0.01||
+    (Math.abs(Math.abs(y-curY)-Math.abs(rampBest-curY))<=0.01&&y>rampBest))
+    rampBest=y;}}
+ /* 上行斜坡優先於腳下樓板：樓板沒挖洞時斜坡永遠輸給樓板 */
  if(rampBest!==null&&(best===null||
-  Math.abs(rampBest-curY)<=Math.abs(best-curY)+0.01))best=rampBest;
+  Math.abs(rampBest-curY)<=Math.abs(best-curY)+0.6))best=rampBest;
  if(best===null){ /* 墜落：找下方最高樓板 */
   for(var k=0;k<LVL.slabs.length;k++){var s2=LVL.slabs[k];
    if(inSlab(s2))
@@ -6545,6 +6712,7 @@ function mergeLevelStatic(){
  (ev.floaters||[]).forEach(function(fl){mark(fl.mesh);});
  (ev.mannequins||[]).forEach(function(mn){mark(mn.group);});
  (ev.statues||[]).forEach(mark);
+ (ev.mazePanels||[]).forEach(mark);
  (ev.silhouettes||[]).forEach(mark);
  LVL.rooms.forEach(function(r){if(r.deskGroup)mark(r.deskGroup);});
  var containers=LVL.floorGroups.map(function(fg){
@@ -6667,6 +6835,8 @@ function mergeLevelStatic(){
    if(geo.boundingSphere){
     merged.userData.wx=EXP_OX+geo.boundingSphere.center.x;
     merged.userData.wz=geo.boundingSphere.center.z;
+    merged.userData.wy=geo.boundingSphere.center.y;
+    merged.userData.f=cont.f;
     LVL.chunkCull.push(merged);}
    b.items.forEach(function(it){
     if(it.o.parent)it.o.parent.remove(it.o);
@@ -7009,7 +7179,1053 @@ function layoutFloor(cfg,fi,isGround,rng){
  return{rooms:rooms,opens:opens,hall:hall};
 }
 
+
+/* ============================================================
+   v10 迷宮版：後花園／走廊／下水道／機械迷宮（每種 2 關，共 8 關）
+   程序生成（recursive backtracker＋固定種子）＋BFS 保證起點→出口有路；
+   死路放搜刮/紀錄，地標辨向，出口拉桿撤離。
+   怪物只剩木頭假人（凍結/18m/降速/格網尋路）與偽人。
+   機械迷宮專屬：成對移動牆段滑動換位（預警/緩慢滑動/不夾人/
+   BFS 驗證仍有路/host 權威同步），去回程路徑可能不同、可能分隔隊友。
+   ============================================================ */
+function mazeWallPresent(mz,key,override){
+ var pr=mz.pairByEdge[key];
+ if(pr){
+  var st=(override&&override.pair===pr)?override.state:pr.state;
+  return key===pr.a?st===1:st===0;
+ }
+ return !!mz.walls[key];
+}
+function mazeNeighbors(mz,r,c,override){
+ var out=[];
+ if(r>0&&!mazeWallPresent(mz,"S:"+(r-1)+":"+c,override))out.push([r-1,c]);
+ if(r<mz.n-1&&!mazeWallPresent(mz,"S:"+r+":"+c,override))out.push([r+1,c]);
+ if(c>0&&!mazeWallPresent(mz,"E:"+r+":"+(c-1),override))out.push([r,c-1]);
+ if(c<mz.n-1&&!mazeWallPresent(mz,"E:"+r+":"+c,override))out.push([r,c+1]);
+ return out;
+}
+function mazeBfs(mz,sr,sc,override){
+ var dist={},q=[[sr,sc]],qh=0;dist[sr+","+sc]=0;
+ while(qh<q.length&&qh<4000){
+  var cur=q[qh++],d=dist[cur[0]+","+cur[1]];
+  var nbs=mazeNeighbors(mz,cur[0],cur[1],override);
+  for(var i=0;i<nbs.length;i++){
+   var k=nbs[i][0]+","+nbs[i][1];
+   if(!(k in dist)){dist[k]=d+1;q.push(nbs[i]);}
+  }
+ }
+ return dist;
+}
+function mazeCellOf(mz,x,z){ /* 世界座標 -> 格子（x 為 EXP_OX 相對） */
+ var c=Math.floor(x/mz.cell+mz.n/2),r=mz.n-1-Math.floor((11-z)/mz.cell);
+ return[clamp(r,0,mz.n-1),clamp(c,0,mz.n-1)];
+}
+function mazePanelPos(mz,panel,closed){
+ /* closed=1 面板在通道中央；0 滑開藏進相鄰牆段 */
+ var off=(1-closed)*mz.cell*0.94;
+ if(panel.axis==="x")return{x:panel.cx+off,z:panel.cz};
+ return{x:panel.cx,z:panel.cz+off};
+}
+function applyMazeWallState(pr,state,instant){
+ var mz=LVL.maze;if(!mz)return;
+ mz.wallVersion=(mz.wallVersion||0)+1;
+ pr.state=state;pr.phase="idle";pr.t=0;
+ pr.panels.forEach(function(panel){
+  var closed=(panel.key===pr.a)?(state===1?1:0):(state===0?1:0);
+  panel.closed=closed;
+  var pos=mazePanelPos(mz,panel,closed);
+  panel.group.position.x=pos.x;panel.group.position.z=pos.z;
+  panel.group.userData.wx=EXP_OX+pos.x;panel.group.userData.wz=pos.z;
+  panel.group.userData.wy=1.7;
+  panel.col.minX=EXP_OX+pos.x-panel.hw;panel.col.maxX=EXP_OX+pos.x+panel.hw;
+  panel.col.minZ=pos.z-panel.hd;panel.col.maxZ=pos.z+panel.hd;
+  panel.col.on=closed>0.5;
+  if(panel.lampMat)panel.lampMat.emissiveIntensity=0.4;
+  if(panel.steam)panel.steam.material.opacity=0;
+ });
+ rebuildMazeAdjacency();
+}
+function rebuildMazeAdjacency(){
+ var mz=LVL.maze;if(!mz)return;
+ var adj={};LVL.nodes.forEach(function(nd){adj[nd.n]=[]});
+ function link(a,b){if(a&&b&&adj[a.n].indexOf(b.n)<0){adj[a.n].push(b.n);adj[b.n].push(a.n);}}
+ for(var r=0;r<mz.n;r++)for(var c=0;c<mz.n;c++){
+  var nd=mz.nodeGrid[r][c];
+  mazeNeighbors(mz,r,c,null).forEach(function(nb){link(nd,mz.nodeGrid[nb[0]][nb[1]]);});
+ }
+ link(mz.entranceNode,mz.nodeGrid[mz.start[0]][mz.start[1]]);
+ link(mz.entranceNode,mz.platformNode);
+ LVL.nodeAdj=adj;wayAdj=adj;
+}
+function mazeToggleOk(mz,pr){
+ /* 移動後：起點→出口、每位玩家→出口與入口都必須有路，否則不移動 */
+ var ov={pair:pr,state:pr.state?0:1};
+ var dist=mazeBfs(mz,mz.start[0],mz.start[1],ov);
+ if(!(mz.exit[0]+","+mz.exit[1] in dist))return false;
+ var players=allPlayers().filter(function(p){return p.zone==="expedition"&&p.z<12});
+ for(var i=0;i<players.length;i++){
+  var cell=mazeCellOf(mz,players[i].x-EXP_OX,players[i].z);
+  var pd=mazeBfs(mz,cell[0],cell[1],ov);
+  if(!(mz.exit[0]+","+mz.exit[1] in pd))return false;
+  if(!(mz.start[0]+","+mz.start[1] in pd))return false;
+ }
+ return true;
+}
+function mazeSweepBlocked(pr){
+ /* 面板掃過範圍內有玩家就延遲/暫停，絕不夾人 */
+ var mz=LVL.maze,blocked=false;
+ var players=allPlayers().filter(function(p){return p.zone==="expedition"});
+ pr.panels.forEach(function(panel){
+  var a=mazePanelPos(mz,panel,0),b=mazePanelPos(mz,panel,1);
+  var x1=Math.min(a.x,b.x)-panel.hw-0.75,x2=Math.max(a.x,b.x)+panel.hw+0.75;
+  var z1=Math.min(a.z,b.z)-panel.hd-0.75,z2=Math.max(a.z,b.z)+panel.hd+0.75;
+  players.forEach(function(p){
+   var lx=p.x-EXP_OX;
+   if(lx>x1&&lx<x2&&p.z>z1&&p.z<z2)blocked=true;});
+ });
+ return blocked;
+}
+function mazeWallWarnFx(pr,on){
+ pr.panels.forEach(function(panel){
+  if(panel.steam)panel.steam.material.opacity=on?0.5:0;
+ });
+ if(on){
+  tone(72,1.6,"square",0.05,54);noiseHit(0.7,420,0.05,"lowpass");
+  var near=allPlayers().some(function(p){
+   return p.zone==="expedition"&&pr.panels.some(function(panel){
+    return dist2d(p.x-EXP_OX,p.z,panel.cx,panel.cz)<22;});});
+  if(near)subtitle("？？？","（牆裡傳來齒輪轉動與蒸汽聲——牆要動了）",true);
+ }
+}
+function startMazeWallCycle(force,onlyIdx){
+ var mz=LVL.maze;if(!mz||!mz.pairs.length)return false;
+ if(mz.pairs.some(function(pr){return pr.phase!=="idle"}))return false;
+ var order=onlyIdx!=null?[mz.pairs[onlyIdx]]:mz.pairs.slice();
+ for(var i=order.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));
+  var tmp=order[i];order[i]=order[j];order[j]=tmp;}
+ for(var k=0;k<order.length;k++){
+  var pr=order[k];
+  if(!mazeToggleOk(mz,pr))continue; /* 封死就換一對，不硬移 */
+  pr.phase="warn";pr.t=0;pr.warnMax=force?0.6:2.5;pr.target=pr.state?0:1;
+  mazeWallWarnFx(pr,true);
+  netSend({t:"mazeWall",idx:mz.pairs.indexOf(pr),phase:"warn",state:pr.target});
+  return true;
+ }
+ return false;
+}
+function applyMazeWallNet(m){
+ var mz=LVL.maze;if(!mz||!mz.pairs[m.idx])return;
+ var pr=mz.pairs[m.idx];
+ if(m.phase==="warn"){pr.phase="warn";pr.t=0;pr.warnMax=2.5;pr.target=m.state;
+  mazeWallWarnFx(pr,true);}
+ else if(m.phase==="slide"){pr.phase="slide";pr.t=0;pr.target=m.state;}
+ else if(m.phase==="done")applyMazeWallState(pr,m.state,true);
+}
+function updateMazeWalls(dt){
+ var mz=LVL.maze;if(!mz||!mz.pairs.length)return;
+ var isAuthority=!NET.code||NET.host;
+ if(isAuthority&&G.phase==="expedition"&&G.runActive&&G.evacT<0){
+  mz.wallT-=dt;
+  if(mz.wallT<=0){
+   mz.wallT=(mz.wallEvery||28)*(0.85+Math.random()*0.4);
+   startMazeWallCycle(false);
+  }
+ }
+ mz.pairs.forEach(function(pr,idx){
+  if(pr.phase==="warn"){
+   pr.t+=dt;
+   var blink=(Math.sin(performance.now()*0.02)>0)?2.2:0.3;
+   pr.panels.forEach(function(panel){
+    if(panel.lampMat)panel.lampMat.emissiveIntensity=blink;});
+   if(pr.t>=(pr.warnMax||2.5)){
+    if(mazeSweepBlocked(pr)&&pr.t<(pr.warnMax||2.5)+5)return; /* 有人就延遲 */
+    if(mazeSweepBlocked(pr)){ /* 等太久就取消這次，不夾人 */
+     pr.phase="idle";mazeWallWarnFx(pr,false);
+     pr.panels.forEach(function(panel){
+      if(panel.lampMat)panel.lampMat.emissiveIntensity=0.4;});
+     if(isAuthority)netSend({t:"mazeWall",idx:idx,phase:"done",state:pr.state});
+     return;
+    }
+    pr.phase="slide";pr.t=0;
+    pr.from=pr.panels.map(function(panel){return panel.closed;});
+    if(isAuthority)netSend({t:"mazeWall",idx:idx,phase:"slide",state:pr.target});
+   }
+  }else if(pr.phase==="slide"){
+   if(mazeSweepBlocked(pr))return; /* 滑動中有人靠近就暫停 */
+   pr.t+=dt;
+   var k=clamp(pr.t/2.2,0,1),e=k*k*(3-2*k);
+   if(!pr.from)pr.from=pr.panels.map(function(panel){return panel.closed;});
+   pr.panels.forEach(function(panel,pi){
+    var to=(panel.key===pr.a)?(pr.target===1?1:0):(pr.target===0?1:0);
+    var closed=pr.from[pi]+(to-pr.from[pi])*e;
+    panel.closed=closed;
+    var pos=mazePanelPos(mz,panel,closed);
+    panel.group.position.x=pos.x;panel.group.position.z=pos.z;
+    panel.group.userData.wx=EXP_OX+pos.x;panel.group.userData.wz=pos.z;
+    panel.group.userData.wy=1.7;
+    panel.col.minX=EXP_OX+pos.x-panel.hw;panel.col.maxX=EXP_OX+pos.x+panel.hw;
+    panel.col.minZ=pos.z-panel.hd;panel.col.maxZ=pos.z+panel.hd;
+    panel.col.on=closed>0.12;
+    if(panel.lampMat)panel.lampMat.emissiveIntensity=1.6;
+    if(panel.steam)panel.steam.material.opacity=0.35*(1-k);
+   });
+   if(k>=1){
+    applyMazeWallState(pr,pr.target,true);
+    if(isAuthority)netSend({t:"mazeWall",idx:idx,phase:"done",state:pr.target});
+   }
+  }
+ });
+}
+
+/* ---------- v11 藍色粉末路線：走進迷宮自動撒粉記錄路線 ----------
+   InstancedMesh 雙層（粉斑＋微光芯），上限 3000 點循環覆寫最舊，
+   每 0.6m 一點，本機亮藍、隊友淡藍；本趟不消失，機械牆移動不清粉 */
+var POWDER_MAX=9000;
+var POWDER_COLORS=[0x1287ff,0xff2e63,0xffb800,0x1fd65e];
+var POWDER_NAMES=["藍色","粉紅色","黃色","綠色"];
+function powderColorIndex(id){
+ var ids=Object.keys(remotes).sort();
+ if(NET.host||!NET.code)return id===NET.id?0:1+Math.max(0,ids.indexOf(id));
+ /* 客機：host 在名單外無法排序時，本機固定依加入序近似，顏色仍互異 */
+ return id===NET.id?1+Math.min(2,ids.length):0;
+}
+function initBluePowder(fg){
+ /* v12 粉末：多個小圓粉點成簇，純色幾何不用貼圖，絕不是方塊/整片 */
+ var geo=new THREE.CircleGeometry(0.08,10);geo.rotateX(-Math.PI/2);
+ var m1=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,
+  opacity:0.92,depthWrite:false});
+ var mesh=new THREE.InstancedMesh(geo,m1,POWDER_MAX);
+ mesh.frustumCulled=false;mesh.renderOrder=4;
+ mesh.userData.noMerge=true;fg.add(mesh);
+ /* v12 根因：count=0 後 setColorAt 會建長度0顏色屬性，粉末變白塊。
+    手動建滿尺寸 instanceColor 並預填 */
+ mesh.instanceColor=new THREE.InstancedBufferAttribute(
+  new Float32Array(POWDER_MAX*3),3);
+ var c0=new THREE.Color(POWDER_COLORS[0]);
+ for(var i=0;i<POWDER_MAX;i++)mesh.setColorAt(i,c0);
+ mesh.instanceColor.needsUpdate=true;
+ mesh.count=0;
+ LVL.powder={mesh:mesh,core:mesh,idx:0,count:0,last:{},
+  mtx:new THREE.Matrix4(),q:new THREE.Quaternion(),
+  e:new THREE.Euler(),v:new THREE.Vector3(),sc:new THREE.Vector3(),
+  col:new THREE.Color()};
+ var ci=powderColorIndex(NET.id);
+ LVL.powderColor=POWDER_NAMES[ci%4];
+}
+function addPowderPoint(x,z,colorIdx){
+ var pw=LVL.powder;if(!pw)return;
+ var base=POWDER_COLORS[(colorIdx||0)%4];
+ /* 一步一簇 7 顆小粉點：中央密、邊緣散，大小不一貼地 */
+ for(var k=0;k<7;k++){
+  var ang=Math.random()*Math.PI*2;
+  var rad=k===0?0:0.06+Math.random()*0.24;
+  var jx=x+Math.cos(ang)*rad,jz=z+Math.sin(ang)*rad*0.8;
+  var sc=0.55+Math.random()*0.95;
+  pw.e.set(0,Math.random()*Math.PI*2,0);pw.q.setFromEuler(pw.e);
+  pw.v.set(jx,0.07+Math.random()*0.012,jz);
+  pw.sc.set(sc,1,sc*(0.75+Math.random()*0.4));
+  pw.mtx.compose(pw.v,pw.q,pw.sc);
+  pw.mesh.setMatrixAt(pw.idx,pw.mtx);
+  pw.col.setHex(base);
+  if(k%3===0)pw.col.lerp(new THREE.Color(0xffffff),0.12);
+  pw.mesh.setColorAt(pw.idx,pw.col);
+  pw.idx=(pw.idx+1)%POWDER_MAX;
+  pw.count=Math.min(pw.count+1,POWDER_MAX);
+ }
+ pw.mesh.count=pw.count;
+ pw.mesh.instanceMatrix.needsUpdate=true;
+ if(pw.mesh.instanceColor)pw.mesh.instanceColor.needsUpdate=true;
+}
+function updateBluePowder(){
+ var pw=LVL.powder;
+ if(!pw||!LVL.maze||G.phase!=="expedition")return;
+ var players=allPlayers();
+ for(var i=0;i<players.length;i++){
+  var pl=players[i];
+  if(pl.zone!=="expedition"||pl.z>11.8)continue;
+  var lx=pl.x-EXP_OX;
+  if(Math.abs(lx)>LVL.maze.n*LVL.maze.cell/2+1.6)continue;
+  var ci=powderColorIndex(pl.id);
+  var last=pw.last[pl.id];
+  if(!last){pw.last[pl.id]={x:lx,z:pl.z};
+   addPowderPoint(lx,pl.z,ci);continue;}
+  var dx=lx-last.x,dz=pl.z-last.z,d=Math.hypot(dx,dz);
+  if(d>3.2){pw.last[pl.id]={x:lx,z:pl.z};continue;}
+  if(d>=0.55){
+   var steps=Math.min(6,Math.floor(d/0.55));
+   for(var k=1;k<=steps;k++)
+    addPowderPoint(last.x+dx*k/steps,last.z+dz*k/steps,ci);
+   pw.last[pl.id]={x:lx,z:pl.z};
+  }
+ }
+}
 function buildLevel(idx){
+ _buildingLevel=true;
+ var _bt0=performance.now();
+ markAction("建置迷宮 "+LEVELS[idx].zh);
+ disposeLevel();LVL.gateId=null;LVL.maze=null;LVL.mazeExitDone=false;LVL.mazeRewardDone=false;
+ var cfg=LEVELS[idx];LVL.idx=idx;LVL.cfg=cfg;LVL.fh=cfg.fh;
+ var mzCfg=cfg.maze,n=mzCfg.n,cell=mzCfg.cell,theme=cfg.theme;
+ var rng=seededRng(mzCfg.seed*7919+idx*131+7);
+ /* --- recursive backtracker --- */
+ var walls={},visited={},stack=[[0,0]];visited["0,0"]=1;
+ for(var r0=0;r0<n;r0++)for(var c0=0;c0<n;c0++){
+  if(c0<n-1)walls["E:"+r0+":"+c0]=1;
+  if(r0<n-1)walls["S:"+r0+":"+c0]=1;
+ }
+ while(stack.length){
+  var cur=stack[stack.length-1],r=cur[0],c=cur[1],opts=[];
+  [[r-1,c,"S:"+(r-1)+":"+c],[r+1,c,"S:"+r+":"+c],
+   [r,c-1,"E:"+r+":"+(c-1)],[r,c+1,"E:"+r+":"+c]].forEach(function(o){
+   if(o[0]>=0&&o[0]<n&&o[1]>=0&&o[1]<n&&!visited[o[0]+","+o[1]])opts.push(o);});
+  if(!opts.length){stack.pop();continue;}
+  var pickO=opts[Math.floor(rng()*opts.length)];
+  delete walls[pickO[2]];visited[pickO[0]+","+pickO[1]]=1;
+  stack.push([pickO[0],pickO[1]]);
+ }
+ /* 少量迴路：追逐時有繞路空間，難度越高迴路越少 */
+ var wallKeys=Object.keys(walls);
+ for(var li=0;li<mzCfg.loops&&wallKeys.length;li++){
+  var lk=wallKeys[Math.floor(rng()*wallKeys.length)];
+  delete walls[lk];wallKeys.splice(wallKeys.indexOf(lk),1);
+ }
+ var mz={n:n,cell:cell,walls:walls,pairs:[],pairByEdge:{},
+  start:[n-1,Math.floor(n/2)],wallEvery:mzCfg.wallEvery||28,wallT:20};
+ var dist0=mazeBfs(mz,mz.start[0],mz.start[1],null);
+ var exit=mz.start,bestD=-1;
+ Object.keys(dist0).forEach(function(k){
+  if(dist0[k]>bestD){bestD=dist0[k];
+   exit=k.split(",").map(Number);}});
+ mz.exit=exit;mz.pathLen=bestD;
+ /* --- 機械迷宮移動牆對：同格一開一閉兩段牆成對換位 --- */
+ if(mzCfg.pairs>0){
+  var cells=[];
+  for(var r1=0;r1<n;r1++)for(var c1=0;c1<n;c1++)cells.push([r1,c1]);
+  for(var si=cells.length-1;si>0;si--){var sj=Math.floor(rng()*(si+1));
+   var st=cells[si];cells[si]=cells[sj];cells[sj]=st;}
+  for(var ci=0;ci<cells.length&&mz.pairs.length<mzCfg.pairs;ci++){
+   var cr=cells[ci][0],cc=cells[ci][1];
+   if(dist0[cr+","+cc]<5)continue;
+   var edges=[];
+   if(cr>0)edges.push("S:"+(cr-1)+":"+cc);
+   if(cr<n-1)edges.push("S:"+cr+":"+cc);
+   if(cc>0)edges.push("E:"+cr+":"+(cc-1));
+   if(cc<n-1)edges.push("E:"+cr+":"+cc);
+   var openE=edges.filter(function(e){return !walls[e]&&!mz.pairByEdge[e]});
+   var shutE=edges.filter(function(e){return walls[e]&&!mz.pairByEdge[e]});
+   if(!openE.length||!shutE.length)continue;
+   var pr={a:openE[Math.floor(rng()*openE.length)],
+    b:shutE[Math.floor(rng()*shutE.length)],
+    state:0,phase:"idle",t:0,target:0,panels:[]};
+   mz.pairByEdge[pr.a]=pr;mz.pairByEdge[pr.b]=pr;
+   mz.pairs.push(pr);
+  }
+ }
+ LVL.maze=mz;
+ /* --- 幾何 --- */
+ var g=new THREE.Group();g.position.x=EXP_OX;scene.add(g);LVL.group=g;
+ var fg=new THREE.Group();g.add(fg);
+ LVL.floorGroups=[{f:0,group:fg}];LVL.floorYs=[0];
+ var pal=cfg.pal;
+ var wallTex={garden:TEX.hedge,corridor:TEX.panelRich,sewer:TEX.sewerBrick,mech:TEX.metalPlate}[theme];
+ var floorTex={garden:TEX.grass,corridor:TEX.woodFloor,sewer:TEX.wetStone,mech:TEX.floorPlate}[theme];
+ var wallM=theme==="garden"?matC(0x33582c,0.98,0):
+   theme==="corridor"?matC(0xc0a888,0.94,0):
+   theme==="sewer"?matC(0x6a5c50,0.92,0.05):
+   matC(0x8f8270,0.55,0.55); /* v12 牆身實色，細節靠幾何不靠壁紙 */
+ var trimM=matC(pal.trim,0.5,theme==="mech"||theme==="corridor"?0.65:0.15);
+ var floorM=matC(0xe8e2d4,theme==="sewer"?0.38:0.88,theme==="mech"?0.45:(theme==="sewer"?0.12:0),floorTex);
+ var ceilTex={corridor:TEX.ceilPanel,sewer:TEX.sewerBrick,mech:TEX.metalPlate}[theme]||TEX.plaster;
+ var ceilM=matC(0xd8cfc0,0.96,theme==="mech"?0.4:0,ceilTex);
+ var stoneM=matC(0xb8b0a0,0.85,0,TEX.pathStone);
+ var darkWoodM=matC(0x6b4e30,0.85,0,TEX.woodDark);
+ var wallH=theme==="garden"?2.7:3.4,wallT=0.45;
+ function cx(c){return(c-(n-1)/2)*cell}
+ function cz(r){return 11-(n-r-0.5)*cell}
+ mz.cx=cx;mz.cz=cz;
+ var W2=n*cell;
+ /* 地面＋入口前庭（UV 依尺寸縮放，紋理密度一致不拉伸） */
+ uvScaleMesh(box(fg,0,-0.09,11-W2/2,W2,0.18,W2,floorM,{shadow:false}),W2/3,W2/3);
+ uvScaleMesh(box(fg,0,-0.09,12.6,cell+1.2,0.18,3.4,floorM,{shadow:false}),1.4,1.2);
+ /* 主題地面細節：花園石板路／走廊地毯鑲邊／下水道排水溝／機械警示線 */
+ if(theme==="garden"){
+  for(var fr=0;fr<n;fr++)for(var fc=0;fc<n;fc++){
+   var slab=box(fg,cx(fc),0.025,cz(fr),cell-0.55,0.05,cell-0.55,stoneM,{shadow:false});
+   uvScaleMesh(slab,1,1);
+  }
+ }else if(theme==="corridor"){
+  for(var fr2=0;fr2<n;fr2++)for(var fc2=0;fc2<n;fc2++){
+   uvScaleMesh(box(fg,cx(fc2),0.02,cz(fr2),cell-0.3,0.04,cell-0.3,
+    matC(0xf0e4d4,0.98,0,TEX.carpet),{shadow:false}),1,1);
+   var cbM=matC(0xc39a4a,0.5,0.7);
+   box(fg,cx(fc2),0.045,cz(fr2)-cell/2+0.18,cell-0.3,0.03,0.09,cbM,{shadow:false});
+   box(fg,cx(fc2),0.045,cz(fr2)+cell/2-0.18,cell-0.3,0.03,0.09,cbM,{shadow:false});
+   box(fg,cx(fc2)-cell/2+0.18,0.045,cz(fr2),0.09,0.03,cell-0.3,cbM,{shadow:false});
+   box(fg,cx(fc2)+cell/2-0.18,0.045,cz(fr2),0.09,0.03,cell-0.3,cbM,{shadow:false});
+  }
+ }else if(theme==="sewer"){
+  for(var fr3=0;fr3<n;fr3++){
+   box(fg,0,0.015,cz(fr3),W2,0.03,0.5,matC(0x222a28,0.6,0.2),{shadow:false});
+  }
+ }else{
+  for(var hz2=-1;hz2<=1;hz2++)
+   box(fg,hz2*1.1,0.02,10.2,0.55,0.04,1.6,
+    matC(hz2===0?0xc47a38:0x3a352e,0.7,0.3),{shadow:false});
+ }
+ LVL.slabs=[{x1:-W2/2,x2:W2/2,z1:11-W2,z2:14.3,y:0}];
+ if(theme!=="garden"){
+  var ceilMesh=uvScaleMesh(box(fg,0,3.62,11-W2/2,W2,0.16,W2,ceilM,{shadow:false}),W2/3,W2/3);
+  /* 天花樑：走廊木樑／下水道磚拱肋／機械鋼樑 */
+  var beamM=theme==="corridor"?darkWoodM:(theme==="mech"?M.iron:matC(0x5c4c42,0.9,0,TEX.sewerBrick));
+  for(var bm=0;bm<=n;bm+=2){
+   box(fg,0,3.42,11-bm*cell,W2,0.26,0.34,beamM,{shadow:false});
+   if(theme!=="corridor")box(fg,-W2/2+bm*cell,3.42,11-W2/2,0.34,0.26,W2,beamM,{shadow:false});
+  }
+  ceilMesh.userData.noMerge=true;
+  LVL.ceilings=[{mesh:ceilMesh,mat:ceilM,y:3.54,x1:-W2/2,x2:W2/2,
+   z1:11-W2,z2:11,op:1}];
+ }else{LVL.ceilings=[];
+  /* 花園夜空：月亮＋星點＋外圍樹影 */
+  var moon=glowSprite(0xdfe8ff,16,0.85);moon.position.set(W2*0.42,17,11-W2-14);fg.add(moon);
+  var moonCore=sph(fg,W2*0.42,17,11-W2-15,1.5,mat(0xeef2ff,0.6,0,null,0xcdd8f2,1.6),{seg:16,shadow:false});
+  moonCore.userData.noMerge=true;
+  var starGeo=new THREE.BufferGeometry(),starPos=[];
+  for(var st3=0;st3<420;st3++)
+   starPos.push((Math.random()-0.5)*W2*2.6,13+Math.random()*16,11-W2/2+(Math.random()-0.5)*W2*2.2);
+  starGeo.setAttribute("position",new THREE.Float32BufferAttribute(starPos,3));
+  var stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xcdd8f2,
+   size:0.14,transparent:true,opacity:0.85,depthWrite:false}));
+  stars.frustumCulled=false;fg.add(stars);
+  /* v12 刪外圍樹影：樹幹對齊入口像孤桿 */
+ }
+ /* 牆段合併成 runs（移動牆段除外） */
+ function isPairEdge(key){return !!mz.pairByEdge[key]}
+ var leafM=matC(0x3f7034,0.98,0);
+ var leafM2=matC(0x2e5c2a,0.98,0);
+ var leafM3=matC(0x558544,0.98,0);
+ var leafM4=matC(0x24471f,0.98,0);
+ var flowerMs=[matC(0xe8c8d8,0.8,0),matC(0xf4e6a8,0.8,0),matC(0xc8a8e8,0.8,0)];
+ /* v12 真3D牆面細節：鑲板框/葉叢/磚肋/鉚釘皆幾何，貼圖只輔助地面 */
+ var _leafGeo=new THREE.IcosahedronGeometry(0.5,0);
+ var _rivetGeo=new THREE.SphereGeometry(0.055,7,6);
+ var _flowerGeo=new THREE.SphereGeometry(0.085,7,6);
+ function _hash(a,b,c){var h=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;
+  return h-Math.floor(h);}
+ function _clump(x,y,z,sc,mat){
+  var m=new THREE.Mesh(_leafGeo,mat);m.position.set(x,y,z);
+  m.scale.set(sc*(0.9+_hash(x,z,y)*0.5),sc*0.82,sc*(0.9+_hash(z,x,y)*0.5));
+  m.rotation.set(_hash(x,y,z)*3,_hash(y,z,x)*3,_hash(z,y,x)*3);
+  m.castShadow=false;m.receiveShadow=true;fg.add(m);return m;}
+ function _rivet(x,y,z,mat){
+  var m=new THREE.Mesh(_rivetGeo,mat||M.iron);m.position.set(x,y,z);
+  m.castShadow=false;m.receiveShadow=true;fg.add(m);return m;}
+ function wallRun(x,z,len,horiz){
+  box(fg,x,wallH/2,z,horiz?len:wallT,wallH,horiz?wallT:len,wallM,{shadow:false});
+  var baseM=theme==="garden"?stoneM:(theme==="corridor"?darkWoodM:
+   (theme==="sewer"?matC(0x4c5a52,0.7,0.15):M.iron));
+  /* 牆基座雙層台階＋牆頂簷口雙層 */
+  box(fg,x,0.14,z,horiz?len:wallT+0.46,0.28,horiz?wallT+0.46:len,baseM,{shadow:false});
+  box(fg,x,0.4,z,horiz?len:wallT+0.28,0.26,horiz?wallT+0.28:len,baseM,{shadow:false});
+  box(fg,x,wallH+0.07,z,horiz?len:wallT+0.34,0.15,horiz?wallT+0.34:len,trimM,{shadow:false});
+  box(fg,x,wallH-0.16,z,horiz?len:wallT+0.18,0.14,horiz?wallT+0.18:len,trimM,{shadow:false});
+  var bays=Math.max(1,Math.round(len/cell));
+  for(var bi=0;bi<bays;bi++){
+   var t=-len/2+len*(bi+0.5)/bays;
+   var bx=horiz?x+t:x,bz=horiz?z:z+t;
+   var hh=_hash(bx,bz,bi);
+   for(var sd=-1;sd<=1;sd+=2){
+    var off=wallT/2+0.045;
+    var fx=horiz?bx:bx+sd*off,fz=horiz?bz+sd*off:bz;
+    function fb(along,y,depth,wAlong,hgt,mat){
+     return box(fg,horiz?bx+along:fx,y,horiz?fz:bz+along,
+      horiz?wAlong:depth,hgt,horiz?depth:wAlong,mat,{shadow:false});}
+    if(theme==="garden"){
+     /* 葉叢幾何堆疊：三層錯落葉球覆滿牆面，頂部修剪列＋花 */
+     var leafMs=[leafM,leafM2,leafM3,leafM4];
+     for(var ly=0;ly<3;ly++)for(var lx2=-1;lx2<=1;lx2++){
+      var px=horiz?bx+lx2*0.92+(_hash(bx,ly,lx2)-0.5)*0.4:
+        fx+sd*(0.16+_hash(bz,ly,lx2)*0.22);
+      var pz=horiz?fz+sd*(0.16+_hash(bx,ly,lx2)*0.22):
+        bz+lx2*0.92+(_hash(bz,ly,lx2)-0.5)*0.4;
+      _clump(px,0.52+ly*0.78,pz,0.92+_hash(px,pz,ly)*0.45,
+       leafMs[Math.floor(_hash(px,ly,pz)*4)%4]);
+     }
+     if(hh>0.45){
+      var fl=new THREE.Mesh(_flowerGeo,flowerMs[bi%3]);
+      fl.position.set(horiz?bx+(hh-0.5)*1.8:fx+sd*0.52,1.5+hh*1.1,
+       horiz?fz+sd*0.52:bz+(hh-0.5)*1.8);
+      fl.castShadow=false;fg.add(fl);
+     }
+     /* 石座邊石 */
+     fb(0,0.58,0.16,2.7,0.14,stoneM);
+    }else if(theme==="corridor"){
+     /* 護牆鑲板：凸框四邊＋凹入內板＋腰線＋踢腳，偶有門扇 */
+     var frameM=darkWoodM,goldM=matC(0xc39a4a,0.4,0.85);
+     fb(0,1.05,0.07,2.15,1.5,matC(pal.accent,0.96,0,TEX.velvet));
+     fb(-1.08,1.05,0.13,0.14,1.66,frameM);fb(1.08,1.05,0.13,0.14,1.66,frameM);
+     fb(0,1.9,0.13,2.3,0.14,frameM);fb(0,0.2,0.13,2.3,0.14,frameM);
+     fb(0,2.62,0.06,2.15,0.95,matC(0xd0b894,0.94,0));
+     fb(-1.08,2.62,0.11,0.12,1.1,frameM);fb(1.08,2.62,0.11,0.12,1.1,frameM);
+     fb(0,3.2,0.11,2.3,0.12,frameM);fb(0,2.05,0.11,2.3,0.12,goldM);
+     if(hh>0.72&&sd===1){
+      /* 假門：門扇凹框＋門把＋門楣 */
+      fb(0,1.25,0.1,1.15,2.5,darkWoodM);
+      fb(0,1.75,0.15,0.82,1.05,matC(0x54381e,0.88,0,TEX.woodDark));
+      fb(0,0.62,0.15,0.82,0.85,matC(0x54381e,0.88,0,TEX.woodDark));
+      fb(0,2.62,0.18,1.4,0.2,goldM);
+      var knob=sph(fg,horiz?bx+0.42:fx+sd*0.14,1.25,
+       horiz?fz+sd*0.14:bz+0.42,0.06,goldM,{seg:8,shadow:false});
+     }
+    }else if(theme==="sewer"){
+     /* 磚肋凹凸：錯縫凸磚列＋水平肋＋拱肋＋苔蘚叢 */
+     var brickMs=[matC(0x846452,0.92,0),matC(0x6b5044,0.92,0)];
+     for(var row=0;row<4;row++){
+      var ry=0.85+row*0.62;
+      for(var bk=-1;bk<=1;bk++){
+       var shift=(row%2?0.45:0);
+       fb(bk*0.92+shift-0.22,ry,0.09,0.8,0.48,
+        brickMs[(row+bk+2)%2]);
+      }
+     }
+     fb(0,3.18,0.16,2.85,0.2,matC(0x4c5a52,0.7,0.15));
+     if(sd===1){
+      var archR=new THREE.Mesh(new THREE.TorusGeometry(1.05,0.09,7,16,Math.PI),
+       matC(0x7a6a58,0.85,0.05));
+      archR.position.set(horiz?bx:fx+0.06,2.15,horiz?fz+0.06:bz);
+      if(!horiz)archR.rotation.y=Math.PI/2;
+      archR.castShadow=false;archR.receiveShadow=true;fg.add(archR);
+     }
+     if(hh>0.5)_clump(horiz?bx+(hh-0.5)*2:fx+sd*0.2,0.62,
+      horiz?fz+sd*0.2:bz+(hh-0.5)*2,0.42,matC(0x3e6a44,0.98,0));
+    }else{
+     /* 機械板：凸框＋內板＋鉚釘＋I樑肋＋導管＋接線盒/壓力錶 */
+     var plateM=matC(0xa2947c,0.5,0.6),ribM=M.iron,copM=matC(0xb87333,0.45,0.8);
+     fb(0,1.85,0.07,2.3,2.5,plateM);
+     fb(-1.18,1.85,0.16,0.18,2.75,ribM);fb(1.18,1.85,0.16,0.18,2.75,ribM);
+     fb(0,3.22,0.16,2.55,0.18,ribM);fb(0,0.48,0.16,2.55,0.18,ribM);
+     fb(0,1.85,0.12,2.3,0.12,copM);
+     [[-1.05,3.05],[1.05,3.05],[-1.05,0.65],[1.05,0.65]].forEach(function(pt){
+       _rivet(horiz?bx+pt[0]:fx+sd*0.1,pt[1],horiz?fz+sd*0.1:bz+pt[0],copM);});
+     if(hh>0.55&&sd===1){
+      fb(0.72,1.15,0.22,0.5,0.68,ribM);
+      sph(fg,horiz?bx+0.72:fx+sd*0.2,1.32,horiz?fz+sd*0.2:bz+0.72,0.07,
+       mat(0xff9a3c,0.4,0,null,0xff7a1e,1.8),{seg:8,shadow:false});
+      cyl(fg,horiz?bx+0.72:fx+sd*0.16,2.25,horiz?fz+sd*0.16:bz+0.72,
+       0.16,0.16,0.07,M.brass,{seg:14,shadow:false,
+       rx:horiz?Math.PI/2:0,rz:horiz?0:Math.PI/2});
+      cyl(fg,horiz?bx+0.72:fx+sd*0.21,2.25,horiz?fz+sd*0.21:bz+0.72,
+       0.125,0.125,0.03,M.white,{seg:14,shadow:false,
+       rx:horiz?Math.PI/2:0,rz:horiz?0:Math.PI/2});
+     }
+    }
+   }
+   /* 牆頂主題列 */
+   if(theme==="garden"){
+    for(var tx2=-1;tx2<=1;tx2++)
+     _clump(horiz?bx+tx2*0.95:bx,wallH+0.32,horiz?bz:bz+tx2*0.95,
+      0.85,tx2===0?leafM3:leafM);
+   }else if(theme==="sewer"||theme==="mech"){
+    var pipeM=theme==="sewer"?matC(0x5a6a5e,0.45,0.75):matC(0x8a6a42,0.45,0.8);
+    var pp=cyl(fg,bx,wallH-0.42,bz,0.11,0.11,cell,pipeM,{seg:7,shadow:false});
+    pp.rotation.z=horiz?Math.PI/2:0;pp.rotation.x=horiz?0:Math.PI/2;
+    [0].forEach(function(po){
+     var fl2=cyl(fg,horiz?bx+po:bx,wallH-0.42,horiz?bz:bz+po,
+      0.16,0.16,0.09,M.iron,{seg:10,shadow:false});
+     fl2.rotation.z=horiz?Math.PI/2:0;fl2.rotation.x=horiz?0:Math.PI/2;});
+   }else{
+    box(fg,bx,wallH-0.42,bz,horiz?cell:wallT+0.22,0.16,
+     horiz?wallT+0.22:cell,matC(0xc39a4a,0.4,0.85),{shadow:false});
+   }
+  }
+  var col=addCol("expedition",EXP_OX+x,z,horiz?len/2:wallT/2,
+   horiz?wallT/2:len/2,wallH,0);
+  col.lvl=true;
+ }
+ /* 水平牆（S 邊＋南北邊界，入口留缺口） */
+ for(var hr=-1;hr<n;hr++){
+  var hz=hr<0?11-W2:cz(hr)+cell/2,runStart=-1;
+  for(var hc=0;hc<=n;hc++){
+   var has=false;
+   if(hc<n){
+    if(hr<0)has=true;
+    else if(hr===n-1)has=hc!==mz.start[1];
+    else has=!!walls["S:"+hr+":"+hc]&&!isPairEdge("S:"+hr+":"+hc);
+   }
+   if(has&&runStart<0)runStart=hc;
+   if(!has&&runStart>=0){
+    var len=(hc-runStart)*cell;
+    wallRun(cx(runStart)+(len-cell)/2,hz,len+wallT,true);
+    runStart=-1;
+   }
+  }
+ }
+ /* 垂直牆（E 邊＋西邊界） */
+ for(var vc=-1;vc<n-1;vc++){
+  var vx=vc<0?-W2/2:cx(vc)+cell/2,runS=-1;
+  for(var vr=0;vr<=n;vr++){
+   var hasV=false;
+   if(vr<n)hasV=vc<0?true:(!!walls["E:"+vr+":"+vc]&&!isPairEdge("E:"+vr+":"+vc));
+   if(hasV&&runS<0)runS=vr;
+   if(!hasV&&runS>=0){
+    var lenV=(vr-runS)*cell;
+    wallRun(vx,cz(runS)+(lenV-cell)/2,lenV+wallT,false);
+    runS=-1;
+   }
+  }
+ }
+ /* 轉角柱：牆段交點立柱＋柱頭，主題化收邊 */
+ (function(){
+  var pts={};
+  function markPt(px,pz){pts[Math.round(px*10)+","+Math.round(pz*10)]=[px,pz];}
+  Object.keys(walls).forEach(function(k){
+   var pp=k.split(":"),er=+pp[1],ec=+pp[2];
+   if(pp[0]==="S"){markPt(cx(ec)-cell/2,cz(er)+cell/2);markPt(cx(ec)+cell/2,cz(er)+cell/2);}
+   else{markPt(cx(ec)+cell/2,cz(er)-cell/2);markPt(cx(ec)+cell/2,cz(er)+cell/2);}
+  });
+  for(var bi=0;bi<=n;bi++){markPt(-W2/2+bi*cell,11-W2);markPt(-W2/2+bi*cell,11);
+   markPt(-W2/2,11-bi*cell);markPt(W2/2,11-bi*cell);}
+  var postM=theme==="garden"?matC(0xa8a494,0.85,0,TEX.stone):(theme==="corridor"?darkWoodM:
+   (theme==="sewer"?matC(0x5c665e,0.8,0.1,TEX.sewerBrick):M.iron));
+  Object.keys(pts).forEach(function(k){
+   var px=pts[k][0],pz=pts[k][1];
+   box(fg,px,wallH/2,pz,0.56,wallH,0.56,postM,{shadow:false});
+   box(fg,px,wallH+0.14,pz,0.78,0.2,0.78,trimM,{shadow:false});
+   box(fg,px,wallH-0.08,pz,0.68,0.14,0.68,postM,{shadow:false});
+   box(fg,px,0.14,pz,0.76,0.28,0.76,postM,{shadow:false});
+   box(fg,px,0.36,pz,0.66,0.16,0.66,trimM,{shadow:false});
+   [[-0.3,0],[0.3,0],[0,-0.3],[0,0.3]].forEach(function(off){
+    box(fg,px+off[0],wallH/2,pz+off[1],off[0]?0.09:0.34,wallH-0.7,
+     off[1]?0.09:0.34,postM,{shadow:false});});
+   if(theme==="garden"){
+    var cap=sph(fg,px,wallH+0.42,pz,0.4,leafM,{seg:8,shadow:false});
+    cap.scale.set(1,0.78,1);
+   }else if(theme==="corridor")
+    sph(fg,px,wallH+0.36,pz,0.17,matC(0xc39a4a,0.4,0.85),{seg:9,shadow:false});
+   else if(theme==="mech")
+    cyl(fg,px,wallH+0.34,pz,0.13,0.17,0.24,matC(0xc47a38,0.45,0.8),{seg:9,shadow:false});
+  });
+ })();
+ /* 入口門廊：雙柱＋橫樑＋兩盞燈，進迷宮的儀式感 */
+ (function(){
+  var ex0=cx(mz.start[1]);
+  [-1,1].forEach(function(sd){
+   box(fg,ex0+sd*(cell/2+0.15),1.85,11.1,0.55,3.7,0.55,
+    theme==="garden"?stoneM:darkWoodM,{shadow:false});
+   box(fg,ex0+sd*(cell/2+0.15),3.82,11.1,0.78,0.24,0.78,trimM,{shadow:false});
+   sph(fg,ex0+sd*(cell/2+0.15),2.9,11.48,0.15,
+    mat(cfg.light.c,0.4,0,null,cfg.light.c,2.1),{seg:10,shadow:false});
+   var egl=glowSprite(cfg.light.c,2.4,0.5);
+   egl.position.set(ex0+sd*(cell/2+0.15),2.9,11.55);fg.add(egl);
+  });
+  box(fg,ex0,3.95,11.1,cell+1.5,0.34,0.62,trimM,{shadow:false});
+ })();
+ /* 移動牆面板（機械專屬，不合併、獨立碰撞） */
+ LVL.event={gears:[],mazePanels:[]};
+ initBluePowder(fg); /* v11 藍粉 */
+ mz.pairs.forEach(function(pr){
+  [pr.a,pr.b].forEach(function(key){
+   var parts=key.split(":"),er=+parts[1],ec=+parts[2];
+   var horiz=parts[0]==="S";
+   var pcx=horiz?cx(ec):cx(ec)+cell/2;
+   var pcz=horiz?cz(er)+cell/2:cz(er);
+   var pg=new THREE.Group();pg.position.set(pcx,0,pcz);fg.add(pg);
+   var panelM=matC(0xf0e6d4,0.48,0.72,TEX.metalPlate);
+   box(pg,0,wallH/2,0,horiz?cell:0.5,wallH,horiz?0.5:cell,panelM,{shadow:false});
+   box(pg,0,wallH-0.35,0,horiz?cell:0.58,0.3,horiz?0.58:cell,
+    matC(0xc47a38,0.45,0.7),{shadow:false});
+   box(pg,0,0.5,0,horiz?cell:0.58,0.34,horiz?0.58:cell,
+    matC(0x8a4a24,0.55,0.65,TEX.metal),{shadow:false});
+   box(pg,0,wallH+0.1,0,horiz?cell:0.66,0.2,horiz?0.66:cell,
+    matC(0xb87333,0.45,0.8),{shadow:false});
+   var lampMat=new THREE.MeshStandardMaterial({color:0x331a08,
+    emissive:0xff7a1e,emissiveIntensity:0.4,roughness:0.5});
+   var lampMesh=sph(pg,0,wallH+0.28,0,0.14,lampMat,{seg:10,shadow:false});
+   lampMesh.userData.noMerge=true;
+   var steam=glowSprite(0xffc9a0,2.2,0);
+   steam.position.set(0,wallH+0.5,0);pg.add(steam);
+   var hw=horiz?cell/2:0.25,hd=horiz?0.25:cell/2;
+   var col=addCol("expedition",EXP_OX+pcx,pcz,hw,hd,wallH,0);
+   col.lvl=true;
+   var panel={key:key,axis:horiz?"x":"z",cx:pcx,cz:pcz,hw:hw,hd:hd,
+    group:pg,col:col,lampMat:lampMat,steam:steam,closed:0};
+   pr.panels.push(panel);
+   LVL.event.mazePanels.push(pg);LVL.farCull.push(pg);
+  });
+ });
+ /* 地標＋燈（辨向，靠牆角不擋路）v11 主題化精緻燈具與地標 */
+ var lampCount=0,landmarks=0;
+ var bulbM=mat(cfg.light.c,0.35,0,null,cfg.light.c,2.3);
+ for(var r2=0;r2<n;r2++)for(var c2=0;c2<n;c2++){
+  var deg=mazeNeighbors(mz,r2,c2,null).length;
+  var d0=dist0[r2+","+c2];
+  if((r2*2+c2)%3!==1&&d0>3&&lampCount<46){ /* v12 燈光區加密 */
+   var _lc=(r2+c2)%2?1:-1;var lx=cx(c2)+_lc*(cell/2-0.48),lz=cz(r2)-_lc*(cell/2-0.48);
+   if(theme==="garden"){ /* 花園燈籠柱：石座＋鐵柱＋玻璃燈籠＋尖頂 */
+    cyl(fg,lx,0.22,lz,0.24,0.32,0.44,stoneM,{seg:10,shadow:false});
+    cyl(fg,lx,1.45,lz,0.045,0.065,2.1,M.iron,{seg:8,shadow:false});
+    cyl(fg,lx,2.52,lz,0.1,0.14,0.12,M.brassDark,{seg:8,shadow:false});
+    box(fg,lx,2.82,lz,0.34,0.48,0.34,bulbM,{shadow:false});
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(cc){
+     box(fg,lx+cc[0]*0.18,2.82,lz+cc[1]*0.18,0.045,0.52,0.045,M.iron,{shadow:false});});
+    cone(fg,lx,3.28,lz,0.34,0.42,M.iron,{seg:4,shadow:false,ry:Math.PI/4});
+    sph(fg,lx,3.56,lz,0.06,M.brass,{seg:8,shadow:false});
+   }else if(theme==="corridor"){ /* 壁燈：銅臂＋布罩＋垂墜 */
+    cyl(fg,lx,1.5,lz,0.07,0.1,3.0,darkWoodM,{seg:8,shadow:false});
+    box(fg,lx,3.02,lz,0.3,0.12,0.3,trimM,{shadow:false});
+    var arm=cyl(fg,lx-0.22,2.78,lz,0.03,0.03,0.5,M.brassDark,{seg:7,shadow:false});
+    arm.rotation.z=Math.PI/2.6;
+    cyl(fg,lx-0.42,2.92,lz,0.13,0.24,0.3,matC(0xe8d0a8,0.85,0,null,0xffb85c,0.85),
+     {seg:12,shadow:false});
+    sph(fg,lx-0.42,2.8,lz,0.11,bulbM,{seg:10,shadow:false});
+    cone(fg,lx-0.42,2.6,lz,0.05,0.16,M.crystalWarm,{seg:8,shadow:false,rx:Math.PI});
+    lx=lx-0.42;
+   }else if(theme==="sewer"){ /* 防爆籠燈：鐵籠＋綠光 */
+    cyl(fg,lx,1.5,lz,0.06,0.08,3.0,M.iron,{seg:8,shadow:false});
+    cyl(fg,lx,2.98,lz,0.2,0.24,0.12,M.iron,{seg:10,shadow:false});
+    sph(fg,lx,2.78,lz,0.17,bulbM,{seg:11,shadow:false});
+    for(var cb=0;cb<6;cb++){
+     var ca=cb/6*Math.PI*2;
+     cyl(fg,lx+Math.cos(ca)*0.2,2.78,lz+Math.sin(ca)*0.2,0.018,0.018,0.44,M.iron,
+      {seg:5,shadow:false});}
+    cyl(fg,lx,2.54,lz,0.22,0.18,0.1,M.iron,{seg:10,shadow:false});
+   }else{ /* 機械警示燈：銅座＋橘色燈罩＋護欄 */
+    cyl(fg,lx,0.3,lz,0.2,0.28,0.6,M.iron,{seg:10,shadow:false});
+    cyl(fg,lx,1.55,lz,0.055,0.075,1.95,matC(0xb87333,0.45,0.8),{seg:8,shadow:false});
+    cyl(fg,lx,2.62,lz,0.17,0.21,0.18,M.iron,{seg:10,shadow:false});
+    sph(fg,lx,2.88,lz,0.18,bulbM,{seg:11,shadow:false});
+    cyl(fg,lx,3.1,lz,0.21,0.17,0.14,M.iron,{seg:10,shadow:false});
+    for(var mb=0;mb<4;mb++){
+     var ma=mb/4*Math.PI*2+0.4;
+     cyl(fg,lx+Math.cos(ma)*0.21,2.88,lz+Math.sin(ma)*0.21,0.02,0.02,0.5,M.iron,
+      {seg:5,shadow:false});}
+   }
+   var gl=null;
+   if(lampCount%2===0){gl=glowSprite(cfg.light.c,4.2,0.55);
+    gl.position.set(lx,2.86,lz);fg.add(gl);}
+   /* 地面光池：假光暈補密度，燈光池總數不變不重編譯 */
+   var pool=new THREE.Mesh(new THREE.CircleGeometry(2.35,20),
+    new THREE.MeshBasicMaterial({color:cfg.light.c,transparent:true,
+     opacity:0.16,depthWrite:false,blending:THREE.AdditiveBlending}));
+   pool.rotation.x=-Math.PI/2;pool.position.set(lx,0.045,lz);
+   pool.userData.noMerge=true;
+   if(lampCount%2===0){fg.add(pool);LVL.farCull.push(pool);}
+   var anchor=new THREE.Object3D();anchor.position.set(lx,2.8,lz);fg.add(anchor);
+   registerLamp(anchor,cfg.light.c,2.3,23,1.45,cfg.light.flicker,
+    null,"expedition",gl,true,1.25);
+   var lcol2=addCol("expedition",EXP_OX+lx,lz,0.2,0.2,3.0,0);lcol2.lvl=true;
+   lampCount++;
+  }
+  if(deg>=3&&d0>4&&(r2*7+c2*3)%5===0&&landmarks<12){
+   var gx=cx(c2)-cell/2+0.55,gz=cz(r2)-cell/2+0.55;
+   if(theme==="garden"){
+    if(landmarks%2===0){ /* 噴泉：雙層水盤＋水面＋水柱 */
+     cyl(fg,gx,0.16,gz,0.72,0.82,0.32,stoneM,{seg:16,shadow:false});
+     cyl(fg,gx,0.42,gz,0.62,0.7,0.24,stoneM,{seg:16,shadow:false});
+     var wat=cyl(fg,gx,0.55,gz,0.58,0.58,0.05,
+      matC(0x3a6a8a,0.12,0.25,null,0x1c3c52,0.8),{seg:16,shadow:false});
+     cyl(fg,gx,0.95,gz,0.09,0.17,0.85,stoneM,{seg:10,shadow:false});
+     cyl(fg,gx,1.42,gz,0.34,0.22,0.14,stoneM,{seg:14,shadow:false});
+     cyl(fg,gx,1.52,gz,0.3,0.3,0.04,matC(0x4a7c9c,0.12,0.25,null,0x24465e,0.8),
+      {seg:14,shadow:false});
+     sph(fg,gx,1.78,gz,0.13,matC(0xaac8d8,0.2,0.1,null,0x33566a,0.9),{seg:10,shadow:false});
+     cone(fg,gx,1.62,gz,0.09,0.3,matC(0x8ab8d4,0.2,0.1,null,0x2c4e66,0.7),
+      {seg:8,shadow:false});
+     var fgl=glowSprite(0x9ac8e8,2.0,0.32);fgl.position.set(gx,1.5,gz);fg.add(fgl);
+    }else{ /* 雕像：基座＋長袍＋手臂＋兜帽頭 */
+     box(fg,gx,0.3,gz,0.78,0.6,0.78,stoneM,{shadow:false});
+     box(fg,gx,0.68,gz,0.62,0.16,0.62,trimM,{shadow:false});
+     cone(fg,gx,1.35,gz,0.34,1.25,matC(0xa8a494,0.85,0,TEX.stone),{seg:12,shadow:false});
+     sph(fg,gx,1.95,gz,0.3,matC(0xb0ac9c,0.85,0,TEX.stone),{seg:11,shadow:false});
+     sph(fg,gx,2.32,gz,0.21,matC(0xb8b4a4,0.85,0,TEX.stone),{seg:11,shadow:false});
+     cone(fg,gx,2.52,gz,0.24,0.42,matC(0x9a968a,0.88,0,TEX.stone),{seg:10,shadow:false});
+     var armL=cyl(fg,gx-0.36,1.72,gz+0.08,0.07,0.09,0.72,
+      matC(0xa8a494,0.85,0,TEX.stone),{seg:8,shadow:false});
+     armL.rotation.z=0.55;
+     var armR=cyl(fg,gx+0.36,1.72,gz+0.08,0.07,0.09,0.72,
+      matC(0xa8a494,0.85,0,TEX.stone),{seg:8,shadow:false});
+     armR.rotation.z=-0.55;
+     sph(fg,gx,1.58,gz+0.34,0.11,matC(0x9ac8e8,0.3,0.1,null,0x2c4e66,0.8),
+      {seg:9,shadow:false});
+    }
+   }else if(theme==="corridor"){ /* 畫框柱：金框＋畫面＋燭台 */
+    box(fg,gx,1.5,gz,0.52,3.0,0.52,matC(0xe2d6c2,0.94,0,TEX.panelRich),{shadow:false});
+    box(fg,gx,3.06,gz,0.68,0.14,0.68,trimM,{shadow:false});
+    box(fg,gx,0.12,gz,0.68,0.24,0.68,darkWoodM,{shadow:false});
+    box(fg,gx,1.98,gz+0.29,0.78,1.14,0.07,matC(0xc39a4a,0.4,0.85),{shadow:false});
+    box(fg,gx,1.98,gz+0.325,0.66,1.02,0.035,darkWoodM,{shadow:false});
+    var pic=plane(fg,gx,1.98,gz+0.35,0.56,0.9,
+     new THREE.MeshStandardMaterial({map:paintingTex(landmarks),
+      roughness:0.85,emissive:0x2a2016,emissiveMap:paintingTex(landmarks),
+      emissiveIntensity:0.5}),{});
+    pic.userData.noMerge=true;
+    [-0.32,0.32].forEach(function(off){
+     cyl(fg,gx+off,1.18,gz+0.34,0.035,0.05,0.16,M.brass,{seg:8,shadow:false});
+     cyl(fg,gx+off,1.36,gz+0.34,0.028,0.032,0.2,M.white,{seg:8,shadow:false});
+     var fl=sph(fg,gx+off,1.52,gz+0.34,0.04,bulbM,{seg:8,shadow:false});
+     fl.scale.set(0.75,1.5,0.75);});
+   }else if(theme==="sewer"){ /* 鐵柵拱門＋閥門輪＋管線彎頭 */
+    box(fg,gx,1.35,gz-0.06,1.0,2.7,0.12,matC(0x3c4642,0.7,0.3,TEX.sewerBrick),
+     {shadow:false});
+    for(var bi=0;bi<5;bi++)
+     cyl(fg,gx-0.36+bi*0.18,1.3,gz+0.08,0.032,0.032,2.55,M.iron,{seg:6,shadow:false});
+    [0.35,1.3,2.25].forEach(function(hy){
+     box(fg,gx,hy,gz+0.1,0.92,0.1,0.07,M.iron,{shadow:false});});
+    var arch=new THREE.Mesh(new THREE.TorusGeometry(0.46,0.07,8,18,Math.PI),
+     matC(0x6a7a6e,0.6,0.4));
+    arch.position.set(gx,2.62,gz+0.08);arch.castShadow=false;fg.add(arch);
+    cyl(fg,gx,3.05,gz,0.15,0.15,1.25,matC(0x5a6a5e,0.45,0.75,TEX.metal),
+     {seg:10,shadow:false,rz:Math.PI/2});
+    var valve=new THREE.Group();valve.position.set(gx+0.42,1.55,gz+0.3);fg.add(valve);
+    var vrim=new THREE.Mesh(new THREE.TorusGeometry(0.24,0.04,8,20),
+     matC(0x9a3a2a,0.55,0.6));
+    vrim.castShadow=false;valve.add(vrim);
+    for(var vs=0;vs<3;vs++){
+     var vsp=box(valve,0,0,0,0.46,0.055,0.05,matC(0x9a3a2a,0.55,0.6),{shadow:false});
+     vsp.rotation.z=vs*Math.PI/3;}
+    sph(valve,0,0,0,0.07,M.iron,{seg:8,shadow:false});
+    LVL.event.gears.push(valve);
+   }else{ /* 齒輪（齒形精緻、會轉）＋管線＋壓力錶 */
+    box(fg,gx,0.35,gz,0.8,0.7,0.8,M.iron,{shadow:false});
+    cyl(fg,gx,0.95,gz,0.13,0.17,0.55,matC(0xb87333,0.45,0.8),{seg:9,shadow:false});
+    var gear=new THREE.Group();gear.position.set(gx,1.85,gz);fg.add(gear);
+    var gearM=matC(0xc47a38,0.42,0.85,TEX.metal);
+    var rim=new THREE.Mesh(new THREE.TorusGeometry(0.52,0.12,9,26),gearM);
+    rim.castShadow=false;gear.add(rim);
+    for(var gt=0;gt<12;gt++){
+     var ga=gt/12*Math.PI*2;
+     var tooth=box(gear,Math.cos(ga)*0.66,Math.sin(ga)*0.66,0,0.17,0.2,0.13,
+      gearM,{shadow:false});
+     tooth.rotation.z=ga+Math.PI/2;}
+    for(var sp2=0;sp2<4;sp2++){
+     var spoke=box(gear,0,0,0,1.08,0.12,0.1,matC(0x8a5a2e,0.5,0.8),{shadow:false});
+     spoke.rotation.z=sp2*Math.PI/4;}
+    sph(gear,0,0,0.05,0.16,M.iron,{seg:10,shadow:false});
+    LVL.event.gears.push(gear);
+    var pipe2=cyl(fg,gx+0.42,1.4,gz-0.2,0.1,0.1,2.2,
+     matC(0x7a6a52,0.45,0.8,TEX.metal),{seg:9,shadow:false});
+    var elbow=new THREE.Mesh(new THREE.TorusGeometry(0.28,0.1,8,14,Math.PI/2),
+     matC(0x7a6a52,0.45,0.8,TEX.metal));
+    elbow.position.set(gx+0.42,2.5,gz-0.2);elbow.castShadow=false;fg.add(elbow);
+    cyl(fg,gx-0.42,2.62,gz+0.25,0.17,0.17,0.07,M.brass,{seg:14,shadow:false,rx:Math.PI/2});
+    cyl(fg,gx-0.42,2.62,gz+0.3,0.14,0.14,0.03,M.white,{seg:14,shadow:false,rx:Math.PI/2});
+    var needle=box(fg,gx-0.42,2.66,gz+0.325,0.025,0.11,0.015,
+     matC(0x9a2a1e,0.6,0.2),{shadow:false});
+    needle.rotation.z=-0.7;
+   }
+   var lcol=addCol("expedition",EXP_OX+gx,gz,0.4,0.4,2.8,0);lcol.lvl=true;
+   landmarks++;
+  }
+ }
+ (LVL.event.gears||[]).forEach(function(o){LVL.farCull.push(o);});
+ /* 下水道水道：水面＋泡沫邊＋排水格柵，潮濕反光 */
+ if(theme==="sewer"){
+  var waterM=matC(0x1a4038,0.12,0.35,null,0x0a241c,0.55);
+  var foamM=matC(0xb8d8c8,0.7,0,null,0x3a5c4c,0.4);
+  for(var wi=0;wi<n*n/5;wi++){
+   var wr=Math.floor(rng()*n),wc=Math.floor(rng()*n);
+   box(fg,cx(wc),0.035,cz(wr),cell-0.45,0.05,1.25,waterM,{shadow:false});
+   box(fg,cx(wc),0.065,cz(wr)-0.58,cell-0.6,0.02,0.09,foamM,{shadow:false});
+   box(fg,cx(wc),0.065,cz(wr)+0.58,cell-0.6,0.02,0.09,foamM,{shadow:false});
+   if(wi%3===0)for(var gr2=0;gr2<5;gr2++)
+    box(fg,cx(wc)-0.8+gr2*0.4,0.07,cz(wr),0.09,0.03,1.1,M.iron,{shadow:false});
+  }
+ }
+ /* 入口與出口招牌 */
+ /* v12 入口招牌貼在門廊橫樑上，有背板邊框，不浮空 */
+ box(fg,cx(mz.start[1]),3.95,11.44,3.9,0.78,0.09,darkWoodM,{shadow:false});
+ signMesh(fg,cx(mz.start[1]),3.95,11.5,3.7,0.62,cfg.zh,cfg.en+" · 難度 "+cfg.diff+"/10",
+  0,"#1e1812","#e8d9ae");
+ var exX=cx(mz.exit[1]),exZ=cz(mz.exit[0]);
+ box(fg,exX,3.62,exZ-0.95,3.0,0.68,0.09,darkWoodM,{shadow:false});
+ signMesh(fg,exX,3.62,exZ-0.89,2.85,0.55,"迷宮終點","MAZE GOAL · 獎勵",
+  0,"#14281c","#9ad8a8");
+ /* v11 終點祭壇：發光拱門＋寶箱台座（主題化），到達領獎＋拉桿撤離 */
+ (function(){
+  var archM=theme==="garden"?stoneM:(theme==="corridor"?darkWoodM:
+   (theme==="sewer"?matC(0x5c665e,0.8,0.1,TEX.sewerBrick):M.iron));
+  [-1,1].forEach(function(sd){
+   box(fg,exX+sd*1.18,1.6,exZ-0.95,0.5,3.2,0.5,archM,{shadow:false});
+   box(fg,exX+sd*1.18,3.3,exZ-0.95,0.72,0.22,0.72,trimM,{shadow:false});
+   box(fg,exX+sd*1.18,0.16,exZ-0.95,0.72,0.32,0.72,archM,{shadow:false});
+   sph(fg,exX+sd*1.18,2.75,exZ-0.62,0.14,
+    mat(0xffd98a,0.35,0,null,0xffb85c,2.2),{seg:10,shadow:false});
+   if(theme==="garden"){
+    var ivy=sph(fg,exX+sd*1.18,3.55,exZ-0.95,0.42,leafM,{seg:8,shadow:false});
+    ivy.scale.set(1.15,0.75,1.15);
+   }
+  });
+  var arch=new THREE.Mesh(new THREE.TorusGeometry(1.18,0.14,9,26,Math.PI),
+   matC(0xd8b878,0.42,0.75,null,0x6a4a16,0.55));
+  arch.position.set(exX,3.2,exZ-0.95);arch.castShadow=false;fg.add(arch);
+  var archGlow=glowSprite(0xffd98a,4.6,0.4);
+  archGlow.position.set(exX,2.6,exZ-0.8);fg.add(archGlow);
+  /* 光柱 */
+  var beam=new THREE.Mesh(new THREE.CylinderGeometry(0.55,1.05,3.6,14,1,true),
+   new THREE.MeshBasicMaterial({color:0xffe2a0,transparent:true,opacity:0.13,
+    depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+  beam.position.set(exX,1.9,exZ-0.55);beam.userData.noMerge=true;fg.add(beam);
+  LVL._endBeam=beam;LVL._endGlow=archGlow;
+  /* 寶箱台座 */
+  box(fg,exX,0.32,exZ-0.95,1.15,0.64,0.8,archM,{shadow:false});
+  box(fg,exX,0.72,exZ-0.95,0.92,0.42,0.62,darkWoodM,{shadow:false});
+  box(fg,exX,0.72,exZ-0.62,0.96,0.1,0.06,trimM,{shadow:false});
+  var lid=box(fg,exX,1.12,exZ-1.22,0.92,0.14,0.62,darkWoodM,{shadow:false});
+  lid.rotation.x=-0.85;
+  sph(fg,exX,0.98,exZ-0.95,0.3,mat(0xffd24a,0.35,0.7,null,0xcc8a16,1.5),
+   {seg:11,shadow:false});
+  [[-0.28,0.1],[0.25,-0.12],[0.05,0.28]].forEach(function(off){
+   sph(fg,exX+off[0],1.02,exZ-0.95+off[1],0.13,
+    mat(0xffe28a,0.3,0.8,null,0xdd9a1e,1.7),{seg:9,shadow:false});});
+  box(fg,exX,0.78,exZ-0.6,0.2,0.26,0.06,matC(0xc39a4a,0.4,0.85),{shadow:false});
+ })();
+ /* 出口拉桿 */
+ box(fg,exX,0.18,exZ,1.05,0.36,1.05,stoneM,{shadow:false});
+ box(fg,exX,0.72,exZ,0.68,0.78,0.68,matC(0x5c665e,0.5,0.7,TEX.metalPlate),{shadow:false});
+ box(fg,exX,1.16,exZ,0.84,0.14,0.84,trimM,{shadow:false});
+ var exRing=new THREE.Mesh(new THREE.TorusGeometry(0.95,0.05,8,30),
+  matC(0x7dde96,0.4,0.3,null,0x2c7a44,1.1));
+ exRing.position.set(exX,0.06,exZ);exRing.rotation.x=Math.PI/2;
+ exRing.castShadow=false;fg.add(exRing);
+ var leverArm=box(fg,exX,1.45,exZ,0.09,0.95,0.09,M.brassDark,{shadow:false});
+ leverArm.rotation.z=0.5;
+ sph(fg,exX+0.24,1.86,exZ,0.13,mat(0xff5a4a,0.4,0,null,0xcc2211,1.4),
+  {seg:10,shadow:false});
+ var exGlow=glowSprite(0xffe2a0,5.2,0.6);exGlow.position.set(exX,1.8,exZ);fg.add(exGlow);
+ var exAnchor=new THREE.Object3D();exAnchor.position.set(exX,2.2,exZ);fg.add(exAnchor);
+ registerLamp(exAnchor,0xffe2a0,2.6,24,1.4,0.05,null,"expedition",exGlow,true,1.6);
+ var exCol=addCol("expedition",EXP_OX+exX,exZ,0.42,0.42,1.6,0);exCol.lvl=true;
+ interactables.push({zone:"expedition",x:EXP_OX+exX,z:exZ,r:2.2,lvl:true,
+  label:function(){return LVL.mazeExitDone?"終點已達成（循粉末回列車撤離）":"到達終點：領取獎勵並拉下出口拉桿"},
+  cond:function(){return G.phase==="expedition"},
+  act:function(){
+   if(LVL.mazeExitDone){toast("終點獎勵已領取——循粉末回月台走進列車撤離",3000);return;}
+   LVL.mazeExitDone=true;G.objectiveStage=3;G.danger=Math.min(100,G.danger+8);
+   /* 終點獎勵（一趟一次）：金幣依難度遞增＋稀有物資＋補給 */
+   var rewardMsg="";
+   if(!LVL.mazeRewardDone){
+    LVL.mazeRewardDone=true;
+    var coins=Math.round(60+cfg.diff*25);
+    S.money+=coins;
+    var rare=cfg.diff>=8?"collect":(cfg.diff>=5?"cameraR":"relic");
+    if(G.bag.length<bagCap()){G.bag.push(rare);
+     rewardMsg="◉ "+coins+"＋"+LOOT_TYPES[rare].name;}
+    else{var rv=LOOT_TYPES[rare].value;S.money+=rv;
+     rewardMsg="◉ "+(coins+rv)+"（背包已滿，"+LOOT_TYPES[rare].name+"折現）";}
+    var consKind=cfg.diff>=5?"medkit":"battery";
+    S.cons[consKind]++;rewardMsg+="＋"+(consKind==="medkit"?"醫療包":"電池");
+    save();
+    if(LVL._endBeam)LVL._endBeam.material.opacity=0.04;
+    if(LVL._endGlow)LVL._endGlow.material.opacity=0.15;
+   }
+   SFX.coin();SFX.evac();glitch(0.35);
+   subtitle("列車員","終點抵達！獎勵入袋——循著你的粉末回來，列車等你。",false);
+   toast("🏆 迷宮終點獎勵："+rewardMsg+"！循粉末回列車撤離",5200);
+   netSend({t:"event",ev:"mazeExit"});
+   updateObjective();updateHUD();
+  }});
+ /* 入口地圖牌 */
+ /* v12 刪地圖黑板與孤桿：互動改掛入口門廊柱 */
+ interactables.push({zone:"expedition",x:EXP_OX+cx(mz.start[1])-(cell/2+0.15),z:11.1,r:2.2,lvl:true,
+  label:"看迷宮地圖",
+  cond:function(){return G.phase==="expedition"},
+  act:function(){
+   subtitle("地圖",cfg.zh+"："+n+"×"+n+" 格，出口在最深處（約 "+mz.pathLen+
+    " 步），終點祭壇有獎勵。死路有物資與紀錄，地標幫助辨向；腳下"+(LVL.powderColor||"藍色")+"粉末會記錄你的路線（每位玩家顏色不同），回程循粉找路。"+
+    (theme==="mech"?"牆會移動，去回程可能不同。":""),false);
+   toast(cfg.zh+" · "+cfg.obj+" · 紀錄 "+G.docsGot+"/"+G.docsNeed,4200);
+  }});
+ /* --- 節點圖（怪物格網尋路） --- */
+ var nodes=[],nodeGrid=[];
+ for(var nr=0;nr<n;nr++){nodeGrid.push([]);
+  for(var nc=0;nc<n;nc++){
+   var nd={n:"n"+nodes.length,x:cx(nc),z:cz(nr),y:0,f:0,kind:"maze",
+    r:nr,c:nc,dist:dist0[nr+","+nc]};
+   nodes.push(nd);nodeGrid[nr].push(nd);
+  }
+ }
+ mz.nodeGrid=nodeGrid;
+ mz.entranceNode={n:"n"+nodes.length,x:0,z:12.8,y:0,f:0,kind:"entrance"};
+ nodes.push(mz.entranceNode);
+ mz.platformNode={n:"n"+nodes.length,x:0,z:16.5,y:0,f:0,kind:"platform"};
+ nodes.push(mz.platformNode);
+ LVL.nodes=nodes;WAYPOINTS=nodes;WAY_EDGES=[];
+ LVL.nodeById={};nodes.forEach(function(nd2){LVL.nodeById[nd2.n]=nd2;});
+ rebuildMazeAdjacency();
+ LVL.spawnNodes=nodes.filter(function(nd3){
+  return nd3.kind==="maze"&&nd3.dist>6;});
+ LVL.rooms=[{x1:-W2/2,x2:W2/2,z1:11-W2,z2:11,name:cfg.zh,f:0,y:0}];
+ LVL.hallRect=null;LVL.hiddenRoom=null;LVL.panelPos=null;
+ /* --- 搜刮：死路優先，紀錄在遠死路 --- */
+ LOOT_SPOTS=[];
+ var lootTypes={garden:["relic","copper","parts"],corridor:["relic","parts","copper"],
+  sewer:["parts","scrap","copper"],mech:["parts","copper","sample"]}[theme];
+ var deadEnds=[];
+ for(var dr=0;dr<n;dr++)for(var dc=0;dc<n;dc++)
+  if(mazeNeighbors(mz,dr,dc,null).length===1&&!(dr===mz.start[0]&&dc===mz.start[1]))
+   deadEnds.push([dr,dc,dist0[dr+","+dc]]);
+ deadEnds.sort(function(a,b){return b[2]-a[2]});
+ mz.deadEnds=deadEnds.length;
+ var seq=0,usedCell={};usedCell[mz.start[0]+","+mz.start[1]]=1;usedCell[mz.exit[0]+","+mz.exit[1]]=1;
+ function addMazeLoot(type,r3,c3,always,rec){
+  var key=r3+","+c3;if(usedCell[key])return;usedCell[key]=1;
+  LOOT_SPOTS.push({id:"mz"+cfg.id+"_"+(seq++),type:type,
+   x:cx(c3)+(rng()-0.5)*0.9,z:cz(r3)+(rng()-0.5)*0.9,y:0.06,
+   always:!!always,rec:!!rec,lvl:true});
+ }
+ var docSpots=deadEnds.filter(function(d){
+  return !(d[0]===mz.exit[0]&&d[1]===mz.exit[1]);});
+ for(var di=0;di<cfg.docs&&di<docSpots.length;di++)
+  addMazeLoot("doc",docSpots[di][0],docSpots[di][1],true,true);
+ G.docsNeed=cfg.docs;
+ deadEnds.forEach(function(d){
+  if(rng()<0.85)addMazeLoot(lootTypes[Math.floor(rng()*lootTypes.length)],
+   d[0],d[1],d[2]>mz.pathLen*0.6,false);
+ });
+ for(var oi=0;oi<n*2;oi++){
+  var or2=Math.floor(rng()*n),oc2=Math.floor(rng()*n);
+  if(dist0[or2+","+oc2]>4)
+   addMazeLoot(lootTypes[Math.floor(rng()*lootTypes.length)],or2,oc2,false,false);
+ }
+ if(docSpots.length>cfg.docs){
+  addMazeLoot("medkit",docSpots[cfg.docs][0],docSpots[cfg.docs][1],true,false);
+  if(docSpots.length>cfg.docs+1)
+   addMazeLoot("battery",docSpots[cfg.docs+1][0],docSpots[cfg.docs+1][1],true,false);
+ }
+ /* v12 入口不放浮空物資（白塊），補給在迷宮死路 */
+ /* 邊界配合迷宮尺寸 */
+ ZONE_BOUNDS.expedition={minX:EXP_OX-W2/2-0.4,maxX:EXP_OX+W2/2+0.4,
+  minZ:11-W2-0.4,maxZ:21.95};
+ /* 移動牆初始狀態 */
+ mz.pairs.forEach(function(pr){applyMazeWallState(pr,0,true);});
+ mz.forceWall=function(){return startMazeWallCycle(true);};
+ mz.forceWallPair=function(i){return startMazeWallCycle(true,i);};
+ LVL.built=true;
+ mergeLevelStatic();
+ (function(){
+  var anim=new Set();
+  (LVL.event.gears||[]).forEach(function(o){anim.add(o);});
+  (LVL.event.mazePanels||[]).forEach(function(o){
+   o.traverse(function(x){anim.add(x);});});
+  g.traverse(function(o){
+   if(anim.has(o))return;
+   if(o.isMesh||o.isSprite||o.isGroup){
+    o.matrixAutoUpdate=false;o.updateMatrix();}});
+ })();
+ _buildingLevel=false;
+ if(LVL.group)LVL.group.updateMatrixWorld(true);
+ LVL.farCull=LVL.farCull.filter(function(o){
+  if(!o.parent)return false;
+  var wp=new THREE.Vector3();o.getWorldPosition(wp);
+  o.userData.wx=wp.x;o.userData.wz=wp.z;o.userData.wy=wp.y;
+  return true;});
+ prebuildLootMeshes();
+ updateLightBudget();
+ updateFloorCulling();
+ _crashWrite({buildMs:Math.round(performance.now()-_bt0)});
+ markAction("迷宮建置完成 "+cfg.zh);
+}
+
+function buildLevelBuilding(idx){ /* v10: 舊建築關卡保留但不使用 */
  _buildingLevel=true;
  var _bt0=performance.now();
  markAction("建置關卡 "+LEVELS[idx].zh);
@@ -7124,17 +8340,18 @@ function buildLevel(idx){
   var stepM=matC(lvlTint(pal.floor,0.45),0.88,0,
    cfg.theme==="hotel"||cfg.theme==="estate"||cfg.theme==="opera"
    ||cfg.theme==="school"?TEX.woodFloor:TEX.concrete);
+  var _rise=fh/steps,_stepH=_rise+0.06; /* v9: 封閉踢面，踏板不再懸空分離 */
   for(var i=0;i<steps;i++){
    var t=(i+0.5)/steps,y=y0+fh*t;
    if(rect.axis==="x"){
     var x=flip?rect.x2-(rect.x2-rect.x1)*t:rect.x1+(rect.x2-rect.x1)*t;
-    B(fg,x,y-0.09,(rect.z1+rect.z2)/2,(rect.x2-rect.x1)/steps+0.06,0.18,
+    B(fg,x,y-_stepH/2+0.03,(rect.z1+rect.z2)/2,(rect.x2-rect.x1)/steps+0.06,_stepH,
      rect.z2-rect.z1,stepM);
     B(fg,x+(flip?-1:1)*((rect.x2-rect.x1)/steps/2),y-0.02,
      (rect.z1+rect.z2)/2,0.07,0.05,rect.z2-rect.z1,trimM);
    }else{
     var z=flip?rect.z2-(rect.z2-rect.z1)*t:rect.z1+(rect.z2-rect.z1)*t;
-    B(fg,(rect.x1+rect.x2)/2,y-0.09,z,rect.x2-rect.x1,0.18,
+    B(fg,(rect.x1+rect.x2)/2,y-_stepH/2+0.03,z,rect.x2-rect.x1,_stepH,
      (rect.z2-rect.z1)/steps+0.06,stepM);
     B(fg,(rect.x1+rect.x2)/2,y-0.02,
      z+(flip?-1:1)*((rect.z2-rect.z1)/steps/2),
@@ -7146,12 +8363,13 @@ function buildLevel(idx){
   [-1,1].forEach(function(ssd){
    var stringer=B(fg,
     rect.axis==="x"?(rect.x1+rect.x2)/2:(rect.x1+rect.x2)/2+ssd*((rect.x2-rect.x1)/2-0.09),
-    y0+fh/2-0.42,
+    y0+fh/2-0.38,
     rect.axis==="x"?(rect.z1+rect.z2)/2+ssd*((rect.z2-rect.z1)/2-0.09):(rect.z1+rect.z2)/2,
-    rect.axis==="x"?Math.hypot(runLen,fh):0.16,0.5,
+    rect.axis==="x"?Math.hypot(runLen,fh):0.16,0.6,
     rect.axis==="x"?0.16:Math.hypot(runLen,fh),M.woodDark);
-   if(rect.axis==="x")stringer.rotation.z=(flip?1:-1)*Math.atan2(fh,runLen);
-   else stringer.rotation.x=(flip?-1:1)*Math.atan2(fh,runLen);
+   /* v9: 斜樑坡向修正（舊版正負號反了，斜樑與踏步交叉穿插） */
+   if(rect.axis==="x")stringer.rotation.z=(flip?-1:1)*Math.atan2(fh,runLen);
+   else stringer.rotation.x=(flip?1:-1)*Math.atan2(fh,runLen);
   });
   /* 扶手 */
   var railM=trimM;
@@ -7162,7 +8380,7 @@ function buildLevel(idx){
     cyl(fg,px,y0+fh*pt+0.5,rz,0.035,0.035,1.0,railM,{seg:6,shadow:false});}
    var rail=cyl(fg,(rect.x1+rect.x2)/2,y0+fh/2+1.0,rz,0.04,0.04,
     Math.hypot(rect.x2-rect.x1,fh),railM,{seg:7,shadow:false});
-   rail.rotation.z=Math.PI/2+(flip?1:-1)*Math.atan2(fh,rect.x2-rect.x1);
+   rail.rotation.z=Math.PI/2+(flip?-1:1)*Math.atan2(fh,rect.x2-rect.x1); /* v9: 扶手坡向修正 */
    col((rect.x1+rect.x2)/2,rz,(rect.x2-rect.x1)/2,0.09,y0+fh+1.05,y0-0.2);
   }else{
    var rx=rect.axis==="z"?(rect.x1<0?rect.x2-0.07:rect.x1+0.07):0;
@@ -7171,7 +8389,7 @@ function buildLevel(idx){
     cyl(fg,rx,y0+fh*pt2+0.5,pz,0.035,0.035,1.0,railM,{seg:6,shadow:false});}
    var rail2=cyl(fg,rx,y0+fh/2+1.0,(rect.z1+rect.z2)/2,0.04,0.04,
     Math.hypot(rect.z2-rect.z1,fh),railM,{seg:7,shadow:false});
-   rail2.rotation.x=Math.PI/2+(flip?-1:1)*Math.atan2(fh,rect.z2-rect.z1);
+   rail2.rotation.x=Math.PI/2+(flip?1:-1)*Math.atan2(fh,rect.z2-rect.z1); /* v9: 扶手坡向修正 */
    col(rx,(rect.z1+rect.z2)/2,0.09,(rect.z2-rect.z1)/2,y0+fh+1.05,y0-0.2);
   }
  }
@@ -7250,7 +8468,9 @@ function buildLevel(idx){
   var fg=new THREE.Group();g.add(fg);LVL.floorGroups.push({f:f,group:fg});
   /* 樓板（分塊，含樓梯/中庭開口）+ 天花板淡出塊 */
   var holes=[];
-  if(f===0&&cfg.basement)holes.push(stairW);
+  /* 東梯從 1F 起：1F 樓板也要挖洞，否則 groundAt 永遠選
+     樓板 y=0、東梯爬不上去（西梯有洞所以正常） */
+  if(f===0){holes.push(stairW);holes.push(stairE);}
   if(f>=1){holes.push(stairW);if(f===1)holes.push(stairE);
    if(atrium&&hallRect)holes.push(hallRect);}
   if(f===-1)holes=[];
@@ -8113,7 +9333,7 @@ function furnishRoom(cfg,room,y,rng,fg,col,B,lamp){
     item(dxp,cz,0.8,0.5,1.75);
     signMesh(fg,dxp,y+0.62,cz+0.52,1.1,0.3,name,"EXHIBIT",0,"#1e1812","#e8d9ae");}
    painting(cx,nz-0.85,0,"#2c3430");painting(room.x1+0.3,cz,Math.PI/2,"#34302c");
-   if(/雕像/.test(name)){var st=buildMonsterMesh("statue");
+   if(false&&/雕像/.test(name)){var st=buildMonsterMesh("statue"); /* v7 */
     st.group.position.set(rx-0.4,y,nz+0.4);st.group.rotation.y=-0.6;fg.add(st.group);
     (LVL.event.statues=LVL.event.statues||[]).push(st.group);}
   }
@@ -8180,9 +9400,7 @@ function furnishRoom(cfg,room,y,rng,fg,col,B,lamp){
     cyl(fg,px,y+1.35,cz,0.78,0.85,2.7,M.glassPod,{seg:16});
     cyl(fg,px,y+0.14,cz,0.95,1.0,0.28,M.iron,{seg:16});
     cyl(fg,px,y+2.84,cz,0.9,0.95,0.28,M.iron,{seg:16});
-    var fig=buildMonsterMesh(pod?"experiment":"clone");
-    fig.group.position.set(px,y+0.28,cz);fig.group.scale.setScalar(0.82);
-    fg.add(fig.group);
+    /* v7: 實驗艙內不再放怪物形體 */
     item(px,cz,0.95,0.95,3.0);}
    table(cx,sz,2.6,M.metal);chair(cx,sz+1.0,Math.PI);
   }
@@ -8265,6 +9483,7 @@ function furnishRoom(cfg,room,y,rng,fg,col,B,lamp){
  }
 }
 function mannequin(fg,x,z,rng,room){
+ return; /* v7: 百貨展示假人停用，避免與木頭假人混淆 */
  var y=room?room.y:0;
  if(room&&room._doors&&room._doors.some(function(dr){
   return Math.abs(dr.x-x)<1.5&&Math.abs(dr.z-z)<1.5}))return;
@@ -9849,38 +11068,45 @@ function buildLevelNodes(cfg,layouts,floorList,stairW,stairE){
   if(f===0)link(sn.eB,sn.eT);
  });
  LVL.nodeAdj=adj;wayAdj=adj;
+ LVL.nodeById={};nodes.forEach(function(n){LVL.nodeById[n.n]=n;});
  LVL.spawnNodes=nodes.filter(function(n){return n.kind!=="platform"&&n.kind!=="entrance"});
 }
 function lvlNodePath(from,to){
  if(!from||!to)return null;
  if(from.n===to.n)return[from];
- var prev={},q=[from];prev[from.n]=null;
- while(q.length){
-  var cur=q.shift();
+ /* BFS：舊版每個鄰居線性掃全部節點（235²）+ q.shift() O(n)，
+    怪物/偽人/木頭假人跨樓層追擊時每 1.4–1.6 秒各跑一次，
+    上樓同層觸發追擊＝CPU 尖峰。改查表 + 佇列指標，結果不變 */
+ var prev={},q=[from],qh=0,_bfsCap=0;prev[from.n]=null;
+ while(qh<q.length&&_bfsCap++<4000){
+  var cur=q[qh++];
   if(cur.n===to.n)break;
-  (LVL.nodeAdj[cur.n]||[]).forEach(function(nn){
+  var nbs=LVL.nodeAdj[cur.n]||[];
+  for(var ni=0;ni<nbs.length;ni++){
+   var nn=nbs[ni];
    if(!(nn in prev)){
-    var node=null;
-    for(var i=0;i<LVL.nodes.length;i++)if(LVL.nodes[i].n===nn)node=LVL.nodes[i];
+    var node=LVL.nodeById?LVL.nodeById[nn]:null;
     if(node){prev[nn]=cur;q.push(node);}
-   }});
+   }
+  }
  }
  if(!(to.n in prev))return null;
- var path=[],c=to;
- while(c){path.unshift(c);c=prev[c.n];}
+ var path=[],c=to,_pc=0;
+ while(c&&_pc++<2000){path.unshift(c);c=prev[c.n];}
  return path;
 }
 function nearestLvlNode(x,z,y){
- var best=null,bd=1e18;
- LVL.nodes.forEach(function(n){
+ var best=null,bd=1e18,_nn=Math.min(LVL.nodes.length,2000);
+ for(var i=0;i<_nn;i++){var n=LVL.nodes[i];
   var d=dist2d(x,z,EXP_OX+n.x,n.z)+Math.abs((y||0)-n.y)*2.2;
   if(d<bd){bd=d;best=n;}
- });
+ }
  return best;
 }
 /* ---------- 怪物生成與 AI ---------- */
 function spawnLevelMonsters(cfg){
- LVL.mons=[];
+ /* v7: 怪物只剩木頭假人+偽人，一般怪物與 boss 不生成 */
+ LVL.mons=[];return;
  var count=cfg.count||clamp(2+Math.floor(cfg.diff/2.5),2,5);
  for(var i=0;i<count;i++){
   var type=(cfg.boss&&i===count-1)?cfg.boss
@@ -9894,6 +11120,7 @@ function spawnLevelMonsters(cfg){
  }
 }
 function resetMonsters(){
+ LVL.mons=[];return; /* v7 */
  var cfg=lvlCfg();
  LVL.mons.forEach(function(m,i){
   var cands=LVL.spawnNodes.filter(function(n){
@@ -9928,6 +11155,7 @@ function monsterSeesPlayer(m,p){
  return{dist:d,seen:seen,lit:p.lightOn&&dot>0.88&&d<12.5,looked:dot>0.7&&d<17};
 }
 function updateMonsters(dt){
+ return; /* v7: 一般怪物停用 */
  if(G.phase!=="expedition"||!G.runActive){
   if(LVL.mons.some(function(m){return m.active}))hideMonsters();
   return;
@@ -9999,8 +11227,13 @@ function updateMonsters(dt){
   m.speedNow=0;
   if(goal&&speed>0){
    var dest=goal;
-   var direct=td<9&&Math.abs(m.pos.y-goal.y)<2.4&&
-    !segmentBlocked(m.pos.x,m.pos.z,goal.x,goal.z,"expedition",m.pos.y+1.1);
+   /* direct 視線檢查節流：舊版每隻怪每幀掃碰撞，追擊接觸時
+      全數觸發；0.12 秒快取行為無感 */
+   m._directT=(m._directT||0)-dt;
+   if(m._directT<=0){m._directT=0.12;
+    m._direct=td<9&&Math.abs(m.pos.y-goal.y)<2.4&&
+     !segmentBlocked(m.pos.x,m.pos.z,goal.x,goal.z,"expedition",m.pos.y+1.1);}
+   var direct=m._direct;
    if(!direct){
     m.repathT-=dt;
     if(m.repathT<=0||!m.path.length){
@@ -10032,7 +11265,9 @@ function updateMonsters(dt){
     moveWithCollision(m.pos,dx/len*speed*dt,dz/len*speed*dt,0.36,"expedition");
     m.yaw=angLerp(m.yaw,Math.atan2(dx,dz),Math.min(1,dt*6));
     m.speedNow=speed;
-    /* 開門 */
+    /* 開門（掃描節流：舊版每隻怪每幀掃全部 55 扇門） */
+    m._doorT=(m._doorT||0)-dt;
+    if(m._doorT<=0){m._doorT=0.2;
     for(var did in doors){
      var door=doors[did];
      if(door.lvl&&!door.open&&!door.locked&&
@@ -10040,7 +11275,7 @@ function updateMonsters(dt){
         dist2d(m.pos.x,m.pos.z,door.x,door.z)<1.25){
       applyDoor(did,true);netSend({t:"door",id:did,open:true});
      }
-    }
+    }}
    }
   }
   /* 卡住自救：巡邏/搜尋長時間沒移動就換目標，仍卡住則回到最近節點 */
@@ -10090,7 +11325,7 @@ function updateMonsters(dt){
     sp:+m.speedNow.toFixed(2),st:m.state,ac:m.active?1:0};})});
  }
 }
-function updateMonstersGuest(dt){
+function updateMonstersGuest(dt){return; /* v7 */
  LVL.mons.forEach(function(m){
   if(!m.active)return;
   m.refs.group.visible=true;
@@ -10130,16 +11365,27 @@ function updateCeilingFade(dt){
 }
 function updateFloorCulling(){
  if(!LVL.built)return;
+ if(LVL.maze&&typeof TRAIN!=="undefined"&&TRAIN&&TRAIN.group){
+  var _deepMaze=G.zone==="expedition"&&G.pos.z<4;
+  TRAIN.group.visible=!_deepMaze;
+  if(typeof expRefs!=="undefined"&&expRefs&&expRefs.group)
+   expRefs.group.visible=!_deepMaze;
+ }
  var pf=Math.round(G.pos.y/LVL.fh);
  var atrium=LVL.cfg&&["ring","void","quad","atrium","manor","lab",
   "enfilade","theatre","factory","cells"].indexOf(LVL.cfg.topo)>=0;
  var onStairs=Math.abs(G.pos.y/LVL.fh-pf)>0.1;
+ /* 相鄰樓層只在挑空大廳/戶外看得到時才畫：舊版 atrium 建築
+    在任何房間都同時畫兩層（酒吧內實測 1051 draw calls），
+    手機 GPU 持續滿載約半分鐘就被系統殺掉 */
+ var _lx=G.pos.x-EXP_OX,_hr=LVL.hallRect;
+ var _seeAtrium=G.pos.z>11.5||(_hr&&_lx>_hr.x1-2.5&&_lx<_hr.x2+2.5&&
+  G.pos.z>_hr.z1-2.5&&G.pos.z<_hr.z2+2.5);
  LVL.floorGroups.forEach(function(fg){
   if(G.zone!=="expedition"){fg.group.visible=true;return;}
   if(fg.f===pf){fg.group.visible=true;return;}
   if(onStairs&&Math.abs(fg.f-pf)===1){fg.group.visible=true;return;}
-  /* 地面層看不到地下室；挑空只往上/往下看相鄰地面層 */
-  if(atrium&&pf>=0&&fg.f>=0&&Math.abs(fg.f-pf)===1){
+  if(atrium&&_seeAtrium&&pf>=0&&fg.f>=0&&Math.abs(fg.f-pf)===1){
    fg.group.visible=true;return;}
   fg.group.visible=false;
  });
@@ -10148,7 +11394,7 @@ function updateFloorCulling(){
   for(var i=0;i<LVL.farCull.length;i++){
    var o=LVL.farCull[i],u=o.userData;
    var dx=u.wx-px,dz=u.wz-pz,dy=(u.wy-py)*1.6;
-   o.visible=(dx*dx+dz*dz+dy*dy)<324; /* 18m：招牌/光暈再遠也看不清 */
+   o.visible=(dx*dx+dz*dz+dy*dy)<(_isTouch?144:210); /* 14.5m：招牌/光暈再遠也看不清 */
   }
  }
  /* 合併區塊距離剔除：建築寬 56–60m，另一翼的區塊在霧裡也照畫。
@@ -10160,7 +11406,12 @@ function updateFloorCulling(){
    var co=LVL.chunkCull[ci],cu=co.userData;
    if(!inExp){co.visible=true;continue;}
    var cdx=cu.wx-G.pos.x,cdz=cu.wz-G.pos.z;
-   co.visible=(cdx*cdx+cdz*cdz)<1156; /* 34m：室內視線被牆擋，霧中不跳出 */
+   /* 高度感知：舊版只算水平距離，上樓後 0/1/2 三層區塊全在 34m 內
+      同時畫（實測 1475 draw calls/59萬三角面，地面層只有 520/31萬），
+      手機 GPU 在樓梯口瞬間滿載。跨層區塊有效距離加高度罰分，
+      同層維持 34m 不跳出，跨一層約 30m、跨兩層約 23m */
+   var cdy=((cu.wy!=null?cu.wy:G.pos.y)-G.pos.y)*3;
+   co.visible=(cdx*cdx+cdz*cdz+cdy*cdy)<(_isTouch?576:900); /* v5觸控24m */ /* 同層 30m */
   }
  }
 }
@@ -10208,8 +11459,11 @@ function updateLevelFx(dt){
   if(ev.coreGlow)ev.coreGlow.material.opacity=0.24+0.12*Math.abs(Math.sin(now*0.0016));}
  if(ev.coreRings)ev.coreRings.forEach(function(r,i){
   r.rotation.x+=dt*(0.4+i*0.23);r.rotation.y+=dt*0.3;});
+ if(LVL.maze&&LVL.maze.pairs&&LVL.maze.pairs.length)updateMazeWalls(dt);
+ updateBluePowder(); /* v11 藍粉路線 */
  if(ev.voidRing)ev.voidRing.rotation.z+=dt*0.12;
- /* 特殊事件 */
+ /* v7: 特殊事件停用（人影/假人轉頭/舞台/門牌/停電等），只保留環境動態裝置 */
+ return;
  var lx=G.pos.x-EXP_OX;
  if(cfg.event==="stage"&&ev.stageSpot){
   var inHall=LVL.hallRect&&lx>LVL.hallRect.x1&&lx<LVL.hallRect.x2&&
@@ -11302,7 +12556,7 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     aimG: aimG, torch: torch, lens: lens, lensGlow: lensGlow,
     spot: spot, cone: cone, dust: dust, blob: blobShadow,
     skirtL: new THREE.Group(), skirtR: new THREE.Group(),
-    outfit: outfitIdx, phase: rand(0, 6), speed: 0, moveBlend: 0,
+    outfit: outfitIdx, mats: M, phase: rand(0, 6), speed: 0, moveBlend: 0,
     crouch: 0, sit: 0, sitTarget: 0, interactT: 0, inspectT: 0, hitT: 0, waveT: 0,
     act: null, floorSit: false,
     lightOn: true, revealed: false, heavy: 0, tiltT: rand(2, 5),
@@ -11728,10 +12982,11 @@ function _colCandidates(zone,minX,minZ,maxX,maxZ,fn){
  _colStamp++;
  var gx0=Math.floor(minX/8),gx1=Math.floor(maxX/8);
  var gz0=Math.floor(minZ/8),gz1=Math.floor(maxZ/8);
- if((gx1-gx0+1)*(gz1-gz0+1)>81){ /* 範圍太大直接全掃 */
-  for(var i=0;i<colliders.length;i++){
+ var _chk=0;
+ if((gx1-gx0+1)*(gz1-gz0+1)>81){ /* v6: 範圍太大也不全掃無上限，檢查預算封頂 */
+  for(var i=0;i<colliders.length&&_chk<6000;i++){
    var c0=colliders[i];
-   if(c0.zone===zone&&fn(c0))return true;}
+   if(c0.zone===zone){_chk++;if(fn(c0))return true;}}
   return false;}
  for(var gx=gx0;gx<=gx1;gx++)for(var gz=gz0;gz<=gz1;gz++){
   var cell=_colGrid[zone+"|"+gx+"|"+gz];
@@ -11739,12 +12994,14 @@ function _colCandidates(zone,minX,minZ,maxX,maxZ,fn){
   for(var j=0;j<cell.length;j++){
    var c=cell[j];
    if(c._qs===_colStamp)continue;c._qs=_colStamp;
+   if(++_chk>6000)return false;
    if(fn(c))return true;}
  }
  var over=_colGrid[zone+"|*"];
  if(over)for(var m=0;m<over.length;m++){
   var co=over[m];
   if(co._qs===_colStamp)continue;co._qs=_colStamp;
+  if(++_chk>6000)return false;
   if(fn(co))return true;}
  return false;
 }
@@ -11760,8 +13017,14 @@ function hitCollider(x,z,r,zone,py){
  return found;
 }
 function moveWithCollision(pos,dx,dz,r,zone){
- if(!hitCollider(pos.x+dx,pos.z,r,zone,pos.y||0))pos.x+=dx;
- if(!hitCollider(pos.x,pos.z+dz,r,zone,pos.y||0))pos.z+=dz;
+ if(!isFinite(dx)||!isFinite(dz))return;
+ /* v6: 子步進封頂 0.08m/步、最多 8 步，低幀率大步長不穿牆不震盪 */
+ var _steps=Math.min(8,Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/0.08)));
+ var _sx=dx/_steps,_sz=dz/_steps;
+ for(var _si=0;_si<_steps;_si++){
+  if(!hitCollider(pos.x+_sx,pos.z,r,zone,pos.y||0))pos.x+=_sx;
+  if(!hitCollider(pos.x,pos.z+_sz,r,zone,pos.y||0))pos.z+=_sz;
+ }
  var b=ZONE_BOUNDS[zone];
  if(b&&G.phase!=="riding"&&G.phase!=="evacRiding"){
   pos.x=clamp(pos.x,b.minX,b.maxX);pos.z=clamp(pos.z,b.minZ,b.maxZ);}
@@ -12187,23 +13450,27 @@ function updateCamera(dt){
   var len=Math.hypot(dx,dy,dz)||1;
   var ux=dx/len,uy=dy/len,uz=dz/len;
   var limit=len,blocker=null;
-  for(var i=0;i<colliders.length;i++){
-   var c=colliders[i];
-   if(!c.on||c.zone!==G.zone||c.top<0.55)continue;
+  /* 舊版每幀全掃 colliders 三次（boom×2+推出×1，關卡數千個），
+     實測 updateCamera 自身約 36ms/幀。改走碰撞格網只查鏡頭
+     附近候選，判定邏輯不變 */
+  _colCandidates(G.zone,tx-dist-1,tz-dist-1,tx+dist+1,tz+dist+1,
+  function(c){
+   if(!c.on||c.top<0.55)return false;
    var minX=c.minX-0.2,maxX=c.maxX+0.2,minZ=c.minZ-0.2,maxZ=c.maxZ+0.2;
-   if(tx>minX&&tx<maxX&&tz>minZ&&tz<maxZ)continue;
+   if(tx>minX&&tx<maxX&&tz>minZ&&tz<maxZ)return false;
    var smin=0.12,smax=limit;
-   if(Math.abs(ux)<1e-6){if(tx<minX||tx>maxX)continue;}
+   if(Math.abs(ux)<1e-6){if(tx<minX||tx>maxX)return false;}
    else{var t1=(minX-tx)/ux,t2=(maxX-tx)/ux;
     smin=Math.max(smin,Math.min(t1,t2));smax=Math.min(smax,Math.max(t1,t2));}
-   if(Math.abs(uz)<1e-6){if(tz<minZ||tz>maxZ)continue;}
+   if(Math.abs(uz)<1e-6){if(tz<minZ||tz>maxZ)return false;}
    else{var t3=(minZ-tz)/uz,t4=(maxZ-tz)/uz;
     smin=Math.max(smin,Math.min(t3,t4));smax=Math.min(smax,Math.max(t3,t4));}
-   if(smax<smin||smin>=limit)continue;
-   if(headY+uy*smin>c.top+0.16)continue;
-   if(c.base!=null&&headY+uy*smin<c.base-0.16)continue;
+   if(smax<smin||smin>=limit)return false;
+   if(headY+uy*smin>c.top+0.16)return false;
+   if(c.base!=null&&headY+uy*smin<c.base-0.16)return false;
    limit=smin;blocker=c;
-  }
+   return false;
+  });
   return{limit:limit,blocker:blocker,len:len};
  }
  var b=boom(camLatS);
@@ -12261,16 +13528,16 @@ function updateCamera(dt){
   camPos.copy(desired);camTargetS.copy(targetVec);camInit=true;
  }
  camPos.lerp(desired,1-Math.exp(-dt*10.5));
- /* 連續推出遮擋盒（小量修正，不瞬移） */
- for(var pi=0;pi<colliders.length;pi++){
-  var pc=colliders[pi];
-  if(!pc.on||pc.zone!==G.zone||pc.top<camPos.y-0.05)continue;
-  if(pc.base!=null&&pc.base>camPos.y+0.05)continue;
+ /* 連續推出遮擋盒（小量修正，不瞬移；格網只查鏡頭附近） */
+ _colCandidates(G.zone,camPos.x-0.3,camPos.z-0.3,camPos.x+0.3,camPos.z+0.3,
+ function(pc){
+  if(!pc.on||pc.top<camPos.y-0.05)return false;
+  if(pc.base!=null&&pc.base>camPos.y+0.05)return false;
   var pMinX=pc.minX-0.15,pMaxX=pc.maxX+0.15;
   var pMinZ=pc.minZ-0.15,pMaxZ=pc.maxZ+0.15;
   if(camPos.x<=pMinX||camPos.x>=pMaxX||
-     camPos.z<=pMinZ||camPos.z>=pMaxZ)continue;
-  if(tx>pMinX&&tx<pMaxX&&tz>pMinZ&&tz<pMaxZ)continue;
+     camPos.z<=pMinZ||camPos.z>=pMaxZ)return false;
+  if(tx>pMinX&&tx<pMaxX&&tz>pMinZ&&tz<pMaxZ)return false;
   var pushL=camPos.x-pMinX,pushR=pMaxX-camPos.x;
   var pushD=camPos.z-pMinZ,pushU=pMaxZ-camPos.z;
   var pushMin=Math.min(pushL,pushR,pushD,pushU);
@@ -12278,7 +13545,8 @@ function updateCamera(dt){
   else if(pushMin===pushR)camPos.x=pMaxX;
   else if(pushMin===pushD)camPos.z=pMinZ;
   else camPos.z=pMaxZ;
- }
+  return false;
+ });
  if(camInsideS>0.97&&TRAIN){
   camPos.x=clamp(camPos.x,trainCx-6.35,trainCx+18.95);
   camPos.z=clamp(camPos.z,trainCz-1.42,trainCz+1.42);
@@ -12314,7 +13582,13 @@ function fadeTo(cb){
  var f=$("fade");f.style.opacity="1";
  setTimeout(function(){if(cb)cb();f.style.opacity="0";},480);
 }
+var _glitchLast=0;
 function glitch(amount){
+ /* 節流：多怪同時接觸時每幀改 canvas transform/filter 會逼
+    合成器重排，手機上就是凍結感 */
+ var _now=performance.now();
+ if(_now-_glitchLast<260)return;
+ _glitchLast=_now;
  G.glitchT=Math.max(G.glitchT,amount||0.35);
  var c=renderer.domElement;
  c.style.transform="translate("+rand(-6,6)+"px,"+rand(-3,3)+"px)";
@@ -12397,7 +13671,7 @@ function nearestSeat(){
   var d=dist2d(G.pos.x,G.pos.z,st.x,st.z);
   if(d<bd){
    var occupied=false;
-   Object.keys(remotes).forEach(function(id){
+   Object.keys(remotes).slice(0,8).forEach(function(id){
     var r=remotes[id];
     if(r.sit&&dist2d(r.pos.x,r.pos.z,st.x,st.z)<0.55)occupied=true;});
    if(!occupied){bd=d;best=st;}
@@ -12538,13 +13812,74 @@ function pullLever(){
  departTrain();
 }
 var _warmQueue=[],_warmTotal=0;
+function _disposeGeo(root){ /* v5: 釋放不在場區域GPU幾何，材質/貼圖共用不動 */
+ if(!root)return;var seen={};
+ root.traverse(function(o){if(o.geometry&&!seen[o.geometry.uuid]){
+  seen[o.geometry.uuid]=1;try{o.geometry.dispose();}catch(e){}}});}
 function scheduleLevelWarmup(){
  /* 行駛期間分幀預載：建置幾何/編譯材質/暖機陰影與怪物，到站直接下車 */
  var tasks=[];
  if(LVL.idx!==G.levelIdx||!LVL.built)
   tasks.push(function(){buildLevel(G.levelIdx);});
  tasks.push(
-  function(){try{renderer.compile(scene,camera);}catch(e){}},
+  function(){try{renderer.compile(scene,camera);}catch(e){}});
+ /* 整關預上傳分幀做：樓層群組平時被剔除隱藏，幾何/貼圖要等
+    第一次顯示才上傳 GPU，上樓瞬間整層一次上傳就是凍結尖峰；
+    但舊版一幀把全場景（車站+火車+整關）全畫進小 RT 上傳，
+    手機上那一幀本身就是尖峰。改每層一個 warm task、只畫關卡，
+    行駛期間逐幀攤平，畫面不閃 */
+ function _warmRender(roots){
+  if(!LVL.group||!LVL.built)return;
+  var prevRT=renderer.getRenderTarget();
+  var prevVis=LVL.group.visible;
+  var prevFloorVis=LVL.floorGroups.map(function(fg){return fg.group.visible;});
+  var hideRoots=[stationRefs.group,stationRefs.extras,expRefs.group,
+   TRAIN?TRAIN.group:null].filter(Boolean);
+  var prevHide=hideRoots.map(function(g){return g.visible;});
+  hideRoots.forEach(function(g){g.visible=false;});
+  LVL.group.visible=true;
+  LVL.floorGroups.forEach(function(fg){fg.group.visible=false;});
+  var culled=[],hidden=[];
+  roots.forEach(function(root){
+   if(!root)return;
+   var p=root;while(p){p.visible=true;p=p.parent;}
+   root.traverse(function(o){
+    if(!o.visible){o.visible=true;hidden.push(o);}
+    if(o.isMesh&&o.frustumCulled){o.frustumCulled=false;culled.push(o);}});
+  });
+  var rt=new THREE.WebGLRenderTarget(32,32);
+  try{renderer.setRenderTarget(rt);renderer.render(scene,camera);}
+  catch(e){}
+  renderer.setRenderTarget(prevRT);rt.dispose();
+  culled.forEach(function(o){o.frustumCulled=true;});
+  hidden.forEach(function(o){o.visible=false;});
+  LVL.group.visible=prevVis;
+  LVL.floorGroups.forEach(function(fg,i){fg.group.visible=prevFloorVis[i];});
+  hideRoots.forEach(function(g,i){g.visible=prevHide[i];});
+  updateFloorCulling();
+ }
+ (_isTouch?[0,1]:[-1,0,1,2]).forEach(function(f){ /* v5: 觸控只預上傳入口層+上層 */
+  tasks.push(function(){
+   var fg=LVL.floorGroups.filter(function(x){return x.f===f;})[0];
+   if(fg)_warmRender([fg.group]);});
+ });
+ tasks.push(function(){
+  /* 怪物/戰利品/偽人等平時隱藏物件一起預上傳 */
+  var roots=[];
+  LVL.mons.forEach(function(m){if(m.refs)roots.push(m.refs.group);});
+  Object.keys(lootItems).forEach(function(id){
+   if(lootItems[id].mesh)roots.push(lootItems[id].mesh);});
+  if(mimic.refs)roots.push(mimic.refs.group);
+  /* v11: 隊友預建 rig＋名字牌一起預上傳/預編譯，加入時零尖峰 */
+  _parkedRigs.forEach(function(r){roots.push(r.group);});
+  /* 木頭假人首次生成才建模＝約30秒尖峰；行駛預載先建好並預上傳 */
+  if(typeof wooden!=="undefined"&&!wooden.refs){
+   try{wooden.refs=buildMonsterMesh("woodenWatcher");
+    wooden.refs.group.visible=false;scene.add(wooden.refs.group);}catch(e){}}
+  if(typeof wooden!=="undefined"&&wooden.refs)roots.push(wooden.refs.group);
+  _warmRender(roots);
+ });
+ tasks.push(
   function(){updateFloorCulling();},
   function(){updateLightBudget();},
   function(){renderer.shadowMap.needsUpdate=true;},
@@ -12558,6 +13893,7 @@ function scheduleLevelWarmup(){
 }
 function departTrain(){
  if(G.phase!=="carriage"||!TRAIN||TRAIN.moving)return;
+ if(_isTouch&&(S.set.quality||1.3)<2&&(!_dynPr||_dynPr>0.85)){_dynPr=0.85;applySize();}
  markAction("發車");
  scheduleLevelWarmup();
  G.seed=Math.floor(Math.random()*1e9);
@@ -12615,7 +13951,7 @@ function resetRun(seed){
   setDoorState(doors[id],false,true);
   doors[id].locked=doors[id].electric;
  }
- LVL.event.stageOn=false;LVL.event.silDone=false;
+ LVL.event.stageOn=false;LVL.event.silDone=false;LVL.mazeExitDone=false;LVL.mazeRewardDone=false;
  G.powerOn=false;G.hasFuse=false;G.bag=[];
  G.timer=cfg.timer+S.up.train*30;G.danger=0;G.evacT=-1;
  G.runActive=true;G.objectiveStage=0;G.eventT=rand(35,55);
@@ -12627,6 +13963,7 @@ function resetRun(seed){
 }
 function arriveExpedition(){
  markAction("到站");
+ if(_isTouch){_disposeGeo(stationRefs.group);_disposeGeo(stationRefs.extras);}
  resetRun(G.seed);
  G.phase="expedition";
  updateFloorCulling();updateLightBudget();
@@ -12800,6 +14137,11 @@ function strandedDeath(){
 }
 function hurtPlayer(dmg,fromX,fromZ){
  if(G.dead||G.mode!=="play")return;
+ /* 受擊無敵窗：多隻怪同幀/連續接觸不再疊加結算與特效
+    （實測 5 怪圍毆 10 秒 hp 100→0、每下都跑 glitch/音效/HUD） */
+ var _now=performance.now();
+ if(G._hurtCd&&_now<G._hurtCd)return;
+ G._hurtCd=_now+900;
  G.hp-=dmg;player.hitT=0.55;G.shake=1;
  glitch(0.6);SFX.hurt();
  $("hurtVin").style.opacity="1";
@@ -12871,10 +14213,8 @@ function updateObjective(){
  }else if(G.phase==="expedition"){
   title.textContent=lvlCfg().zh+" · 難度 "+lvlCfg().diff+"/10";
   if(G.evacT>=0)text.textContent="撤離倒數 "+Math.ceil(G.evacT)+" 秒——快走進列車車廂！";
-  else if(G.objectiveStage>=3)text.textContent="目標完成——回月台走進列車，第一節拉下撤離拉桿";
-  else if(G.objectiveStage===2)text.textContent="電力門已通電，封閉區域有任務紀錄";
-  else if(G.hasFuse)text.textContent="把保險絲裝進電力控制面板（地下/後勤區）";
-  else text.textContent=lvlCfg().obj+"；入口層找保險絲";
+  else if(G.objectiveStage>=3)text.textContent="🏆 終點獎勵已領取——循粉末回月台，走進列車拉下撤離拉桿";
+  else text.textContent=lvlCfg().obj+"；到達最深處終點祭壇領獎，死路有物資與紀錄";
   meta.innerHTML="物資 <b>◉ "+bagValue()+" / "+G.quota+"</b> · 紀錄 <b>"+G.docsGot+"/"+G.docsNeed+"</b> · 列車停留 <b>"+fmtTime(G.timer)+"</b>";
   $("dangerWrap").style.display="block";
  }
@@ -12990,8 +14330,8 @@ function renderBag(){
 }
 function openBoard(){
  var canPick=!NET.code||NET.host;
- var html="<b>目的地（12 座建築關卡）</b>"+
-  (canPick?"<br><span style='color:var(--dim)'>點選目的地，列車將前往該建築；探索室內、取得紀錄與物資後回列車撤離。</span>"
+ var html="<b>目的地（8 座迷宮）</b>"+
+  (canPick?"<br><span style='color:var(--dim)'>點選目的地，列車將前往該迷宮；走迷宮找出口拉桿、取得紀錄與物資後回列車撤離。</span>"
    :"<br><span style='color:var(--dim)'>目的地由房主選擇。</span>")+"<br>";
  LEVELS.forEach(function(L,i){
   var sel=i===G.levelIdx;
@@ -13003,10 +14343,11 @@ function openBoard(){
    " · 物資 ◉"+L.quota+" · 紀錄 "+L.docs+" 份</span></button>";
  });
  html+="<br><b>注意事項</b><br>"+
-  "列車停留時間有限，逾時未上車將被留在異常區。入口層找保險絲，"+
-  "到電力控制面板恢復供電，才能打開封閉區域的電力門。<br>"+
-  "每座建築有多樓層、樓梯與電梯；怪物會巡邏、搜尋與追擊，"+
-  "手電筒持續照射可以逼退它們。模仿者會學你呼喊的話與閃爍手電筒的習慣。<br><br>"+
+  "列車停留時間有限，逾時未上車將被留在異常區。迷宮死路藏著物資與紀錄，"+
+  "最深處有出口拉桿，拉下後回列車撤離。<br>"+
+  "怪物只有木頭假人與偽人：假人被看著就凍結、移開視線才接近；"+
+  "偽人會模仿隊友與呼喊，手電筒持續照射可以逼退它。"+
+  "機械迷宮的牆會移動，去程與回程可能不一樣，也可能把隊友分隔兩側。<br><br>"+
   "已完成探索 "+S.stats.runs+" 趟 · 成功撤離 "+S.stats.evac+" 次 · 累計收入 ◉ "+S.stats.earned;
  $("boardTxt").innerHTML=html;
  document.querySelectorAll("[data-level]").forEach(function(btn){
@@ -13028,8 +14369,25 @@ var mimic={
  emoteT:8,blinkT:5,grabT:0,chaseT:0,stepAcc:0,heardX:0,heardZ:0,heardT:0,
  phrase:"",lastPhrase:"",lightPattern:0,visible:false,doorWaitT:0
 };
+var _subOff={};
+function _guardSub(name,fn,dt){
+ if(_subOff[name])return;
+ try{fn(dt);}catch(e){
+  _subOff[name]=1;
+  try{
+   if(name==="wooden"){wooden.active=false;wooden.spawnT=1e9;if(wooden.refs)wooden.refs.group.visible=false;}
+   else if(name==="mimic"){mimic.active=false;mimic.spawnT=1e9;mimic.state="cooldown";mimic.cooldownT=1e9;parkRig(mimic.refs);}
+   else if(name==="horror"){G.eventT=1e9;}
+   else if(name==="monsters"&&typeof LVL!=="undefined"&&LVL.mons)LVL.mons.forEach(function(m){m.active=false;if(m.refs)m.refs.group.visible=false;});
+  }catch(_e){}
+  window._subErr=name+": "+String(e&&e.message||e).slice(0,160);
+  try{_crashWrite({sub:name,error:window._subErr});}catch(_e2){}
+  if(window.console)console.error("[v10 guard]",name,e);
+ }
+}
 function mimicReset(){
- mimic.active=false;mimic.state="idle";mimic.visible=false;
+ _subOff={};
+ mimic.active=false;mimic.state="idle";mimic.visible=false;mimic.path=[];mimic.pathI=0;mimic._pathTo=null;mimic._pathVer=null;
  mimic.spawnT=rand(16,26);mimic.exposure=0;mimic.repel=0;
  parkRig(mimic.refs);
 }
@@ -13045,7 +14403,7 @@ function mimicHearNoise(x,z,strength){
 function allPlayers(){
  var list=[{id:NET.id,name:S.name,outfit:S.outfit,x:G.pos.x,y:G.pos.y,z:G.pos.z,
   yaw:G.yaw,lightOn:G.lightOn,zone:G.zone,phrase:G.lastPhrase,lightToggles:G.lightToggles}];
- Object.keys(remotes).forEach(function(id){
+ Object.keys(remotes).slice(0,8).forEach(function(id){
   var r=remotes[id];
   list.push({id:id,name:r.name||"通勤者",outfit:r.outfit||0,x:r.pos.x,y:r.pos.y,z:r.pos.z,
    yaw:r.yaw||0,lightOn:r.lightOn,zone:r.zone,phrase:r.lastPhrase||"",
@@ -13061,7 +14419,9 @@ function mimicSpawn(){
  mimic.phrase=copy.phrase||pick(PHRASES);
  mimic.lightPattern=copy.lightToggles||0;
  /* 在遠離所有玩家、且不在視線內的路徑點出現（不瞬移到玩家面前） */
- var candidates=WAYPOINTS.filter(function(w){
+ var _mwin=[],_mstep=Math.max(1,Math.floor(WAYPOINTS.length/220));
+ for(var _mi=Math.floor(Math.random()*_mstep);_mi<WAYPOINTS.length;_mi+=_mstep)_mwin.push(WAYPOINTS[_mi]);
+ var candidates=_mwin.filter(function(w){
   var wx=EXP_OX+w.x;
   return players.every(function(p){
    var dd=dist2d(wx,w.z,p.x,p.z);
@@ -13069,16 +14429,16 @@ function mimicSpawn(){
     segmentBlocked(p.x,p.z,wx,w.z,"expedition",(p.y||0)+1.1);
   });
  });
- if(!candidates.length)candidates=WAYPOINTS.filter(function(w){
+ if(!candidates.length)candidates=_mwin.filter(function(w){
   var wx=EXP_OX+w.x;
   return players.every(function(p){
    return dist2d(wx,w.z,p.x,p.z)>13&&
     segmentBlocked(p.x,p.z,wx,w.z,"expedition",(p.y||0)+1.1);
   });
  });
- if(!candidates.length)candidates=WAYPOINTS.filter(function(w){
+ if(!candidates.length)candidates=_mwin.filter(function(w){
   return players.every(function(p){return dist2d(EXP_OX+w.x,w.z,p.x,p.z)>20});});
- if(!candidates.length)return;
+ if(!candidates.length){mimic.spawnT=2.5;return;} /* v5: 同假人，避免每幀三重全掃 */
  var spot=pick(candidates);
  mimic.pos.set(EXP_OX+spot.x,spot.y||0,spot.z);
  mimic.yaw=rand(0,Math.PI*2);
@@ -13090,18 +14450,19 @@ function mimicSpawn(){
  subtitle("？？？","（遠處有腳步聲，像是有人跟著）",true);
 }
 function buildMimicRefs(){
- if(mimic.refs&&mimic.refs.outfit===mimic.outfit){
-  mimic.refs.group.visible=true;
-  setRevealed(mimic.refs,false);
- }else{
-  if(mimic.refs){scene.remove(mimic.refs.group);disposeObject(mimic.refs.group);}
-  mimic.refs=buildCharacter(mimic.outfit,{});
-  scene.add(mimic.refs.group);
+ /* v11: 偽人 rig 預建停放，生成只換色/移位/顯示，絕不即時建模或增減燈光 */
+ if(!mimic.refs){mimic.refs=buildCharacter(mimic.outfit,{});
+  scene.add(mimic.refs.group);}
+ recolorRig(mimic.refs,mimic.outfit);
+ mimic.refs.group.visible=true;
+ setRevealed(mimic.refs,false);
+ if(!mimic.nameSprite||mimic._nameShown!==mimic.copyName){
+  if(mimic.nameSprite)mimic.refs.group.remove(mimic.nameSprite);
+  mimic.nameSprite=nameSprite(mimic.copyName,"#e8d9ae");
+  mimic._nameShown=mimic.copyName;
+  mimic.nameSprite.position.y=1.80;
+  mimic.refs.group.add(mimic.nameSprite);
  }
- if(mimic.nameSprite)mimic.refs.group.remove(mimic.nameSprite);
- mimic.nameSprite=nameSprite(mimic.copyName,"#e8d9ae");
- mimic.nameSprite.position.y=1.80;
- mimic.refs.group.add(mimic.nameSprite);
  mimic.refs.group.position.copy(mimic.pos);
  mimic.refs.group.rotation.y=mimic.yaw;
  setTorch(mimic.refs,mimic.lightOn,0.9);
@@ -13257,15 +14618,20 @@ function updateMimic(dt){
  mimic.speedNow=0;
  if(moveTarget&&speed>0){
   mimic.repathT-=dt;
-  var direct=td<9&&Math.abs(mimic.pos.y-(target.y||0))<2.4&&
-   !segmentBlocked(mimic.pos.x,mimic.pos.z,moveTarget.x,moveTarget.z,"expedition",mimic.pos.y+1.1);
+  mimic._directT=(mimic._directT||0)-dt;
+  if(mimic._directT<=0){mimic._directT=0.12;
+   mimic._direct=td<9&&Math.abs(mimic.pos.y-(target.y||0))<2.4&&
+    !segmentBlocked(mimic.pos.x,mimic.pos.z,moveTarget.x,moveTarget.z,"expedition",mimic.pos.y+1.1);}
+  var direct=mimic._direct;
   var dest=moveTarget;
   if(!direct){
-   if(mimic.repathT<=0||!mimic.path.length){
-    mimic.repathT=1.4;
+   var _mto=nearestLvlNode(moveTarget.x,moveTarget.z,target.y||0);
+   var _mver=LVL.maze?(LVL.maze.wallVersion||0):0;
+   if(!mimic.path.length||mimic.pathI>=mimic.path.length||
+      mimic._pathTo!==(_mto&&_mto.n)||mimic._pathVer!==_mver){
+    mimic.repathT=1.4;mimic._pathTo=_mto&&_mto.n;mimic._pathVer=_mver;
     var from=nearestLvlNode(mimic.pos.x,mimic.pos.z,mimic.pos.y);
-    var to=nearestLvlNode(moveTarget.x,moveTarget.z,target.y||0);
-    var path=lvlNodePath(from,to);
+    var path=lvlNodePath(from,_mto);
     mimic.path=path?path.slice(1):[];
     mimic.pathI=0;
    }
@@ -13274,7 +14640,9 @@ function updateMimic(dt){
     dest={x:EXP_OX+wp.x,z:wp.z};
     if(dist2d(mimic.pos.x,mimic.pos.z,dest.x,dest.z)<0.9&&
        Math.abs(mimic.pos.y-(wp.y||0))<2.6)mimic.pathI++;
-    for(var mdid in doors){
+    mimic._doorT=(mimic._doorT||0)-dt;
+    if(mimic._doorT<=0){mimic._doorT=0.2;
+    var _mdn=0;for(var mdid in doors){if(++_mdn>200)break;
      var mdoor=doors[mdid];
      if(mdoor.lvl&&!mdoor.open&&!mdoor.locked&&
         Math.abs((mdoor.y||0)-mimic.pos.y)<2.2&&
@@ -13284,7 +14652,7 @@ function updateMimic(dt){
       subtitle("？？？","（某扇門自己打開了）",true);
       if(Math.random()<0.4)mimic.doorWaitT=rand(1.8,3.0);
      }
-    }
+    }}
    }
   }
   var dx=dest.x-mimic.pos.x,dz=dest.z-mimic.pos.z,len=Math.hypot(dx,dz);
@@ -13345,7 +14713,10 @@ function updateMimic(dt){
 function mimicSpeak(phrase,dist){
  /* 偽人呼喊：語音合成多句輪替，音量隨距離衰減、音高微變（不取麥克風） */
  try{
+  if(typeof isTouch!=="undefined"&&isTouch)return; /* v7: 觸控停用語音合成，改字幕 */
+  if(_isTouch)return;
   if(!window.speechSynthesis)return;
+  if(window.speechSynthesis.speaking||window.speechSynthesis.pending)return; /* 不堆積佇列 */
   var u=new SpeechSynthesisUtterance(phrase);
   u.lang="zh-TW";
   u.volume=clamp(1-dist/22,0.12,0.95);
@@ -13384,27 +14755,31 @@ function updateMimicGuest(dt){
 var wooden={
  active:false,refs:null,pos:new THREE.Vector3(0,-10,0),yaw:0,
  speedNow:0,spawnT:38,cooldownT:0,path:[],pathI:0,repathT:0,
- frozen:true,attackCd:0,netT:0,poseT:0
+ frozen:true,attackCd:0,netT:0,poseT:0,_moveAcc:0,_dispX:null,_dispZ:null,_toneT:0
 };
 function woodenReset(){
- wooden.active=false;wooden.spawnT=rand(32,48);
+ wooden.active=false;wooden.spawnT=rand(32,48);wooden.speedNow=0;wooden._moveAcc=0;wooden._dispX=null;wooden._dispZ=null;wooden.path=[];wooden.pathI=0;wooden._pathTo=null;wooden._pathVer=null;wooden._stuckX=null;wooden._stuckT=0;
  if(wooden.refs)wooden.refs.group.visible=false;
 }
-function woodenSpawn(){
+function woodenSpawn(silent){
  var players=allPlayers().filter(function(p){return p.zone==="expedition"});
  if(!players.length)return;
- var candidates=WAYPOINTS.filter(function(w){
-  var wx=EXP_OX+w.x;
-  return players.every(function(p){
-   return dist2d(wx,w.z,p.x,p.z)>16&&
-    segmentBlocked(p.x,p.z,wx,w.z,"expedition",(p.y||0)+1.2);
-  });
- });
- if(!candidates.length)return;
+ var candidates=[],_wchk=0;
+ var _wstep=Math.max(1,Math.floor(WAYPOINTS.length/220)),_woff=Math.floor(Math.random()*_wstep);
+ for(var _wi=_woff;_wi<WAYPOINTS.length&&_wchk<80;_wi+=_wstep){var w=WAYPOINTS[_wi],wx=EXP_OX+w.x;
+  var _ok=true;
+  for(var _wp=0;_wp<players.length;_wp++){var p=players[_wp];
+   if(dist2d(wx,w.z,p.x,p.z)<=16){_ok=false;break;}
+   _wchk++;
+   if(!segmentBlocked(p.x,p.z,wx,w.z,"expedition",(p.y||0)+1.2)){_ok=false;break;}
+  }
+  if(_ok)candidates.push(w);
+ }
+ if(!candidates.length){wooden.spawnT=2.5;return;} /* v5: 找不到生成點不要每幀全掃 */
  var spot=pick(candidates);
  wooden.pos.set(EXP_OX+spot.x,spot.y||0,spot.z);
  wooden.yaw=rand(0,Math.PI*2);
- wooden.active=true;wooden.path=[];wooden.repathT=0;wooden.attackCd=0;
+ wooden.active=true;wooden.path=[];wooden.repathT=0;wooden.attackCd=0;wooden.speedNow=0;wooden._moveAcc=0;wooden._dispX=wooden.pos.x;wooden._dispZ=wooden.pos.z;
  if(!wooden.refs){
   wooden.refs=buildMonsterMesh("woodenWatcher");
   scene.add(wooden.refs.group);
@@ -13412,7 +14787,7 @@ function woodenSpawn(){
  wooden.refs.group.visible=true;
  wooden.refs.group.position.copy(wooden.pos);
  wooden.refs.group.rotation.y=wooden.yaw;
- subtitle("？？？","（遠處傳來木頭關節的喀喀聲）",true);
+ if(!silent)subtitle("？？？","（遠處傳來木頭關節的喀喀聲）",true);
 }
 function playerSeesWooden(p){
  var dx=wooden.pos.x-p.x,dz=wooden.pos.z-p.z;
@@ -13446,23 +14821,36 @@ function updateWooden(dt){
  players.forEach(function(p){
   var d=dist2d(p.x,p.z,wooden.pos.x,wooden.pos.z);
   if(d<td){td=d;target=p;}});
- var seen=players.some(function(p){return playerSeesWooden(p);});
- wooden.frozen=seen;
- wooden.speedNow=0;
- if(!seen){
+ /* v9: 一定距離才反應，>18m 完全靜止待機（不移動/不尋路/不喀喀聲） */
+ var seen=td<=18&&players.some(function(p){return playerSeesWooden(p);});
+ wooden.frozen=seen;wooden.idle=td>18;
+ /* v8: 假人移動/碰撞/groundAt 20Hz 節流，中間幀只插值顯示位置 */
+ wooden._moveAcc=(wooden._moveAcc||0)+dt;
+ var _wtick=false,_wmdt=0;
+ if(wooden._moveAcc>=0.05){_wmdt=Math.min(wooden._moveAcc,0.1);wooden._moveAcc=0;_wtick=true;}
+ if(seen||td>18)wooden.speedNow=0;
+ if(!seen&&_wtick&&td<=18){
   /* 移開視線：沿導航快速接近（不瞬移、不穿牆） */
-  var speed=td>14?4.6:3.9;
-  wooden.repathT-=dt;
-  var direct=td<8.5&&Math.abs(wooden.pos.y-(target.y||0))<2.4&&
-   !segmentBlocked(wooden.pos.x,wooden.pos.z,target.x,target.z,
-    "expedition",wooden.pos.y+1.1);
+  /* v6 觸控降級：直線接近＋軸向碰撞滑行，不尋路、不掃門；
+     保留被看見凍結/移開接近/接觸扣血。卡牆 3 秒就靜默換生成點，
+     寧可簡化不要卡死（桌機維持完整尋路） */
+  var speed=td>14?1.8:1.4; /* v8: 大幅降速，靠持續接近製造壓力 */
+  wooden.repathT-=_wmdt;
+  wooden._directT=(wooden._directT||0)-_wmdt;
+  if(wooden._directT<=0){wooden._directT=0.12;
+   wooden._direct=td<8.5&&Math.abs(wooden.pos.y-(target.y||0))<2.4&&
+    !segmentBlocked(wooden.pos.x,wooden.pos.z,target.x,target.z,
+     "expedition",wooden.pos.y+1.1);}
+  var direct=LVL.maze?wooden._direct:(isTouch?true:wooden._direct); /* v10 迷宮格網尋路，有界 */
   var dest={x:target.x,z:target.z};
   if(!direct){
-   if(wooden.repathT<=0||!wooden.path.length){
-    wooden.repathT=1.2;
+   var _wto=nearestLvlNode(target.x,target.z,target.y||0);
+   var _wver=LVL.maze?(LVL.maze.wallVersion||0):0;
+   if(!wooden.path.length||wooden.pathI>=wooden.path.length||
+      wooden._pathTo!==(_wto&&_wto.n)||wooden._pathVer!==_wver){
+    wooden.repathT=1.2;wooden._pathTo=_wto&&_wto.n;wooden._pathVer=_wver;
     var from=nearestLvlNode(wooden.pos.x,wooden.pos.z,wooden.pos.y);
-    var to=nearestLvlNode(target.x,target.z,target.y||0);
-    var path=lvlNodePath(from,to);
+    var path=lvlNodePath(from,_wto);
     wooden.path=path?path.slice(1):[];wooden.pathI=0;
    }
    if(wooden.path.length&&wooden.pathI<wooden.path.length){
@@ -13470,7 +14858,9 @@ function updateWooden(dt){
     dest={x:EXP_OX+wp.x,z:wp.z};
     if(dist2d(wooden.pos.x,wooden.pos.z,dest.x,dest.z)<0.9&&
        Math.abs(wooden.pos.y-(wp.y||0))<2.6)wooden.pathI++;
-    for(var wdid in doors){
+    wooden._doorT=(wooden._doorT||0)-_wmdt;
+    if(wooden._doorT<=0){wooden._doorT=0.2;
+    var _wdn=0;for(var wdid in doors){if(++_wdn>200)break;
      var wdoor=doors[wdid];
      if(wdoor.lvl&&!wdoor.open&&!wdoor.locked&&
         Math.abs((wdoor.y||0)-wooden.pos.y)<2.2&&
@@ -13478,20 +14868,34 @@ function updateWooden(dt){
       applyDoor(wdid,true);
       netSend({t:"door",id:wdid,open:true});
      }
-    }
+    }}
    }
   }
   var dx=dest.x-wooden.pos.x,dz=dest.z-wooden.pos.z,len=Math.hypot(dx,dz);
   if(len>0.3&&td>1.05){
-   moveWithCollision(wooden.pos,dx/len*speed*dt,dz/len*speed*dt,
+   var _wpx=wooden.pos.x,_wpz=wooden.pos.z;
+   var _wstep=Math.min(speed*_wmdt,0.09); /* 20Hz tick 步長上限，顯示再插值封頂 */
+   moveWithCollision(wooden.pos,dx/len*_wstep,dz/len*_wstep,
     0.32,"expedition");
-   wooden.yaw=angLerp(wooden.yaw,Math.atan2(dx,dz),Math.min(1,dt*10));
-   wooden.speedNow=speed;
-   if(Math.random()<dt*2.2&&td<16)
+   wooden.yaw=angLerp(wooden.yaw,Math.atan2(dx,dz),Math.min(1,_wmdt*10));
+   wooden.speedNow=_wmdt>0?Math.hypot(wooden.pos.x-_wpx,wooden.pos.z-_wpz)/_wmdt:0;
+   wooden._toneT=(wooden._toneT||0)-_wmdt;
+   if(wooden._toneT<=0&&td<16&&Math.random()<0.6){
+    wooden._toneT=1; /* v8: 喀喀聲每秒最多1次 */
     tone(rand(180,320),0.07,"square",0.03,120);
-  }
+   }
+  }else wooden.speedNow=0;
  }
- wooden.pos.y=groundAt(wooden.pos.x,wooden.pos.z,wooden.pos.y+0.4);
+ if(isTouch&&!seen&&td>1.6&&td<=18){
+  if(wooden._stuckX==null){wooden._stuckX=wooden.pos.x;wooden._stuckZ=wooden.pos.z;wooden._stuckT=0;}
+  wooden._stuckT+=dt;
+  if(wooden._stuckT>3){
+   if(dist2d(wooden.pos.x,wooden.pos.z,wooden._stuckX,wooden._stuckZ)<0.35){
+    wooden._stuckT=0;wooden._stuckX=null;woodenSpawn(true);
+   }else{wooden._stuckT=0;wooden._stuckX=wooden.pos.x;wooden._stuckZ=wooden.pos.z;}
+  }
+ }else wooden._stuckT=0;
+ if(_wtick)wooden.pos.y=groundAt(wooden.pos.x,wooden.pos.z,wooden.pos.y+0.4); /* v8: 20Hz */
  wooden.attackCd-=dt;
  if(td<1.25&&Math.abs(wooden.pos.y-(target.y||0))<2.2&&wooden.attackCd<=0){
   wooden.attackCd=1.6;
@@ -13501,12 +14905,20 @@ function updateWooden(dt){
   }else netSend({t:"hurt",to:target.id,dmg:30,x:wooden.pos.x,z:wooden.pos.z});
   SFX.screech();
  }
- wooden.refs.group.position.copy(wooden.pos);
+ /* v8: 顯示位置插值，單幀位移硬上限 0.03m，低幀率也不爆衝 */
+ if(wooden._dispX==null||seen){wooden._dispX=wooden.pos.x;wooden._dispZ=wooden.pos.z;}
+ else{
+  var _ddx=wooden.pos.x-wooden._dispX,_ddz=wooden.pos.z-wooden._dispZ;
+  var _ddl=Math.hypot(_ddx,_ddz),_ddk=Math.min(1,dt*20);
+  var _dds=Math.min(_ddl*_ddk,0.03);
+  if(_ddl>1e-6){wooden._dispX+=_ddx/_ddl*_dds;wooden._dispZ+=_ddz/_ddl*_dds;}
+ }
+ wooden.refs.group.position.set(wooden._dispX,wooden.pos.y,wooden._dispZ);
  wooden.refs.group.rotation.y=wooden.yaw;
  /* 被看見：完全凍結保留姿勢（不回站姿、不滑腳）；沒被看見才播木偶移動 */
- if(!seen){
-  animateMonster({type:"woodenWatcher",refs:wooden.refs,
-   speedNow:wooden.speedNow,state:td<6?"chase":"patrol"},dt*1.25);
+ if(!seen&&td<=18){
+  animateMonster({type:"woodenWatcher",refs:wooden.refs,pos:wooden.pos,
+   speedNow:wooden.speedNow,state:td<6?"chase":"patrol"},dt);
  }
  wooden.netT-=dt;
  if(wooden.netT<=0){
@@ -13514,22 +14926,31 @@ function updateWooden(dt){
   netSend({t:"wooden",active:true,x:+wooden.pos.x.toFixed(2),
    y:+wooden.pos.y.toFixed(2),z:+wooden.pos.z.toFixed(2),
    yaw:+wooden.yaw.toFixed(2),speed:+wooden.speedNow.toFixed(2),
-   frozen:seen});
+   frozen:seen||td>18});
  }
 }
 function updateWoodenGuest(dt){
  if(!wooden.active||!wooden.refs)return;
  wooden.refs.group.visible=true;
- wooden.refs.group.position.lerp(wooden.pos,Math.min(1,dt*10));
+ /* v8: guest 顯示插值單幀位移上限 0.03m */
+ var _gdx=wooden.pos.x-wooden.refs.group.position.x,
+     _gdz=wooden.pos.z-wooden.refs.group.position.z;
+ var _gdl=Math.hypot(_gdx,_gdz),_gds=Math.min(_gdl*Math.min(1,dt*10),0.03);
+ if(_gdl>1e-6){
+  wooden.refs.group.position.x+=_gdx/_gdl*_gds;
+  wooden.refs.group.position.z+=_gdz/_gdl*_gds;
+ }
+ wooden.refs.group.position.y=wooden.pos.y;
  wooden.refs.group.rotation.y=angLerp(wooden.refs.group.rotation.y,
   wooden.yaw,Math.min(1,dt*10));
  if(!wooden.frozen)
-  animateMonster({type:"woodenWatcher",refs:wooden.refs,
-   speedNow:wooden.speedNow,state:"chase"},dt*1.25);
+  animateMonster({type:"woodenWatcher",refs:wooden.refs,pos:wooden.pos,
+   speedNow:wooden.speedNow,state:"chase"},dt);
 }
 
 /* ---------- 心理恐怖事件 ---------- */
 function updateHorrorEvents(dt){
+ return; /* v7: 恐怖事件停用 */
  if(G.phase!=="expedition"||!G.runActive)return;
  var hr2=LVL.hiddenRoom;
  if(hr2&&!LVL.hiddenSeen&&G.zone==="expedition"
@@ -13599,6 +15020,10 @@ function playRemoteEvent(ev){
   SFX.whisper();subtitle("？？？","（有人在耳邊說了什麼）",true);
  }else if(ev==="lampOut"){
   subtitle("？？？","（一盞燈熄了）",true);
+ }else if(ev==="mazeExit"){
+  LVL.mazeExitDone=true;LVL.mazeRewardDone=true;G.objectiveStage=3;
+  subtitle("列車員","隊友抵達迷宮終點並領取獎勵——循藍色粉末回列車撤離。",false);
+  updateObjective();updateHUD();
  }
 }
 
@@ -13682,8 +15107,7 @@ function netLeave(silent){
  netSend({t:"bye"});
  if(NET.client){try{NET.client.end(true)}catch(e){}NET.client=null;}
  Object.keys(remotes).forEach(function(id){
-  scene.remove(remotes[id].refs.group);
-  disposeObject(remotes[id].refs.group);});
+  parkRig(remotes[id].refs);_parkedRigs.push(remotes[id].refs);});
  remotes={};NET.code=null;NET.host=false;NET.latency=null;
  if(NET.joinTimer){clearTimeout(NET.joinTimer);NET.joinTimer=null;}
  updatePartyUI();renderLobby();
@@ -13701,7 +15125,8 @@ function hostSnapshot(toId){
  netSend({t:"snapshot",to:toId,phase:G.phase,seed:G.seed,timer:G.timer,
   danger:G.danger,powerOn:G.powerOn,taken:taken,active:active,doors:doorStates,
   evacT:G.evacT,quota:G.quota,trainDoors:trainDoorStates,
-  idx:G.levelIdx,docsGot:G.docsGot,hasFuse:G.hasFuse});
+  idx:G.levelIdx,docsGot:G.docsGot,hasFuse:G.hasFuse,
+  mazeWalls:(LVL.maze&&LVL.maze.pairs)?LVL.maze.pairs.map(function(pr){return pr.state}):null});
 }
 function applySnapshot(m){
  if(m.to&&m.to!==NET.id)return;
@@ -13733,6 +15158,9 @@ function applySnapshot(m){
   teleport("station",6.3,-12.6,0,Math.PI);
   toast("隊友已在月台列車裡，你也上車了",3200);
  }
+ if(m.mazeWalls&&LVL.maze&&LVL.maze.pairs)
+  LVL.maze.pairs.forEach(function(pr,i){
+   if(m.mazeWalls[i]!=null)applyMazeWallState(pr,m.mazeWalls[i],true);});
  if(m.doors)Object.keys(m.doors).forEach(function(id){
   if(doors[id])setDoorState(doors[id],!!m.doors[id],true);});
  if(m.trainDoors)Object.keys(m.trainDoors).forEach(function(id){
@@ -13767,8 +15195,8 @@ function netOnMessage(payload){
    if(m.to===NET.id){NET.latency=Math.round(performance.now()-m.ts);updatePartyUI();}
    break;
   case "bye":
-   if(remotes[sender]){scene.remove(remotes[sender].refs.group);
-    disposeObject(remotes[sender].refs.group);
+   if(remotes[sender]){parkRig(remotes[sender].refs);
+    _parkedRigs.push(remotes[sender].refs);
     delete remotes[sender];updatePartyUI();renderLobby();}
    break;
   case "state":onRemoteState(m);break;
@@ -13874,6 +15302,7 @@ function netOnMessage(payload){
    if(!NET.host){subtitle(m.name,glitchText(m.phrase),true);SFX.mimicCall();}
    break;
   case "event":if(!NET.host)playRemoteEvent(m.ev);break;
+  case "mazeWall":if(!NET.host)applyMazeWallNet(m);break;
   case "sync":
    if(!NET.host){G.timer=m.timer;G.danger=m.danger;
     if(m.evacT!=null&&G.evacT>=0)G.evacT=m.evacT;
@@ -13887,21 +15316,20 @@ function onRemoteState(m){
  var r=remotes[sender];
  var sig=m.outfit+"|"+m.name;
  if(!r||r.sig!==sig){
-  if(r){scene.remove(r.refs.group);disposeObject(r.refs.group);}
-  var refs=null;
-  for(var _pi2=0;_pi2<_parkedRigs.length;_pi2++){
-   if(_parkedRigs[_pi2].outfit===(m.outfit||0)){
-    refs=_parkedRigs.splice(_pi2,1)[0];break;}}
+  /* v11: 隊友加入/換裝重用預建 rig 只換色，名字牌貼圖快取，
+     不新增/移除聚光燈，燈光總數恆定不重編譯 shader */
+  var refs=r?r.refs:null;
   if(!refs){
-   if(_parkedRigs.length){var _old=_parkedRigs.pop();
-    scene.remove(_old.group);disposeObject(_old.group);}
-   refs=buildCharacter(m.outfit||0,{});
-   scene.add(refs.group);
+   refs=_parkedRigs.length?_parkedRigs.pop():buildCharacter(m.outfit||0,{});
+   if(!refs.group.parent)scene.add(refs.group);
   }
-  if(refs.nameSprite){refs.group.remove(refs.nameSprite);
-   disposeObject(refs.nameSprite);refs.nameSprite=null;}
-  var ns=nameSprite(m.name||"通勤者","#9ad8e8");
-  ns.position.y=1.80;refs.group.add(ns);refs.nameSprite=ns;
+  recolorRig(refs,m.outfit||0);
+  if(!refs.nameSprite||refs._nameShown!==(m.name||"通勤者")){
+   if(refs.nameSprite)refs.group.remove(refs.nameSprite);
+   var ns=nameSprite(m.name||"通勤者","#9ad8e8");
+   ns.position.y=1.80;refs.group.add(ns);refs.nameSprite=ns;
+   refs._nameShown=m.name||"通勤者";
+  }
   refs.group.visible=true;
   refs.group.position.set(m.x,0,m.z);
   r={refs:refs,sig:sig,pos:new THREE.Vector3(m.x,0,m.z),
@@ -14089,9 +15517,7 @@ function buildExpeditionExtras(){
  }
  railing(-30,-0.63,17.55);railing(0.93,8.12,17.55);
  railing(9.68,16.87,17.55);railing(18.43,30,17.55);
- signMesh(g,-2,3.1,13.2,5.2,0.85,"廢棄中央車站月台","末班車停靠處 · 建築入口在前方",Math.PI,"#1e1812","#cbb894");
- cyl(g,-4.4,1.55,13.2,0.06,0.08,3.1,M.iron,{seg:8});
- cyl(g,0.4,1.55,13.2,0.06,0.08,3.1,M.iron,{seg:8});
+ /* v12 刪月台招牌板與孤桿（使用者真機批評） */
 }
 function buildStationExtras(){
  var g=new THREE.Group();scene.add(g);stationRefs.extras=g;
@@ -14228,7 +15654,13 @@ function preloadWorld(onDone){
 /* 主選單先載入，世界在進入遊戲時才建置，避免阻塞封面 */
 function rebuildPlayer(){
  var oldPos=G.pos.clone(),oldYaw=G.yaw;
- if(player){scene.remove(player.group);disposeObject(player.group);}
+ if(player){ /* v11 換裝只換色，不重建 rig/聚光燈 */
+  recolorRig(player,S.outfit);
+  player.group.position.copy(oldPos);player.group.rotation.y=oldYaw;
+  applyTorchStats();
+  $("btnLight").classList.toggle("on",G.lightOn);
+  return;
+ }
  player=buildCharacter(S.outfit,{shadow:true});
  /* 本人身體不投射自己手電筒的影子（光源貼身會投出巨大破影），
     貼地影由 blob 軟影負責；隊友與模仿者仍正常投射 */
@@ -14243,8 +15675,14 @@ rebuildPlayer();
 /* 預建偽人 + 3 名隊友角色並停放地下：聚光燈總數從開場就固定，
    之後生成/加入/開關手電筒都不觸發 shader 重編譯 */
 mimic.refs=buildCharacter(0,{});scene.add(mimic.refs.group);parkRig(mimic.refs);
+mimic.nameSprite=nameSprite("通勤者","#e8d9ae");mimic._nameShown="通勤者";
+mimic.nameSprite.position.y=1.80;mimic.refs.group.add(mimic.nameSprite);
+if(!wooden.refs){try{wooden.refs=buildMonsterMesh("woodenWatcher");
+ wooden.refs.group.visible=false;scene.add(wooden.refs.group);}catch(e){}}
 for(var _pri=0;_pri<3;_pri++){
  var _pr=buildCharacter(_pri%4,{});scene.add(_pr.group);parkRig(_pr);
+ _pr.nameSprite=nameSprite("通勤者","#9ad8e8");_pr._nameShown="通勤者";
+ _pr.nameSprite.position.y=1.80;_pr.group.add(_pr.nameSprite);
  _parkedRigs.push(_pr);}
 player.group.position.set(6.6,0,-7.4);
 player.group.rotation.y=-2.25;
@@ -14391,11 +15829,17 @@ function animate(){
  requestAnimationFrame(animate);
  if(_ctxLost)return;
  try{_animateFrame();}
- catch(e){if(!window._animErr){window._animErr=1;console.error(e);}}
+ catch(e){if(!window._animErr){window._animErr=1;console.error(e);
+   try{_crashWrite({error:String(e&&e.message||e).slice(0,180)});}catch(_e){}}
+  /* 更新拋錯也不能凍結畫面：至少把這一幀畫出來，
+     否則單一子系統每幀拋錯＝完全卡住（木頭假人 pos 事件） */
+  try{if(typeof renderer!=="undefined"&&typeof scene!=="undefined"&&
+   typeof camera!=="undefined")renderer.render(scene,camera);}catch(_e2){}}
 }
 var _dynPr=0,_dynT=0,_shadowEvery=4,_shadowForce=true,_shadowLast={x:1e9,y:0,z:0,yaw:0,pitch:0,t:0};
 function _animateFrame(){
- var dt=Math.min(clock.getDelta(),0.05);
+ var _rawDt=clock.getDelta();
+ var dt=Math.min(_rawDt,0.05);
  _frameNo++;
  /* 陰影只由玩家手電筒投射：手電筒關著時整趟 shadow pass 是純浪費，
     舊版每 3 幀照算一次，手機 GPU 長時間滿載。亮著才每 _shadowEvery 幀更新 */
@@ -14408,13 +15852,15 @@ function _animateFrame(){
    Math.abs(G.pos.y-_sl.y)>0.22||
    Math.abs(angDiff(G.camYaw,_sl.yaw))>0.035||
    Math.abs(G.camPitch-_sl.pitch)>0.035;
-  if(_shadowForce||(_sMoved&&_frameNo%2===0)||_sNow-_sl.t>(G.zone==="expedition"?450:280)){
+  if(_shadowForce||(_sMoved&&_frameNo%3===0)||_sNow-_sl.t>(G.zone==="expedition"?700:280)){
    renderer.shadowMap.needsUpdate=true;_shadowForce=false;
    _sl.x=G.pos.x;_sl.y=G.pos.y;_sl.z=G.pos.z;
    _sl.yaw=G.camYaw;_sl.pitch=G.camPitch;_sl.t=_sNow;}
  }
- if(dt>0&&dt<0.1){_fpsAcc+=dt;_fpsN++;
-  if(_fpsN>=30){_fpsAvg=_fpsAcc/_fpsN;_fpsAcc=0;_fpsN=0;}}
+ /* 幀時統計用未截斷的真實值：舊版 dt 先截到 0.05，
+    200ms 的卡幀只記 50ms，動態解析度反應慢半拍 */
+ if(_rawDt>0){_fpsAcc+=Math.min(_rawDt,0.25);_fpsN++;
+  if(_fpsN>=20){_fpsAvg=_fpsAcc/_fpsN;_fpsAcc=0;_fpsN=0;}}
  /* 當機前兆心跳：每 2 秒記錄最後狀態 */
  _heartbeatT+=dt;
  if(_heartbeatT>2){_heartbeatT=0;_crashWrite();}
@@ -14422,16 +15868,16 @@ function _animateFrame(){
     重配 framebuffer），反應加快到 1 秒、一步降 0.2，GPU 不再長時間
     滿載過熱被系統殺掉 */
  if(G.mode==="play"&&_fpsAvg>0){
-  _dynT+=dt;
-  if(_dynT>0.7){_dynT=0;
+  _dynT+=Math.min(_rawDt,0.25);
+  if(_dynT>0.35){_dynT=0;
    if(_fpsAvg>0.03&&_shadowEvery<8)_shadowEvery=8;
-   /* 關卡內更積極降解析度（下限 0.6）：舊版 1 秒才降一步、
-      下限 0.75，手機 GPU 在降下來前已長時間滿載過熱被殺。
+   /* 關卡內更積極降解析度（下限 0.5）：舊版反應慢、
+      下限高，手機 GPU 在降下來前已長時間滿載過熱被殺。
       只降不升，避免 framebuffer 反覆重配 */
-   var _floor=G.zone==="expedition"?0.6:0.75;
-   if(_fpsAvg>0.024){
+   var _floor=G.zone==="expedition"?0.5:0.7;
+   if(_fpsAvg>0.021){
     var _cur=_dynPr||Math.min(window.devicePixelRatio||1,S.set.quality||1.3);
-    if(_cur>_floor){_dynPr=Math.max(_floor,_cur-0.2);
+    if(_cur>_floor){_dynPr=Math.max(_floor,_cur-(_fpsAvg>0.04?0.3:0.2));
      renderer.setPixelRatio(_dynPr);applySize();}
    }
   }
@@ -14452,11 +15898,10 @@ function _animateFrame(){
   if(G.mode==="play"&&!modalOpen())updatePlayer(dt);
   else if(player)animateCharacter(player,dt,0,false);
   updateRemotes(dt);
-  updateMimic(dt);
-  updateWooden(dt);
-  updateMonsters(dt);
+  _guardSub("mimic",updateMimic,dt);
+  _guardSub("wooden",updateWooden,dt);
+  /* v7: monsters/horror 已停用，不再呼叫 */
   updateLevelFx(dt);
-  updateHorrorEvents(dt);
   updateDoors(dt);
   updateTrainDoors(dt);
   updateSteam(dt,0.16+(TRAIN?TRAIN.speed*0.045:0)+steamBoost*0.5);
@@ -14560,14 +16005,17 @@ function _animateFrame(){
   /* 區域氛圍 */
   var inTunnel=RIDE&&RIDE.dist>12&&RIDE.dist<132;
   var fogTarget=inTunnel?0.05:
-   (G.zone==="expedition"?(G.pos.z<11.5?0.010:0.026):
+   (G.zone==="expedition"?(G.pos.z<11.5?0.006:(typeof LVL!=="undefined"&&LVL.maze?0.010:0.026)):
     (G.zone==="carriage"?0.008:0.015));
   if(G.mode==="menu")fogTarget=0.017;
   scene.fog.density=lerp(scene.fog.density,fogTarget,dt*1.5);
   hemi.intensity=lerp(hemi.intensity,
    G.mode==="menu"?0.85:(inTunnel?0.38:
-    (G.zone==="expedition"?(G.pos.z<11.5?0.8:0.56):
+    (G.zone==="expedition"?(G.pos.z<11.5?1.15:(typeof LVL!=="undefined"&&LVL.maze?(LVL.cfg&&LVL.cfg.theme==="garden"?1.75:1.65):0.88)):
      (G.zone==="carriage"?0.62:0.72))),dt*1.5);
+  /* v12 迷宮不全暗：曝光提高，燈光區靠固定池+光暈+地面光池 */
+  renderer.toneMappingExposure=lerp(renderer.toneMappingExposure,
+   (G.zone==="expedition"&&typeof LVL!=="undefined"&&LVL.maze)?1.58:1.28,dt*1.5);
   /* 網路狀態廣播 */
   if(NET.code){
    NET.stateT-=dt;
@@ -14599,11 +16047,11 @@ function _animateFrame(){
 animate();
 
 /* 測試掛鉤（不顯示於介面） */
-window.ODD={G:G,S:S,NET:NET,remotes:remotes,mimic:mimic,doors:doors,
+window.ODD={G:G,S:S,NET:NET,remotes:remotes,mimic:mimic,wooden:wooden,doors:doors,
  lootItems:lootItems,enterGame:enterGame,boardTrain:boardTrain,
  pullLever:pullLever,departTrain:departTrain,arriveExpedition:arriveExpedition,
  teleport:teleport,pickupItem:pickupItem,useGenerator:useGenerator,
- startEvac:startEvac,mimicSpawn:mimicSpawn,createRoom:createRoom,
+ startEvac:startEvac,mimicSpawn:mimicSpawn,woodenSpawn:woodenSpawn,onRemoteState:onRemoteState,createRoom:createRoom,
  joinRoom:joinRoom,hostSnapshot:hostSnapshot,netSend:netSend,
  applyPickup:applyPickup,currentInteract:currentInteract,
  doInteract:doInteract,hurtPlayer:hurtPlayer,player:function(){return player},
