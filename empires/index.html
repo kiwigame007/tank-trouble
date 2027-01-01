@@ -608,8 +608,10 @@ h1.logo{line-height:1.25}
 }
 
 /* bottom bars focus: 出兵列 / 指令列 / 選取面板 */
-#quickBar button{letter-spacing:.05em}
-#quickBar button small{margin-top:4px;letter-spacing:.03em;white-space:nowrap}
+#quickBar button{letter-spacing:.05em;min-width:0;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center}
+#quickBar button small{margin-top:4px;letter-spacing:.03em;white-space:pre-line;
+  line-height:1.35;max-width:100%;overflow:hidden;text-align:center}
 #cmdPanel .cmdGrid{align-items:stretch}
 .act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .act b{word-break:keep-all}
@@ -623,9 +625,18 @@ h1.logo{line-height:1.25}
   #cmdPanel .cmdGrid{gap:9px}
   .act{min-height:60px;padding:9px 5px;line-height:1.45}
   .act small{margin-top:4px;line-height:1.5}
-  #quickBar{gap:7px;padding:8px}
-  #quickBar button{min-height:64px;line-height:1.4}
-  #quickBar button small{font-size:11px;margin-top:4px}
+  #quickBar{gap:6px;padding:7px}
+  #quickBar button{min-height:64px;line-height:1.4;letter-spacing:0;
+    padding:6px 1px;overflow:hidden}
+  #quickBar button small{font-size:10.5px;margin-top:3px;letter-spacing:0;
+    max-width:100%;overflow:hidden}
+  #quickBar button.qAtk,#quickBar button.qDef{font-size:13px}
+  #bottomBar{bottom:calc(94px + var(--safe-b))}
+}
+@media (orientation:landscape) and (max-height:500px){
+  #quickBar{gap:5px;padding:5px}
+  #quickBar button{min-height:52px;padding:4px 2px}
+  #quickBar button small{font-size:9.5px;margin-top:2px;line-height:1.3}
 }
 </style>
 </head>
@@ -9686,8 +9697,8 @@ function buildQuickBar(){const bar=$("#quickBar");if(!bar||!G.sides)return;
   const slots=[["inf","步兵"],["arch","弓兵"],["cav","騎兵"],["siege","攻城"]];
   bar.innerHTML=slots.map(x=>'<button data-q="'+x[0]+'">'+x[1]+
       '<small></small></button>').join("")+
-    '<button class="qAtk" data-q="atk">⚔ 進攻</button>'+
-    '<button class="qDef" data-q="def">🛡 防守</button>';
+    '<button class="qAtk" data-q="atk">⚔進攻</button>'+
+    '<button class="qDef" data-q="def">🛡防守</button>';
   _quickRefs={};
   bar.querySelectorAll("[data-q]").forEach(btn=>{
     _quickRefs[btn.dataset.q]=btn;
@@ -9704,8 +9715,10 @@ function refreshQuickBar(){if(!_quickRefs||!G||!G.sides)return;
     const type=slot==="siege"?(s.age>=3?r.siege:r.ram):r[slot];
     const def=UNITS[type],cost=unitCost(s,type);
     const sub=btn.querySelector("small");
-    const txt=s.age<(def.age||1)?AGES[def.age].name+"解鎖":
-      costStr(cost);
+    /* labels must fit a ~50px phone button: locked = 時代II (not
+       城鎮時代解鎖), cost = one resource per line, centered */
+    const txt=s.age<(def.age||1)?"時代"+AGES[def.age].en:
+      costStr(cost).replace(/  /g,"\n");
     if(sub.textContent!==txt)sub.textContent=txt;
     btn.style.opacity=(s.age>=(def.age||1)&&canAfford(s,cost))?"":".55"}}
 function buildLeftRail(){const rail=$("#leftRail");
