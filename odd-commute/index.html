@@ -15080,7 +15080,7 @@ function useBattery(){
 }
 
 /* ---------- 指針道具：帶路指終點、回家指出口，各 20 秒 ---------- */
-var GUIDE_COST=10,HOME_COST=10,POINTER_DUR=20;
+var GUIDE_COST=0,HOME_COST=0,POINTER_DUR=20; /* 測試期間兩支指針免費領取 */
 var _pointers={
  guide:{t:0,grp:null,dist:null,distAt:0,wallVer:-1,maze:null,
   label:"帶路指針",colorName:"金色",color:0xffd24a,dim:0xc39a4a,glow:0xffd98a},
@@ -15119,7 +15119,7 @@ function usePointer(kind){
  if(kind==="home"&&insideTrainAt(G.zone,G.pos.x,G.pos.z)){
   toast("已經在列車上了——不用回家指針");return;}
  if(S.cons[kind]<=0){
-  toast("沒有"+p.label+"——可在道具商店購買 ◉ "+cost,3400);SFX.error();return;}
+  toast("沒有"+p.label+"——可在道具商店"+(cost?"購買 ◉ "+cost:"免費領取"),3400);SFX.error();return;}
  S.cons[kind]--;save();
  p.t=POINTER_DUR;p.dist=null;
  if(!p.grp)p.grp=_buildPointer(p);
@@ -16624,10 +16624,10 @@ function renderShop(){
    "<button data-buy='battery'>購買 ◉ 30</button></span>");
   html+=shopRow("帶路指針","持有 "+S.cons.guide+" 個 · 迷宮中使用，金色頭上指針指終點最近路徑 20 秒（G）",
    "<span style='display:flex;gap:6px'><button data-use='guide'>使用</button>"+
-   "<button data-buy='guide'>購買 ◉ "+GUIDE_COST+"</button></span>");
+   "<button data-buy='guide'>"+(GUIDE_COST?"購買 ◉ "+GUIDE_COST:"免費領取")+"</button></span>");
   html+=shopRow("回家指針","持有 "+S.cons.home+" 個 · 迷宮中使用，綠色頭上指針指出口最近路徑 20 秒，出迷宮後指列車車門（R）",
    "<span style='display:flex;gap:6px'><button data-use='home'>使用</button>"+
-   "<button data-buy='home'>購買 ◉ "+HOME_COST+"</button></span>");
+   "<button data-buy='home'>"+(HOME_COST?"購買 ◉ "+HOME_COST:"免費領取")+"</button></span>");
  }else{
   UPGRADES.forEach(function(u){
    var lv=S.up[u.key]||0,pips="";
@@ -16663,7 +16663,7 @@ function renderShop(){
    var kind=btn.getAttribute("data-buy"),cost=kind==="battery"?30:(kind==="guide"?GUIDE_COST:(kind==="home"?HOME_COST:50));
    if(S.money<cost){toast("金錢不足——走到迷宮終點拿錢");SFX.error();return;}
    S.money-=cost;S.cons[kind]++;save();SFX.coin();
-   toast((kind==="battery"?"備用電池":(kind==="guide"?"帶路指針":(kind==="home"?"回家指針":"醫療包")))+" +1，扣 ◉ "+cost);
+   toast((kind==="battery"?"備用電池":(kind==="guide"?"帶路指針":(kind==="home"?"回家指針":"醫療包")))+" +1"+(cost?"，扣 ◉ "+cost:"（免費）"));
    renderShop();updateHUD();renderTeam(true);
   });});
  document.querySelectorAll("[data-use]").forEach(function(btn){
