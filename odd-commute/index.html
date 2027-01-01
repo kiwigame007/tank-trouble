@@ -544,7 +544,8 @@ body.team #teamBar{display:block}
   偽人會模仿隊友。手電筒持續照射可逼退怪物；電池會耗盡，請先在道具商店買備用電池。
   列車停留時間有限，逾時未上車將被留在異常區。<br>
   <b>模仿者</b>：它會複製你或隊友的外觀、名字，甚至手電筒閃爍的習慣，
-  在遠處假裝成隊友。破綻很細微：影子不對勁、名字偶爾閃爍。它平時完全無聲，只有衝過來時才會出聲。
+  在遠處假裝成隊友。有些會慢慢靠近你，有些只會像玩家一樣自己在迷宮裡走動探索、不主動靠近。
+  跟它靠太近太久，它會衝向你，但只衝 4 秒，衝完就回到平常的樣子。破綻很細微：影子不對勁、名字偶爾閃爍。它平時完全無聲，只有衝過來時才會出聲。
   用手電筒持續照著它可以識破真身；識破後繼續照射能把它逼退。被它抓住會受重傷。<br>
   <b>倒地與救援</b>：多人遊玩時生命歸零會倒地等待隊友救援；隊友靠近按互動並停留救援即可扶起。單人倒下或沒趕上列車則回到列車或車站。已領到的終點金錢、衣服與升級都會保留。
  </div>
@@ -16399,7 +16400,7 @@ function claimMazeEndpoint(){
  }
  G.endpointPaid=true;G.runReward=reward;
  S.money+=reward;S.stats.earned+=reward;save();
- G.danger=Math.min(100,G.danger+8);
+ G.danger=Math.min(100,G.danger+4);
  if(LVL._endBeam)LVL._endBeam.material.opacity=0.04;
  if(LVL._endGlow)LVL._endGlow.material.opacity=0.15;
  SFX.coin();SFX.evac();glitch(0.35);
@@ -16836,7 +16837,7 @@ function openBoard(){
   "列車停留時間有限，逾時未上車將被留在異常區。走到迷宮最深處終點拿錢，"+
   "每人每趟領一次，再循粉末回列車撤離。<br>"+
   "怪物只有木頭假人與偽人：假人被看著就凍結、移開視線才接近；"+
-  "偽人會模仿隊友，平時完全無聲、衝過來時才出聲；手電筒持續照射可以逼退它。"+
+  "偽人會模仿隊友：有些會慢慢靠近你，有些只會像玩家一樣自己探索、不主動靠近；靠太近太久它只衝 4 秒就回平常樣子。平時完全無聲、衝過來時才出聲；手電筒持續照射可以逼退它。"+
   "機械迷宮有很多機關門，每扇門移動的時間都不一樣，去程與回程可能不同，也可能把隊友分隔兩側。<br><br>"+
   "已完成探索 "+S.stats.runs+" 趟 · 成功撤離 "+S.stats.evac+" 次 · 累計收入 ◉ "+S.stats.earned;
  $("boardTxt").innerHTML=html;
@@ -16860,7 +16861,10 @@ var mimic={
  exposure:0,repel:0,spawnT:55,cooldownT:0,path:[],pathI:0,repathT:0,
  emoteT:8,blinkT:5,grabT:0,chaseT:0,stepAcc:0,heardX:0,heardZ:0,heardT:0,
  phrase:"",lastPhrase:"",lightPattern:0,visible:false,doorWaitT:0,
- nearT:0,rushing:false,senseRange:15
+ nearT:0,rushing:false,senseRange:15,
+ personality:"wander",rushT:0,rushCdT:0,stalkT:0,
+ wanderGoal:null,wanderGoalT:0,wanderPauseT:0,wanderLookYaw:0,
+ wanderModeT:0,wanderSprinting:false
 };
 var _subOff={};
 function _guardSub(name,fn,dt){
@@ -16882,6 +16886,8 @@ function mimicReset(){
  _subOff={};
  mimic.active=false;mimic.state="idle";mimic.visible=false;mimic.path=[];mimic.pathI=0;mimic._pathTo=null;mimic._pathVer=null;
  mimic.spawnT=rand(16,26);mimic.exposure=0;mimic.repel=0;mimic.nearT=0;mimic.rushing=false;
+ mimic.rushT=0;mimic.rushCdT=0;mimic.stalkT=0;mimic.wanderGoal=null;
+ mimic.wanderGoalT=0;mimic.wanderPauseT=0;mimic.wanderModeT=0;mimic.wanderSprinting=false;
  parkRig(mimic.refs);
 }
 function mimicSchedule(sec){
@@ -16937,9 +16943,13 @@ function mimicSpawn(){
  mimic.yaw=rand(0,Math.PI*2);
  mimic.state="stalk";mimic.active=true;mimic.visible=true;
  mimic.exposure=0;mimic.repel=0;mimic.path=[];mimic.repathT=0;mimic.nearT=0;mimic.rushing=false;
+ /* 個性: 約 45% 會慢慢靠近玩家，其餘模擬玩家自己在迷宮探索、不主動靠近 */
+ mimic.personality=Math.random()<0.45?"approach":"wander";
+ mimic.rushT=0;mimic.rushCdT=0;mimic.stalkT=0;mimic.wanderGoal=null;
+ mimic.wanderGoalT=0;mimic.wanderPauseT=0;mimic.wanderModeT=rand(3,7);mimic.wanderSprinting=false;
  mimic.emoteT=rand(5,9);mimic.blinkT=rand(3.5,7);mimic.grabT=0;mimic.callT=rand(8,14);mimic.doorWaitT=0;
  buildMimicRefs();
- subtitle("？？？","（遠處有腳步聲，像是有人跟著）",true);
+ subtitle("？？？","（遠處像是有腳步聲）",true);
 }
 function buildMimicRefs(){
  /* v11: 偽人 rig 預建停放，生成只換色/移位/顯示，絕不即時建模或增減燈光 */
@@ -16974,12 +16984,37 @@ function mimicRushSound(){
 }
 function mimicReveal(){
  if(mimic.state==="chase")return;
- mimic.state="chase";mimic.chaseT=13;mimic.repel=0;
+ mimic.state="chase";mimic.chaseT=4;mimic.repel=0; /* 衝向玩家只衝 4 秒，衝完回一般狀態 */
  setRevealed(mimic.refs,true);
- mimicRushSound(); /* 識破後衝過來：這時才出聲 */
+ if(!mimic.rushing)mimicRushSound(); /* 識破後衝過來：這時才出聲 */
  glitch(0.7);G.shake=Math.max(G.shake,0.7);
  subtitle(mimic.copyName,"你……看見我了？",true);
  netSend({t:"mimicReveal"});
+}
+function mimicEndRush(cdSec){
+ /* 衝刺/追擊結束：不消失，回到一般狀態(靠近型退開重來、遊走型繼續自己探索) */
+ mimic.rushing=false;mimic.rushT=0;mimic.nearT=0;
+ mimic.exposure=0;mimic.repel=0;mimic.grabT=0;mimic.stalkT=0;mimic.crouch=0;
+ if(mimic.state==="chase"){mimic.state="stalk";
+  if(mimic.refs)setRevealed(mimic.refs,false);}
+ mimic.rushCdT=cdSec||rand(20,28); /* 冷卻內不會再衝，也不會累積靠近時間 */
+ if(mimic.personality==="wander"){mimic.wanderGoal=null;mimic.wanderPauseT=0;}
+}
+function mimicPickWanderGoal(players){
+ /* 遊走型模擬玩家探索：挑一個離自己一段路、且不在玩家附近的路徑點自己走過去 */
+ mimic.wanderGoalT=rand(28,48);mimic.path=[];mimic._pathTo=null;
+ if(!WAYPOINTS.length){mimic.wanderGoal=null;return;}
+ var cands=[],best=null,bestDP=-1;
+ for(var i=0;i<16;i++){
+  var w=pick(WAYPOINTS),wx=EXP_OX+w.x;
+  var dSelf=dist2d(wx,w.z,mimic.pos.x,mimic.pos.z);
+  var dP=1e9;
+  players.forEach(function(pl){dP=Math.min(dP,dist2d(wx,w.z,pl.x,pl.z));});
+  if(dSelf>8&&dP>bestDP){bestDP=dP;best=w;}
+  if(dSelf>=12&&dSelf<=52&&dP>=10)cands.push(w);
+ }
+ var spot=cands.length?pick(cands):best;
+ mimic.wanderGoal=spot?{x:EXP_OX+spot.x,z:spot.z,y:spot.y||0}:null;
 }
 function playerSeesMimic(p){
  /* 回傳 {dist,looked,lit}：looked=鏡頭/朝向看著它，lit=手電筒照著它 */
@@ -17042,24 +17077,33 @@ function updateMimic(dt){
    }
   }else mimic.repel=Math.max(0,mimic.repel-dt*0.4);
   mimic.chaseT-=dt;
-  if(mimic.chaseT<=0){mimicVanish("timeout");return;}
+  if(mimic.chaseT<=0)mimicEndRush(8); /* 衝滿 4 秒回一般狀態 */
  }
- /* 行為決策：判定距離外不主動找玩家、只稍微靠近；
-    進判定距離才主動接近；5m 內持續超過 5 秒就衝過來 */
+ /* 行為決策：靠近型慢慢貼近、遊走型自己探索不主動靠近；
+    跟玩家靠得很近持續很久(6.5m 內累積 14 秒)才衝向玩家，且只衝 4 秒 */
  var sense=monsterSenseRange();mimic.senseRange=sense;
- if(td<=5)mimic.nearT+=dt;
- else{mimic.nearT=0;if(td>9)mimic.rushing=false;}
- if(mimic.nearT>5&&mimic.state!=="chase"&&!mimic.rushing){
-  mimic.rushing=true;mimicRushSound(); /* 衝刺攻擊開始：這時才出聲 */
+ if(mimic.rushCdT>0)mimic.rushCdT-=dt;
+ if(mimic.personality==="approach"&&td<=sense&&!mimic.rushing&&mimic.state!=="chase")
+  mimic.stalkT+=dt;
+ if(mimic.rushing){
+  mimic.rushT-=dt;
+  if(mimic.rushT<=0)mimicEndRush(); /* 衝滿 4 秒回一般狀態 */
+ }else if(mimic.state!=="chase"){
+  if(td<=6.5&&mimic.rushCdT<=0)mimic.nearT+=dt;
+  else mimic.nearT=Math.max(0,mimic.nearT-dt*0.5);
+  if(mimic.nearT>=14){
+   mimic.rushing=true;mimic.rushT=4;mimic.nearT=0;
+   mimicRushSound(); /* 衝刺攻擊開始：這時才出聲 */
+  }
  }
  var moveTarget=null,speed=0;
  if(mimic.rushing&&mimic.state!=="chase"){
-  moveTarget={x:target.x,z:target.z};
+  moveTarget={x:target.x,z:target.z,y:target.y||0};
   speed=anyLit?3.4:5.2;
  }else if(mimic.state==="chase"){
-  moveTarget={x:target.x,z:target.z};
+  moveTarget={x:target.x,z:target.z,y:target.y||0};
   speed=anyLit?2.1:4.35+G.danger*0.008;
- }else if(anyLooked&&td<=sense){
+ }else if(anyLooked&&td<=sense&&(mimic.personality==="approach"||td<7)){
   /* 被看著時假裝隊友：站著、偶爾揮手/呼喊/閃手電筒 */
   speed=0;
   mimic.yaw=angLerp(mimic.yaw,Math.atan2(target.x-mimic.pos.x,target.z-mimic.pos.z),
@@ -17096,20 +17140,66 @@ function updateMimic(dt){
    subtitle(mimic.copyName,glitchText(ph2),true); /* 只出字幕，不出聲 */
    netSend({t:"mimicSay",name:mimic.copyName,phrase:ph2});
   }
-  var goalX=target.x,goalZ=target.z;
-  if(mimic.heardT>0){mimic.heardT-=dt;goalX=mimic.heardX;goalZ=mimic.heardZ;}
-  var wantDist=G.danger>62?3.8:6.2;
-  if(td>sense&&mimic.heardT<=0){
-   /* 判定距離外：慢速稍微靠近/徘徊，不直追玩家 */
-   moveTarget={x:goalX,z:goalZ};
-   speed=0.85;
-  }else if(td>wantDist||mimic.heardT>0){
-   moveTarget={x:goalX,z:goalZ};
-   speed=td>10?3.2:2.5;
+  if(mimic.personality==="wander"){
+   /* 遊走型：模擬玩家自己探索迷宮——挑路走、偶爾奔跑、停下張望/蹲下/閃手電筒，
+      不主動靠近玩家，也不被聲音引過去 */
+   if(mimic.heardT>0)mimic.heardT-=dt;
+   if(mimic.wanderPauseT>0){
+    mimic.wanderPauseT-=dt;speed=0;
+    mimic.yaw=angLerp(mimic.yaw,mimic.wanderLookYaw,Math.min(1,dt*2));
+   }else{
+    mimic.wanderGoalT-=dt;
+    var wg=mimic.wanderGoal;
+    if(wg&&dist2d(mimic.pos.x,mimic.pos.z,wg.x,wg.z)<1.4&&
+       Math.abs(mimic.pos.y-(wg.y||0))<2.6){
+     mimic.wanderGoal=null;wg=null;
+     mimic.wanderPauseT=rand(1.6,4.2);
+     mimic.wanderLookYaw=mimic.yaw+rand(-2.2,2.2);
+     if(Math.random()<0.35)mimic.crouch=mimic.crouch?0:1;
+     if(Math.random()<0.3){mimic.lightOn=!mimic.lightOn;
+      if(!mimic.lightOn)setTimeout(function(){mimic.lightOn=true},rand(600,1600));}
+     speed=0;
+    }
+    if(!wg||mimic.wanderGoalT<=0){mimicPickWanderGoal(players);wg=mimic.wanderGoal;}
+    if(wg&&mimic.wanderPauseT<=0){
+     mimic.crouch=0;
+     mimic.wanderModeT-=dt;
+     if(mimic.wanderModeT<=0){
+      mimic.wanderSprinting=!mimic.wanderSprinting&&Math.random()<0.55;
+      mimic.wanderModeT=mimic.wanderSprinting?rand(2,4):rand(5,11);
+      if(!mimic.wanderSprinting&&Math.random()<0.22){
+       mimic.wanderPauseT=rand(1.2,3);
+       mimic.wanderLookYaw=mimic.yaw+rand(-2.4,2.4);
+      }
+     }
+     if(mimic.wanderPauseT<=0){
+      moveTarget={x:wg.x,z:wg.z,y:wg.y||0};
+      speed=mimic.wanderSprinting?4.3:2.7; /* 玩家般的走/跑速度 */
+     }
+    }
+   }
   }else{
-   speed=0;
-   mimic.yaw=angLerp(mimic.yaw,Math.atan2(target.x-mimic.pos.x,target.z-mimic.pos.z),
-    Math.min(1,dt*2.4));
+   /* 靠近型：先保持距離假裝落單隊友，待得越久貼得越近；聽到聲音往聲音去 */
+   var goalX=target.x,goalZ=target.z;
+   if(mimic.heardT>0){mimic.heardT-=dt;goalX=mimic.heardX;goalZ=mimic.heardZ;}
+   var wantDist=clamp(8.5-mimic.stalkT*0.11-G.danger*0.02,3.6,8.5);
+   if(td>sense&&mimic.heardT<=0){
+    moveTarget={x:goalX,z:goalZ,y:target.y||0};
+    speed=2.6; /* 判定距離外用玩家步速走過來，不直衝 */
+   }else if(td>wantDist||mimic.heardT>0){
+    moveTarget={x:goalX,z:goalZ,y:target.y||0};
+    speed=td>10?3.2:2.5;
+   }else if(td<wantDist-1.6&&mimic.heardT<=0){
+    /* 太近了(例如剛衝完/玩家走上來)：像玩家一樣退開保持距離 */
+    var _bd=td||1;
+    moveTarget={x:mimic.pos.x+(mimic.pos.x-target.x)/_bd*3,
+     z:mimic.pos.z+(mimic.pos.z-target.z)/_bd*3,y:target.y||0};
+    speed=2.2;
+   }else{
+    speed=0;
+    mimic.yaw=angLerp(mimic.yaw,Math.atan2(target.x-mimic.pos.x,target.z-mimic.pos.z),
+     Math.min(1,dt*2.4));
+   }
   }
  }
  /* 移動：路徑點導航 + 開門 */
@@ -17118,12 +17208,13 @@ function updateMimic(dt){
   mimic.repathT-=dt;
   mimic._directT=(mimic._directT||0)-dt;
   if(mimic._directT<=0){mimic._directT=0.12;
-   mimic._direct=td<9&&Math.abs(mimic.pos.y-(target.y||0))<2.4&&
+   mimic._direct=dist2d(mimic.pos.x,mimic.pos.z,moveTarget.x,moveTarget.z)<9&&
+    Math.abs(mimic.pos.y-(moveTarget.y!=null?moveTarget.y:(target.y||0)))<2.4&&
     !segmentBlocked(mimic.pos.x,mimic.pos.z,moveTarget.x,moveTarget.z,"expedition",mimic.pos.y+1.1);}
   var direct=mimic._direct;
   var dest=moveTarget;
   if(!direct){
-   var _mto=nearestLvlNode(moveTarget.x,moveTarget.z,target.y||0);
+   var _mto=nearestLvlNode(moveTarget.x,moveTarget.z,moveTarget.y!=null?moveTarget.y:(target.y||0));
    var _mver=LVL.maze?(LVL.maze.wallVersion||0):0;
    if(!mimic.path.length||mimic.pathI>=mimic.path.length||
       mimic._pathTo!==(_mto&&_mto.n)||mimic._pathVer!==_mver){
@@ -17148,7 +17239,7 @@ function updateMimic(dt){
       applyDoor(mdid,true);
       netSend({t:"door",id:mdid,open:true});
       subtitle("？？？","（某扇門自己打開了）",true);
-      if(Math.random()<0.4)mimic.doorWaitT=rand(1.8,3.0);
+      if(mimic.personality==="approach"&&Math.random()<0.4)mimic.doorWaitT=rand(1.8,3.0);
      }
     }}
    }
@@ -17168,7 +17259,7 @@ function updateMimic(dt){
  }
  mimic.pos.y=groundAt(mimic.pos.x,mimic.pos.z,mimic.pos.y+0.4);
  /* 抓住玩家 */
- if(td<1.18&&Math.abs(mimic.pos.y-(target.y||0))<2.2&&mimic.state!=="cooldown"){
+ if(td<1.18&&Math.abs(mimic.pos.y-(target.y||0))<2.2&&(mimic.rushing||mimic.state==="chase")){
   mimic.grabT+=dt;
   if(mimic.grabT>0.45||mimic.state==="chase"){
    mimic.grabT=0;
@@ -17178,8 +17269,7 @@ function updateMimic(dt){
    }else{
     netSend({t:"hurt",to:target.id,dmg:34,x:mimic.pos.x,z:mimic.pos.z});
    }
-   mimicVanish("grab");
-   return;
+   mimicEndRush(); /* 抓完回一般狀態，不消失 */
   }
  }else mimic.grabT=Math.max(0,mimic.grabT-dt*2);
  /* 名字閃爍（細微破綻）+ 影子拉長 */
@@ -18439,7 +18529,7 @@ function _animateFrame(){
    var authority=!NET.code||NET.host;
    if(authority){
     G.timer-=dt;
-    G.danger=clamp(G.danger+dt*(0.5+G.noiseLevel*0.7),0,100);
+    G.danger=clamp(G.danger+dt*(0.2+G.noiseLevel*0.28),0,100); /* 危險度爬升放慢，約舊版四成 */
     if(G.timer<=60&&!warned60){warned60=true;
      subtitle("列車員","還有一分鐘，準備撤離！",false);SFX.bell();}
     if(G.timer<=30&&!warned30){warned30=true;
