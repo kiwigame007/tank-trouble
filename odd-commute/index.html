@@ -1130,7 +1130,7 @@ function steamWhistle(dur,volScale){
  if(!AC)return;
  if(AC.state==="suspended")AC.resume();
  dur=(dur||2.8)*0.55; /* 汽笛整體再短一點：各處呼叫長度統一縮到約一半 */
- volScale=volScale==null?1:volScale;
+ volScale=(volScale==null?1:volScale)*0.78; /* 汽笛稍微小聲一點：所有呼叫統一降約兩成 */
  var t=AC.currentTime+0.02;
  var rel=Math.max(t+0.25,t+dur-0.38); /* 釋放起點 */
  var out=AC.createGain();out.gain.value=volScale;
