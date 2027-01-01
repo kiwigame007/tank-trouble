@@ -543,8 +543,8 @@ body.team #teamBar{display:block}
   每位玩家顏色不同，回程循著粉末找路。怪物只有木頭假人與偽人：假人被看著就凍結、移開視線才接近，
   偽人會模仿隊友。手電筒持續照射可逼退怪物；電池會耗盡，請先在道具商店買備用電池。
   列車停留時間有限，逾時未上車將被留在異常區。<br>
-  <b>模仿者</b>：它會複製你或隊友的外觀、名字、呼喊的話，甚至手電筒閃爍的習慣，
-  在遠處假裝成隊友。破綻很細微：影子不對勁、名字偶爾閃爍、腳步聲像有回音。
+  <b>模仿者</b>：它會複製你或隊友的外觀、名字，甚至手電筒閃爍的習慣，
+  在遠處假裝成隊友。破綻很細微：影子不對勁、名字偶爾閃爍。它平時完全無聲，只有衝過來時才會出聲。
   用手電筒持續照著它可以識破真身；識破後繼續照射能把它逼退。被它抓住會受重傷。<br>
   <b>倒地與救援</b>：多人遊玩時生命歸零會倒地等待隊友救援；隊友靠近按互動並停留救援即可扶起。單人倒下或沒趕上列車則回到列車或車站。已領到的終點金錢、衣服與升級都會保留。
  </div>
@@ -1122,48 +1122,81 @@ function trainAudioTick(){
   trainClickNext=now+clickInt*(0.96+Math.random()*0.08);
  }
 }
-/* 長蒸汽汽笛：五音和弦、起音滑升、氣息噪聲、共鳴回音、漸弱 */
+/* 長蒸汽汽笛（重做）：真實蒸汽感——每支笛管用鋸齒波過共振濾波產生
+   自然諧波列（不用純正弦疊電子尾音）、寬頻氣流噪聲混在音裡、
+   亂流造成的不規則振幅顫動、起音壓力爬升音高上滑、釋放時音高
+   下滑且高頻先消失（主低通跟著關），尾音像蒸汽洩掉而非合成器衰減 */
 function steamWhistle(dur,volScale){
  if(!AC)return;
  if(AC.state==="suspended")AC.resume();
- dur=dur||2.8;volScale=volScale==null?1:volScale;
+ dur=(dur||2.8)*0.55; /* 汽笛整體再短一點：各處呼叫長度統一縮到約一半 */
+ volScale=volScale==null?1:volScale;
  var t=AC.currentTime+0.02;
+ var rel=Math.max(t+0.25,t+dur-0.38); /* 釋放起點 */
  var out=AC.createGain();out.gain.value=volScale;
- var lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=3800;
+ var lp=AC.createBiquadFilter();lp.type="lowpass";lp.Q.value=0.4;
+ lp.frequency.setValueAtTime(3400,t);
+ lp.frequency.setValueAtTime(3400,rel);
+ lp.frequency.exponentialRampToValueAtTime(750,rel+0.55); /* 尾音變暗 */
  out.connect(lp);lp.connect(masterGain);
  if(trainEcho)lp.connect(trainEcho);
- var chimes=[[277,0.030],[311,0.042],[370,0.05],[415,0.04],[523,0.032]];
+ /* 亂流顫動：低通噪聲調變總音量，不規則、每支笛管共用同一股蒸汽 */
+ var turb=AC.createBufferSource();turb.buffer=noiseBuf(2);turb.loop=true;
+ var turbF=AC.createBiquadFilter();turbF.type="lowpass";turbF.frequency.value=11;
+ var turbG=AC.createGain();turbG.gain.value=0.13;
+ var amp=AC.createGain();amp.gain.value=0.88;
+ turb.connect(turbF);turbF.connect(turbG);turbG.connect(amp.gain);
+ amp.connect(out);
+ turb.start(t,Math.random()*1.5);turb.stop(rel+0.8);
+ /* 五支笛管：鋸齒波 -> 笛管共振（bandpass）+ 一點基頻正弦補厚度 */
+ var chimes=[[277,0.052],[311,0.068],[370,0.082],[415,0.066],[523,0.05]];
  chimes.forEach(function(c,ci){
-  [1,2].forEach(function(harm){
-   var o=AC.createOscillator();o.type=harm===1?"sine":"triangle";
-   var f0=c[0]*harm;
-   o.frequency.setValueAtTime(f0*0.93,t);
-   o.frequency.exponentialRampToValueAtTime(f0*1.015,t+0.16);
-   o.frequency.exponentialRampToValueAtTime(f0,t+0.42);
-   o.frequency.setValueAtTime(f0,t+dur-0.55);
-   o.frequency.exponentialRampToValueAtTime(f0*0.965,t+dur);
-   var g=AC.createGain(),peak=c[1]*(harm===1?1:0.32);
-   g.gain.setValueAtTime(0.0001,t);
-   g.gain.exponentialRampToValueAtTime(peak,t+0.14+ci*0.012);
-   g.gain.setValueAtTime(peak,t+dur-0.6);
-   g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-   /* 輕微顫音（蒸汽壓力波動） */
-   var lfo=AC.createOscillator();lfo.frequency.value=5.2+ci*0.35;
-   var lg=AC.createGain();lg.gain.value=peak*0.16;
-   lfo.connect(lg);lg.connect(g.gain);
-   o.connect(g);g.connect(out);
-   o.start(t);o.stop(t+dur+0.05);lfo.start(t);lfo.stop(t+dur+0.05);
-  });});
- /* 氣息噪聲 */
- var src=AC.createBufferSource();src.buffer=noiseBuf(dur+0.2);
- var nf=AC.createBiquadFilter();nf.type="bandpass";nf.frequency.value=1500;nf.Q.value=0.5;
- var ng=AC.createGain();
- ng.gain.setValueAtTime(0.0001,t);
- ng.gain.exponentialRampToValueAtTime(0.028,t+0.18);
- ng.gain.setValueAtTime(0.02,t+dur-0.6);
- ng.gain.exponentialRampToValueAtTime(0.0001,t+dur);
- src.connect(nf);nf.connect(ng);ng.connect(out);
- src.start(t,Math.random()*2);src.stop(t+dur+0.05);
+  var f0=c[0]*(1+(Math.random()-0.5)*0.004); /* 每支微失諧，每次略不同 */
+  var peak=c[1];
+  var g=AC.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(peak,t+0.1+ci*0.014);
+  g.gain.setTargetAtTime(peak*0.92,t+0.22,0.3); /* 壓力穩定後微 sag */
+  g.gain.setValueAtTime(peak*0.92,rel);
+  g.gain.setTargetAtTime(0.0001,rel,0.11);       /* 蒸汽洩掉的自然衰減 */
+  g.connect(amp);
+  var res=AC.createBiquadFilter();res.type="bandpass";
+  res.frequency.value=f0*2;res.Q.value=0.85;     /* 笛管共振峰在二倍頻附近 */
+  var resG=AC.createGain();resG.gain.value=0.85;
+  res.connect(resG);resG.connect(g);
+  var o=AC.createOscillator();o.type="sawtooth";
+  o.frequency.setValueAtTime(f0*0.945,t);        /* 壓力爬升：音高上滑 */
+  o.frequency.exponentialRampToValueAtTime(f0*1.006,t+0.13);
+  o.frequency.exponentialRampToValueAtTime(f0,t+0.4);
+  o.frequency.setValueAtTime(f0,rel);
+  o.frequency.exponentialRampToValueAtTime(f0*0.955,rel+0.42); /* 洩壓下滑 */
+  o.connect(res);o.connect(g);                   /* 共振＋直達諧波列 */
+  var sub=AC.createOscillator();sub.type="sine";
+  sub.frequency.setValueAtTime(f0*0.945,t);
+  sub.frequency.exponentialRampToValueAtTime(f0,t+0.16);
+  sub.frequency.setValueAtTime(f0,rel);
+  sub.frequency.exponentialRampToValueAtTime(f0*0.955,rel+0.42);
+  var subG=AC.createGain();subG.gain.value=0.4;
+  sub.connect(subG);subG.connect(g);
+  o.start(t);o.stop(rel+0.85);sub.start(t);sub.stop(rel+0.85);
+  o.onended=function(){try{o.disconnect();sub.disconnect();g.disconnect();
+   res.disconnect();}catch(e){}};
+ });
+ /* 氣流噪聲：寬頻嘶聲＋低頻噴氣，包絡跟蒸汽壓力走、比笛音早一點收 */
+ [[2400,"bandpass",0.55,0.05],[5200,"highpass",0.7,0.02],
+  [380,"lowpass",0.5,0.035]].forEach(function(nz){
+  var src=AC.createBufferSource();src.buffer=noiseBuf(dur+0.6);src.loop=true;
+  var nf=AC.createBiquadFilter();nf.type=nz[1];
+  nf.frequency.value=nz[0];nf.Q.value=nz[2];
+  var ng=AC.createGain();
+  ng.gain.setValueAtTime(0.0001,t);
+  ng.gain.exponentialRampToValueAtTime(nz[3],t+0.07);
+  ng.gain.setTargetAtTime(nz[3]*0.72,t+0.25,0.35);
+  ng.gain.setValueAtTime(nz[3]*0.72,rel);
+  ng.gain.setTargetAtTime(0.0001,rel,0.07);
+  src.connect(nf);nf.connect(ng);ng.connect(amp);
+  src.start(t,Math.random()*2);src.stop(rel+0.7);
+ });
 }
 var SFX={
  click:function(){tone(660,0.07,"square",0.05)},
@@ -1189,7 +1222,12 @@ var SFX={
  heartbeat:function(){tone(58,0.16,"sine",0.32,40);tone(52,0.14,"sine",0.22,38,0.22)},
  thunder:function(){noiseHit(1.8,110,0.2,"lowpass");noiseHit(0.5,300,0.1,"lowpass",0.1)},
  call:function(){tone(392,0.16,"triangle",0.1);tone(523,0.22,"triangle",0.09,null,0.13)},
- mimicCall:function(){}, /* 偽人警示音已關閉：不播任何聲音 */
+ /* 偽人平時完全無聲（無呼喊/腳步/心跳警示），只有衝刺攻擊開始那一刻才出聲 */
+ mimicRush:function(vol){vol=vol==null?0.16:vol;
+  tone(1650,0.85,"sawtooth",vol,380);
+  tone(2200,0.6,"square",vol*0.4,520,0.04);
+  noiseHit(0.9,900,vol*0.8,"bandpass");
+  tone(64,0.7,"sine",vol*0.9,38,0.05)},
  evac:function(){SFX.bell();SFX.whistle()},
  error:function(){tone(196,0.2,"square",0.08)}
 };
@@ -3286,6 +3324,8 @@ function buildTrain(parent,x,y,z,side,zone,ox){
    });
    wallSeg(cx-4.1,cx+4.1,3.5,0.7,red,zc,0.14);               /* 上牆板 */
    wallSeg(cx-4.1,cx+4.1,3.5,0.7,M.wallpaper,zi,0.035);
+   /* 車廂窗戶兩側對稱同款：任務公告板物件已移除，窗戶照常開
+      （真窗框玻璃、能看到外面），跟另一邊一模一樣 */
    var bandExcl=wins.map(function(w){return[cx+w-0.475,cx+w+0.475];})
     .concat(doorExcl);
    segsExcluding(bandExcl).forEach(function(p){
@@ -3455,7 +3495,7 @@ function buildTrain(parent,x,y,z,side,zone,ox){
     closedX:doorX,openX:doorX+1.14,col:doorCol,label:label,side:sd,coach:idx});
   });
   /* ---- 各節內裝主題 ---- */
-  if(idx===0){ /* 任務車廂：出發控制台 + 公告板 + 地圖桌 */
+  if(idx===0){ /* 任務車廂：出發控制台 + 地圖桌（公告板已移除，牆面恢復正常車廂內裝） */
    bench(cx-1.9,cx+1.9,far);
    bench(cx-3.85,cx-1.15,S2);
    var con=new THREE.Group();con.position.set(cx-3.5,0.92,0);g.add(con);
@@ -3473,15 +3513,6 @@ function buildTrain(parent,x,y,z,side,zone,ox){
    if(zone)trainLevers[zone]=lever;
    colX(cx-4.0,cx-3.0,0,1.15,2.2);
    plane(g,cx-3.98,2.3,0,1.7,1.06,M.paper,{ry:Math.PI/2});
-   /* 任務公告板（遠側牆） */
-   box(g,cx+0.2,2.6,far*1.43,2.5,1.25,0.07,M.woodDark,{shadow:false});
-   plane(g,cx+0.2,2.6,far*1.38,2.3,1.08,mat(0xcbb894,0.95,0),
-    {ry:far>0?Math.PI:0});
-   for(var pi=0;pi<6;pi++){
-    var pp=plane(g,cx-0.65+(pi%3)*0.78,2.83-Math.floor(pi/3)*0.48,far*1.36,
-     0.58,0.4,M.paper,{ry:far>0?Math.PI:0});
-    pp.rotation.z=rand(-0.06,0.06);
-   }
    suitcaseAt(cx+3.55,0.95,S2*1.18,0.15,0x4c1a22,1);
    colX(cx+3.15,cx+3.95,S2*1.18,0.34,1.6);
   }else if(idx===1){ /* 乘客車廂：對坐長椅 + 行李 + 海報 */
@@ -7433,13 +7464,13 @@ var LEVELS=[
  pal:{wall:0x3d6032,wallIn:0x4a703c,floor:0x5a5a4c,trim:0x8a9a6a,accent:0x2a3a5c,ceil:0x1a2233},
  light:{c:0xbdd2ff,flicker:0.15},hall:"樹籬入口",
  maze:{n:13,cell:3.7,seed:101,loops:6,pairs:0},
- obj:"穿過樹籬迷宮，走到終點拿錢",rooms:{0:["後花園迷宮"]}},
+ obj:"穿過樹籬迷宮，走到終點拿錢（視角可拉高俯瞰找終點方向）",rooms:{0:["後花園迷宮"]}},
 {id:"garden2",en:"HEDGE GARDEN II",zh:"後花園迷宮・二",diff:2,topo:"maze",W:55.5,D:55.5,fh:4.2,floors:1,basement:false,
  theme:"garden",reward:170,timer:450,mimic:true,amb:"echo",
  pal:{wall:0x37582e,wallIn:0x446838,floor:0x545448,trim:0x7d8f60,accent:0x24324e,ceil:0x161e2e},
  light:{c:0xaec6f2,flicker:0.2},hall:"樹籬入口",
  maze:{n:15,cell:3.7,seed:202,loops:5,pairs:0},
- obj:"霧裡的樹籬更深了，靠噴泉與雕像辨向",rooms:{0:["後花園迷宮"]}},
+ obj:"霧裡的樹籬更深了，拉高視角俯瞰、靠噴泉與雕像辨向",rooms:{0:["後花園迷宮"]}},
 {id:"corridor1",en:"CORRIDOR MAZE I",zh:"走廊迷宮・一",diff:3,topo:"maze",W:62.9,D:62.9,fh:4.2,floors:1,basement:false,
  theme:"corridor",reward:230,timer:480,mimic:true,amb:"clock",
  pal:{wall:0x8a7a68,wallIn:0x9a8a76,floor:0x5c4632,trim:0xc39a4a,accent:0x57101a,ceil:0x4a3c30},
@@ -7468,14 +7499,14 @@ var LEVELS=[
  theme:"mech",reward:600,timer:600,mimic:true,amb:"machine",
  pal:{wall:0x5c5348,wallIn:0x6e6455,floor:0x454038,trim:0xb87333,accent:0x6e2c16,ceil:0x322c28},
  light:{c:0xff9a3c,flicker:0.4},hall:"機械入口",
- maze:{n:25,cell:3.7,seed:707,loops:4,pairs:6,wallEvery:10},
- obj:"牆會移動——去程的路，回程可能不見",rooms:{0:["機械迷宮"]}},
+ maze:{n:25,cell:3.7,seed:707,loops:4,pairs:14,periodMin:16,periodSpan:30},
+ obj:"十四扇機關門各走各的節奏——去程的路，回程可能不見",rooms:{0:["機械迷宮"]}},
 {id:"mech2",en:"MECHANICAL MAZE II",zh:"機械迷宮・二",diff:10,topo:"maze",W:92.5,D:92.5,fh:4.2,floors:1,basement:false,
  theme:"mech",reward:750,timer:630,mimic:true,amb:"machine",
  pal:{wall:0x524a40,wallIn:0x62584c,floor:0x3e3933,trim:0xc47a38,accent:0x5e2412,ceil:0x2b2622},
  light:{c:0xff8a2e,flicker:0.55},hall:"機械入口",
- maze:{n:25,cell:3.7,seed:808,loops:2,pairs:9,wallEvery:8.5},
- obj:"齒輪聲響起時，記住隊友在哪一側",rooms:{0:["機械迷宮"]}}
+ maze:{n:25,cell:3.7,seed:808,loops:2,pairs:20,periodMin:13,periodSpan:29},
+ obj:"二十扇機關門節奏全不同，齒輪聲響起時記住隊友在哪一側",rooms:{0:["機械迷宮"]}}
 ];
 
 
@@ -8072,12 +8103,15 @@ function layoutFloor(cfg,fi,isGround,rng){
    死路放搜刮/紀錄，地標辨向，出口拉桿撤離。
    怪物只剩木頭假人（凍結/18m/降速/格網尋路）與偽人。
    機械迷宮專屬：成對移動牆段滑動換位（預警/緩慢滑動/不夾人/
-   BFS 驗證仍有路/host 權威同步），去回程路徑可能不同、可能分隔隊友。
+   BFS 驗證全圖仍連通/host 權威同步），去回程路徑可能不同、可能分隔隊友。
+   機關門數量：一 14 對、二 20 對；每扇門週期/相位/預警/滑動速度皆不同
+   （種子決定、雙端一致），各自計時不聯動，同時最多 3–4 扇在動。
    ============================================================ */
 function mazeWallPresent(mz,key,override){
  var pr=mz.pairByEdge[key];
  if(pr){
-  var st=(override&&override.pair===pr)?override.state:pr.state;
+  /* override 為 {門編號:假設狀態}，可同時假設多扇門的目標狀態 */
+  var st=(override&&override[pr.idx]!=null)?override[pr.idx]:pr.state;
   return key===pr.a?st===1:st===0;
  }
  return !!mz.walls[key];
@@ -8115,7 +8149,7 @@ function mazePanelPos(mz,panel,closed){
 function applyMazeWallState(pr,state,instant){
  var mz=LVL.maze;if(!mz)return;
  mz.wallVersion=(mz.wallVersion||0)+1;
- pr.state=state;pr.phase="idle";pr.t=0;
+ pr.state=state;pr.phase="idle";pr.t=0;pr.from=null;
  pr.panels.forEach(function(panel){
   var closed=(panel.key===pr.a)?(state===1?1:0):(state===0?1:0);
   panel.closed=closed;
@@ -8144,18 +8178,14 @@ function rebuildMazeAdjacency(){
  LVL.nodeAdj=adj;wayAdj=adj;
 }
 function mazeToggleOk(mz,pr){
- /* 移動後：起點→出口、每位玩家→出口與入口都必須有路，否則不移動 */
- var ov={pair:pr,state:pr.state?0:1};
+ /* 多扇門可同時移動：假設所有移動中門都到達目標狀態、加上這扇門切換後，
+    全圖每一格都必須仍能從起點走到（涵蓋終點與每位玩家所在格），
+    否則這扇門延後再試，絕不堵死通路或把人封在死區 */
+ var ov={};
+ mz.pairs.forEach(function(p){if(p.phase!=="idle")ov[p.idx]=p.target;});
+ ov[pr.idx]=pr.state?0:1;
  var dist=mazeBfs(mz,mz.start[0],mz.start[1],ov);
- if(!(mz.exit[0]+","+mz.exit[1] in dist))return false;
- var players=allPlayers().filter(function(p){return p.zone==="expedition"&&p.z<12});
- for(var i=0;i<players.length;i++){
-  var cell=mazeCellOf(mz,players[i].x-EXP_OX,players[i].z);
-  var pd=mazeBfs(mz,cell[0],cell[1],ov);
-  if(!(mz.exit[0]+","+mz.exit[1] in pd))return false;
-  if(!(mz.start[0]+","+mz.start[1] in pd))return false;
- }
- return true;
+ return Object.keys(dist).length>=mz.n*mz.n;
 }
 function mazeSweepBlocked(pr){
  /* 面板掃過範圍內有玩家就延遲/暫停，絕不夾人 */
@@ -8178,14 +8208,15 @@ function mazeWallSound(pr,kind){
  pr.panels.forEach(function(panel){
   var d=dist2d(lx,lz,panel.cx,panel.cz);
   if(d<best){best=d;bp=panel;}});
- var vol=clamp(1/(1+best/9),0.06,1);
+ /* 門變多後遠處的門不該一直吵：衰減更陡，55m 外只記錄不發聲 */
+ var vol=clamp(1/(1+best/7),0,1);
  var dx=(bp?bp.cx:lx)-lx,dz=(bp?bp.cz:lz)-lz,dl=Math.hypot(dx,dz)||1;
  var pan=clamp((dx/dl)*Math.cos(G.camYaw)+(dz/dl)*(-Math.sin(G.camYaw)),-0.85,0.85);
  mz.wallSoundLog=mz.wallSoundLog||[];
  mz.wallSoundLog.push({kind:kind,dist:+best.toFixed(1),vol:+vol.toFixed(2),
   pan:+pan.toFixed(2),t:Date.now()});
  if(mz.wallSoundLog.length>80)mz.wallSoundLog.shift();
- if(!AC)return;
+ if(!AC||best>55)return;
  var out=masterGain;
  if(AC.createStereoPanner){var pn=AC.createStereoPanner();pn.pan.value=pan;
   pn.connect(masterGain);out=pn;}
@@ -8226,11 +8257,14 @@ function mazeWallSound(pr,kind){
   noise(1.5,2400,900,"bandpass",0.05,0.05);
   osc("sine",72,50,1.7,0.11,0);
  }else if(kind==="slide"){
-  /* 金屬摩擦＋低頻轟隆，持續整個滑動 */
-  noise(2.25,320,980,"bandpass",0.16,0);
-  noise(2.25,180,90,"lowpass",0.2,0);
-  osc("sawtooth",52,44,2.2,0.09,0);
-  for(var j=0;j<5;j++)osc("square",140+j*22,90,0.08,0.04,0.25+j*0.42);
+  /* 金屬摩擦＋低頻轟隆，持續這扇門自己的整個滑動時間 */
+  var sdur=pr.slideDur||2.2;
+  noise(sdur,320,980,"bandpass",0.16,0);
+  noise(sdur,180,90,"lowpass",0.2,0);
+  osc("sawtooth",52,44,sdur,0.09,0);
+  var ticks=Math.max(3,Math.round(sdur/0.45));
+  for(var j=0;j<ticks;j++)
+   osc("square",140+j*22,90,0.08,0.04,0.25+j*(sdur-0.4)/ticks);
  }else if(kind==="done"){
   noise(0.5,240,70,"lowpass",0.3,0);
   osc("sine",76,36,0.55,0.24,0);
@@ -8240,24 +8274,49 @@ function mazeWallSound(pr,kind){
   osc("sine",90,55,0.3,0.1,0);
  }
 }
+function mazeWallSubtitle(pr,text){
+ /* 門變多後字幕節流：26m 內才提示，14 秒內不重複刷 */
+ var mz=LVL.maze;if(!mz)return;
+ var now=performance.now();
+ if(mz._wallSubAt&&now-mz._wallSubAt<14000)return;
+ var near=pr.panels.some(function(panel){
+  return dist2d(G.pos.x-EXP_OX,G.pos.z,panel.cx,panel.cz)<26;});
+ if(!near)return;
+ mz._wallSubAt=now;
+ subtitle("？？？",text,true);
+}
 function mazeWallWarnFx(pr,on){
  pr.panels.forEach(function(panel){
   if(panel.steam)panel.steam.material.opacity=on?0.5:0;
  });
  if(on){
   mazeWallSound(pr,"warn");
-  var near=allPlayers().some(function(p){
-   return p.zone==="expedition"&&pr.panels.some(function(panel){
-    return dist2d(p.x-EXP_OX,p.z,panel.cx,panel.cz)<34;});});
-  if(near)subtitle("？？？","（牆壁在移動——齒輪、警報與蒸汽聲）",true);
+  mazeWallSubtitle(pr,"（牆壁在移動——齒輪、警報與蒸汽聲）");
  }
 }
+function startMazeDoor(pr,force){
+ /* 啟動單扇門：用它自己的預警時間，host 權威廣播（含這扇門的節奏參數，
+    客機照同樣速度動畫，最終狀態再由 done 校正） */
+ var mz=LVL.maze;
+ pr.phase="warn";pr.t=0;pr.from=null;
+ pr.warnMax=force?0.6:(pr.warnDur||2.5);
+ pr.target=pr.state?0:1;
+ mz.wallWarnN=(mz.wallWarnN||0)+1;
+ mazeWallWarnFx(pr,true);
+ netSend({t:"mazeWall",idx:pr.idx,phase:"warn",state:pr.target,
+  warn:pr.warnMax,slide:pr.slideDur});
+ return true;
+}
 function startMazeWallCycle(force,onlyIdx){
+ /* 除錯/強制觸發用：指定門就動那扇，否則挑玩家附近一扇能動的 */
  var mz=LVL.maze;if(!mz||!mz.pairs.length)return false;
- if(mz.pairs.some(function(pr){return pr.phase!=="idle"}))return false;
- var order=onlyIdx!=null?[mz.pairs[onlyIdx]]:mz.pairs.slice();
- /* v16 優先玩家附近的牆對，玩家看得到也聽得到變化 */
+ if(onlyIdx!=null){
+  var one=mz.pairs[onlyIdx];
+  if(!one||one.phase!=="idle"||!mazeToggleOk(mz,one))return false;
+  return startMazeDoor(one,force);
+ }
  var _pls=allPlayers().filter(function(p){return p.zone==="expedition"});
+ var order=mz.pairs.filter(function(pr){return pr.phase==="idle";});
  order.sort(function(a,b){
   function nearD(pr){var d=1e9;_pls.forEach(function(p){
    pr.panels.forEach(function(panel){
@@ -8265,24 +8324,21 @@ function startMazeWallCycle(force,onlyIdx){
    return d;}
   return (nearD(a)+Math.random()*18)-(nearD(b)+Math.random()*18);});
  for(var k=0;k<order.length;k++){
-  var pr=order[k];
-  if(!mazeToggleOk(mz,pr))continue; /* 封死就換一對，不硬移 */
-  pr.phase="warn";pr.t=0;pr.warnMax=force?0.6:2.5;pr.target=pr.state?0:1;
-  mz.wallWarnN=(mz.wallWarnN||0)+1;
-  mazeWallWarnFx(pr,true);
-  netSend({t:"mazeWall",idx:mz.pairs.indexOf(pr),phase:"warn",state:pr.target});
-  return true;
+  if(!mazeToggleOk(mz,order[k]))continue; /* 封死就換一扇，不硬移 */
+  return startMazeDoor(order[k],force);
  }
  return false;
 }
 function applyMazeWallNet(m){
  var mz=LVL.maze;if(!mz||!mz.pairs[m.idx])return;
  var pr=mz.pairs[m.idx];
- if(m.phase==="warn"){pr.phase="warn";pr.t=0;pr.warnMax=2.5;pr.target=m.state;
+ if(m.slide)pr.slideDur=m.slide;
+ if(m.phase==="warn"){pr.phase="warn";pr.t=0;pr.from=null;
+  pr.warnMax=m.warn||pr.warnDur||2.5;pr.target=m.state;
   mazeWallWarnFx(pr,true);}
  else if(m.phase==="slide"){if(pr.phase!=="slide"){mazeWallSound(pr,"slide");
    mz.wallSlideN=(mz.wallSlideN||0)+1;}
-  pr.phase="slide";pr.t=0;pr.target=m.state;}
+  pr.phase="slide";pr.t=0;pr.from=null;pr.target=m.state;}
  else if(m.phase==="done"){if(pr.phase==="slide")mazeWallSound(pr,"done");
   applyMazeWallState(pr,m.state,true);}
 }
@@ -8290,18 +8346,26 @@ function updateMazeWalls(dt){
  var mz=LVL.maze;if(!mz||!mz.pairs.length)return;
  var isAuthority=!NET.code||NET.host;
  if(isAuthority&&G.phase==="expedition"&&G.runActive&&G.evacT<0){
-  mz.wallT-=dt;
-  if(mz.wallT<=0){
-   /* 變動門冷卻由滑動完成時設定（20-40秒隨機）；
-      忙碌/封死就1.5秒後重試，不跳過這次變換 */
-   if(startMazeWallCycle(false))mz.wallT=1e9; /* 完成時才重新計冷卻 */
-   else mz.wallT=1.5;
-  }
+  /* 每扇門各自倒數自己的週期（相位/週期全不同，不聯動）；
+     同時移動上限避免全圖一起吵，超額或會堵死的門各自延後錯開重試 */
+  var moving=mz.pairs.filter(function(pr){return pr.phase!=="idle";}).length;
+  var due=[];
+  mz.pairs.forEach(function(pr){
+   if(pr.phase!=="idle")return;
+   pr.nextT-=dt;
+   if(pr.nextT<=0)due.push(pr);
+  });
+  due.sort(function(a,b){return a.nextT-b.nextT;}); /* 最逾期的先動 */
+  due.forEach(function(pr){
+   if(moving>=(mz.wallCap||3)){pr.nextT=0.8+Math.random()*1.6;return;}
+   if(!mazeToggleOk(mz,pr)){pr.nextT=2.5+Math.random()*4;return;}
+   startMazeDoor(pr,false);moving++;
+  });
  }
  mz.pairs.forEach(function(pr,idx){
   if(pr.phase==="warn"){
    pr.t+=dt;
-   var blink=(Math.sin(performance.now()*0.02)>0)?2.2:0.3;
+   var blink=(Math.sin(performance.now()*(pr.blink||0.02)+idx*1.7)>0)?2.2:0.3;
    pr.panels.forEach(function(panel){
     if(panel.lampMat)panel.lampMat.emissiveIntensity=blink;});
    if(pr.t>=(pr.warnMax||2.5)){
@@ -8310,23 +8374,22 @@ function updateMazeWalls(dt){
      pr.phase="idle";mazeWallWarnFx(pr,false);mazeWallSound(pr,"cancel");
      pr.panels.forEach(function(panel){
       if(panel.lampMat)panel.lampMat.emissiveIntensity=0.4;});
-     if(isAuthority){mz.wallT=2;
+     if(isAuthority){pr.nextT=3+Math.random()*5;
       netSend({t:"mazeWall",idx:idx,phase:"done",state:pr.state});}
      return;
     }
     pr.phase="slide";pr.t=0;
     mz.wallSlideN=(mz.wallSlideN||0)+1;
     mazeWallSound(pr,"slide");
-    if(pr.panels.some(function(panel){
-     return dist2d(G.pos.x-EXP_OX,G.pos.z,panel.cx,panel.cz)<34;}))
-     subtitle("？？？","（牆壁在移動——金屬摩擦的轟隆聲）",true);
+    mazeWallSubtitle(pr,"（牆壁在移動——金屬摩擦的轟隆聲）");
     pr.from=pr.panels.map(function(panel){return panel.closed;});
-    if(isAuthority)netSend({t:"mazeWall",idx:idx,phase:"slide",state:pr.target});
+    if(isAuthority)netSend({t:"mazeWall",idx:idx,phase:"slide",
+     state:pr.target,slide:pr.slideDur});
    }
   }else if(pr.phase==="slide"){
    if(mazeSweepBlocked(pr))return; /* 滑動中有人靠近就暫停 */
    pr.t+=dt;
-   var k=clamp(pr.t/2.2,0,1),e=k*k*(3-2*k);
+   var k=clamp(pr.t/(pr.slideDur||2.2),0,1),e=k*k*(3-2*k);
    if(!pr.from)pr.from=pr.panels.map(function(panel){return panel.closed;});
    pr.panels.forEach(function(panel,pi){
     var to=(panel.key===pr.a)?(pr.target===1?1:0):(pr.target===0?1:0);
@@ -8346,10 +8409,10 @@ function updateMazeWalls(dt){
     mazeWallSound(pr,"done");mz.wallDoneN=(mz.wallDoneN||0)+1;
     applyMazeWallState(pr,pr.target,true);
     if(isAuthority){
-     /* 滑動完成後冷卻20-40秒（隨機）才下一次變換 */
-     mz.wallT=20+Math.random()*20;
+     /* 下一次照這扇門自己的週期走，再加 ±15% 抖動讓相位永遠錯開 */
+     pr.nextT=(pr.period||24)*(0.85+Math.random()*0.3);
      mz.wallCooldowns=mz.wallCooldowns||[];
-     mz.wallCooldowns.push(+mz.wallT.toFixed(2));
+     mz.wallCooldowns.push(+pr.nextT.toFixed(2));
      if(mz.wallCooldowns.length>40)mz.wallCooldowns.shift();
     }
     if(isAuthority)netSend({t:"mazeWall",idx:idx,phase:"done",state:pr.target});
@@ -9202,36 +9265,68 @@ function buildLevel(idx){
   delete walls[lk];wallKeys.splice(wallKeys.indexOf(lk),1);
  }
  var mz={n:n,cell:cell,walls:walls,pairs:[],pairByEdge:{},
-  start:[n-1,Math.floor(n/2)],wallEvery:mzCfg.wallEvery||10,wallT:6};
+  start:[n-1,Math.floor(n/2)]};
  var dist0=mazeBfs(mz,mz.start[0],mz.start[1],null);
  var exit=mz.start,bestD=-1;
  Object.keys(dist0).forEach(function(k){
   if(dist0[k]>bestD){bestD=dist0[k];
    exit=k.split(",").map(Number);}});
  mz.exit=exit;mz.pathLen=bestD;
- /* --- 機械迷宮移動牆對：同格一開一閉兩段牆成對換位 --- */
+ /* --- 機械迷宮機關門：同格一開一閉兩段牆成對換位 ---
+    放置規則：彼此間隔分散（先求間隔>=4 格、放不下才逐步放寬）、
+    離入口>=5 步、離終點>=3 步；且這扇門切換後全圖必須仍連通
+    （試遍該格所有開/閉邊組合，都不行就跳過該格），保證每扇門
+    都真的能動、又永遠不堵死通路 */
  if(mzCfg.pairs>0){
+  var distExit=mazeBfs(mz,exit[0],exit[1],null);
   var cells=[];
   for(var r1=0;r1<n;r1++)for(var c1=0;c1<n;c1++)cells.push([r1,c1]);
   for(var si=cells.length-1;si>0;si--){var sj=Math.floor(rng()*(si+1));
    var st=cells[si];cells[si]=cells[sj];cells[sj]=st;}
-  for(var ci=0;ci<cells.length&&mz.pairs.length<mzCfg.pairs;ci++){
-   var cr=cells[ci][0],cc=cells[ci][1];
-   if(dist0[cr+","+cc]<5)continue;
-   var edges=[];
-   if(cr>0)edges.push("S:"+(cr-1)+":"+cc);
-   if(cr<n-1)edges.push("S:"+cr+":"+cc);
-   if(cc>0)edges.push("E:"+cr+":"+(cc-1));
-   if(cc<n-1)edges.push("E:"+cr+":"+cc);
-   var openE=edges.filter(function(e){return !walls[e]&&!mz.pairByEdge[e]});
-   var shutE=edges.filter(function(e){return walls[e]&&!mz.pairByEdge[e]});
-   if(!openE.length||!shutE.length)continue;
-   var pr={a:openE[Math.floor(rng()*openE.length)],
-    b:shutE[Math.floor(rng()*shutE.length)],
-    state:0,phase:"idle",t:0,target:0,panels:[]};
-   mz.pairByEdge[pr.a]=pr;mz.pairByEdge[pr.b]=pr;
-   mz.pairs.push(pr);
-  }
+  var anchors=[];
+  [4,3,2,0].forEach(function(minGap){
+   for(var ci=0;ci<cells.length&&mz.pairs.length<mzCfg.pairs;ci++){
+    var cr=cells[ci][0],cc=cells[ci][1];
+    if(dist0[cr+","+cc]<5||distExit[cr+","+cc]<3)continue;
+    if(anchors.some(function(a){
+     return Math.abs(a[0]-cr)+Math.abs(a[1]-cc)<minGap;}))continue;
+    var edges=[];
+    if(cr>0)edges.push("S:"+(cr-1)+":"+cc);
+    if(cr<n-1)edges.push("S:"+cr+":"+cc);
+    if(cc>0)edges.push("E:"+cr+":"+(cc-1));
+    if(cc<n-1)edges.push("E:"+cr+":"+cc);
+    var openE=edges.filter(function(e){return !walls[e]&&!mz.pairByEdge[e]});
+    var shutE=edges.filter(function(e){return walls[e]&&!mz.pairByEdge[e]});
+    if(!openE.length||!shutE.length)continue;
+    var combos=[];
+    openE.forEach(function(a){shutE.forEach(function(b){
+     combos.push([a,b]);});});
+    for(var xi=combos.length-1;xi>0;xi--){
+     var yi=Math.floor(rng()*(xi+1)),tmp=combos[xi];
+     combos[xi]=combos[yi];combos[yi]=tmp;}
+    for(var ki=0;ki<combos.length;ki++){
+     var pr={a:combos[ki][0],b:combos[ki][1],idx:mz.pairs.length,
+      cell:[cr,cc],state:0,phase:"idle",t:0,target:0,panels:[]};
+     mz.pairByEdge[pr.a]=pr;mz.pairByEdge[pr.b]=pr;
+     var ov={};ov[pr.idx]=1;
+     if(Object.keys(mazeBfs(mz,mz.start[0],mz.start[1],ov)).length>=n*n){
+      mz.pairs.push(pr);anchors.push([cr,cc]);break;
+     }
+     delete mz.pairByEdge[pr.a];delete mz.pairByEdge[pr.b];
+    }
+   }
+  });
+  /* 每扇門自己的節奏：週期/預警/滑動速度/警示燈閃爍全都不同，
+     初始相位以黃金比例錯開；種子決定，host 與客機算出同一組參數 */
+  var pMin=mzCfg.periodMin||16,pSpan=mzCfg.periodSpan||30;
+  mz.pairs.forEach(function(pr,i){
+   pr.period=+(pMin+((i*7.31+rng()*3.7)%pSpan)).toFixed(2);
+   pr.warnDur=+(1.6+((i*0.53+rng()*0.4)%1.9)).toFixed(2);
+   pr.slideDur=+(1.4+((i*0.71+rng()*0.5)%2.3)).toFixed(2);
+   pr.blink=0.014+((i*37)%10)*0.0016;
+   pr.nextT=+(3+((i*0.618)%1)*pr.period*0.9+rng()*1.5).toFixed(2);
+  });
+  mz.wallCap=Math.max(3,Math.round(mz.pairs.length/5));
  }
  LVL.maze=mz;
  /* --- 幾何 --- */
@@ -13220,12 +13315,17 @@ function updateFloorCulling(){
    fg.group.visible=true;return;}
   fg.group.visible=false;
  });
+ /* 後花園鏡頭升到樹籬上方俯瞰時，剔除距離放寬到看得到終點方向；
+    鏡頭降回來就恢復原本剔除（牆後跳出看不見） */
+ var gardenHighCam=LVL.cfg&&LVL.cfg.theme==="garden"&&
+  typeof camPos!=="undefined"&&camPos.y>3.2;
  if(G.zone==="expedition"&&LVL.farCull.length){
   var px=G.pos.x,pz=G.pos.z,py=G.pos.y;
   for(var i=0;i<LVL.farCull.length;i++){
    var o=LVL.farCull[i],u=o.userData;
    var dx=u.wx-px,dz=u.wz-pz,dy=(u.wy-py)*1.6;
-   o.visible=(dx*dx+dz*dz+dy*dy)<(_isTouch?144:210); /* 14.5m：招牌/光暈再遠也看不清 */
+   o.visible=(dx*dx+dz*dz+dy*dy)<
+    (gardenHighCam?2500:(_isTouch?144:210)); /* 14.5m：招牌/光暈再遠也看不清 */
   }
  }
  /* 合併區塊距離剔除：建築寬 56–60m，另一翼的區塊在霧裡也照畫。
@@ -13242,7 +13342,8 @@ function updateFloorCulling(){
       手機 GPU 在樓梯口瞬間滿載。跨層區塊有效距離加高度罰分，
       同層維持 34m 不跳出，跨一層約 30m、跨兩層約 23m */
    var cdy=((cu.wy!=null?cu.wy:G.pos.y)-G.pos.y)*3;
-   co.visible=(cdx*cdx+cdz*cdz+cdy*cdy)<(_isTouch?576:900); /* v5觸控24m */ /* 同層 30m */
+   co.visible=(cdx*cdx+cdz*cdz+cdy*cdy)<
+    (gardenHighCam?3600:(_isTouch?576:900)); /* v5觸控24m */ /* 同層 30m */
   }
  }
 }
@@ -14777,7 +14878,10 @@ function modalOpen(){return !!document.querySelector(".modal.on")}
 function rotateCam(dx,dy){
  var sens=0.0032*(S.set.sens/100);
  G.camYaw-=dx*sens;
- G.camPitch=clamp(G.camPitch+dy*sens*(S.set.invert?-1:1),-0.42,1.05);
+ /* 後花園（兩關）故意不限制鏡頭高度：俯仰可拉到 1.35 俯瞰找終點方向，
+    這正是它最簡單的原因；其他關卡維持 1.05 */
+ var maxPitch=(typeof inGardenMaze==="function"&&inGardenMaze())?1.35:1.05;
+ G.camPitch=clamp(G.camPitch+dy*sens*(S.set.invert?-1:1),-0.42,maxPitch);
 }
 document.addEventListener("keydown",function(e){
  if(e.target&&e.target.tagName==="INPUT")return;
@@ -15127,6 +15231,9 @@ var camTargetS=new THREE.Vector3(0,1.3,0);
    管半徑2.05留0.38邊距，近平面不會切進管壁看到外皮）。
    其他主題：玩家在迷宮內時鏡頭夾在迷宮範圍內（入口走廊除外），
    高度不超過牆高，視線段被牆擋就沿段拉回玩家身邊。 */
+function inGardenMaze(){
+ return G.zone==="expedition"&&LVL.cfg&&LVL.cfg.theme==="garden"&&G.pos.z<11.3;
+}
 function _camConstrain(p,anchor){
  if(G.zone!=="expedition"||!LVL.cfg||!LVL.maze)return;
  var theme=LVL.cfg.theme;
@@ -15162,8 +15269,10 @@ function _camConstrain(p,anchor){
  }else{
   p.x=clamp(p.x,minX,maxX);p.z=clamp(p.z,minZ,maxZ);
  }
- p.y=clamp(p.y,0.35,theme==="garden"?2.45:3.15);
- if(anchor&&segmentBlocked(anchor.x,anchor.z,p.x,p.z,"expedition",1.2)){
+ /* 後花園不限制鏡頭高度（可越過樹籬俯瞰），只夾水平範圍不出迷宮；
+    其他主題高度不超過牆高、視線被擋就拉回 */
+ p.y=clamp(p.y,0.35,theme==="garden"?9.5:3.15);
+ if(theme!=="garden"&&anchor&&segmentBlocked(anchor.x,anchor.z,p.x,p.z,"expedition",1.2)){
   var lo=0,hi=1;
   for(var it=0;it<14;it++){
    var mid=(lo+hi)/2;
@@ -15181,7 +15290,7 @@ function _camConstrain(p,anchor){
   }else{
    p.x=clamp(p.x,minX,maxX);p.z=clamp(p.z,minZ,maxZ);
   }
-  p.y=clamp(p.y,0.35,theme==="garden"?2.45:3.15);
+  p.y=clamp(p.y,0.35,3.15);
  }
 }
 var camDistS=3,camLatS=0,camLiftS=0,camInsideS=0,camShoulderS=0.52,camInit=false;
@@ -15227,6 +15336,11 @@ function updateCamera(dt){
  /* 圓管內鏡頭收近，避免穿出管壁看到管外皮 */
  var inSewerTube=G.zone==="expedition"&&LVL.cfg&&LVL.cfg.theme==="sewer"&&G.pos.z<12.5;
  if(inSewerTube)dist=Math.min(dist,2.55);
+ /* 後花園俯瞰：俯仰拉高時鏡頭距離同步拉長，升到樹籬上方
+    大概看得到迷宮走向與終點祭壇光的方向（最簡單關的設計） */
+ var gardenMaze=inGardenMaze();
+ if(gardenMaze&&!G.aim)
+  dist+=clamp(G.camPitch-0.5,0,0.85)*4.6;
  if(G.sitting)dist=Math.min(dist,2.6);
  var shoulderT=lerp(shoulderBase,0.38,camInsideS);
  if(G.sitting)shoulderT=Math.min(shoulderT,0.4);
@@ -15235,7 +15349,9 @@ function updateCamera(dt){
  var cr={x:Math.cos(G.camYaw),z:-Math.sin(G.camYaw)};
  var headY=(G.pos.y||0)+1.24-player.crouch*0.3-(player.sit||0)*0.12;
  var tx=G.pos.x+cr.x*camShoulderS,tz=G.pos.z+cr.z*camShoulderS;
- var pitch=inSewerTube?Math.min(G.camPitch,0.45):G.camPitch;
+ var pitch=inSewerTube?Math.min(G.camPitch,0.45):
+  (gardenMaze?G.camPitch:Math.min(G.camPitch,1.05));
+ var gardenHigh=gardenMaze&&pitch>0.55; /* 升越樹籬中：不被牆碰撞拉回 */
  /* 連續碰撞距離：視線段與遮擋盒的精確交點，不用離散階梯試探 */
  function boom(lat){
   var dx=-cf.x*Math.cos(pitch)*dist+cr.x*lat;
@@ -15267,7 +15383,7 @@ function updateCamera(dt){
   });
   return{limit:limit,blocker:blocker,len:len};
  }
- var b=boom(camLatS);
+ var b=gardenHigh?{limit:dist+0.22,blocker:null,len:dist}:boom(camLatS);
  var latTarget=0;
  if(b.blocker&&b.limit<dist*0.66){
   var bcx=(b.blocker.minX+b.blocker.maxX)/2;
@@ -15281,7 +15397,7 @@ function updateCamera(dt){
  camLatS=lerp(camLatS,latTarget,
   1-Math.exp(-dt*(latTarget===0?2.6:5.5)));
  if(latTarget===0&&Math.abs(camLatS)<0.004)camLatS=0;
- b=boom(camLatS);
+ if(!gardenHigh)b=boom(camLatS);
  var targetDist=clamp(b.limit-0.22,0.42,dist);
  var liftTarget=targetDist<0.95?clamp((0.95-targetDist)*0.85,0,0.62):0;
  camLiftS=lerp(camLiftS,liftTarget,1-Math.exp(-dt*5));
@@ -15323,8 +15439,9 @@ function updateCamera(dt){
   camPos.copy(desired);camTargetS.copy(targetVec);camInit=true;
  }
  camPos.lerp(desired,1-Math.exp(-dt*10.5));
- /* 連續推出遮擋盒（小量修正，不瞬移；格網只查鏡頭附近） */
- _colCandidates(G.zone,camPos.x-0.3,camPos.z-0.3,camPos.x+0.3,camPos.z+0.3,
+ /* 連續推出遮擋盒（小量修正，不瞬移；格網只查鏡頭附近）。
+    後花園升越樹籬時跳過，鏡頭可穿過樹籬上方俯瞰 */
+ if(!gardenHigh)_colCandidates(G.zone,camPos.x-0.3,camPos.z-0.3,camPos.x+0.3,camPos.z+0.3,
  function(pc){
   if(!pc.on||pc.top<camPos.y-0.05)return false;
   if(pc.base!=null&&pc.base>camPos.y+0.05)return false;
@@ -15652,7 +15769,7 @@ function updateTeamTrain(dt){
   if(elapsed>=7){
    _teamTrain.state="arrive";
    SFX.whistle(2.6,0.45);SFX.bell();steamBoost=0.85;
-   toast("紅色列車進站中——",3200);
+   /* 組隊畫面不跳進站提示文字，看演出就好 */
   }
   return;
  }
@@ -15670,7 +15787,7 @@ function updateTeamTrain(dt){
    return d.side!==TRAIN.platformSide||d.t>=0.99;});
   if(done){
    _teamTrain.state="stopped";_doorRateScale=1;
-   toast("車門開了",2400);
+   /* 組隊畫面不跳開門提示文字 */
   }
   return;
  }
@@ -15699,7 +15816,7 @@ function updateTeamTrain(dt){
   TRAIN.group.rotation.x=0;TRAIN.group.position.y=-0.92;
   setGateCols("station",false);
   SFX.bell();steamBoost=0.65;
-  toast("列車停穩了",2400);
+  /* 組隊畫面不跳停穩提示文字 */
  }
 }
 var _teamSig="";
@@ -16452,8 +16569,8 @@ function openBoard(){
   "列車停留時間有限，逾時未上車將被留在異常區。走到迷宮最深處終點拿錢，"+
   "每人每趟領一次，再循粉末回列車撤離。<br>"+
   "怪物只有木頭假人與偽人：假人被看著就凍結、移開視線才接近；"+
-  "偽人會模仿隊友與呼喊，手電筒持續照射可以逼退它。"+
-  "機械迷宮的牆會移動，去程與回程可能不一樣，也可能把隊友分隔兩側。<br><br>"+
+  "偽人會模仿隊友，平時完全無聲、衝過來時才出聲；手電筒持續照射可以逼退它。"+
+  "機械迷宮有很多機關門，每扇門移動的時間都不一樣，去程與回程可能不同，也可能把隊友分隔兩側。<br><br>"+
   "已完成探索 "+S.stats.runs+" 趟 · 成功撤離 "+S.stats.evac+" 次 · 累計收入 ◉ "+S.stats.earned;
  $("boardTxt").innerHTML=html;
  document.querySelectorAll("[data-level]").forEach(function(btn){
@@ -16582,10 +16699,17 @@ function mimicVanish(reason){
  parkRig(mimic.refs);
  netSend({t:"mimic",active:false});
 }
+function mimicRushSound(){
+ /* 偽人唯一的聲音：衝刺/追擊開始那一刻，音量隨自己與他的距離衰減 */
+ var d=dist2d(G.pos.x,G.pos.z,mimic.pos.x,mimic.pos.z);
+ if(d>42)return;
+ SFX.mimicRush(clamp(0.2-d*0.004,0.03,0.2));
+}
 function mimicReveal(){
  if(mimic.state==="chase")return;
  mimic.state="chase";mimic.chaseT=13;mimic.repel=0;
  setRevealed(mimic.refs,true);
+ mimicRushSound(); /* 識破後衝過來：這時才出聲 */
  glitch(0.7);G.shake=Math.max(G.shake,0.7);
  subtitle(mimic.copyName,"你……看見我了？",true);
  netSend({t:"mimicReveal"});
@@ -16658,7 +16782,9 @@ function updateMimic(dt){
  var sense=monsterSenseRange();mimic.senseRange=sense;
  if(td<=5)mimic.nearT+=dt;
  else{mimic.nearT=0;if(td>9)mimic.rushing=false;}
- if(mimic.nearT>5&&mimic.state!=="chase")mimic.rushing=true;
+ if(mimic.nearT>5&&mimic.state!=="chase"&&!mimic.rushing){
+  mimic.rushing=true;mimicRushSound(); /* 衝刺攻擊開始：這時才出聲 */
+ }
  var moveTarget=null,speed=0;
  if(mimic.rushing&&mimic.state!=="chase"){
   moveTarget={x:target.x,z:target.z};
@@ -16679,9 +16805,7 @@ function updateMimic(dt){
    var phrase=pick(phrasePool);
    mimic.lastPhrase=phrase;mimic.phrase=phrase;
    if(Math.random()<0.4)mimic.crouch=mimic.crouch?0:1;
-   subtitle(mimic.copyName,glitchText(phrase),true);
-   SFX.mimicCall(clamp(0.13-td*0.005,0.025,0.13),rand(0.92,1.08));
-   mimicSpeak(phrase,td);
+   subtitle(mimic.copyName,glitchText(phrase),true); /* 只出字幕，不出聲 */
    netSend({t:"mimicSay",name:mimic.copyName,phrase:phrase});
   }
   mimic.blinkT-=dt;
@@ -16702,9 +16826,7 @@ function updateMimic(dt){
    mimic.callT=rand(13,21);
    var pool2=PHRASES.filter(function(ph){return ph!==mimic.lastPhrase;});
    var ph2=pick(pool2);mimic.lastPhrase=ph2;mimic.phrase=ph2;
-   subtitle(mimic.copyName,glitchText(ph2),true);
-   SFX.mimicCall(clamp(0.13-td*0.004,0.03,0.13),rand(0.92,1.08));
-   mimicSpeak(ph2,td);
+   subtitle(mimic.copyName,glitchText(ph2),true); /* 只出字幕，不出聲 */
    netSend({t:"mimicSay",name:mimic.copyName,phrase:ph2});
   }
   var goalX=target.x,goalZ=target.z;
@@ -16773,7 +16895,7 @@ function updateMimic(dt){
    mimic.stepAcc+=speed*dt;
    if(mimic.stepAcc>1.9){
     mimic.stepAcc=0;
-    /* 偽人腳步警示音已關閉 */
+    /* 偽人無腳步聲：平時完全無聲 */
    }
   }
  }
@@ -16805,7 +16927,7 @@ function updateMimic(dt){
  animateCharacter(mimic.refs,dt,mimic.speedNow,false);
  setTorch(mimic.refs,mimic.lightOn,mimic.state==="chase"?0.35:0.9);
  /* 心跳與緊張感 */
- /* 偽人接近警示音（心跳）已關閉 */
+ /* 偽人無接近警示音：只有衝刺/追擊開始時才出聲 */
  /* 同步給客機 */
  mimic.netT=(mimic.netT||0)-dt;
  if(mimic.netT<=0){
@@ -16813,27 +16935,9 @@ function updateMimic(dt){
   netSend({t:"mimic",active:true,x:+mimic.pos.x.toFixed(2),y:+mimic.pos.y.toFixed(2),z:+mimic.pos.z.toFixed(2),
    yaw:+mimic.yaw.toFixed(2),speed:+mimic.speedNow.toFixed(2),
    state:mimic.state,copyName:mimic.copyName,outfit:mimic.outfit,
+   rushing:!!mimic.rushing,
    lightOn:mimic.lightOn,revealed:mimic.state==="chase"});
  }
-}
-function mimicSpeak(phrase,dist){
- return; /* 偽人語音已關閉 */
- /* 偽人呼喊：語音合成多句輪替，音量隨距離衰減、音高微變（不取麥克風） */
- try{
-  if(typeof isTouch!=="undefined"&&isTouch)return; /* v7: 觸控停用語音合成，改字幕 */
-  if(_isTouch)return;
-  if(!window.speechSynthesis)return;
-  if(window.speechSynthesis.speaking||window.speechSynthesis.pending)return; /* 不堆積佇列 */
-  var u=new SpeechSynthesisUtterance(phrase);
-  u.lang="zh-TW";
-  u.volume=clamp(1-dist/22,0.12,0.95);
-  u.pitch=rand(0.82,1.02);
-  u.rate=rand(0.88,1.0);
-  var voices=window.speechSynthesis.getVoices()||[];
-  var zh=voices.filter(function(v){return /zh|Chinese/i.test(v.lang+" "+v.name);});
-  if(zh.length)u.voice=zh[Math.floor(Math.random()*zh.length)];
-  window.speechSynthesis.speak(u);
- }catch(e){}
 }
 function glitchText(s){
  return s; /* 字幕正常文字，不亂碼 */
@@ -16853,7 +16957,7 @@ function updateMimicGuest(dt){
  if(mimic.nameSprite)
   mimic.nameSprite.material.opacity=(Math.random()<dt*1.4)?0.25:0.92;
  var td=dist2d(G.pos.x,G.pos.z,mimic.pos.x,mimic.pos.z);
- /* 偽人接近警示音（心跳）已關閉 */
+ /* 偽人無接近警示音：只有衝刺/追擊開始時才出聲 */
 }
 
 /* ---------- 木頭假人（核心怪物：被看見就凍結、移開視線快速接近） ---------- */
@@ -17231,7 +17335,8 @@ function hostSnapshot(toId){
  netSend({t:"snapshot",to:toId,phase:G.phase,seed:G.seed,timer:G.timer,
   danger:G.danger,doors:doorStates,evacT:G.evacT,trainDoors:trainDoorStates,
   idx:G.levelIdx,
-  mazeWalls:(LVL.maze&&LVL.maze.pairs)?LVL.maze.pairs.map(function(pr){return pr.state}):null});
+  mazeWalls:(LVL.maze&&LVL.maze.pairs)?LVL.maze.pairs.map(function(pr){
+   return{s:pr.state,ph:pr.phase,tg:pr.target};}):null});
 }
 function applySnapshot(m){
  if(m.to&&m.to!==NET.id)return;
@@ -17267,7 +17372,16 @@ function applySnapshot(m){
  }
  if(m.mazeWalls&&LVL.maze&&LVL.maze.pairs)
   LVL.maze.pairs.forEach(function(pr,i){
-   if(m.mazeWalls[i]!=null)applyMazeWallState(pr,m.mazeWalls[i],true);});
+   var w=m.mazeWalls[i];if(w==null)return;
+   if(typeof w==="number"){applyMazeWallState(pr,w,true);return;}
+   applyMazeWallState(pr,w.s,true);
+   /* 中途加入時若有門正在預警/滑動，客機也跟著動（節奏參數種子相同），
+      之後 host 的 slide/done 訊息會再校正到完全一致 */
+   if(w.ph==="warn"||w.ph==="slide"){
+    pr.phase=w.ph;pr.t=0;pr.from=null;pr.target=w.tg;
+    pr.warnMax=pr.warnDur||2.5;
+    if(w.ph==="warn")mazeWallWarnFx(pr,true);
+   }});
  if(m.doors)Object.keys(m.doors).forEach(function(id){
   if(doors[id])setDoorState(doors[id],!!m.doors[id],true);});
  if(m.trainDoors)Object.keys(m.trainDoors).forEach(function(id){
@@ -17371,12 +17485,15 @@ function netOnMessage(payload){
    break;
   case "mimic":
    if(NET.host)break;
-   if(!m.active){mimic.active=false;mimic.visible=false;
+   if(!m.active){mimic.active=false;mimic.visible=false;mimic.rushing=false;
     parkRig(mimic.refs);break;}
    var needBuild=!mimic.refs||mimic.outfit!==m.outfit||mimic.copyName!==m.copyName;
+   var _wasRush=!!mimic.rushing;
    mimic.active=true;mimic.visible=true;
    mimic.pos.set(m.x,m.y||0,m.z);mimic.yaw=m.yaw;mimic.speedNow=m.speed;
    mimic.state=m.state;mimic.copyName=m.copyName;mimic.outfit=m.outfit;
+   mimic.rushing=!!m.rushing;
+   if(mimic.rushing&&!_wasRush)mimicRushSound(); /* 客機也在衝刺開始時才聽到 */
    mimic.lightOn=m.lightOn;
    if(needBuild)buildMimicRefs();
    if(mimic.refs&&mimic.refs.revealed!==!!m.revealed)setRevealed(mimic.refs,!!m.revealed);
@@ -17395,11 +17512,11 @@ function netOnMessage(payload){
    wooden.refs.group.visible=true;
    break;
   case "mimicReveal":
-   if(!NET.host){glitch(0.6);
+   if(!NET.host){glitch(0.6);mimicRushSound();
     subtitle(mimic.copyName||"？？？","你……看見我了？",true);}
    break;
   case "mimicSay":
-   if(!NET.host){subtitle(m.name,glitchText(m.phrase),true);SFX.mimicCall();}
+   if(!NET.host)subtitle(m.name,glitchText(m.phrase),true); /* 只出字幕，不出聲 */
    break;
   case "event":if(!NET.host)playRemoteEvent(m.ev);break;
   case "mazeWall":if(!NET.host)applyMazeWallNet(m);break;
@@ -18084,17 +18201,20 @@ function _animateFrame(){
    $("recDot").style.display="none";
    if(G.phase!=="expedition"){warned60=false;warned30=false;G.recT=0;}
   }
-  /* 音樂緊張層：模仿者越近越強，追逐時最強 */
-  if(G.mode==="play"&&typeof mimic!=="undefined"&&mimic.active&&mimic.state!=="cooldown"){
-   var mdMusic=dist2d(G.pos.x,G.pos.z,mimic.pos.x,mimic.pos.z);
-   musicTensionTarget=mimic.state==="chase"?1:clamp(1-mdMusic/20,0,0.85);
+  /* 音樂緊張層：不隨偽人距離警示（不報位），只有他衝刺/追擊時才拉滿 */
+  if(G.mode==="play"&&typeof mimic!=="undefined"&&mimic.active&&
+     (mimic.rushing||mimic.state==="chase")){
+   musicTensionTarget=1;
   }else{
    musicTensionTarget=G.mode==="play"?clamp((G.danger||0)/170,0,0.35):0;
   }
   /* 區域氛圍 */
   var inTunnel=RIDE&&RIDE.dist>12&&RIDE.dist<132;
   var fogTarget=inTunnel?0.05:
-   (G.zone==="expedition"?(G.pos.z<11.5?0.006:(typeof LVL!=="undefined"&&LVL.maze?0.016:0.026)):
+   (G.zone==="expedition"?(G.pos.z<11.5?0.006:
+    (typeof LVL!=="undefined"&&LVL.maze?
+     /* 後花園俯瞰時霧變淡，大概看得到終點方向 */
+     (LVL.cfg&&LVL.cfg.theme==="garden"&&camPos.y>3.2?0.006:0.016):0.026)):
     (G.zone==="carriage"?0.008:0.015));
   if(G.mode==="menu")fogTarget=0.017;
   scene.fog.density=lerp(scene.fog.density,fogTarget,dt*1.5);
