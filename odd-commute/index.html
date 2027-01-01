@@ -930,7 +930,8 @@ function startAmbience(){
  ambNodes=[g,dg];
 }
 /* ---------- 奇幻黑暗配樂（程序化，D 小調循環） ----------
-   主選單與遊戲內持續播放；危險接近時疊加緊張層，不蓋掉原曲。
+   主選單與遊戲內持續播放。怪物不做任何接近/發現警示音：
+   沒有緊張層、沒有心跳脈衝，只有偽人衝過來那一刻的一次性音效。
    音量由設定「音量」控制，另有「音樂」開關。 */
 var musicGain=null,dangerGain=null,musicTimer=null;
 var musicBar=0,musicNextT=0,musicTension=0,musicTensionTarget=0;
@@ -954,21 +955,9 @@ function startMusic(){
  var wet=AC.createGain();wet.gain.value=0.26;
  delay.connect(fb);fb.connect(delay);delay.connect(wet);wet.connect(musicGain);
  musicGain._echo=delay;
- /* 危險緊張層：小二度弦樂顫音，增益隨模仿者距離 */
- dangerGain=AC.createGain();dangerGain.gain.value=0;
- var dFilter=AC.createBiquadFilter();dFilter.type="bandpass";
- dFilter.frequency.value=1250;dFilter.Q.value=0.7;
- var trem=AC.createGain();trem.gain.value=0.55;
- var lfo=AC.createOscillator();lfo.frequency.value=8.5;
- var lfoG=AC.createGain();lfoG.gain.value=0.45;
- lfo.connect(lfoG);lfoG.connect(trem.gain);lfo.start();
- [74,75].forEach(function(m){
-  var o=AC.createOscillator();o.type="sawtooth";o.frequency.value=midiHz(m);
-  o.detune.value=(m===74?-6:6);
-  var g=AC.createGain();g.gain.value=0.5;
-  o.connect(g);g.connect(trem);o.start();
- });
- trem.connect(dFilter);dFilter.connect(dangerGain);dangerGain.connect(musicGain);
+ /* 怪物警示音全刪：不建立任何常駐緊張/警示迴圈，
+    回到中央車站不會有殘留聲音。dangerGain 保持 null。 */
+ dangerGain=null;musicTension=0;musicTensionTarget=0;
  musicBar=0;musicNextT=AC.currentTime+0.08;
  musicTimer=setInterval(musicSchedule,180);
  musicSchedule();
@@ -1001,10 +990,8 @@ function musicPad(midi,t,dur,vol){
 function musicSchedule(){
  if(!AC||!musicGain)return;
  var beat=60/66,barDur=beat*4;
- /* 緊張層平滑跟隨目標 */
- musicTension+=(musicTensionTarget-musicTension)*0.16;
- if(dangerGain)dangerGain.gain.setTargetAtTime(
-  musicTension*0.055,AC.currentTime,0.25);
+ /* 無怪物警示層：緊張度永遠歸零 */
+ musicTension=0;musicTensionTarget=0;
  if(musicNextT<AC.currentTime-0.5)musicNextT=AC.currentTime+0.05;
  while(musicNextT<AC.currentTime+0.7){
   var t=Math.max(musicNextT,AC.currentTime+0.02);
@@ -1018,12 +1005,6 @@ function musicSchedule(){
    musicNote(n[1],nt,1.9,"sine",0.075,true);
    musicNote(n[1]+12,nt,1.1,"sine",0.020,true);
   });
-  /* 危險時低頻脈衝（心跳感），強度隨緊張度 */
-  if(musicTension>0.22){
-   for(var b=0;b<4;b++){
-    musicNote(38,t+b*beat,0.34,"sine",0.10*musicTension,false);
-   }
-  }
   musicBar++;musicNextT+=barDur;
  }
 }
@@ -1219,7 +1200,6 @@ var SFX={
  heal:function(){tone(440,0.2,"sine",0.1);tone(660,0.3,"sine",0.09,null,0.12)},
  screech:function(){tone(1900,0.9,"sawtooth",0.16,420);tone(2400,0.7,"square",0.06,600,0.05);noiseHit(0.8,2600,0.1,"highpass")},
  whisper:function(){noiseHit(0.7,1400,0.05,"bandpass");noiseHit(0.5,1900,0.04,"bandpass",0.35)},
- heartbeat:function(){tone(58,0.16,"sine",0.32,40);tone(52,0.14,"sine",0.22,38,0.22)},
  thunder:function(){noiseHit(1.8,110,0.2,"lowpass");noiseHit(0.5,300,0.1,"lowpass",0.1)},
  call:function(){tone(392,0.16,"triangle",0.1);tone(523,0.22,"triangle",0.09,null,0.13)},
  /* 偽人平時完全無聲（無呼喊/腳步/心跳警示），只有衝刺攻擊開始那一刻才出聲 */
@@ -15915,7 +15895,8 @@ function enterTeamPage(){
  ensureWorld();
  G.mode="play";G.paused=false;G.phase="team";G.zone="station";
  G.ready=false;G.dead=false;G.downed=false;G.rescue=null;
- G.runActive=false;G.evacT=-1;G.hp=100;G.battery=battMax();
+ G.runActive=false;G.evacT=-1;G.danger=0;G.hp=100;G.battery=battMax();
+ musicTension=0;musicTensionTarget=0;
  G.lightOn=false;$("btnLight").classList.remove("on");
  teamTrainReset();
  teleport("station",TEAM_SLOTS[0].x,TEAM_SLOTS[0].z,0,Math.PI);
@@ -16261,7 +16242,8 @@ function settleRun(){
  $("settleSub").textContent=G.endpointPaid?
   "走到終點並成功撤離，獎金已入帳。":"未到終點就撤離——活著回來也是一種收穫。";
  $("settleRows").innerHTML=rows;
- G.runActive=false;G.downed=false;G.dead=false;
+ G.runActive=false;G.downed=false;G.dead=false;G.danger=0;
+ musicTension=0;musicTensionTarget=0;
  if(G.hp<60)G.hp=60;
  if(player)player.downedTarget=0;
  SFX.coin();
@@ -16329,7 +16311,10 @@ function respawnAtTrain(){
 function returnToStation(){
  closeModals();
  G.dead=false;G.downed=false;G.hp=100;G.battery=battMax();
- G.runActive=false;G.evacT=-1;cancelRescue();
+ G.runActive=false;G.evacT=-1;G.danger=0;cancelRescue();
+ musicTension=0;musicTensionTarget=0;
+ if(dangerGain&&AC){dangerGain.gain.cancelScheduledValues(AC.currentTime);
+  dangerGain.gain.setValueAtTime(0,AC.currentTime);}
  if(player)player.downedTarget=0;
  mimicReset();woodenReset();
  if(G.zone==="station"&&TRAIN&&TRAIN.zone==="station"&&!TRAIN.moving&&
@@ -16994,7 +16979,7 @@ function woodenSpawn(silent){
  wooden.refs.group.visible=true;
  wooden.refs.group.position.copy(wooden.pos);
  wooden.refs.group.rotation.y=wooden.yaw;
- if(!silent)subtitle("？？？","（遠處傳來木頭關節的喀喀聲）",true);
+ /* 木頭假人生成完全無聲、無提示 */
 }
 function playerSeesWooden(p){
  var dx=wooden.pos.x-p.x,dz=wooden.pos.z-p.z;
@@ -17087,11 +17072,7 @@ function updateWooden(dt){
     0.32,"expedition");
    wooden.yaw=angLerp(wooden.yaw,Math.atan2(dx,dz),Math.min(1,_wmdt*10));
    wooden.speedNow=_wmdt>0?Math.hypot(wooden.pos.x-_wpx,wooden.pos.z-_wpz)/_wmdt:0;
-   wooden._toneT=(wooden._toneT||0)-_wmdt;
-   if(wooden._toneT<=0&&td<16&&Math.random()<0.6){
-    wooden._toneT=1; /* v8: 喀喀聲每秒最多1次 */
-    tone(rand(180,320),0.07,"square",0.03,120);
-   }
+   /* 木頭假人移動完全無聲：不做接近警示 */
   }else wooden.speedNow=0;
  }
  if(isTouch&&!seen&&td>1.6&&td<=sense){
@@ -17111,7 +17092,7 @@ function updateWooden(dt){
    hurtPlayer(30,wooden.pos.x,wooden.pos.z);
    subtitle("木頭假人","喀——喀——",true);
   }else netSend({t:"hurt",to:target.id,dmg:30,x:wooden.pos.x,z:wooden.pos.z});
-  SFX.screech();
+  /* 木頭假人攻擊不出警示/尖叫聲，只剩玩家受傷音 */
  }
  /* v8: 顯示位置插值，單幀位移硬上限 0.03m，低幀率也不爆衝 */
  if(wooden._dispX==null||seen){wooden._dispX=wooden.pos.x;wooden._dispZ=wooden.pos.z;}
@@ -17995,7 +17976,8 @@ $("btnPauseSettings").addEventListener("click",function(){
  refreshSettingsUI();openModal("settingsModal");});
 $("btnToMenu").addEventListener("click",function(){
  closeModals();netLeave(true);cleanupTeamStaging();cancelRescue();
- G.mode="menu";G.phase="team";G.runActive=false;G.dead=false;G.downed=false;G.ready=false;
+ G.mode="menu";G.phase="team";G.runActive=false;G.dead=false;G.downed=false;G.ready=false;G.danger=0;
+ musicTension=0;musicTensionTarget=0;
  if(player){player.downedTarget=0;player.group.scale.setScalar(1);}
  mimicReset();woodenReset();placeTrainAt("station");
  $("hud").classList.remove("on");document.body.classList.remove("playing");applySize();
@@ -18199,13 +18181,9 @@ function _animateFrame(){
    $("recDot").style.display="none";
    if(G.phase!=="expedition"){warned60=false;warned30=false;G.recT=0;}
   }
-  /* 音樂緊張層：不隨偽人距離警示（不報位），只有他衝刺/追擊時才拉滿 */
-  if(G.mode==="play"&&typeof mimic!=="undefined"&&mimic.active&&
-     (mimic.rushing||mimic.state==="chase")){
-   musicTensionTarget=1;
-  }else{
-   musicTensionTarget=G.mode==="play"?clamp((G.danger||0)/170,0,0.35):0;
-  }
+  /* 無怪物警示音：偽人只有衝過來那一刻出聲（mimicRushSound），
+     追擊/危險度都不再拉任何警示層，回中央車站無殘留迴圈 */
+  musicTension=0;musicTensionTarget=0;
   /* 區域氛圍 */
   var inTunnel=RIDE&&RIDE.dist>12&&RIDE.dist<132;
   var fogTarget=inTunnel?0.05:
