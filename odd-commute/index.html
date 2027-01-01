@@ -15336,11 +15336,9 @@ function updateCamera(dt){
  /* 圓管內鏡頭收近，避免穿出管壁看到管外皮 */
  var inSewerTube=G.zone==="expedition"&&LVL.cfg&&LVL.cfg.theme==="sewer"&&G.pos.z<12.5;
  if(inSewerTube)dist=Math.min(dist,2.55);
- /* 後花園俯瞰：俯仰拉高時鏡頭距離同步拉長，升到樹籬上方
-    大概看得到迷宮走向與終點祭壇光的方向（最簡單關的設計） */
+ /* 後花園鏡頭距離跟大廳一樣（baseDist 不拉長）；沒有限制只是
+    不被天花板壓低/限制高度：俯仰可拉高、升越樹籬大概看終點方向 */
  var gardenMaze=inGardenMaze();
- if(gardenMaze&&!G.aim)
-  dist+=clamp(G.camPitch-0.5,0,0.85)*4.6;
  if(G.sitting)dist=Math.min(dist,2.6);
  var shoulderT=lerp(shoulderBase,0.38,camInsideS);
  if(G.sitting)shoulderT=Math.min(shoulderT,0.4);
