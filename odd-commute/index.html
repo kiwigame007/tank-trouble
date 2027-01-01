@@ -537,7 +537,7 @@ body.team #teamBar{display:block}
   走到最深處終點拿錢（不同關卡與難度金額不同）→ 循粉末回列車撤離，
   回車站用錢買花紋設計款衣服（只在大廳衣服店賣）、道具與升級。<br>
   <b>操作</b>：WASD 移動、滑鼠拖曳或點擊鎖定轉鏡頭、Shift 奔跑、E 互動、F 手電筒、
-  C 蹲下、Q 短按呼喊／長按動作輪盤、H 使用醫療包、按住右鍵瞄準。手機：左搖桿移動、右側拖曳轉鏡頭、長按「動作」放射選動作。<br>
+  C 蹲下、Q 短按呼喊／長按動作輪盤、H 使用醫療包、G 使用帶路指針（頭上指針指終點最近路徑 20 秒）、按住右鍵瞄準。手機：左搖桿移動、右側拖曳轉鏡頭、長按「動作」放射選動作。<br>
   <b>探索</b>：地標（噴泉／畫框／鐵柵／齒輪）幫助辨認方向；走到迷宮終點祭壇互動即可拿錢，
   每人每趟領一次。機械迷宮的牆會移動，去程與回程可能不一樣。走進迷宮後腳下會自動留下粉末記錄路線，
   每位玩家顏色不同，回程循著粉末找路。怪物只有木頭假人與偽人：假人被看著就凍結、移開視線才接近，
@@ -875,12 +875,12 @@ function outfitThumbURL(i){
  _outfitThumbCache[i]=url;return url;
 }
 var S={name:"通勤者",outfit:0,ownedOutfits:[0],money:120,up:{light:0,boots:0,train:0},
- cons:{battery:1,medkit:1},set:{sens:130,vol:80,music:1,quality:1.3,noise:1,invert:0},
+ cons:{battery:1,medkit:1,guide:0},set:{sens:130,vol:80,music:1,quality:1.3,noise:1,invert:0},
  stats:{runs:0,evac:0,earned:0},levelIdx:0};
 try{var _sv=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
  if(_sv){for(var k in S){if(_sv[k]!=null)S[k]=_sv[k]}
   S.up=Object.assign({light:0,boots:0,train:0},S.up);delete S.up.bag;
-  S.cons=Object.assign({battery:1,medkit:1},S.cons);
+  S.cons=Object.assign({battery:1,medkit:1,guide:0},S.cons);
   S.set=Object.assign({sens:130,vol:80,music:1,quality:1.3,noise:1,invert:0},S.set);
   S.stats=Object.assign({runs:0,evac:0,earned:0},S.stats);
   if(!Array.isArray(S.ownedOutfits))S.ownedOutfits=[0];
@@ -14697,7 +14697,7 @@ function animateCharacter(refs, dt, speed, aim) {
   if (refs.dust.visible) refs.dust.rotation.z += dt * 0.05;
 }
 
-/* 道具只有醫療包與備用電池，在道具商店購買與使用；不再有撿物或背包。 */
+/* 道具只有醫療包、備用電池與帶路指針，在道具商店購買與使用；不再有撿物或背包。 */
 /* ---------- 遊戲狀態 ---------- */
 var G={
  mode:"menu",phase:"team",zone:"station",
@@ -14877,6 +14877,7 @@ document.addEventListener("keydown",function(e){
   wheel.timer=setTimeout(function(){wheel.long=true;
    wheelShow(innerWidth/2,innerHeight*0.46);},320);}
  if(k==="h")useMedkit();
+ if(k==="g")useGuide();
  if(k==="c"||k==="control"){G.crouch=!G.crouch;$("btnCrouch").classList.toggle("on",G.crouch);}
  if(k==="escape")openPause();
 });
@@ -15075,6 +15076,98 @@ function useBattery(){
  SFX.pickup();toast("換上新電池");
  if(!G.lightOn)toggleLight();
  updateHUD();if($("shopModal").classList.contains("on"))renderShop();
+}
+
+/* ---------- 帶路指針：頭上指針指終點最近路徑，20 秒 ---------- */
+var GUIDE_COST=80,GUIDE_DUR=20;
+var _guideT=0,_guideGrp=null,_guideDist=null,_guideDistAt=0,_guideWallVer=-1,_guideMaze=null;
+function _buildGuidePointer(){
+ var g=new THREE.Group();
+ var gold=new THREE.MeshBasicMaterial({color:0xffd24a});
+ var goldDim=new THREE.MeshBasicMaterial({color:0xc39a4a,transparent:true,opacity:0.85});
+ var shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,0.52,10),gold);
+ shaft.rotation.x=Math.PI/2;shaft.position.z=-0.02;g.add(shaft);
+ var head=new THREE.Mesh(new THREE.ConeGeometry(0.17,0.44,14),gold);
+ head.rotation.x=Math.PI/2;head.position.z=0.42;g.add(head);
+ [-1,1].forEach(function(sd){
+  var fin=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.2,0.24),goldDim);
+  fin.position.set(sd*0.1,0,-0.3);fin.rotation.y=sd*0.5;g.add(fin);});
+ var ring=new THREE.Mesh(new THREE.TorusGeometry(0.36,0.028,8,36),goldDim);
+ ring.rotation.x=Math.PI/2;ring.position.y=-0.16;g.add(ring);
+ var core=new THREE.Mesh(new THREE.SphereGeometry(0.09,12,10),gold);
+ core.position.y=-0.16;g.add(core);
+ var glow=glowSprite(0xffd98a,1.15,0.5);glow.position.y=0.02;g.add(glow);
+ g.visible=false;scene.add(g);return g;
+}
+function useGuide(){
+ if(_guideT>0){toast("帶路指針還在運作——剩 "+Math.ceil(_guideT)+" 秒");return;}
+ if(G.mode!=="play"||G.phase!=="expedition"||typeof LVL==="undefined"||!LVL.maze){
+  toast("帶路指針要在迷宮裡使用——先買好帶著進去",3400);SFX.error();return;}
+ if(G.endpointPaid){toast("已經到終點了——循粉末回列車撤離");return;}
+ if(S.cons.guide<=0){toast("沒有帶路指針——可在道具商店購買 ◉ "+GUIDE_COST,3400);SFX.error();return;}
+ S.cons.guide--;save();
+ _guideT=GUIDE_DUR;_guideDist=null;
+ if(!_guideGrp)_guideGrp=_buildGuidePointer();
+ _guideGrp.visible=true;
+ _guideGrp.position.set(G.pos.x,G.pos.y+2.15,G.pos.z);
+ var t=_guideTarget();
+ _guideGrp.rotation.y=Math.atan2(t.x-G.pos.x,t.z-G.pos.z);
+ SFX.pickup();toast("帶路指針啟動——跟著頭上指針走，20 秒",3600);
+ closeModals();updateHUD();
+}
+function _guideTarget(){
+ var mz=LVL.maze,lx=G.pos.x-EXP_OX,lz=G.pos.z;
+ var exX=EXP_OX+mz.cx(mz.exit[1]),exZ=mz.cz(mz.exit[0]);
+ if(lz>11.15){ /* 還在入口外/月台：先指入口門，再指起點格 */
+  var doorX=EXP_OX+mz.cx(mz.start[1]);
+  if(Math.abs(G.pos.x-doorX)>0.6)return{x:doorX,z:11.4};
+  return{x:doorX,z:mz.cz(mz.start[0])};
+ }
+ var now=performance.now();
+ if(!_guideDist||_guideMaze!==mz||_guideWallVer!==(mz.wallVersion||0)||now-_guideDistAt>600){
+  _guideDist=mazeBfs(mz,mz.exit[0],mz.exit[1],null);
+  _guideDistAt=now;_guideWallVer=mz.wallVersion||0;_guideMaze=mz;
+ }
+ var cell=mazeCellOf(mz,lx,lz),r=cell[0],c=cell[1];
+ var d=_guideDist[r+","+c];
+ if(d==null||d===0)return{x:exX,z:exZ};
+ /* 沿 BFS 距離遞減走出最近路徑，取直線看得到的最遠格中心平滑指向 */
+ var path=[],cr=r,cc=c,cd=d,guard=0;
+ while(cd>0&&guard++<80){
+  var nbs=mazeNeighbors(mz,cr,cc,null),moved=false;
+  for(var i=0;i<nbs.length;i++){
+   var nd=_guideDist[nbs[i][0]+","+nbs[i][1]];
+   if(nd!=null&&nd<cd){cr=nbs[i][0];cc=nbs[i][1];cd=nd;moved=true;break;}
+  }
+  if(!moved)break;
+  path.push([cr,cc]);
+ }
+ var tx=exX,tz=exZ;
+ for(var j=0;j<Math.min(path.length,4);j++){
+  var px=EXP_OX+mz.cx(path[j][1]),pz=mz.cz(path[j][0]);
+  if(j===0||!segmentBlocked(G.pos.x,G.pos.z,px,pz,"expedition",1.2)){tx=px;tz=pz;}
+  else break;
+ }
+ return{x:tx,z:tz};
+}
+function updateGuide(dt){
+ if(_guideT<=0)return;
+ if(G.mode!=="play"||G.phase!=="expedition"||G.endpointPaid||G.dead){
+  _guideT=0;if(_guideGrp)_guideGrp.visible=false;return;
+ }
+ if(!modalOpen())_guideT-=dt;
+ if(_guideT<=0){
+  _guideT=0;if(_guideGrp)_guideGrp.visible=false;
+  toast("帶路指針消失了",2400);updateHUD();return;
+ }
+ if(!_guideGrp)_guideGrp=_buildGuidePointer();
+ var t=_guideTarget();
+ var yaw=Math.atan2(t.x-G.pos.x,t.z-G.pos.z);
+ _guideGrp.rotation.y+=angDiff(_guideGrp.rotation.y,yaw)*Math.min(1,dt*7);
+ var bob=Math.sin(performance.now()*0.004)*0.05;
+ _guideGrp.position.set(G.pos.x,G.pos.y+2.15+bob,G.pos.z);
+ /* 最後 3 秒閃爍提醒快消失 */
+ _guideGrp.visible=_guideT>3||(performance.now()%360)<240;
 }
 
 /* ---------- 玩家移動與鏡頭 ---------- */
@@ -15949,7 +16042,6 @@ function enterGame(){
  $("cover").style.display="none";
  $("hud").classList.add("on");document.body.classList.add("playing");applySize();
  enterTeamPage();
- toast(NET.code?"已進組隊頁——等隊友站上圓板，全員準備就緒後開始":"組隊頁——衣櫃換衣服、買道具，準備就緒後開始",3600);
 }
 function boardTrain(){
  /* 上車是真的走上車：走到月台車門直接走進去，不傳送 */
@@ -16390,7 +16482,8 @@ function updateHUD(){
  $("btFill2").style.transform="scaleX("+bp+")";
  $("btNum2").textContent=Math.round(clamp(G.battery/battMax(),0,1)*100)+"%";
  $("lightState").textContent=G.lightOn?"開":"關";
- $("itemNum").textContent="醫療包 "+S.cons.medkit+" · 電池 "+S.cons.battery;
+ $("itemNum").textContent="醫療包 "+S.cons.medkit+" · 電池 "+S.cons.battery+
+  " · 指針 "+S.cons.guide+(_guideT>0?"（"+Math.ceil(_guideT)+"秒）":"");
  $("dangerFill").style.width=clamp(G.danger,0,100)+"%";
  if(G.phase==="expedition")updateObjectiveMeta();
 }
@@ -16431,7 +16524,7 @@ function renderShop(){
  var closeBtn=$("shopCloseBtn");
  if(closeBtn)closeBtn.textContent=wardrobe?"關閉衣櫃":"離開櫃台";
  $("shopMoney").innerHTML="持有金錢 <b style='color:#e8c87c'>◉ "+S.money+"</b>"+
-  " · 醫療包 "+S.cons.medkit+" · 備用電池 "+S.cons.battery;
+  " · 醫療包 "+S.cons.medkit+" · 備用電池 "+S.cons.battery+" · 帶路指針 "+S.cons.guide;
  var html="";
  if(type==="clothes"){
   html+="<div class='shopRow'><div class='info'><div class='t'>你的名字</div>"+
@@ -16481,6 +16574,9 @@ function renderShop(){
   html+=shopRow("備用電池","持有 "+S.cons.battery+" 顆 · 使用換滿手電筒電池",
    "<span style='display:flex;gap:6px'><button data-use='battery'>使用</button>"+
    "<button data-buy='battery'>購買 ◉ 30</button></span>");
+  html+=shopRow("帶路指針","持有 "+S.cons.guide+" 個 · 迷宮中使用，頭上指針指終點最近路徑 20 秒（G）",
+   "<span style='display:flex;gap:6px'><button data-use='guide'>使用</button>"+
+   "<button data-buy='guide'>購買 ◉ 80</button></span>");
  }else{
   UPGRADES.forEach(function(u){
    var lv=S.up[u.key]||0,pips="";
@@ -16513,15 +16609,16 @@ function renderShop(){
   });});
  document.querySelectorAll("[data-buy]").forEach(function(btn){
   btn.addEventListener("click",function(){
-   var kind=btn.getAttribute("data-buy"),cost=kind==="battery"?30:50;
+   var kind=btn.getAttribute("data-buy"),cost=kind==="battery"?30:(kind==="guide"?GUIDE_COST:50);
    if(S.money<cost){toast("金錢不足——走到迷宮終點拿錢");SFX.error();return;}
    S.money-=cost;S.cons[kind]++;save();SFX.coin();
-   toast((kind==="battery"?"備用電池":"醫療包")+" +1，扣 ◉ "+cost);
+   toast((kind==="battery"?"備用電池":(kind==="guide"?"帶路指針":"醫療包"))+" +1，扣 ◉ "+cost);
    renderShop();updateHUD();renderTeam(true);
   });});
  document.querySelectorAll("[data-use]").forEach(function(btn){
   btn.addEventListener("click",function(){
-   if(btn.getAttribute("data-use")==="medkit")useMedkit();else useBattery();
+   var uk=btn.getAttribute("data-use");
+   if(uk==="medkit")useMedkit();else if(uk==="guide")useGuide();else useBattery();
    renderShop();updateHUD();
   });});
  document.querySelectorAll("[data-up]").forEach(function(btn){
@@ -18095,6 +18192,7 @@ function _animateFrame(){
   updateRemotes(dt);
   if(G.phase==="team")updateTeamStaging(dt);
   updateRescue(dt);checkAllDowned(dt);
+  updateGuide(dt);
   _guardSub("mimic",updateMimic,dt);
   _guardSub("wooden",updateWooden,dt);
   /* v7: monsters/horror 已停用，不再呼叫 */
@@ -18238,6 +18336,7 @@ window.ODD={G:G,S:S,NET:NET,remotes:remotes,mimic:mimic,wooden:wooden,doors:door
  teamAllReady:teamAllReady,toggleTeamReady:toggleTeamReady,
  requestTeamStart:requestTeamStart,startStationFromTeam:startStationFromTeam,
  openShop:openShop,claimMazeEndpoint:claimMazeEndpoint,endpointReward:endpointReward,
+ useGuide:useGuide,guideT:function(){return _guideT},guideTarget:function(){return _guideTarget()},
  startRescue:startRescue,updateRescue:updateRescue,reviveSelf:reviveSelf,
  netOnMessage:netOnMessage,myState:myState,boardTrain:boardTrain,
  pullLever:pullLever,departTrain:departTrain,arriveExpedition:arriveExpedition,
