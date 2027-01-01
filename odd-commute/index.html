@@ -151,10 +151,10 @@ body.touch #lightBox{bottom:calc(210px + max(env(safe-area-inset-bottom,0px),var
  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cross{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2px;border-radius:50%;
  background:rgba(240,226,192,.85);box-shadow:0 0 6px rgba(0,0,0,.9);display:none}
-#bagMini{position:absolute;left:max(10px,env(safe-area-inset-left));
+#itemMini{position:absolute;left:max(10px,env(safe-area-inset-left));
  bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
  padding:7px 12px;font-size:12px;letter-spacing:.08em;pointer-events:auto;cursor:pointer}
-#bagMini b{color:#e8c87c}
+#itemMini b{color:#e8c87c}
 /* 觸控控制 */
 #joyBase{position:absolute;left:max(18px,env(safe-area-inset-left));
  bottom:calc(58px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
@@ -189,7 +189,7 @@ body.touch #lightBox{bottom:calc(210px + max(env(safe-area-inset-bottom,0px),var
  border-color:#e0a35a;color:#ffe9bd;transform:scale(1.18)}
 body.touch .touchBtns{display:flex}
 body.touch #joyBase{display:block}
-body.touch #bagMini{bottom:calc(196px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+body.touch #itemMini{bottom:calc(196px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 /* ---------- 面板 ---------- */
 .modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
  background:rgba(4,2,4,.66);padding:12px}
@@ -266,7 +266,7 @@ body.playing #objBox{top:calc(max(6px,env(safe-area-inset-top)));right:auto;
  left:50%;transform:translateX(-50%);width:min(300px,calc(100vw - 300px));
  text-align:center;padding:5px 10px}
 body.playing #objBox.mini{opacity:.85}
-body.playing #bagMini{left:max(10px,env(safe-area-inset-left));
+body.playing #itemMini{left:max(10px,env(safe-area-inset-left));
  top:calc(var(--fy) + var(--fh) + 10px);bottom:auto;
  max-width:none;font-size:11.5px;white-space:nowrap;padding:7px 10px}
 body.playing #lightBox{right:max(10px,env(safe-area-inset-right));
@@ -290,7 +290,7 @@ body.playing #recDot{left:calc(var(--fx) + 12px);bottom:calc(var(--botH) + 10px)
  body.playing #objBox.mini #objText{display:none}
  body.playing #statBox{top:56px;left:8px;width:148px}
  body.playing #partyBox{top:56px;right:8px;width:148px}
- body.playing #bagMini{left:6px;max-width:none;font-size:10.5px;letter-spacing:.02em;line-height:1.5;top:auto;
+ body.playing #itemMini{left:6px;max-width:none;font-size:10.5px;letter-spacing:.02em;line-height:1.5;top:auto;
   bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
  body.playing #lightBox{right:10px;width:138px;top:auto;
   bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
@@ -298,7 +298,7 @@ body.playing #recDot{left:calc(var(--fx) + 12px);bottom:calc(var(--botH) + 10px)
  body.playing #subtitle{bottom:58px}
 }
 @media (orientation:portrait){
- /* 地點列兩行：左地點/提示，右背包/手電筒；下段只留搖桿與按鍵 */
+ /* 地點列兩行：左地點/提示，右道具/手電筒；下段只留搖桿與按鍵 */
  body.playing #objBox{top:calc(max(6px,env(safe-area-inset-top)) + 100px);
   left:8px;right:8px;width:auto;transform:none;text-align:left;
   padding:7px 10px;height:84px;display:block;box-sizing:border-box}
@@ -310,7 +310,7 @@ body.playing #recDot{left:calc(var(--fx) + 12px);bottom:calc(var(--botH) + 10px)
  body.playing #objBox.mini{opacity:.95}
  body.playing #objBox.mini #objMeta{display:block}
  body.playing #dangerWrap{position:absolute;left:10px;bottom:3px;margin:0;width:calc(100% - 20px)}
- body.playing #bagMini{left:18px;right:auto;bottom:auto;
+ body.playing #itemMini{left:18px;right:auto;bottom:auto;
   top:calc(max(6px,env(safe-area-inset-top)) + 152px);
   max-width:80vw;padding:2px 0;font-size:11.5px;line-height:1.35;white-space:nowrap;
   overflow:visible;background:none;border:none;outline:none;box-shadow:none}
@@ -328,6 +328,68 @@ body.playing #recDot{left:calc(var(--fx) + 12px);bottom:calc(var(--botH) + 10px)
  body.playing #lightBox .barLab{margin:0;font-size:11px;line-height:1;flex:none;gap:6px}
  body.playing #gl{outline:none;box-shadow:none}
 }
+
+/* ---------- 組隊頁：全螢幕紅色列車月台 + 四站位 ---------- */
+body.team #topPanel,body.team #botPanel{display:none!important}
+body.team #gl{outline:none;box-shadow:none}
+#teamScreen{position:fixed;inset:0;
+ z-index:24;display:none;pointer-events:none;overflow:hidden;
+ background:linear-gradient(180deg,rgba(16,4,7,.62),transparent 26%,transparent 58%,rgba(10,3,5,.66));
+ box-shadow:inset 0 -90px 110px rgba(0,0,0,.45)}
+body.team #teamScreen{display:block}
+body.team #statBox,body.team #objBox,body.team #partyBox,body.team #lightBox,
+body.team #itemMini,body.team .touchBtns,body.team #joyBase,body.team #prompt,
+body.team #cross,body.team #recDot{display:none!important}
+#teamTop{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;pointer-events:none}
+#teamTop .teamPill{flex:0 0 auto}
+body.team #toast{top:calc(max(64px,env(safe-area-inset-top) + 58px));z-index:28}
+#teamTop .teamPill{pointer-events:auto;min-height:38px;padding:7px 12px;font-size:13px;letter-spacing:.08em;white-space:nowrap;background:rgba(18,10,8,.78);border:1px solid rgba(216,171,74,.55);border-radius:3px;color:#f0e2c0;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#teamTitle{flex:1 1 auto;min-width:0;margin:0 auto;text-align:center;pointer-events:none;text-shadow:0 3px 12px #000;overflow:hidden}
+#teamTitle b{display:block;font-size:clamp(22px,5.4vw,34px);letter-spacing:.34em;text-indent:.34em;color:#ffe9bd;line-height:1.05}
+#teamTitle span{display:block;margin-top:4px;font-size:11px;letter-spacing:.24em;text-indent:.24em;color:#e8c87c;white-space:nowrap}
+#teamInfo{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));
+ top:calc(max(12px,env(safe-area-inset-top)) + 62px);display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:8px;pointer-events:none}
+.teamInfoCard{padding:8px 11px;background:rgba(18,10,8,.66);border:1px solid rgba(216,171,74,.42);
+ border-radius:3px;color:#f0e2c0;box-shadow:0 8px 22px rgba(0,0,0,.38);overflow:hidden}
+.teamInfoCard span{display:block;font-size:10.5px;letter-spacing:.18em;color:#cbb98a;white-space:nowrap}
+.teamInfoCard b{display:block;margin-top:3px;font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#teamSlots{position:absolute;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:196px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;pointer-events:none}
+.teamSlot{pointer-events:auto;min-height:58px;padding:7px 4px 6px;text-align:center;background:linear-gradient(180deg,rgba(24,12,10,.58),rgba(12,6,6,.86));border:1px solid rgba(216,171,74,.42);border-radius:3px;color:#f0e2c0;box-shadow:0 8px 22px rgba(0,0,0,.42);overflow:hidden}
+.teamSlot .slotName{display:block;font-size:14px;line-height:1.25;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.teamSlot .slotState{display:block;margin-top:3px;font-size:11px;line-height:1.25;letter-spacing:.12em;color:#cbb98a;white-space:nowrap}
+.teamSlot.ready{border-color:rgba(125,216,151,.85)}
+.teamSlot.ready .slotState{color:#9be8ae}
+.teamSlot.empty{color:#b7a582;border-style:dashed;background:rgba(10,8,10,.48)}
+.teamSlot.empty .slotState{color:#e8c87c}
+#teamBar{position:fixed;left:0;right:0;bottom:0;z-index:25;display:none;padding:34px max(14px,env(safe-area-inset-left)) calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) max(14px,env(safe-area-inset-right));background:linear-gradient(180deg,transparent,rgba(13,7,6,.88) 34%,#0d0706);border-top:none}
+body.team #teamBar{display:block}
+#teamHint{min-height:20px;text-align:center;font-size:13px;letter-spacing:.08em;color:#d8c8a4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:9px}
+#teamBtns{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:9px}
+#teamBtns button{min-height:50px;font-size:16px;letter-spacing:.18em;white-space:nowrap}
+#btnTeamReady.on{background:linear-gradient(180deg,#2e6b3e,#173d24);border-color:#7dd897;color:#eaffef}
+#btnTeamStart{grid-column:1/-1;width:100%;min-height:54px;font-size:19px;letter-spacing:.3em;text-indent:.3em}
+@media (orientation:landscape){
+ #teamBar{left:0;right:0;width:auto;top:auto;bottom:0;padding:26px max(18px,env(safe-area-inset-left)) calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) max(18px,env(safe-area-inset-right))}
+ #teamHint{margin-bottom:6px;min-height:17px;font-size:12px}
+ #teamBtns{grid-template-columns:1fr 1fr 1.2fr 1.45fr}
+ #teamBtns button{min-height:44px;font-size:15px}
+ #btnTeamStart{grid-column:auto;min-height:44px;font-size:17px}
+ #teamSlots{bottom:112px;left:8%;right:8%}
+ #teamInfo{left:8%;right:8%}
+}
+@media (max-width:520px){
+ #teamTop{left:8px;right:8px;top:max(8px,env(safe-area-inset-top));gap:5px}
+ #teamInfo{left:8px;right:8px;top:calc(max(8px,env(safe-area-inset-top)) + 54px);gap:6px}
+ .teamInfoCard{padding:7px 8px}.teamInfoCard b{font-size:13px}
+ #teamSlots{bottom:192px}
+ #teamTop .teamPill{padding:6px 8px;font-size:12px;min-height:34px}
+ #teamTitle b{font-size:20px}#teamTitle span{font-size:9px;letter-spacing:.1em;text-indent:.1em}
+ .teamSlot{min-height:52px}.teamSlot .slotName{font-size:12.5px}
+ #teamBtns button{font-size:15px;letter-spacing:.1em}
+}
+#rescueBar{position:fixed;left:50%;bottom:calc(var(--botH) + 76px);transform:translateX(-50%);z-index:27;width:min(320px,82vw);display:none;padding:9px 12px;text-align:center;font-size:13px;letter-spacing:.08em;white-space:nowrap}
+#rescueTrack{height:7px;margin-top:7px;background:#160d08;border:1px solid #7d5f2a;overflow:hidden}
+#rescueFill{height:100%;width:0;background:linear-gradient(90deg,#7dd897,#e8c87c)}
 </style>
 </head>
 <body>
@@ -378,7 +440,7 @@ body.playing #recDot{left:calc(var(--fx) + 12px);bottom:calc(var(--botH) + 10px)
   <div class="bar"><i id="btFill2"></i></div>
   <div class="barLab"><span>電池</span><span id="btNum2"></span></div>
  </div>
- <div id="bagMini" class="frame">背包 <b id="bagNum">0/6</b> · 價值 <b id="bagVal">0</b></div>
+ <div id="itemMini" class="frame">道具 <b id="itemNum">醫療包 1 · 電池 1</b></div>
  <div id="prompt" class="frame"></div>
  <div id="subtitle"></div>
  <div id="toast" class="frame"></div>
@@ -398,9 +460,35 @@ body.playing #recDot{left:calc(var(--fx) + 12px);bottom:calc(var(--botH) + 10px)
  </div>
 </div>
 
+
+<div id="teamScreen" aria-label="組隊頁面">
+ <div id="teamTop">
+  <button class="teamPill" id="btnTeamRoom">房間：單人</button>
+  <div id="teamTitle"><b>組隊</b><span>ODD COMMUTE · 紅色列車月台</span></div>
+  <div class="teamPill" id="teamMoney">◉ 0</div>
+  <button class="teamPill" id="btnTeamMenu" aria-label="選單">☰</button>
+ </div>
+ <div id="teamInfo">
+  <div class="teamInfoCard"><span>目的地</span><b id="teamDest">後花園迷宮・一</b></div>
+  <div class="teamInfoCard"><span>終點獎金</span><b id="teamReward">◉ 120</b></div>
+  <div class="teamInfoCard"><span>隊伍</span><b id="teamCount">1 / 4 · 準備 0</b></div>
+ </div>
+ <div id="teamSlots"></div>
+</div>
+<div id="teamBar">
+ <div id="teamHint">按「準備就緒」後開始遊戲</div>
+ <div id="teamBtns">
+  <button id="btnTeamClothes">衣服</button>
+  <button id="btnTeamItems">道具</button>
+  <button id="btnTeamReady">準備就緒</button>
+  <button id="btnTeamStart" class="primary" disabled>開始遊戲</button>
+ </div>
+</div>
+<div id="rescueBar" class="frame"><span id="rescueText">救援中</span><div id="rescueTrack"><div id="rescueFill"></div></div></div>
+
 <div class="modal" id="lobbyModal"><div class="panel frame">
  <h2>多人合作</h2>
- <div class="psub">在大廳開房，把房號給朋友；朋友輸入房號就會來到同一座中央車站集合。最多 4 人，一起登車出發。</div>
+ <div class="psub">在組隊頁開房，把房號給朋友；朋友輸入房號就會站到同一個月台。最多 4 人，全員準備就緒後開始遊戲。</div>
  <div id="lobbyNone">
   <div class="btnCol" style="margin-top:0">
    <button id="btnCreate" class="primary">建立房間（我是房主）</button>
@@ -424,28 +512,32 @@ body.playing #recDot{left:calc(var(--fx) + 12px);bottom:calc(var(--botH) + 10px)
 
 <div class="modal" id="charModal"><div class="panel frame">
  <h2>角色</h2>
- <div class="psub">名字會顯示在隊友頭上——模仿者也會複製它。外套顏色就是你的辨識標誌。</div>
+ <div class="psub">名字會顯示在隊友頭上——模仿者也會複製它。衣服請到組隊頁或車站的衣服商店購買與更換。</div>
  <label class="psub" style="display:block;margin-bottom:6px">名字</label>
  <input id="nameInput" maxlength="8" style="width:100%">
- <div class="psub" style="margin:20px 0 22px">外套</div>
- <div class="swatches" id="swatches"></div>
  <div class="btnCol"><button data-close class="primary">完成</button></div>
 </div></div>
 
 <div class="modal" id="helpModal"><div class="panel frame">
  <h2>玩法說明</h2>
  <div class="helpTxt">
-  <b>流程</b>：中央車站大廳集合 → 走上月台、從車門走進紅色列車（三節車廂都能走過去，
-  車站長椅與車上座椅靠近按互動可坐下）→ 第一節任務車廂拉下出發拉桿 →
-  在任務公告板選擇 8 座迷宮目的地之一（後花園／走廊／下水道／機械迷宮）→ 抵達後從車門下車，進入迷宮到達最深處終點祭壇領取獎勵、蒐集物資與任務紀錄 → 達標後走回車廂拉撤離拉桿結算 → 回大廳升級裝備。<br>
+  <b>流程</b>：主選單進入遊戲後先到組隊頁，四個站位集合；可開房或輸入房號加入，
+  在下方換衣服、買道具，全員按「準備就緒」後按「開始遊戲」→ 進到小車站，
+  裡面只有衣服商店、道具商店、升級商店與任務公告 → 在任務公告選迷宮，
+  走上月台登上紅色列車，到第一節車廂拉下出發拉桿 → 抵達後下車走迷宮，
+  走到最深處終點拿錢（不同關卡與難度金額不同）→ 循粉末回列車撤離，
+  回車站用錢買衣服、道具與升級。<br>
   <b>操作</b>：WASD 移動、滑鼠拖曳或點擊鎖定轉鏡頭、Shift 奔跑、E 互動、F 手電筒、
   C 蹲下、Q 短按呼喊／長按動作輪盤、H 使用醫療包、按住右鍵瞄準。手機：左搖桿移動、右側拖曳轉鏡頭、長按「動作」放射選動作。<br>
-  <b>探索</b>：迷宮死路藏著物資與任務紀錄，地標（噴泉／畫框／鐵柵／齒輪）幫助辨認方向；找到最深處的出口拉桿拉下，再回列車撤離。機械迷宮的牆會移動，去程與回程可能不一樣。走進迷宮後腳下會自動留下藍色粉末記錄路線，回程循著藍粉找路。怪物只有木頭假人與偽人：假人被看著就凍結、移開視線才接近，偽人會模仿隊友。怪物會搜尋與追擊，手電筒持續照射可逼退。
-  背包有容量上限，電池會耗盡——撿電池補充。列車停留時間有限，逾時未上車將被留在異常區。<br>
+  <b>探索</b>：地標（噴泉／畫框／鐵柵／齒輪）幫助辨認方向；走到迷宮終點祭壇互動即可拿錢，
+  每人每趟領一次。機械迷宮的牆會移動，去程與回程可能不一樣。走進迷宮後腳下會自動留下粉末記錄路線，
+  每位玩家顏色不同，回程循著粉末找路。怪物只有木頭假人與偽人：假人被看著就凍結、移開視線才接近，
+  偽人會模仿隊友。手電筒持續照射可逼退怪物；電池會耗盡，請先在道具商店買備用電池。
+  列車停留時間有限，逾時未上車將被留在異常區。<br>
   <b>模仿者</b>：它會複製你或隊友的外觀、名字、呼喊的話，甚至手電筒閃爍的習慣，
   在遠處假裝成隊友。破綻很細微：影子不對勁、名字偶爾閃爍、腳步聲像有回音。
-  用手電筒持續照著它可以識破真身；識破後繼續照射能把它逼退。被它抓住會受重傷並遺失物資。<br>
-  <b>死亡與逾時</b>：倒下或沒趕上列車，身上物資全部遺失。升級與金錢會保留。
+  用手電筒持續照著它可以識破真身；識破後繼續照射能把它逼退。被它抓住會受重傷。<br>
+  <b>倒地與救援</b>：多人遊玩時生命歸零會倒地等待隊友救援；隊友靠近按互動並停留救援即可扶起。單人倒下或沒趕上列車則回到列車或車站。已領到的終點金錢、衣服與升級都會保留。
  </div>
  <div class="btnCol"><button data-close class="primary">知道了</button></div>
 </div></div>
@@ -468,22 +560,12 @@ body.playing #recDot{left:calc(var(--fx) + 12px);bottom:calc(var(--botH) + 10px)
 </div></div>
 
 <div class="modal" id="shopModal"><div class="panel frame">
- <h2>物資販售與升級</h2>
+ <h2 id="shopTitle">商店</h2>
  <div class="psub" id="shopMoney"></div>
  <div id="shopRows"></div>
  <div class="btnCol"><button data-close class="primary">離開櫃台</button></div>
 </div></div>
 
-<div class="modal" id="bagModal"><div class="panel frame">
- <h2>背包</h2>
- <div class="psub" id="bagSub"></div>
- <div id="bagRows"></div>
- <div class="btnRow">
-  <button id="btnUseMed">使用醫療包（H）</button>
-  <button id="btnUseBat">使用備用電池</button>
- </div>
- <div class="btnCol"><button data-close class="primary">關閉</button></div>
-</div></div>
 
 <div class="modal" id="boardModal"><div class="panel frame">
  <h2>任務公告板</h2>
@@ -509,7 +591,7 @@ body.playing #recDot{left:calc(var(--fx) + 12px);bottom:calc(var(--botH) + 10px)
  <h2 id="deathTitle">你倒下了</h2>
  <div class="psub" id="deathTxt" style="font-size:15px"></div>
  <div class="btnCol">
-  <button id="btnDeathWake" class="primary">在列車旁醒來（遺失身上物資）</button>
+  <button id="btnDeathWake" class="primary">在列車旁醒來</button>
   <button id="btnDeathStation">放棄本趟，回到中央車站</button>
  </div>
 </div></div>
@@ -520,7 +602,7 @@ body.playing #recDot{left:calc(var(--fx) + 12px);bottom:calc(var(--botH) + 10px)
  <div class="btnCol">
   <button id="btnResume" class="primary">繼續遊戲</button>
   <button id="btnPauseInvite">邀請朋友</button>
-  <button id="btnPauseChar">角色（名字與外套）</button>
+  <button id="btnPauseChar">角色名字</button>
   <button id="btnPauseHelp">玩法說明</button>
   <button id="btnPauseSettings">設定</button>
   <button id="btnToMenu">回到主選單</button>
@@ -540,7 +622,7 @@ body.playing #recDot{left:calc(var(--fx) + 12px);bottom:calc(var(--botH) + 10px)
 window.__oddInit=function(){ /* 延後初始化，避免阻塞 DOMContentLoaded */
 /* ============================================================
    怪奇通勤 ODD COMMUTE — 第三人稱 3D 復古恐怖合作冒險
-   紅色列車 · 中央車站大廳 · 手電筒探索 · 模仿者
+   紅色列車 · 組隊月台 · 小車站大廳 · 迷宮終點獎金 · 模仿者
    ============================================================ */
 var $=function(id){return document.getElementById(id)};
 try{if(document.fonts&&document.fonts.load){document.fonts.load("900 40px 'Noto Sans TC'","中央車站任務公告同行登記");document.fonts.load("700 16px 'Noto Sans TC'","通勤者");document.fonts.load("700 40px Cinzel","CENTRAL STATION");}}catch(e){}
@@ -606,29 +688,31 @@ window.addEventListener("beforeunload",function(){
 function showCrashLog(){/* 成品不顯示異常紀錄，內部記錄保留供除錯 */}
 _crashWrite();
 var OUTFITS=[
- {name:"灰褐",coat:0x4a443e,hood:0x575046,scarf:0x4f4438,pants:0x2f2a26,pack:0x483c30,beak:0x9a8468,trim:0x55442f},
- {name:"炭黑",coat:0x35322f,hood:0x3d3a37,scarf:0x2c2a27,pants:0x242220,pack:0x322c26,beak:0x8f7d62,trim:0x4e4438},
- {name:"陶土",coat:0x554336,hood:0x5f4b3a,scarf:0x48382a,pants:0x372c21,pack:0x4e3d2c,beak:0xa08a6a,trim:0x6b543c},
- {name:"暗綠",coat:0x3f453a,hood:0x484f41,scarf:0x31362c,pants:0x2a3027,pack:0x3c4032,beak:0x978468,trim:0x5c624e},
- {name:"鐵鏽",coat:0x513a32,hood:0x5a4138,scarf:0x42302a,pants:0x342622,pack:0x48342a,beak:0x9c8266,trim:0x6e4e3a},
- {name:"米灰",coat:0x615648,hood:0x6a5f50,scarf:0x544a3e,pants:0x3e372e,pack:0x584a3a,beak:0xa89272,trim:0x7a684c}
+ {name:"灰褐",price:0,coat:0x4a443e,hood:0x575046,scarf:0x4f4438,pants:0x2f2a26,pack:0x483c30,beak:0x9a8468,trim:0x55442f},
+ {name:"炭黑",price:120,coat:0x35322f,hood:0x3d3a37,scarf:0x2c2a27,pants:0x242220,pack:0x322c26,beak:0x8f7d62,trim:0x4e4438},
+ {name:"陶土",price:180,coat:0x554336,hood:0x5f4b3a,scarf:0x48382a,pants:0x372c21,pack:0x4e3d2c,beak:0xa08a6a,trim:0x6b543c},
+ {name:"暗綠",price:240,coat:0x3f453a,hood:0x484f41,scarf:0x31362c,pants:0x2a3027,pack:0x3c4032,beak:0x978468,trim:0x5c624e},
+ {name:"鐵鏽",price:320,coat:0x513a32,hood:0x5a4138,scarf:0x42302a,pants:0x342622,pack:0x48342a,beak:0x9c8266,trim:0x6e4e3a},
+ {name:"米灰",price:420,coat:0x615648,hood:0x6a5f50,scarf:0x544a3e,pants:0x3e372e,pack:0x584a3a,beak:0xa89272,trim:0x7a684c}
 ];
-var S={name:"通勤者",outfit:0,money:120,up:{light:0,bag:0,boots:0,train:0},
+var S={name:"通勤者",outfit:0,ownedOutfits:[0],money:120,up:{light:0,boots:0,train:0},
  cons:{battery:1,medkit:1},set:{sens:130,vol:80,music:1,quality:1.3,noise:1,invert:0},
  stats:{runs:0,evac:0,earned:0},levelIdx:0};
 try{var _sv=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
  if(_sv){for(var k in S){if(_sv[k]!=null)S[k]=_sv[k]}
-  S.up=Object.assign({light:0,bag:0,boots:0,train:0},S.up);
+  S.up=Object.assign({light:0,boots:0,train:0},S.up);delete S.up.bag;
   S.cons=Object.assign({battery:1,medkit:1},S.cons);
   S.set=Object.assign({sens:130,vol:80,music:1,quality:1.3,noise:1,invert:0},S.set);
-  S.stats=Object.assign({runs:0,evac:0,earned:0},S.stats);}}catch(e){}
+  S.stats=Object.assign({runs:0,evac:0,earned:0},S.stats);
+  if(!Array.isArray(S.ownedOutfits))S.ownedOutfits=[0];
+  if(S.ownedOutfits.indexOf(0)<0)S.ownedOutfits.push(0);
+  if(S.ownedOutfits.indexOf(S.outfit)<0)S.ownedOutfits.push(S.outfit);}}catch(e){}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
-function bagCap(){return 6+S.up.bag*2}
 function lightRange(){return 17+S.up.light*3.5}
 function battMax(){return 100+S.up.light*45}
 function battDrain(){return 1.55-S.up.light*0.22}
 function runSpeed(){return 5.6+S.up.boots*0.35}
-function quotaVal(){return 150}
+function endpointReward(idx){var c=LEVELS[idx==null?G.levelIdx:idx];return c?c.reward:0}
 
 /* ---------- 音效（程序化） ---------- */
 var AC=null,masterGain=null,ambNodes=[];
@@ -995,8 +1079,9 @@ function applySize(){
  renderer.setPixelRatio(_pr);
  /* 遊玩時 3D 只在中央框內渲染；框外上方資訊、下方/兩側按鍵 */
  var playing=document.body.classList.contains("playing");
+ var teamFull=document.body.classList.contains("team");
  var fx=0,fy=0,fw=w,fh=h,topH=0,botH=0,sideW=0;
- if(playing){
+ if(playing&&!teamFull){
   var touch=document.body.classList.contains("touch");
   if(h>=w){ /* 直式三段：上資訊 / 中段接近正方形框 / 下實色控制面板 */
    topH=166;
@@ -3956,7 +4041,297 @@ function ironColumn(parent,x,z,zone,topY){
  if(zone)addCol(zone,x,z,0.36,0.36,topY);
 }
 
-/* ---------- 中央車站（大廳 + 月台） ---------- */
+/* ---------- 小車站：四個功能點 + 月台 + 紅色列車 ----------
+   大廳只留衣服商店、道具商店、升級商店、任務公告；
+   中央拱門通往月台，搭車流程與列車位置維持不變。 */
+function buildCompactStation(){
+ var g=new THREE.Group();scene.add(g);stationRefs.group=g;
+ stationRefs.extras=new THREE.Group();scene.add(stationRefs.extras);
+ stationRefs.hourHands=[];stationRefs.minHands=[];
+ var Z="station";
+ /* 地面：小大廳磁磚、月台混凝土、軌道坑 */
+ plane(g,0,0,3,22.8,10.4,M.tile,{rx:-Math.PI/2});
+ plane(g,0,0.015,-6.45,46,8.9,M.concrete,{rx:-Math.PI/2});
+ box(g,0,-0.66,-10.95,46,1.32,0.35,M.concrete,{shadow:false});
+ box(g,0,0.03,-10.55,46,0.05,0.5,mat(0xc8a83a,0.9,0),{shadow:false});
+ box(g,0,0.045,-10.28,46,0.02,0.14,M.white,{shadow:false});
+ for(var tx=-22;tx<=22;tx+=1.1)
+  cyl(g,tx,0.05,-10.62,0.055,0.055,0.025,mat(0xb89a4a,0.9,0),{seg:8,shadow:false});
+ plane(g,0,-1.32,-15.3,46,8.8,M.gravel,{rx:-Math.PI/2});
+ makeTrack(g,-17.0);
+ makeTrackRun(g,0,-12.6,44.8);
+ buildTunnel(g,-118,-22.4,-12.6,Z,-22.4);
+ platformEdge(Z,-10.92,0);
+ box(g,0,-0.66,-14.9,46,1.32,1.1,M.concrete,{shadow:false});
+ box(g,0,0.03,-14.55,46,0.05,0.16,mat(0xc8a83a,0.9,0),{shadow:false});
+ box(g,0,0.03,-15.25,46,0.05,0.16,mat(0xc8a83a,0.9,0),{shadow:false});
+ [-13.75,-11.45].forEach(function(rz){
+  var leg=box(g,21.9,-0.55,rz,0.18,1.1,0.18,M.iron,{shadow:false});
+  leg.rotation.z=0.5;});
+ box(g,21.55,-0.18,-12.6,0.28,0.5,3.0,mat(0x7a2a26,0.6,0.4),{shadow:false});
+ box(g,21.38,-0.18,-12.6,0.08,0.2,3.0,M.white,{shadow:false});
+ /* 紅毯：大廳中央 → 拱門 → 月台 → 第一節車門 */
+ box(g,0,0.035,1.4,2.1,0.025,7.2,M.redCloth,{shadow:false});
+ box(g,-0.05,0.04,-6.45,2.1,0.025,8.9,M.redCloth,{shadow:false});
+ [-1.12,1.02].forEach(function(rx){
+  box(g,rx,0.055,1.4,0.07,0.018,7.2,M.brassDark,{shadow:false});
+  box(g,rx-0.05,0.06,-6.45,0.07,0.018,8.9,M.brassDark,{shadow:false});});
+ /* 大廳地面鑲嵌：深色邊框、黃銅線與兩側菱形紋，不擋紅毯動線 */
+ (function(){
+  var darkTile=mat(0x3a3128,0.82,0,TEX.tile);
+  [[0,-1.25,21.2,0.34],[0,7.25,21.2,0.34]].forEach(function(r){
+   box(g,r[0],0.018,r[1],r[2],0.025,r[3],darkTile,{shadow:false});});
+  [-10.35,10.35].forEach(function(rx){
+   box(g,rx,0.018,3,0.34,0.025,8.85,darkTile,{shadow:false});});
+  [[0,-0.92,20.1,0.07],[0,6.92,20.1,0.07]].forEach(function(r){
+   box(g,r[0],0.032,r[1],r[2],0.018,r[3],M.brassDark,{shadow:false});});
+  [-9.72,9.72].forEach(function(rx){
+   box(g,rx,0.032,3,0.07,0.018,7.9,M.brassDark,{shadow:false});});
+  [-5.6,5.6].forEach(function(cx){
+   [0,1,2,3].forEach(function(i){
+    var a=i*Math.PI/2+Math.PI/4;
+    var seg=box(g,cx+Math.cos(a)*0.92,0.034,3+Math.sin(a)*0.92,
+     1.32,0.018,0.09,M.brassDark,{shadow:false});
+    seg.rotation.y=-a+Math.PI/2;});
+   var med=cyl(g,cx,0.03,3,0.34,0.34,0.025,darkTile,{seg:24,shadow:false});
+   cyl(g,cx,0.045,3,0.16,0.16,0.02,M.brass,{seg:24,shadow:false});});
+ })();
+ /* 小大廳牆體：南牆（四店）、側牆、月台隔牆與中央拱門 */
+ box(g,0,2.8,8.05,22.8,5.6,0.7,M.brick,{col:Z,wx:0,wz:8.05,top:5.6});
+ box(g,0,0.55,7.66,22.4,1.1,0.12,M.woodDark,{shadow:false});
+ box(g,0,5.35,7.66,22.4,0.2,0.14,M.brassDark,{shadow:false});
+ signMesh(g,0,4.82,7.62,7.6,0.78,"中央車站","CENTRAL STATION",Math.PI);
+ box(g,0,5.42,7.64,22.4,0.34,0.12,M.plaster,{shadow:false});
+ box(g,0,4.28,7.64,22.4,0.1,0.12,M.brassDark,{shadow:false});
+ [-10.65,-5.5,0,5.5,10.65].forEach(function(px){
+  box(g,px,2.8,7.62,0.42,5.6,0.18,M.plaster,{shadow:false});
+  box(g,px,5.28,7.58,0.62,0.24,0.24,M.woodDark,{shadow:false});
+  box(g,px,0.24,7.58,0.62,0.48,0.24,M.concrete,{shadow:false});});
+ [-1,1].forEach(function(sd){
+  box(g,sd*11.05,2.8,3,0.7,5.6,10.7,M.brick,{col:Z,wx:sd*11.05,wz:3,top:5.6});
+  /* 牆面分區：木護牆、黃銅腰線、灰泥簷口與壁柱 */
+  box(g,sd*10.66,0.58,3,0.14,1.16,10.2,M.woodDark,{shadow:false});
+  box(g,sd*10.62,1.2,3,0.1,0.09,10.2,M.brassDark,{shadow:false});
+  box(g,sd*10.64,0.09,3,0.18,0.18,10.2,M.dark,{shadow:false});
+  box(g,sd*10.66,5.08,3,0.14,1.04,10.2,M.plaster,{shadow:false});
+  box(g,sd*10.62,4.52,3,0.1,0.1,10.2,M.brassDark,{shadow:false});
+  for(var pz=-1.4;pz<=7.41;pz+=1.1)
+   box(g,sd*10.58,0.58,pz,0.06,1.02,0.07,M.wood,{shadow:false});
+  [-1.35,1.75,4.55,7.35].forEach(function(pz){
+   box(g,sd*10.58,2.8,pz,0.24,5.6,0.44,M.plaster,{shadow:false});
+   box(g,sd*10.54,5.28,pz,0.3,0.24,0.64,M.woodDark,{shadow:false});
+   box(g,sd*10.54,0.24,pz,0.3,0.48,0.64,M.concrete,{shadow:false});});
+  /* 側牆暖光窗：凹入窗洞、實體窗框與窗格 */
+  [0.4,3.2,5.9].forEach(function(wz){
+   box(g,sd*10.72,3.12,wz,0.1,2.62,1.62,M.dark,{shadow:false});
+   plane(g,sd*10.66,3.12,wz,1.34,2.34,M.glassWarm,
+    {ry:sd>0?-Math.PI/2:Math.PI/2});
+   [-0.76,0.76].forEach(function(dz){
+    box(g,sd*10.6,3.12,wz+dz,0.18,2.62,0.16,M.woodDark,{shadow:false});});
+   box(g,sd*10.6,4.48,wz,0.18,0.16,1.68,M.woodDark,{shadow:false});
+   box(g,sd*10.56,1.78,wz,0.3,0.14,1.82,M.concrete,{shadow:false});
+   box(g,sd*10.62,3.12,wz,0.08,2.34,0.07,M.woodDark,{shadow:false});
+   [2.42,3.12,3.82].forEach(function(wy){
+    box(g,sd*10.62,wy,wz,0.08,0.07,1.34,M.woodDark,{shadow:false});});
+   var arch=new THREE.Mesh(new THREE.TorusGeometry(0.76,0.07,8,24,Math.PI),
+    M.woodDark);
+   arch.position.set(sd*10.58,4.48,wz);arch.rotation.y=Math.PI/2;
+   arch.castShadow=false;g.add(arch);});
+ });
+ /* 隔牆：中央 4m 拱門，兩側各兩扇真窗——牆體真的開洞，
+    木窗框、窗格與透明玻璃，站在大廳能看見月台與紅色列車 */
+ (function(){
+  var glassMat=new THREE.MeshStandardMaterial({color:0xbdd2d8,
+   transparent:true,opacity:0.16,roughness:0.08,metalness:0.12,
+   emissive:0x2a3438,emissiveIntensity:0.35,side:THREE.DoubleSide,
+   depthWrite:false});
+  var winCenters=[-8.6,-4.6,4.6,8.6],winW=1.8,winB=1.2,winT=3.55;
+  [[-11,-2],[2,11]].forEach(function(seg){
+   var cx=(seg[0]+seg[1])/2,w=seg[1]-seg[0];
+   box(g,cx,winB/2,-2,w,winB,0.7,M.brick,{shadow:false});
+   box(g,cx,(winT+5.6)/2,-2,w,5.6-winT,0.7,M.brick,{shadow:false});
+   var wins=winCenters.filter(function(x){return x>seg[0]&&x<seg[1];});
+   var edges=[seg[0]];
+   wins.forEach(function(x){edges.push(x-winW/2,x+winW/2);});
+   edges.push(seg[1]);
+   for(var ei=0;ei<edges.length;ei+=2){
+    var pw=edges[ei+1]-edges[ei];
+    if(pw>0.02)box(g,(edges[ei]+edges[ei+1])/2,(winB+winT)/2,-2,
+     pw,winT-winB,0.7,M.brick,{shadow:false});}
+   addCol(Z,cx,-2,w/2,0.38,5.6);
+  });
+  /* 護牆、腰線、踢腳、簷口（大廳與月台兩側） */
+  [-1.58,-2.42].forEach(function(fz){
+   box(g,-6.5,0.58,fz,9,1.16,0.14,M.woodDark,{shadow:false});
+   box(g,6.5,0.58,fz,9,1.16,0.14,M.woodDark,{shadow:false});
+   box(g,-6.5,1.2,fz+(fz>-2?0.04:-0.04),9,0.09,0.1,M.brassDark,{shadow:false});
+   box(g,6.5,1.2,fz+(fz>-2?0.04:-0.04),9,0.09,0.1,M.brassDark,{shadow:false});
+   box(g,-6.5,0.09,fz+(fz>-2?0.05:-0.05),9,0.18,0.16,M.dark,{shadow:false});
+   box(g,6.5,0.09,fz+(fz>-2?0.05:-0.05),9,0.18,0.16,M.dark,{shadow:false});
+   box(g,-6.5,5.08,fz,9,1.04,0.14,M.plaster,{shadow:false});
+   box(g,6.5,5.08,fz,9,1.04,0.14,M.plaster,{shadow:false});
+   box(g,-6.5,4.52,fz+(fz>-2?0.04:-0.04),9,0.1,0.1,M.brassDark,{shadow:false});
+   box(g,6.5,4.52,fz+(fz>-2?0.04:-0.04),9,0.1,0.1,M.brassDark,{shadow:false});
+   for(var sx=-10.6;sx<=10.61;sx+=1.1){
+    if(Math.abs(sx)<2.2)continue;
+    box(g,sx,0.58,fz+(fz>-2?0.08:-0.08),0.07,1.02,0.06,M.wood,{shadow:false});}
+  });
+  /* 壁柱與壁燈 */
+  [-10.55,-6.6,-2.55,2.55,6.6,10.55].forEach(function(px){
+   box(g,px,2.8,-1.54,0.44,5.6,0.24,M.plaster,{shadow:false});
+   box(g,px,5.28,-1.5,0.64,0.24,0.32,M.woodDark,{shadow:false});
+   box(g,px,0.24,-1.5,0.64,0.48,0.32,M.concrete,{shadow:false});
+   box(g,px,2.8,-2.46,0.44,5.6,0.24,M.plaster,{shadow:false});});
+  wallSconce(g,-6.6,2.9,-1.38,0);
+  wallSconce(g,6.6,2.9,-1.38,0);
+  /* 真窗：窗框、窗台、窗格、拱形窗楣與透明玻璃 */
+  winCenters.forEach(function(wx){
+   var wy=(winB+winT)/2,wh=winT-winB;
+   [-0.98,0.98].forEach(function(dx){
+    box(g,wx+dx,wy,-2,0.18,wh+0.24,0.94,M.woodDark,{shadow:false});
+    box(g,wx+dx*0.9,wy,-2,0.06,wh,0.8,M.brassDark,{shadow:false});});
+   box(g,wx,winT+0.09,-2,2.14,0.18,0.94,M.woodDark,{shadow:false});
+   box(g,wx,winB-0.07,-2,2.3,0.15,1.08,M.concrete,{shadow:false});
+   box(g,wx,winB-0.22,-1.58,2.02,0.16,0.14,M.woodDark,{shadow:false});
+   box(g,wx,winB-0.22,-2.42,2.02,0.16,0.14,M.woodDark,{shadow:false});
+   var glass=plane(g,wx,wy,-2,winW,wh,glassMat,{});
+   glass.renderOrder=3;glass.castShadow=false;
+   box(g,wx,wy,-2,0.08,wh,0.12,M.woodDark,{shadow:false});
+   [winB+0.58,wy,winT-0.58].forEach(function(my){
+    box(g,wx,my,-2,winW,0.08,0.12,M.woodDark,{shadow:false});});
+   [-1.54,-2.46].forEach(function(az){
+    var arch=new THREE.Mesh(new THREE.TorusGeometry(0.98,0.075,8,28,Math.PI),
+     M.woodDark);
+    arch.position.set(wx,winT+0.16,az);arch.castShadow=false;g.add(arch);});
+   var streak=plane(g,wx-0.38,wy,-1.96,0.26,wh*0.82,
+    new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,
+     opacity:0.09,depthWrite:false,side:THREE.DoubleSide}),{});
+   streak.rotation.z=-0.42;streak.renderOrder=4;
+  });
+ })();
+ box(g,0,4.75,-2,4.4,1.7,0.7,M.brick,{shadow:false});
+ box(g,0,3.92,-1.6,4.4,0.16,0.12,M.brassDark,{shadow:false});
+ box(g,0,3.92,-2.4,4.4,0.16,0.12,M.brassDark,{shadow:false});
+ [-2.2,2.2].forEach(function(px){
+  box(g,px,1.95,-2,0.42,3.9,0.86,M.plaster,{col:Z,wx:px,wz:-2,top:3.9});
+  box(g,px,3.98,-2,0.58,0.22,0.98,M.woodDark,{shadow:false});
+  box(g,px,0.16,-2,0.58,0.32,0.98,M.concrete,{shadow:false});});
+ signMesh(g,0,4.55,-1.58,3.7,0.62,"月台","PLATFORM",0);
+ signMesh(g,0,4.55,-2.42,3.7,0.62,"紅色列車","THE LAST TRAIN",Math.PI);
+ /* 遠牆與拱窗：組隊頁紅色列車背景的深度 */
+ box(g,0,3.4,-19.6,46.8,6.8,0.8,M.brick,{col:Z,wx:0,wz:-19.6,top:6.8});
+ box(g,0,6.62,-19.14,46,0.24,0.18,M.brassDark,{shadow:false});
+ box(g,0,0.55,-19.14,46,1.1,0.14,M.woodDark,{shadow:false});
+ [-16,-8,0,8,16].forEach(function(wx){
+  plane(g,wx,3.75,-19.16,2.2,3.5,M.glassWarm,{});
+  box(g,wx,3.75,-19.1,0.1,3.65,0.08,M.woodDark,{shadow:false});
+  box(g,wx,5.55,-19.1,2.45,0.14,0.08,M.woodDark,{shadow:false});
+  box(g,wx,1.95,-19.1,2.45,0.14,0.08,M.woodDark,{shadow:false});});
+ signMesh(g,0,6.05,-19.12,8.4,0.72,"怪奇通勤","ODD COMMUTE",0);
+ /* 玻璃穹頂只罩小大廳與中央月台，列車兩端保持開闊 */
+ glassVault(g,-11,8.05,5.6,7.85,22.6);
+ [-10.7,10.7].forEach(function(cx){
+  ironColumn(g,cx,-9.9,Z,5.6);ironColumn(g,cx,-2.7,Z,5.6);});
+ box(g,0,5.48,-9.9,21.8,0.22,0.3,M.iron,{shadow:false});
+ /* 燈光：大廳三盞、月台三盞、月台兩端燈柱 */
+ [-6,0,6].forEach(function(lx){hangingLamp(g,lx,4.25,2.7,{zone:Z,intensity:1.0,range:16});});
+ [-6,0,6].forEach(function(lx){hangingLamp(g,lx,4.45,-6.3,{zone:Z,intensity:1.05,range:17});});
+ makeLamp(g,-15.5,-6.2,{zone:Z,intensity:0.85,range:15});
+ makeLamp(g,15.5,-6.2,{zone:Z,intensity:0.85,range:15});
+ /* 四個功能點 */
+ function shopBay(cx,title,sub){
+  box(g,cx,1.72,7.72,4.75,3.45,0.18,M.woodDark,{shadow:false});
+  [-2.32,2.32].forEach(function(dx){
+   box(g,cx+dx,1.72,7.05,0.16,3.45,1.45,M.woodDark,{shadow:false});});
+  var awn=box(g,cx,3.12,6.58,4.85,0.1,1.35,M.redCloth,{shadow:false});
+  awn.rotation.x=-0.3;
+  for(var ai=0;ai<9;ai++)
+   sph(g,cx-2.16+ai*0.54,2.94,5.98,0.16,M.redCloth,{seg:8,shadow:false});
+  signMesh(g,cx,3.72,7.58,4.15,0.68,title,sub,Math.PI);
+  /* 櫃台 */
+  box(g,cx,0.52,6.55,4.45,1.04,0.95,M.woodDark,{col:Z,wx:cx,wz:6.85,top:1.15});
+  box(g,cx,1.1,6.55,4.65,0.12,1.08,M.wood,{shadow:false});
+  box(g,cx,0.58,6.05,4.2,0.72,0.06,M.wood,{shadow:false});
+  for(var pi=0;pi<5;pi++)
+   box(g,cx-1.72+pi*0.86,0.58,6.01,0.08,0.78,0.05,M.brassDark,{shadow:false});
+  addCol(Z,cx,7.35,2.35,0.45,3.45);
+  var glow=glowSprite(0xffc478,3.6,0.28);
+  glow.position.set(cx,2.15,6.75);g.add(glow);
+ }
+ /* 衣服商店：衣架上掛六色外套 */
+ shopBay(-8.25,"衣服商店","CLOTHES");
+ cyl(g,-8.25,2.48,7.28,0.035,0.035,3.7,M.brass,{rz:Math.PI/2,seg:8,shadow:false});
+ [-10.05,-6.45].forEach(function(px){
+  cyl(g,px,1.75,7.28,0.04,0.04,1.5,M.iron,{seg:8,shadow:false});});
+ OUTFITS.forEach(function(o,i){
+  var cx=-9.75+i*0.6,cm=mat(o.coat,0.96,0);
+  cyl(g,cx,2.42,7.28,0.018,0.018,0.16,M.steel,{seg:6,shadow:false});
+  frustum(g,cx,1.82,7.28,0.4,0.52,0.2,0.27,1.08,cm,{});
+  sph(g,cx,2.42,7.28,0.17,mat(o.hood,0.96,0),{seg:10,sx:1.15,sy:0.9,sz:0.85});
+  var sl=box(g,cx-0.27,1.86,7.28,0.13,0.72,0.18,cm,{shadow:false});sl.rotation.z=0.18;
+  var sr=box(g,cx+0.27,1.86,7.28,0.13,0.72,0.18,cm,{shadow:false});sr.rotation.z=-0.18;
+  box(g,cx,2.18,7.12,0.34,0.16,0.08,mat(o.scarf,0.96,0),{shadow:false});});
+ [-9.35,-7.15].forEach(function(cx,i){
+  for(var fi=0;fi<3;fi++)
+   box(g,cx,1.24+fi*0.13,6.55,0.72,0.11,0.5,
+    mat(OUTFITS[(i*3+fi)%OUTFITS.length].coat,0.96,0),{shadow:false});});
+ /* 道具商店：電池與醫療包貨架 */
+ shopBay(-2.75,"道具商店","ITEMS");
+ [1.55,2.15,2.72].forEach(function(sy){
+  box(g,-2.75,sy,7.38,3.9,0.08,0.55,M.wood,{shadow:false});});
+ for(var bi=0;bi<6;bi++){
+  var bx=-4.25+bi*0.6;
+  cyl(g,bx,1.82,7.36,0.13,0.13,0.46,mat(0x2e6b4a,0.55,0.25),{seg:12,shadow:false});
+  cyl(g,bx,2.09,7.36,0.07,0.07,0.09,M.brass,{seg:10,shadow:false});
+  box(g,bx,1.82,7.21,0.16,0.24,0.03,mat(0xd8e8b0,0.7,0,null,0x5a7a2a,0.55),{shadow:false});}
+ for(var mi=0;mi<4;mi++){
+  var mx=-4.15+mi*0.93;
+  box(g,mx,2.42,7.36,0.68,0.46,0.42,M.white,{shadow:false});
+  box(g,mx,2.42,7.13,0.34,0.11,0.035,mat(0xb03030,0.8,0),{shadow:false});
+  box(g,mx,2.42,7.13,0.11,0.34,0.035,mat(0xb03030,0.8,0),{shadow:false});}
+ for(var ci=0;ci<5;ci++)
+  box(g,-4.3+ci*0.78,1.34,6.55,0.5,0.34,0.42,
+   ci%2?mat(0x2e6b4a,0.8,0):M.white,{shadow:false});
+ /* 升級商店：工作台、燈具、齒輪與工具 */
+ shopBay(2.75,"升級商店","UPGRADES");
+ box(g,2.75,1.42,7.35,3.9,0.14,0.72,M.wood,{shadow:false});
+ [-0.95,0.95].forEach(function(dx){
+  box(g,2.75+dx,1.95,7.5,0.12,1.15,0.12,M.iron,{shadow:false});});
+ box(g,2.75,2.55,7.5,2.15,0.12,0.12,M.iron,{shadow:false});
+ [1.65,2.75,3.85].forEach(function(lx,i){
+  cyl(g,lx,2.32,7.42,0.025,0.025,0.42,M.iron,{seg:6,shadow:false});
+  cyl(g,lx,2.08,7.42,0.09,0.24,0.24,M.brassDark,{seg:14,shadow:false});
+  sph(g,lx,1.94,7.42,0.1,M.lampGlow,{seg:10,shadow:false});});
+ var gear=new THREE.Mesh(new THREE.TorusGeometry(0.42,0.11,8,24),M.brassDark);
+ gear.position.set(1.55,2.05,7.48);g.add(gear);
+ for(var gi=0;gi<8;gi++){
+  var ga=gi/8*Math.PI*2;
+  var tooth=box(g,1.55+Math.cos(ga)*0.52,2.05+Math.sin(ga)*0.52,7.48,
+   0.16,0.16,0.14,M.brassDark,{shadow:false});
+  tooth.rotation.z=ga;}
+ for(var ti=0;ti<5;ti++){
+  var tool=box(g,2.35+ti*0.42,1.62,7.28,0.07,0.62,0.07,
+   ti%2?M.steel:M.brass,{shadow:false});
+  tool.rotation.z=-0.35+ti*0.16;}
+ box(g,3.9,1.72,7.3,0.72,0.42,0.48,M.metal,{shadow:false});
+ cyl(g,3.9,2.02,7.3,0.16,0.16,0.2,M.iron,{seg:12,shadow:false});
+ /* 任務公告：路線圖、公告紙與圖釘 */
+ shopBay(8.25,"任務公告","MISSIONS");
+ box(g,8.25,2.12,7.55,3.95,1.75,0.12,mat(0x6b4a30,0.95,0),{shadow:false});
+ plane(g,8.25,2.12,7.47,3.7,1.52,
+  new THREE.MeshStandardMaterial({map:TEX.routeMap,roughness:0.92}),{ry:Math.PI});
+ [[6.85,2.55],[7.65,1.72],[8.85,2.5],[9.65,1.78]].forEach(function(pp,i){
+  var paper=plane(g,pp[0],pp[1],7.42,0.58,0.72,M.paper,{ry:Math.PI});
+  paper.rotation.z=(i%2?1:-1)*0.07;
+  sph(g,pp[0],pp[1]+0.3,7.38,0.045,mat(0xb03030,0.6,0.2),{seg:8,shadow:false});});
+ for(var ni=0;ni<4;ni++)
+  box(g,6.95+ni*0.86,1.32,6.55,0.58,0.08,0.42,M.paper,{shadow:false});
+ /* 紅色列車（獨立於場景，出發/到站切換車站顯隱都不會消失） */
+ stationRefs.train=buildTrain(scene,0,-0.92,-12.6,1,Z);
+ TRAIN=stationRefs.train;
+}
+
+/* ---------- 舊中央車站（已由小車站取代，不再建置） ---------- */
 var stationRefs={};
 function buildStation(){
  var g=new THREE.Group();scene.add(g);stationRefs.group=g;
@@ -4495,34 +4870,6 @@ function buildCarriage(){
 /* ---------- 異常區域：廢棄車站 ---------- */
 var EXP_OX=400;
 var expRefs={};
-var LOOT_TYPES={
- scrap:{name:"廢鐵",value:12,color:0x8a8f96},
- parts:{name:"機械零件",value:22,color:0xc39a4a},
- copper:{name:"銅線束",value:30,color:0xb87333},
- doc:{name:"舊文件",value:38,color:0xd8c8a2},
- relic:{name:"異常遺物",value:85,color:0x9a6ad8},
- sample:{name:"模仿者樣本",value:95,color:0xe03a5a},
- fuse:{name:"保險絲",value:0,color:0xffd24a},
- battery:{name:"電池",value:0,color:0x7dd87d},
- medkit:{name:"醫療包",value:0,color:0xe8e2d2}
-};
-var LOOT_SPOTS=[
- {id:"fuse",type:"fuse",x:-24,z:0.8,y:0.95,always:true},
- {id:"relic",type:"relic",x:-13,z:-21,y:1.05,always:true},
- {id:"bat1",type:"battery",x:-26,z:-20,y:0.55,always:true},
- {id:"med1",type:"medkit",x:3,z:-4.5,y:0.85,always:true},
- {id:"l1",type:"scrap",x:-14,z:8,y:0.75},{id:"l2",type:"parts",x:14,z:10,y:0.75},
- {id:"l3",type:"scrap",x:-11,z:-7,y:0.55},{id:"l4",type:"doc",x:5.5,z:-10.2,y:0.88},
- {id:"l5",type:"copper",x:11,z:-4,y:0.6},{id:"l6",type:"parts",x:13.5,z:-20,y:0.8},
- {id:"l7",type:"scrap",x:6,z:-21,y:0.75},{id:"l8",type:"doc",x:-6,z:-22.5,y:0.9},
- {id:"l9",type:"copper",x:-25.5,z:2.6,y:0.6},{id:"l10",type:"parts",x:25,z:-13.5,y:0.85},
- {id:"l11",type:"relic",x:27.5,z:-6,y:0.7},{id:"l12",type:"scrap",x:22,z:6,y:0.7},
- {id:"l13",type:"parts",x:-22,z:12,y:0.7},{id:"l14",type:"doc",x:-13.5,z:-3.8,y:0.85},
- {id:"l15",type:"copper",x:0,z:-18,y:0.9},{id:"l16",type:"scrap",x:9,z:4,y:0.65},
- {id:"l17",type:"parts",x:-5,z:-15,y:0.8},{id:"l18",type:"battery",x:12.5,z:-10.5,y:0.6},
- {id:"l19",type:"medkit",x:-9,z:-19,y:0.8},{id:"l20",type:"copper",x:24,z:-20,y:0.65},
- {id:"l21",type:"scrap",x:-28,z:-12,y:0.6},{id:"l22",type:"doc",x:15,z:-6,y:0.88}
-];
 /* 模仿者路徑圖（local 座標） */
 var WAYPOINTS=[
  {n:"platform",x:8.6,z:15.5},{n:"yardS",x:0,z:10},{n:"yardW",x:-14,z:6},
@@ -6723,49 +7070,49 @@ function animateMonster(m,dt){
 /* ---------- 12 關設定：各自獨立的建築語言/空間/家具/照明/音效 ---------- */
 var LEVELS=[
 {id:"garden1",en:"HEDGE GARDEN I",zh:"後花園迷宮・一",diff:1,topo:"maze",W:39,D:39,fh:4.2,floors:1,basement:false,
- theme:"garden",quota:120,docs:1,timer:420,mimic:true,amb:"echo",
+ theme:"garden",reward:120,timer:420,mimic:true,amb:"echo",
  pal:{wall:0x3d6032,wallIn:0x4a703c,floor:0x5a5a4c,trim:0x8a9a6a,accent:0x2a3a5c,ceil:0x1a2233},
  light:{c:0xbdd2ff,flicker:0.15},hall:"樹籬入口",
  maze:{n:13,cell:3.0,seed:101,loops:6,pairs:0},
- obj:"穿過樹籬迷宮，找到出口拉桿與紀錄",rooms:{0:["後花園迷宮"]}},
+ obj:"穿過樹籬迷宮，走到終點拿錢",rooms:{0:["後花園迷宮"]}},
 {id:"garden2",en:"HEDGE GARDEN II",zh:"後花園迷宮・二",diff:2,topo:"maze",W:45,D:45,fh:4.2,floors:1,basement:false,
- theme:"garden",quota:160,docs:2,timer:450,mimic:true,amb:"echo",
+ theme:"garden",reward:170,timer:450,mimic:true,amb:"echo",
  pal:{wall:0x37582e,wallIn:0x446838,floor:0x545448,trim:0x7d8f60,accent:0x24324e,ceil:0x161e2e},
  light:{c:0xaec6f2,flicker:0.2},hall:"樹籬入口",
  maze:{n:15,cell:3.0,seed:202,loops:5,pairs:0},
  obj:"霧裡的樹籬更深了，靠噴泉與雕像辨向",rooms:{0:["後花園迷宮"]}},
 {id:"corridor1",en:"CORRIDOR MAZE I",zh:"走廊迷宮・一",diff:3,topo:"maze",W:51,D:51,fh:4.2,floors:1,basement:false,
- theme:"corridor",quota:200,docs:2,timer:480,mimic:true,amb:"clock",
+ theme:"corridor",reward:230,timer:480,mimic:true,amb:"clock",
  pal:{wall:0x8a7a68,wallIn:0x9a8a76,floor:0x5c4632,trim:0xc39a4a,accent:0x57101a,ceil:0x4a3c30},
  light:{c:0xffb85c,flicker:0.35},hall:"走廊入口",
  maze:{n:17,cell:3.0,seed:303,loops:5,pairs:0},
- obj:"無盡走廊與畫框，找出口拉桿與紀錄",rooms:{0:["走廊迷宮"]}},
+ obj:"無盡走廊與畫框，走到終點拿錢",rooms:{0:["走廊迷宮"]}},
 {id:"corridor2",en:"CORRIDOR MAZE II",zh:"走廊迷宮・二",diff:4.5,topo:"maze",W:57,D:57,fh:4.2,floors:1,basement:false,
- theme:"corridor",quota:240,docs:3,timer:510,mimic:true,amb:"clock",
+ theme:"corridor",reward:300,timer:510,mimic:true,amb:"clock",
  pal:{wall:0x7d6c5c,wallIn:0x8d7c68,floor:0x543e2c,trim:0xb8903f,accent:0x4a0e16,ceil:0x40342a},
  light:{c:0xffa84e,flicker:0.45},hall:"走廊入口",
  maze:{n:19,cell:3.0,seed:404,loops:4,pairs:0},
  obj:"畫框裡的人好像換了位置，別回頭太久",rooms:{0:["走廊迷宮"]}},
 {id:"sewer1",en:"SEWER MAZE I",zh:"下水道迷宮・一",diff:6,topo:"maze",W:66,D:66,fh:4.2,floors:1,basement:false,
- theme:"sewer",quota:290,docs:3,timer:540,mimic:true,amb:"chains",
+ theme:"sewer",reward:390,timer:540,mimic:true,amb:"chains",
  pal:{wall:0x4a5548,wallIn:0x5a6858,floor:0x3c4440,trim:0x6a7a68,accent:0x1e3a2a,ceil:0x2a322c},
  light:{c:0x8fe8a8,flicker:0.6},hall:"下水道入口",
  maze:{n:15,cell:4.4,seed:505,loops:4,pairs:0},
- obj:"圓管與水聲之間，找出口拉桿與紀錄",rooms:{0:["下水道迷宮"]}},
+ obj:"圓管與水聲之間，走到終點拿錢",rooms:{0:["下水道迷宮"]}},
 {id:"sewer2",en:"SEWER MAZE II",zh:"下水道迷宮・二",diff:7,topo:"maze",W:75,D:75,fh:4.2,floors:1,basement:false,
- theme:"sewer",quota:340,docs:3,timer:570,mimic:true,amb:"chains",
+ theme:"sewer",reward:480,timer:570,mimic:true,amb:"chains",
  pal:{wall:0x42503f,wallIn:0x52624e,floor:0x363e3a,trim:0x5f705c,accent:0x18301f,ceil:0x242c26},
  light:{c:0x7dde96,flicker:0.75},hall:"下水道入口",
  maze:{n:17,cell:4.4,seed:606,loops:3,pairs:0},
  obj:"水裡的倒影比你慢半拍，繼續走",rooms:{0:["下水道迷宮"]}},
 {id:"mech1",en:"MECHANICAL MAZE I",zh:"機械迷宮・一",diff:8.5,topo:"maze",W:75,D:75,fh:4.2,floors:1,basement:false,
- theme:"mech",quota:400,docs:4,timer:600,mimic:true,amb:"machine",
+ theme:"mech",reward:600,timer:600,mimic:true,amb:"machine",
  pal:{wall:0x5c5348,wallIn:0x6e6455,floor:0x454038,trim:0xb87333,accent:0x6e2c16,ceil:0x322c28},
  light:{c:0xff9a3c,flicker:0.4},hall:"機械入口",
  maze:{n:25,cell:3.0,seed:707,loops:4,pairs:6,wallEvery:10},
  obj:"牆會移動——去程的路，回程可能不見",rooms:{0:["機械迷宮"]}},
 {id:"mech2",en:"MECHANICAL MAZE II",zh:"機械迷宮・二",diff:10,topo:"maze",W:75,D:75,fh:4.2,floors:1,basement:false,
- theme:"mech",quota:470,docs:4,timer:630,mimic:true,amb:"machine",
+ theme:"mech",reward:750,timer:630,mimic:true,amb:"machine",
  pal:{wall:0x524a40,wallIn:0x62584c,floor:0x3e3933,trim:0xc47a38,accent:0x5e2412,ceil:0x2b2622},
  light:{c:0xff8a2e,flicker:0.55},hall:"機械入口",
  maze:{n:25,cell:3.0,seed:808,loops:2,pairs:9,wallEvery:8.5},
@@ -7129,7 +7476,7 @@ function mergeWorldStatic(){
  Object.keys(doors).forEach(function(id){
   if(!doors[id].lvl&&doors[id].group)skipStation.add(doors[id].group);});
  mergeStaticChunked(stationRefs.group,skipStation);
- mergeStaticChunked(stationRefs.extras,null);
+ if(stationRefs.extras)mergeStaticChunked(stationRefs.extras,null);
  mergeStaticChunked(expRefs.group,null);
  var skipCar=new Set();
  trainDoors.forEach(function(d){if(d.panel)skipCar.add(d.panel);});
@@ -7149,18 +7496,6 @@ function mergeWorldStatic(){
  Object.keys(doors).forEach(function(id){
   if(!doors[id].lvl&&doors[id].pivot)mergeChildren(doors[id].pivot);});
 }
-function prebuildLootMeshes(){
- LOOT_SPOTS.forEach(function(spot){
-  if(lootItems[spot.id])return;
-  var mesh=buildLootMesh(spot.type);
-  mesh.position.set(EXP_OX+spot.x,spot.y,spot.z);
-  mesh.visible=false;
-  scene.add(mesh);
-  lootItems[spot.id]={spot:spot,mesh:mesh,taken:false,active:false,
-   baseY:spot.y,lvl:!!spot.lvl};
- });
-}
-
 function disposeLevel(){
  _eventSpot.intensity=0;
  /* 招牌/海報貼圖釋放 GPU 端，且快取設上限淘汰最舊的：
@@ -7186,11 +7521,6 @@ function disposeLevel(){
  lampLights=lampLights.filter(function(L){return !L.lvl});
  interactables=interactables.filter(function(it){return !it.lvl});
  Object.keys(doors).forEach(function(id){if(doors[id].lvl)delete doors[id]});
- Object.keys(lootItems).forEach(function(id){
-  if(lootItems[id].lvl){
-   scene.remove(lootItems[id].mesh);
-   disposeObject(lootItems[id].mesh);
-   delete lootItems[id];}});
  LVL.mons.forEach(function(m){
   if(m.refs){scene.remove(m.refs.group);disposeObject(m.refs.group);}});
  LVL.mons=[];LVL.slabs=[];LVL.ramps=[];LVL.ceilings=[];LVL.floorGroups=[];
@@ -8486,7 +8816,7 @@ function buildLevel(idx){
  _buildingLevel=true;
  var _bt0=performance.now();
  markAction("建置迷宮 "+LEVELS[idx].zh);
- disposeLevel();LVL.gateId=null;LVL.maze=null;LVL.mazeExitDone=false;LVL.mazeRewardDone=false;
+ disposeLevel();LVL.gateId=null;LVL.maze=null;LVL.mazeExitDone=false;
  var cfg=LEVELS[idx];LVL.idx=idx;LVL.cfg=cfg;LVL.fh=cfg.fh;
  var mzCfg=cfg.maze,n=mzCfg.n,cell=mzCfg.cell,theme=cfg.theme;
  var rng=seededRng(mzCfg.seed*7919+idx*131+7);
@@ -9216,7 +9546,7 @@ function buildLevel(idx){
  var exX=cx(mz.exit[1]),exZ=cz(mz.exit[0]);
  var _signY=theme==="sewer"?2.62:3.62;
  box(fg,exX,_signY,exZ-0.8,theme==="sewer"?2.3:3.0,0.68,0.09,darkWoodM,{shadow:false});
- signMesh(fg,exX,_signY,exZ-0.74,theme==="sewer"?2.15:2.85,0.55,"迷宮終點","MAZE GOAL · 獎勵",
+ signMesh(fg,exX,_signY,exZ-0.74,theme==="sewer"?2.15:2.85,0.55,"迷宮終點","MAZE GOAL · ◉ "+cfg.reward,
   0,"#14281c","#9ad8a8");
  /* v11 終點祭壇：發光拱門＋寶箱台座（主題化），到達領獎＋拉桿撤離 */
  (function(){
@@ -9276,34 +9606,10 @@ function buildLevel(idx){
  registerLamp(exAnchor,0xffe2a0,1.5,14,1.8,0.05,null,"expedition",exGlow,true,1.6);
  var exCol=addCol("expedition",EXP_OX+exX,exZ,0.42,0.42,1.6,0);exCol.lvl=true;
  interactables.push({zone:"expedition",x:EXP_OX+exX,z:exZ,r:2.2,lvl:true,
-  label:function(){return LVL.mazeExitDone?"終點已達成（循粉末回列車撤離）":"到達終點：領取獎勵並拉下出口拉桿"},
+  label:function(){return G.endpointPaid?"終點獎金已領取（循粉末回列車撤離）":
+   "走到迷宮終點：領取 ◉ "+cfg.reward},
   cond:function(){return G.phase==="expedition"},
-  act:function(){
-   if(LVL.mazeExitDone){toast("終點獎勵已領取——循粉末回月台走進列車撤離",3000);return;}
-   LVL.mazeExitDone=true;G.objectiveStage=3;G.danger=Math.min(100,G.danger+8);
-   /* 終點獎勵（一趟一次）：金幣依難度遞增＋稀有物資＋補給 */
-   var rewardMsg="";
-   if(!LVL.mazeRewardDone){
-    LVL.mazeRewardDone=true;
-    var coins=Math.round(60+cfg.diff*25);
-    S.money+=coins;
-    var rare=cfg.diff>=8?"collect":(cfg.diff>=5?"cameraR":"relic");
-    if(G.bag.length<bagCap()){G.bag.push(rare);
-     rewardMsg="◉ "+coins+"＋"+LOOT_TYPES[rare].name;}
-    else{var rv=LOOT_TYPES[rare].value;S.money+=rv;
-     rewardMsg="◉ "+(coins+rv)+"（背包已滿，"+LOOT_TYPES[rare].name+"折現）";}
-    var consKind=cfg.diff>=5?"medkit":"battery";
-    S.cons[consKind]++;rewardMsg+="＋"+(consKind==="medkit"?"醫療包":"電池");
-    save();
-    if(LVL._endBeam)LVL._endBeam.material.opacity=0.04;
-    if(LVL._endGlow)LVL._endGlow.material.opacity=0.15;
-   }
-   SFX.coin();SFX.evac();glitch(0.35);
-   subtitle("列車員","終點抵達！獎勵入袋——循著你的粉末回來，列車等你。",false);
-   toast("🏆 迷宮終點獎勵："+rewardMsg+"！循粉末回列車撤離",5200);
-   netSend({t:"event",ev:"mazeExit"});
-   updateObjective();updateHUD();
-  }});
+  act:function(){claimMazeEndpoint();}});
  /* 入口地圖牌 */
  /* v12 刪地圖黑板與孤桿：互動改掛入口門廊柱 */
  interactables.push({zone:"expedition",x:EXP_OX+cx(mz.start[1])-(cell/2+0.15),z:11.1,r:2.2,lvl:true,
@@ -9311,9 +9617,9 @@ function buildLevel(idx){
   cond:function(){return G.phase==="expedition"},
   act:function(){
    subtitle("地圖",cfg.zh+"："+n+"×"+n+" 格，出口在最深處（約 "+mz.pathLen+
-    " 步），終點祭壇有獎勵。死路有物資與紀錄，地標幫助辨向；腳下"+(LVL.powderColor||"藍色")+"粉末會記錄你的路線（每位玩家顏色不同），回程循粉找路。"+
+    " 步），走到終點祭壇可領 ◉ "+cfg.reward+"。地標幫助辨向；腳下"+(LVL.powderColor||"藍色")+"粉末會記錄你的路線（每位玩家顏色不同），回程循粉找路。"+
     (theme==="mech"?"牆會移動，去回程可能不同。":""),false);
-   toast(cfg.zh+" · "+cfg.obj+" · 紀錄 "+G.docsGot+"/"+G.docsNeed,4200);
+   toast(cfg.zh+" · 終點獎金 ◉ "+cfg.reward+" · 難度 "+cfg.diff+"/10",4200);
   }});
  /* --- 節點圖（怪物格網尋路） --- */
  var nodes=[],nodeGrid=[];
@@ -9336,43 +9642,12 @@ function buildLevel(idx){
   return nd3.kind==="maze"&&nd3.dist>6;});
  LVL.rooms=[{x1:-W2/2,x2:W2/2,z1:11-W2,z2:11,name:cfg.zh,f:0,y:0}];
  LVL.hallRect=null;LVL.hiddenRoom=null;LVL.panelPos=null;
- /* --- 搜刮：死路優先，紀錄在遠死路 --- */
- LOOT_SPOTS=[];
- var lootTypes={garden:["relic","copper","parts"],corridor:["relic","parts","copper"],
-  sewer:["parts","scrap","copper"],mech:["parts","copper","sample"]}[theme];
+ /* 死路只作迷宮地形資訊；不再生成可撿物資或紀錄 */
  var deadEnds=[];
  for(var dr=0;dr<n;dr++)for(var dc=0;dc<n;dc++)
   if(mazeNeighbors(mz,dr,dc,null).length===1&&!(dr===mz.start[0]&&dc===mz.start[1]))
    deadEnds.push([dr,dc,dist0[dr+","+dc]]);
- deadEnds.sort(function(a,b){return b[2]-a[2]});
  mz.deadEnds=deadEnds.length;
- var seq=0,usedCell={};usedCell[mz.start[0]+","+mz.start[1]]=1;usedCell[mz.exit[0]+","+mz.exit[1]]=1;
- function addMazeLoot(type,r3,c3,always,rec){
-  var key=r3+","+c3;if(usedCell[key])return;usedCell[key]=1;
-  LOOT_SPOTS.push({id:"mz"+cfg.id+"_"+(seq++),type:type,
-   x:cx(c3)+(rng()-0.5)*0.9,z:cz(r3)+(rng()-0.5)*0.9,y:0.06,
-   always:!!always,rec:!!rec,lvl:true});
- }
- var docSpots=deadEnds.filter(function(d){
-  return !(d[0]===mz.exit[0]&&d[1]===mz.exit[1]);});
- for(var di=0;di<cfg.docs&&di<docSpots.length;di++)
-  addMazeLoot("doc",docSpots[di][0],docSpots[di][1],true,true);
- G.docsNeed=cfg.docs;
- deadEnds.forEach(function(d){
-  if(rng()<0.85)addMazeLoot(lootTypes[Math.floor(rng()*lootTypes.length)],
-   d[0],d[1],d[2]>mz.pathLen*0.6,false);
- });
- for(var oi=0;oi<n*2;oi++){
-  var or2=Math.floor(rng()*n),oc2=Math.floor(rng()*n);
-  if(dist0[or2+","+oc2]>4)
-   addMazeLoot(lootTypes[Math.floor(rng()*lootTypes.length)],or2,oc2,false,false);
- }
- if(docSpots.length>cfg.docs){
-  addMazeLoot("medkit",docSpots[cfg.docs][0],docSpots[cfg.docs][1],true,false);
-  if(docSpots.length>cfg.docs+1)
-   addMazeLoot("battery",docSpots[cfg.docs+1][0],docSpots[cfg.docs+1][1],true,false);
- }
- /* v12 入口不放浮空物資（白塊），補給在迷宮死路 */
  /* 邊界配合迷宮尺寸 */
  ZONE_BOUNDS.expedition={minX:EXP_OX-W2/2-0.4,maxX:EXP_OX+W2/2+0.4,
   minZ:11-W2-0.4,maxZ:21.95};
@@ -9400,7 +9675,6 @@ function buildLevel(idx){
   var wp=new THREE.Vector3();o.getWorldPosition(wp);
   o.userData.wx=wp.x;o.userData.wz=wp.z;o.userData.wy=wp.y;
   return true;});
- prebuildLootMeshes();
  updateLightBudget();
  updateFloorCulling();
  _crashWrite({buildMs:Math.round(performance.now()-_bt0)});
@@ -10176,7 +10450,6 @@ function buildLevelBuilding(idx){ /* v10: 舊建築關卡保留但不使用 */
   var wp=new THREE.Vector3();o.getWorldPosition(wp);
   o.userData.wx=wp.x;o.userData.wz=wp.z;o.userData.wy=wp.y;
   return true;});
- prebuildLootMeshes();
  updateLightBudget();
  updateFloorCulling();
  /* 不在這裡 compile 全場景：行駛預載有專門的暖機任務，
@@ -13941,208 +14214,43 @@ function animateCharacter(refs, dt, speed, aim) {
   var bl = refs.blinkT < 0.12 ? Math.max(0.08, Math.abs(refs.blinkT - 0.06) / 0.06) : 1;
   if (refs.blinkT <= 0) refs.blinkT = rand(1.8, 4.5);
   refs.eyeL.scale.y = bl; refs.eyeR.scale.y = bl;
+  /* 倒地姿勢：整身向前倒下、雙臂攤開，等待隊友救援 */
+  refs.downed = lerp(refs.downed || 0, refs.downedTarget || 0, Math.min(1, dt * 5));
+  if (refs.downed > 0.001) {
+    var dk = refs.downed;
+    refs.modelRoot.rotation.x = 1.38 * dk;
+    refs.hips.position.y = 0.24 * dk;
+    refs.hips.position.z = -0.08 * dk;
+    refs.armL.sh.rotation.z = lerp(refs.armL.sh.rotation.z, 0.95, dk);
+    refs.armR.sh.rotation.z = lerp(refs.armR.sh.rotation.z, -0.95, dk);
+    refs.headG.rotation.x = lerp(refs.headG.rotation.x, -0.28, dk);
+  } else refs.modelRoot.rotation.x = 0;
   refs.dust.visible = refs.lightOn;
   if (refs.dust.visible) refs.dust.rotation.z += dt * 0.05;
 }
 
-/* ---------- 物品：種類 / 價值 / 重量 / 獨立 3D 外觀 ---------- */
-LOOT_TYPES={
- scrap:{name:"廢鐵",value:12,weight:1.8,color:0x8a8f96},
- tool:{name:"鐵製工具",value:26,weight:1.2,color:0x9aa0a6},
- radio:{name:"舊收音機",value:34,weight:1.6,color:0x7a5c3a},
- watch:{name:"手錶",value:46,weight:0.2,color:0xc8b088},
- lamp:{name:"老式燈具",value:38,weight:1.4,color:0xd8b878},
- camera:{name:"舊相機",value:58,weight:0.8,color:0x3a3a40},
- parts:{name:"電子零件",value:30,weight:0.5,color:0x3d7a52},
- book:{name:"舊書",value:24,weight:0.9,color:0x6e3a30},
- porcelain:{name:"瓷器",value:42,weight:0.7,color:0xd8dce2},
- decor:{name:"裝飾品",value:36,weight:0.6,color:0xa88a5a},
- clockA:{name:"古董時鐘",value:95,weight:2.6,color:0x8a6a3a},
- cameraR:{name:"稀有相機",value:110,weight:0.9,color:0xb08a4a},
- device:{name:"特殊電子設備",value:88,weight:1.8,color:0x4a6a72},
- collect:{name:"珍貴收藏",value:120,weight:0.5,color:0x9a6ad8},
- souvenir:{name:"車站紀念物",value:76,weight:0.7,color:0x8c2b26},
- copper:{name:"銅線束",value:30,weight:0.8,color:0xb87333},
- doc:{name:"舊文件",value:38,weight:0.3,color:0xd8c8a2},
- relic:{name:"異常遺物",value:85,weight:0.6,color:0x7a4ad8},
- sample:{name:"模仿者樣本",value:95,weight:0.4,color:0xe03a5a},
- fuse:{name:"保險絲",value:0,weight:0.2,color:0xffd24a},
- battery:{name:"電池",value:0,weight:0.3,color:0x7dd87d},
- medkit:{name:"醫療包",value:0,weight:0.6,color:0xe8e2d2}
-};
-var SPOT_REMAP={l1:"tool",l2:"radio",l3:"scrap",l4:"doc",l5:"copper",l6:"device",
- l7:"book",l8:"doc",l9:"copper",l10:"camera",l11:"collect",l12:"lamp",l13:"parts",
- l14:"souvenir",l15:"parts",l16:"watch",l17:"porcelain",l20:"decor",l21:"scrap",
- l22:"clockA"};
-LOOT_SPOTS.forEach(function(s){if(SPOT_REMAP[s.id])s.type=SPOT_REMAP[s.id]});
-function buildLootMesh(type){
- var g=new THREE.Group();
- var t=LOOT_TYPES[type]||LOOT_TYPES.scrap;
- var cm=mat(t.color,0.6,0.35);
- if(type==="radio"){
-  box(g,0,0.16,0,0.46,0.32,0.2,mat(0x6b4e30,0.8,0,TEX.wood));
-  cyl(g,-0.11,0.16,0.11,0.1,0.1,0.03,M.dark,{rx:Math.PI/2,seg:14});
-  cyl(g,0.13,0.22,0.11,0.055,0.055,0.03,M.brass,{rx:Math.PI/2,seg:12});
-  cyl(g,0.13,0.09,0.11,0.04,0.04,0.03,M.brassDark,{rx:Math.PI/2,seg:10});
-  var ant=cyl(g,0.18,0.48,-0.04,0.008,0.012,0.5,M.steel,{seg:6});ant.rotation.z=-0.5;
- }else if(type==="watch"){
-  var ring=new THREE.Mesh(new THREE.TorusGeometry(0.11,0.028,8,18),M.brass);
-  ring.position.y=0.14;ring.castShadow=true;g.add(ring);
-  cyl(g,0,0.14,0,0.1,0.1,0.035,M.paper,{rx:Math.PI/2,seg:16});
-  box(g,0,0.14,0.025,0.015,0.08,0.01,M.dark,{shadow:false});
-  var wh=box(g,0.03,0.11,0.025,0.07,0.014,0.01,M.dark,{shadow:false});wh.rotation.z=0.6;
-  box(g,0,0.3,0,0.07,0.12,0.03,M.leather);
-  box(g,0,-0.01,0,0.07,0.1,0.03,M.leather);
- }else if(type==="tool"){
-  var hd=box(g,0,0.06,0,0.44,0.05,0.09,M.steel);hd.rotation.y=0.4;
-  var jaw=new THREE.Mesh(new THREE.TorusGeometry(0.09,0.035,7,14,4.2),M.steel);
-  jaw.position.set(0.22,0.07,0.09);jaw.rotation.x=Math.PI/2;jaw.castShadow=true;g.add(jaw);
-  box(g,-0.2,0.08,-0.08,0.16,0.1,0.12,M.iron,{ry:0.4});
- }else if(type==="lamp"){
-  cyl(g,0,0.04,0,0.14,0.17,0.08,M.brassDark,{seg:12});
-  cyl(g,0,0.24,0,0.03,0.03,0.34,M.brass,{seg:8});
-  cyl(g,0,0.48,0,0.1,0.2,0.22,mat(0xd8c8a2,0.85,0),{seg:12});
-  sph(g,0,0.42,0,0.055,mat(0xffe2b0,0.4,0,null,0xffc478,1.2),{shadow:false});
- }else if(type==="camera"||type==="cameraR"){
-  var brass=type==="cameraR";
-  box(g,0,0.15,0,0.42,0.28,0.2,brass?M.brassDark:M.dark);
-  box(g,0,0.15,0.105,0.44,0.1,0.02,brass?M.brass:M.leather,{shadow:false});
-  cyl(g,0,0.15,0.17,brass?0.11:0.09,brass?0.12:0.1,0.14,M.iron,{rx:Math.PI/2,seg:14});
-  cyl(g,0,0.15,0.25,brass?0.085:0.065,brass?0.085:0.065,0.02,
-   mat(0x2c4a6b,0.15,0.6,null,0x16324a,0.8),{rx:Math.PI/2,seg:14});
-  box(g,-0.13,0.33,0,0.12,0.07,0.14,M.iron);
-  cyl(g,0.16,0.32,0,0.045,0.045,0.05,M.brass,{seg:10});
- }else if(type==="parts"){
-  box(g,0,0.05,0,0.42,0.04,0.3,mat(0x2e5c3e,0.6,0.2));
-  box(g,-0.1,0.1,0,0.16,0.06,0.12,M.dark);
-  box(g,0.12,0.09,0.06,0.1,0.05,0.08,M.dark);
-  cyl(g,0.14,0.12,-0.08,0.035,0.035,0.12,mat(0x2c4a8a,0.5,0.3),{seg:10});
-  cyl(g,-0.16,0.11,0.09,0.03,0.03,0.1,mat(0x8a2c2c,0.5,0.3),{seg:10});
-  for(var pi=0;pi<6;pi++)box(g,-0.18+pi*0.07,0.075,0.13,0.03,0.02,0.04,M.brass,{shadow:false});
- }else if(type==="book"){
-  box(g,0,0.07,0,0.34,0.13,0.46,cm);
-  box(g,0.02,0.075,0,0.32,0.1,0.43,M.paper);
-  box(g,-0.16,0.07,0,0.04,0.14,0.47,mat(0x4c2a22,0.85,0));
-  box(g,0,0.145,0,0.2,0.015,0.3,M.brass,{shadow:false});
- }else if(type==="porcelain"){
-  cyl(g,0,0.05,0,0.11,0.13,0.1,cm,{seg:14});
-  sph(g,0,0.24,0,0.17,cm,{sy:1.15,seg:14});
-  cyl(g,0,0.44,0,0.08,0.11,0.14,cm,{seg:14});
-  var band=new THREE.Mesh(new THREE.TorusGeometry(0.165,0.018,6,18),
-   mat(0x2c4a8a,0.5,0.2));
-  band.position.y=0.3;band.rotation.x=Math.PI/2;g.add(band);
- }else if(type==="decor"){
-  cyl(g,0,0.04,0,0.14,0.17,0.08,M.woodDark,{seg:12});
-  sph(g,0,0.26,0,0.14,cm,{sx:0.85,sy:1.05,sz:0.95,seg:10});
-  var bk=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.18,7),M.brass);
-  bk.position.set(0,0.3,0.16);bk.rotation.x=Math.PI/2+0.2;bk.castShadow=true;g.add(bk);
-  sph(g,-0.07,0.34,0.1,0.028,M.dark,{shadow:false});
-  sph(g,0.07,0.34,0.1,0.028,M.dark,{shadow:false});
- }else if(type==="clockA"){
-  box(g,0,0.3,0,0.4,0.6,0.2,mat(0x5c4028,0.8,0,TEX.wood));
-  cyl(g,0,0.62,0,0.2,0.2,0.2,mat(0x5c4028,0.8,0),{rx:Math.PI/2,seg:14});
-  cyl(g,0,0.44,0.11,0.15,0.15,0.03,M.paper,{rx:Math.PI/2,seg:18});
-  box(g,0,0.44,0.13,0.02,0.11,0.01,M.dark,{shadow:false});
-  box(g,0,0.16,0.11,0.2,0.26,0.02,mat(0x2c3844,0.25,0.4),{shadow:false});
-  cyl(g,0,0.13,0.12,0.05,0.05,0.03,M.brass,{rx:Math.PI/2,seg:12});
- }else if(type==="device"){
-  box(g,0,0.17,0,0.46,0.34,0.3,mat(0x3d4a4e,0.55,0.5,TEX.metal));
-  plane(g,-0.09,0.22,0.16,0.24,0.17,mat(0x7dd8a8,0.35,0,null,0x2e7a52,1.1));
-  cyl(g,0.14,0.26,0.16,0.045,0.045,0.04,M.brass,{rx:Math.PI/2,seg:10});
-  cyl(g,0.14,0.13,0.16,0.045,0.045,0.04,M.iron,{rx:Math.PI/2,seg:10});
-  sph(g,0.02,0.31,0.16,0.025,mat(0xff5a4a,0.4,0,null,0xcc2211,1.4),{shadow:false});
-  var ant2=cyl(g,-0.18,0.52,-0.08,0.008,0.012,0.42,M.steel,{seg:6});ant2.rotation.z=0.35;
- }else if(type==="collect"){
-  var gem=new THREE.Mesh(new THREE.OctahedronGeometry(0.17),
-   new THREE.MeshStandardMaterial({color:0x8a5ad8,roughness:0.15,metalness:0.3,
-    emissive:0x4a2a96,emissiveIntensity:0.9,flatShading:true}));
-  gem.position.y=0.3;gem.castShadow=true;g.add(gem);
-  cyl(g,0,0.05,0,0.15,0.19,0.1,M.brassDark,{seg:10});
-  cyl(g,0,0.14,0,0.04,0.06,0.1,M.brass,{seg:8});
-  var gg=glowSprite(0x9a6ad8,0.85,0.55);gg.position.y=0.3;g.add(gg);
- }else if(type==="souvenir"){
-  box(g,0,0.05,0,0.56,0.07,0.24,M.woodDark);
-  cyl(g,-0.12,0.2,0,0.09,0.09,0.3,M.trainRed,{rz:Math.PI/2,seg:12});
-  box(g,0.12,0.24,0,0.18,0.3,0.22,M.trainRed);
-  cyl(g,-0.24,0.36,0,0.035,0.025,0.14,M.iron,{seg:8});
-  [-0.18,0,0.16].forEach(function(wx){
-   cyl(g,wx,0.1,0.11,0.06,0.06,0.03,M.iron,{rx:Math.PI/2,seg:10});
-   cyl(g,wx,0.1,-0.11,0.06,0.06,0.03,M.iron,{rx:Math.PI/2,seg:10});});
- }else if(type==="copper"){
-  for(var ci=0;ci<4;ci++){
-   var coil=new THREE.Mesh(new THREE.TorusGeometry(0.15-ci*0.012,0.032,7,18),
-    mat(0xb87333,0.42,0.8));
-   coil.position.y=0.06+ci*0.062;coil.rotation.x=Math.PI/2;
-   coil.castShadow=true;g.add(coil);}
- }else if(type==="doc"){
-  for(var di=0;di<4;di++){
-   var sheet=box(g,rand(-0.02,0.02),0.03+di*0.028,rand(-0.02,0.02),
-    0.36,0.025,0.48,M.paper);sheet.rotation.y=rand(-0.16,0.16);}
-  cyl(g,0.08,0.16,0.1,0.055,0.055,0.02,mat(0x8c2b26,0.6,0.1),{seg:12});
- }else if(type==="relic"){
-  sph(g,0,0.28,0,0.15,mat(0x1c1428,0.3,0.4,null,0x3a1c6b,0.9),{seg:12});
-  for(var ri=0;ri<3;ri++){
-   var cage=new THREE.Mesh(new THREE.TorusGeometry(0.2,0.018,6,20),M.brassDark);
-   cage.position.y=0.28;cage.rotation.set(ri*1.05,ri*0.7,0);g.add(cage);}
-  cyl(g,0,0.04,0,0.16,0.2,0.08,M.iron,{seg:10});
-  var rg=glowSprite(0x7a4ad8,0.8,0.5);rg.position.y=0.28;g.add(rg);
- }else if(type==="sample"){
-  cyl(g,0,0.2,0,0.11,0.11,0.38,mat(0xb8ccd4,0.15,0.2,null,0x36444a,0.35),{seg:14});
-  sph(g,0,0.18,0,0.075,mat(0xa81c38,0.45,0.1,null,0x6b0f22,0.7),{sy:1.3,seg:10});
-  cyl(g,0,0.42,0,0.12,0.12,0.06,M.brassDark,{seg:12});
- }else if(type==="fuse"){
-  cyl(g,0,0.16,0,0.055,0.055,0.3,mat(0xd8e2e8,0.2,0.2,null,0x8a6a1c,0.5),
-   {rz:Math.PI/2,seg:12});
-  cyl(g,-0.17,0.16,0,0.07,0.07,0.07,M.brass,{rz:Math.PI/2,seg:10});
-  cyl(g,0.17,0.16,0,0.07,0.07,0.07,M.brass,{rz:Math.PI/2,seg:10});
-  var fg=glowSprite(0xffd24a,0.7,0.6);fg.position.y=0.16;g.add(fg);
- }else if(type==="battery"){
-  cyl(g,0,0.16,0,0.085,0.085,0.3,mat(0x2e4a34,0.55,0.3),{seg:12});
-  cyl(g,0,0.26,0,0.087,0.087,0.1,mat(0xc8a83a,0.5,0.5),{seg:12});
-  cyl(g,0,0.34,0,0.035,0.035,0.05,M.steel,{seg:8});
-  box(g,0,0.16,0.087,0.09,0.14,0.012,mat(0x7dd87d,0.5,0,null,0x2e7a3a,0.7),{shadow:false});
- }else if(type==="medkit"){
-  box(g,0,0.14,0,0.44,0.28,0.3,mat(0xd8d2c4,0.8,0));
-  box(g,0,0.15,0.16,0.2,0.07,0.015,mat(0xb03030,0.7,0),{shadow:false});
-  box(g,0,0.15,0.16,0.07,0.2,0.015,mat(0xb03030,0.7,0),{shadow:false});
-  box(g,0,0.32,0,0.2,0.05,0.06,M.iron);
- }else{ /* scrap */
-  box(g,0,0.1,0,0.4,0.16,0.26,cm,{ry:0.3});
-  box(g,0.08,0.24,0.02,0.3,0.13,0.2,M.metal,{ry:-0.4});
-  cyl(g,-0.14,0.3,-0.04,0.07,0.07,0.22,M.iron,{rz:0.7,seg:9});
- }
- var glint=glowSprite(0xffe2b0,0.55,0.5);
- glint.position.y=0.34;g.add(glint);
- g.userData.glint=glint;
- g.traverse(function(m){if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});
- return g;
-}
-function bagWeight(){var w=0;G.bag.forEach(function(it){w+=LOOT_TYPES[it].weight});return w}
-function bagValue(){var v=0;G.bag.forEach(function(it){v+=LOOT_TYPES[it].value});return v}
-function weightCap(){return 13+S.up.bag*7}
-
+/* 道具只有醫療包與備用電池，在道具商店購買與使用；不再有撿物或背包。 */
 /* ---------- 遊戲狀態 ---------- */
 var G={
- mode:"menu",phase:"station",zone:"station",
- pos:new THREE.Vector3(6.6,0,-7.4),yaw:Math.PI,camYaw:0.5,camPitch:0.32,
+ mode:"menu",phase:"team",zone:"station",
+ pos:new THREE.Vector3(-2.25,0,-7.6),yaw:Math.PI,camYaw:Math.PI,camPitch:0.18,
  hp:100,stamina:100,battery:100,lightOn:false,crouch:false,aim:false,
  runToggle:false,speedNow:0,stepAcc:0,interactCd:0,
- bag:[],hasFuse:false,powerOn:false,timer:0,danger:0,quota:200,
- seed:1,ready:false,paused:false,dead:false,
+ timer:0,danger:0,seed:1,ready:false,paused:false,dead:false,downed:false,
+ rescue:null,endpointPaid:false,runReward:0,shopType:"clothes",teamRenderT:0,
  rideT:0,rideKind:"",evacT:-1,evacKind:"",runActive:false,
  phraseIdx:0,lastPhrase:"",lightToggles:0,noiseLevel:0,
  shake:0,glitchT:0,menuT:0,recT:0,eventT:40,dripT:3,heartT:0,
  objectiveStage:0,departArmT:0,confirmCb:null,seq:0,sitting:null,
- levelIdx:0,docsGot:0,docsNeed:2
+ levelIdx:0
 };
-var PHRASES=["有人嗎？","我找到東西了","回火車集合","別離我太遠","這邊有門","我聽到聲音了"];
+var PHRASES=["有人嗎？","我到終點了","回火車集合","別離我太遠","這邊有門","我聽到聲音了"];
 var ZONE_BOUNDS={
- station:{minX:-21.7,maxX:21.7,minZ:-14.2,maxZ:19.5},
+ station:{minX:-21.7,maxX:21.7,minZ:-14.2,maxZ:7.55},
  carriage:{minX:191.4,maxX:208.6,minZ:-1.95,maxZ:1.95},
  expedition:{minX:EXP_OX-33.2,maxX:EXP_OX+33.2,minZ:-38.5,maxZ:21.95}
 };
 var player=null,playerNameSprite=null;
-var lootItems={}; /* id -> {spot,mesh,taken,active} */
 var remotes={};
 var _parkedRigs=[]; /* 預建停放的隊友角色，聚光燈數量恆定 */
 
@@ -14288,8 +14396,9 @@ document.addEventListener("keydown",function(e){
  if(e.target&&e.target.tagName==="INPUT")return;
  var k=e.key.toLowerCase();
  keys[k]=true;
- if(k==="tab"){e.preventDefault();if(G.mode==="play")toggleBag();}
+ if(k==="tab"){e.preventDefault();if(G.mode==="play"&&G.phase!=="team")openShop("items");}
  if(G.mode!=="play"||modalOpen())return;
+ if(G.phase==="team"){if(k==="escape")openPause();return;}
  if(k==="f")toggleLight();
  if(k==="e")doInteract();
  if(k==="q"&&!e.repeat){wheel.qT=performance.now();
@@ -14312,7 +14421,7 @@ document.addEventListener("contextmenu",function(e){e.preventDefault()});
 var dragLook=null;
 renderer.domElement.addEventListener("pointerdown",function(e){
  audioInit();
- if(G.mode!=="play"||modalOpen())return;
+ if(G.mode!=="play"||G.phase==="team"||modalOpen())return;
  if(e.pointerType==="touch"){
   markTouch();
   if(lookId===null){lookId=e.pointerId;lookLast={x:e.clientX,y:e.clientY};}
@@ -14398,7 +14507,8 @@ function playAction(refs,type){
  if(refs.hood)refs.hood.rotation.x=0;
  refs.act={type:type,t:0,dur:dur};}
 function doAction(type){
- if(G.mode!=="play"||G.dead||!player)return;
+ if(G.mode!=="play"||G.phase==="team"||!player)return;
+ if(G.dead&&!(G.downed&&type==="call"))return;
  if(type==="call"){callPhrase();return;}
  if(type==="sit"){
   if(G.sitting){standUp();return;}
@@ -14457,11 +14567,10 @@ function applyTorchStats(){
  player.spot.angle=0.42+S.up.light*0.035;
  var s=1+S.up.light*0.13;
  player.torch.scale.set(s,s,s);
- player.pack.scale.setScalar(1+S.up.bag*0.16);
 }
 function toggleLight(){
- if(G.mode!=="play")return;
- if(!G.lightOn&&G.battery<=0.5){toast("電池沒電了——撿電池或使用備用電池");SFX.error();return;}
+ if(G.mode!=="play"||G.phase==="team"||G.dead)return;
+ if(!G.lightOn&&G.battery<=0.5){toast("電池沒電了——在道具商店買備用電池");SFX.error();return;}
  G.lightOn=!G.lightOn;G.lightToggles++;
  markAction(G.lightOn?"開手電筒":"關手電筒");
  _shadowForce=true; /* 下一幀只重算一次陰影，即按即亮不凍結 */
@@ -14469,8 +14578,9 @@ function toggleLight(){
  $("btnLight").classList.toggle("on",G.lightOn);
 }
 function callPhrase(){
- if(G.mode!=="play"||G.dead)return;
- var phrase=PHRASES[G.phraseIdx%PHRASES.length];G.phraseIdx++;
+ if(G.mode!=="play"||G.phase==="team")return;
+ var phrase=G.downed?"我倒下了，快來救我":PHRASES[G.phraseIdx%PHRASES.length];
+ if(!G.downed)G.phraseIdx++;
  G.lastPhrase=phrase;
  player.waveT=1.1;player.lowerBeakG.rotation.x=0.4;
  setTimeout(function(){if(player&&!player.revealed)player.lowerBeakG.rotation.x=0},650);
@@ -14482,10 +14592,10 @@ function callPhrase(){
 }
 function useMedkit(){
  if(G.hp>=100){toast("生命已滿");return;}
- if(S.cons.medkit<=0){toast("沒有醫療包——可在大廳櫃台購買");SFX.error();return;}
+ if(S.cons.medkit<=0){toast("沒有醫療包——可在道具商店購買");SFX.error();return;}
  S.cons.medkit--;G.hp=Math.min(100,G.hp+55);save();
  SFX.heal();toast("使用醫療包，生命恢復");
- updateHUD();renderBag();
+ updateHUD();if($("shopModal").classList.contains("on"))renderShop();
 }
 function useBattery(){
  if(S.cons.battery<=0){toast("沒有備用電池");SFX.error();return;}
@@ -14493,7 +14603,7 @@ function useBattery(){
  S.cons.battery--;G.battery=battMax();save();
  SFX.pickup();toast("換上新電池");
  if(!G.lightOn)toggleLight();
- updateHUD();renderBag();
+ updateHUD();if($("shopModal").classList.contains("on"))renderShop();
 }
 
 /* ---------- 玩家移動與鏡頭 ---------- */
@@ -14506,7 +14616,16 @@ function surfaceAt(){
  return"gravel";
 }
 function updatePlayer(dt){
- if(G.mode!=="play"||G.dead)return;
+ if(G.mode!=="play")return;
+ if(G.phase==="team"){G.speedNow=0;return;}
+ if(G.dead){
+  G.speedNow=0;
+  player.downedTarget=G.downed?1:0;
+  player.group.position.copy(G.pos);player.group.rotation.y=G.yaw;
+  animateCharacter(player,dt,0,false);
+  setTorch(player,false,1);
+  return;
+ }
  if(G.sitting){
   G.speedNow=0;G.pos.x=G.sitting.x;G.pos.z=G.sitting.z;G.yaw=G.sitting.yaw;
   player.sitTarget=1;player.crouch=lerp(player.crouch,0,Math.min(1,dt*9));
@@ -14539,14 +14658,12 @@ function updatePlayer(dt){
  }
  var wantRun=(keys["shift"]||G.runToggle)&&iz>0.15&&!G.crouch&&!G.aim;
  var slow=keys["alt"];
- var heavyRatio=clamp(bagWeight()/weightCap(),0,1);
- player.heavy=lerp(player.heavy,heavyRatio>0.75?1:heavyRatio*0.5,dt*3);
+ player.heavy=lerp(player.heavy,0,dt*3);
  var speed=2.65;
  if(wantRun&&G.stamina>1)speed=runSpeed();
  else if(G.crouch)speed=1.45;
  else if(slow)speed=1.35;
  else if(G.aim)speed=1.7;
- speed*=1-heavyRatio*0.16;
  if(G.phase==="riding"||G.phase==="evacRiding")speed*=0.55;
  var cf={x:-Math.sin(G.camYaw),z:-Math.cos(G.camYaw)};
  var cr={x:Math.cos(G.camYaw),z:-Math.sin(G.camYaw)};
@@ -14692,6 +14809,18 @@ function updateCamera(dt){
   camera.fov=lerp(camera.fov,window.innerHeight>window.innerWidth?66:55,dt*2);
   camera.updateProjectionMatrix();
   camInit=false;
+  return;
+ }
+ if(G.phase==="team"){
+  var _asp=camera.aspect||1;
+  var _cz=_asp<0.7?0.05:(_asp<1.05?-1.15:-1.7);
+  var _fov=_asp<0.7?76:(_asp<1.05?64:52);
+  camera.position.lerp(new THREE.Vector3(0,2.25,_cz),Math.min(1,dt*7));
+  camera.lookAt(0,1.05,-7.4);
+  camera.fov=lerp(camera.fov,_fov,Math.min(1,dt*6));
+  camera.updateProjectionMatrix();
+  camPos.copy(camera.position);camTargetS.set(0,1.05,-7.4);camInit=true;
+  $("cross").style.display="none";
   return;
  }
  var portrait=window.innerHeight>window.innerWidth;
@@ -14897,8 +15026,18 @@ function addInteract(zone,x,z,r,label,act,cond){
  interactables.push({zone:zone,x:x,z:z,r:r,label:label,act:act,cond:cond});
 }
 function currentInteract(){
- if(G.mode!=="play"||G.dead||modalOpen())return null;
+ if(G.mode!=="play"||G.dead||G.phase==="team"||modalOpen())return null;
  var best=null,bd=1e9;
+ Object.keys(remotes).forEach(function(id){
+  var r=remotes[id];
+  if(!r.downed||r.zone!==G.zone)return;
+  var d=dist2d(G.pos.x,G.pos.z,r.pos.x,r.pos.z);
+  if(d<2.35&&d<bd){
+   bd=d;
+   best={label:"救援 "+(r.name||"隊友")+"（扶起來）",
+    act:(function(rid){return function(){startRescue(rid);};})(id)};
+  }
+ });
  interactables.forEach(function(it){
   if(it.zone!==G.zone)return;
   if(it.lvl&&it.cond&&!it.cond())return;
@@ -14923,22 +15062,8 @@ function currentInteract(){
    var d2=dist2d(G.pos.x,G.pos.z,door.x,door.z);
    if(d2<2.0&&d2<bd){
     bd=d2;
-    best={label:door.electric?(G.powerOn?(door.open?"關閉電力門":"開啟電力門"):"電力門（沒有電）")
-      :(door.open?"關上"+door.label:"打開"+door.label),
+    best={label:door.open?"關上"+door.label:"打開"+door.label,
      act:(function(dr){return function(){useDoor(dr)}})(door)};
-   }
-  }
-  for(var lid in lootItems){
-   var item=lootItems[lid];
-   if(!item.active||item.taken)continue;
-   var wx=EXP_OX+item.spot.x,wz=item.spot.z;
-   if(Math.abs(G.pos.y+0.8-item.spot.y)>2.4)continue;
-   var d3=dist2d(G.pos.x,G.pos.z,wx,wz);
-   if(d3<1.85&&d3<bd){
-    var t=LOOT_TYPES[item.spot.type];
-    bd=d3;
-    best={label:(item.spot.rec?"取得任務紀錄 ":"拾取 ")+t.name+(t.value?"（價值 "+t.value+" · "+t.weight+"kg）":""),
-     act:(function(it2){return function(){pickupItem(it2)}})(item)};
    }
   }
  }
@@ -14981,7 +15106,7 @@ function standUp(){
  netSendState(true);
 }
 function doInteract(){
- if(G.mode!=="play"||G.dead||modalOpen())return;
+ if(G.mode!=="play"||G.dead||G.phase==="team"||modalOpen())return;
  if(performance.now()<G.interactCd)return;
  G.interactCd=performance.now()+320;
  if(G.sitting){standUp();return;}
@@ -14991,10 +15116,7 @@ function doInteract(){
  if(st)sitDown(st);
 }
 function useDoor(door){
- if(door.electric&&!G.powerOn){
-  SFX.locked();toast("電力門沒有電——找保險絲，到電力面板恢復供電");return;
- }
- if(door.locked&&!door.electric){
+ if(door.locked){
   SFX.locked();toast("門鎖著");return;
  }
  var open=!door.open;
@@ -15016,24 +15138,19 @@ function registerInteractables(){
  var inTrainHere=function(zone){
   return function(){
    return TRAIN&&!TRAIN.moving&&insideTrainAt(zone,G.pos.x,G.pos.z);};};
- addInteract("station",-17.5,14.7,2.6,"物資販售與裝備升級",function(){openShop()});
- addInteract("station",11.75,16.3,2.6,"使用裝備工作台（升級）",function(){openShop()});
- addInteract("station",4.85,18.1,2.4,"看任務公告板",function(){openBoard()});
- addInteract("station",-4.85,16.4,2.4,"同行登記（邀請朋友）",function(){openLobby()});
+ addInteract("station",-8.25,5.55,2.45,"衣服商店",function(){openShop("clothes")},
+  function(){return G.phase==="station"});
+ addInteract("station",-2.75,5.55,2.45,"道具商店",function(){openShop("items")},
+  function(){return G.phase==="station"});
+ addInteract("station",2.75,5.55,2.45,"升級商店",function(){openShop("upgrades")},
+  function(){return G.phase==="station"});
+ addInteract("station",8.25,5.55,2.45,"看任務公告",function(){openBoard()},
+  function(){return G.phase==="station"});
  addInteract("station",-5.55,-12.6,1.9,leverLabel,function(){pullLever()},
   function(){return G.phase==="carriage"&&TRAIN&&!TRAIN.moving;});
- addInteract("station",-2.25,-13.8,2.1,"任務公告與目的地",
-  function(){openBoard()},inTrainHere("station"));
- addInteract("station",18.5,-12.6,2.1,"裝備儲藏與販售",
-  function(){openShop()},inTrainHere("station"));
  addInteract("expedition",EXP_OX-5.55,20.35,1.9,"拉下撤離拉桿（登車撤離）",
   function(){requestEvac()},
   function(){return G.phase==="expedition"&&TRAIN&&!TRAIN.moving;});
- addInteract("expedition",EXP_OX-2.25,21.2,2.1,"任務公告與目的地",
-  function(){openBoard()},inTrainHere("expedition"));
- addInteract("expedition",EXP_OX+18.5,20.35,2.1,"裝備儲藏與販售",
-  function(){openShop()},inTrainHere("expedition"));
- /* 電力面板互動由關卡生成器登記 */
 }
 
 /* ---------- 流程：大廳 → 登車 → 出發 → 探索 → 撤離 ---------- */
@@ -15045,6 +15162,178 @@ function teleport(zone,x,z,yaw,camYaw){
  camPos.set(x-cf.x*3.1,1.9,z-cf.z*3.1);
  camInit=false;camLatS=0;camLiftS=0;
  _lightBudgetT=0;renderer.shadowMap.needsUpdate=true;
+}
+/* ---------- 組隊頁：四站位、準備、開始 ---------- */
+var TEAM_SLOTS=[
+ {x:-1.72,z:-6.25,scale:1.24},{x:-0.58,z:-7.25,scale:1.13},
+ {x:0.58,z:-7.25,scale:1.13},{x:1.72,z:-7.25,scale:1.13}];
+function teamRemoteIds(){
+ return Object.keys(remotes).sort(function(a,b){
+  var ha=remotes[a].host?0:1,hb=remotes[b].host?0:1;
+  return ha-hb||String(a).localeCompare(String(b));}).slice(0,3);
+}
+function teamAllReady(){
+ if(!G.ready)return false;
+ if(NET.code&&!NET.host&&!NET.gotHost)return false;
+ return teamRemoteIds().every(function(id){return !!remotes[id].ready;});
+}
+function setRigGhost(refs,on){
+ if(!refs||refs._ghost===!!on)return;
+ refs._ghost=!!on;
+ var seen=[];
+ refs.group.traverse(function(o){
+  var mats=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
+  mats.forEach(function(m){
+   if(seen.indexOf(m)>=0)return;seen.push(m);
+   if(on){
+    if(!m.userData._teamOrig)m.userData._teamOrig={
+     transparent:m.transparent,opacity:m.opacity,depthWrite:m.depthWrite};
+    m.transparent=true;m.opacity=Math.min(m.opacity,0.34);m.depthWrite=false;
+   }else if(m.userData._teamOrig){
+    m.transparent=m.userData._teamOrig.transparent;
+    m.opacity=m.userData._teamOrig.opacity;
+    m.depthWrite=m.userData._teamOrig.depthWrite;
+   }
+   m.needsUpdate=true;
+  });
+ });
+}
+var _teamSig="";
+function renderTeam(force){
+ if(!$("teamSlots"))return;
+ var ids=teamRemoteIds();
+ var entries=[{name:S.name,ready:G.ready,me:true,host:!!NET.host}];
+ ids.forEach(function(id){
+  var r=remotes[id];
+  entries.push({name:r.name||"通勤者",ready:!!r.ready,host:!!r.host});});
+ while(entries.length<4)entries.push(null);
+ var allReady=teamAllReady();
+ var sig=JSON.stringify(entries)+"|"+(NET.code||"")+"|"+S.money+"|"+allReady+"|"+G.levelIdx;
+ if(!force&&sig===_teamSig)return;
+ _teamSig=sig;
+ $("btnTeamRoom").textContent=NET.code?("房號 "+NET.code):"房間：單人";
+ $("teamMoney").textContent="◉ "+S.money;
+ $("teamDest").textContent=lvlCfg().zh;
+ $("teamReward").textContent="◉ "+lvlCfg().reward;
+ $("teamCount").textContent=(1+ids.length)+" / 4 · 準備 "+
+  entries.filter(function(e){return e&&e.ready;}).length;
+ $("teamSlots").innerHTML=entries.map(function(e,i){
+  if(!e)return "<button class='teamSlot empty' data-team-invite='1'>"+
+   "<span class='slotName'>等待隊友</span><span class='slotState'>＋ 邀請加入</span></button>";
+  var role=e.me?"你":(e.host?"房主":"隊友");
+  return "<div class='teamSlot"+(e.ready?" ready":"")+"'>"+
+   "<span class='slotName'>"+esc(e.name)+"</span>"+
+   "<span class='slotState'>"+role+" · "+(e.ready?"已準備":"未準備")+"</span></div>";
+ }).join("");
+ document.querySelectorAll("[data-team-invite]").forEach(function(btn){
+  btn.addEventListener("click",function(){openLobby();});});
+ var readyBtn=$("btnTeamReady");
+ readyBtn.textContent=G.ready?"已準備（取消）":"準備就緒";
+ readyBtn.classList.toggle("on",!!G.ready);
+ $("btnTeamStart").disabled=!allReady;
+ var hint;
+ if(!G.ready)hint=NET.code?"按「準備就緒」，等全隊都準備好":"單人遊玩：按「準備就緒」後開始";
+ else if(NET.code&&!NET.host&&!NET.gotHost)hint="等待房主回應…";
+ else if(!allReady)hint="等待隊友準備就緒（"+entries.filter(function(e){return e&&e.ready;}).length+
+  " / "+(1+ids.length)+"）";
+ else hint=NET.code&&!NET.host?"全隊已準備——按開始遊戲通知房主":"全隊已準備，可以開始遊戲";
+ $("teamHint").textContent=hint;
+}
+function updateTeamStaging(dt){
+ if(G.phase!=="team"||!player)return;
+ var slotScale=camera.aspect<0.7?1.16:1;
+ var slot=TEAM_SLOTS[0];
+ G.pos.set(slot.x,0,slot.z);G.yaw=0;G.speedNow=0;
+ player.group.visible=true;
+ player.group.position.copy(G.pos);player.group.rotation.y=0;
+ player.group.scale.setScalar(slot.scale*slotScale);
+ player.downedTarget=0;player.sitTarget=0;
+ setRigGhost(player,false);setTorch(player,false,1);
+ animateCharacter(player,dt,0,false);
+ var ids=teamRemoteIds(),used=[];
+ ids.forEach(function(id,i){
+  var r=remotes[id],s=TEAM_SLOTS[i+1];
+  used.push(r.refs);
+  r.pos.set(s.x,0,s.z);r.tx=s.x;r.tz=s.z;r.yaw=0;r.tyaw=0;r.zone="station";
+  r.refs.group.visible=true;
+  r.refs.group.position.copy(r.pos);r.refs.group.rotation.y=0;
+  r.refs.group.scale.setScalar(s.scale*slotScale);
+  if(r.refs.nameSprite)r.refs.nameSprite.visible=false;
+  r.refs.downedTarget=0;r.refs.sitTarget=0;
+  setRigGhost(r.refs,false);setTorch(r.refs,false,1);
+  animateCharacter(r.refs,dt,0,false);
+ });
+ var empty=_parkedRigs.filter(function(refs){return used.indexOf(refs)<0;});
+ for(var i=ids.length+1;i<4;i++){
+  var refs=empty[i-ids.length-1];if(!refs)break;
+  var s2=TEAM_SLOTS[i];
+  refs.group.visible=true;
+  refs.group.position.set(s2.x,0,s2.z);refs.group.rotation.y=0;
+  refs.group.scale.setScalar(s2.scale*slotScale);
+  if(refs.nameSprite)refs.nameSprite.visible=false;
+  refs.downedTarget=0;refs.sitTarget=0;
+  setRigGhost(refs,true);setTorch(refs,false,1);
+  animateCharacter(refs,dt,0,false);
+ }
+ G.teamRenderT-=dt;
+ if(G.teamRenderT<=0){G.teamRenderT=0.3;renderTeam();}
+}
+function cleanupTeamStaging(){
+ document.body.classList.remove("team");applySize();
+ if(player){player.group.scale.setScalar(1);setRigGhost(player,false);}
+ Object.keys(remotes).forEach(function(id){
+  var r=remotes[id];
+  r.refs.group.scale.setScalar(1);setRigGhost(r.refs,false);
+  if(r.refs.nameSprite)r.refs.nameSprite.visible=true;});
+ _parkedRigs.forEach(function(refs){
+  refs.group.scale.setScalar(1);setRigGhost(refs,false);
+  if(refs.nameSprite)refs.nameSprite.visible=true;
+  parkRig(refs);});
+ _teamSig="";
+}
+function enterTeamPage(){
+ ensureWorld();
+ G.mode="play";G.paused=false;G.phase="team";G.zone="station";
+ G.ready=false;G.dead=false;G.downed=false;G.rescue=null;
+ G.runActive=false;G.evacT=-1;G.hp=100;G.battery=battMax();
+ G.lightOn=false;$("btnLight").classList.remove("on");
+ placeTrainAt("station");
+ teleport("station",TEAM_SLOTS[0].x,TEAM_SLOTS[0].z,0,Math.PI);
+ document.body.classList.add("team");applySize();
+ updateTeamStaging(0.016);renderTeam(true);
+ updateObjective();updateHUD();updatePartyUI();
+}
+function toggleTeamReady(){
+ if(G.phase!=="team")return;
+ G.ready=!G.ready;SFX.bell();
+ renderTeam(true);netSendState(true);
+}
+function requestTeamStart(){
+ if(G.phase!=="team")return;
+ if(!teamAllReady()){
+  toast(G.ready?"等全隊都按準備就緒才能開始":"先按「準備就緒」",3000);
+  SFX.error();return;
+ }
+ if(NET.code&&!NET.host){
+  netSend({t:"teamStartReq"});
+  toast("已通知房主開始遊戲",2600);return;
+ }
+ netSend({t:"teamStart"});
+ startStationFromTeam();
+}
+function startStationFromTeam(){
+ if(G.phase!=="team"&&G.phase!=="station")return;
+ cleanupTeamStaging();
+ G.phase="station";G.zone="station";G.ready=false;
+ G.dead=false;G.downed=false;G.hp=100;G.battery=battMax();
+ placeTrainAt("station");
+ var off=0;
+ if(NET.id)for(var i=0;i<NET.id.length;i++)off+=(NET.id.charCodeAt(i)%5)-2;
+ off=clamp(off*0.35,-1.4,1.4);
+ teleport("station",off,0.9,0,Math.PI);
+ SFX.bell();
+ updateObjective();updateHUD();updatePartyUI();netSendState(true);
+ toast("小車站到了——南牆四間店，中央拱門通往月台",3600);
 }
 function enterGame(){
  markAction("進入遊戲");
@@ -15058,12 +15347,8 @@ function enterGame(){
  $("menu").style.display="none";
  $("cover").style.display="none";
  $("hud").classList.add("on");document.body.classList.add("playing");applySize();
- if(G.phase==="station"){
-  placeTrainAt("station");
-  teleport("station",0,13.5,Math.PI,0);
- }
- updateObjective();updateHUD();updatePartyUI();
- toast(NET.code?"已進入中央車站大廳——等朋友集合後走上月台、從車門走進列車":"中央車站大廳——走上月台，從車門走進紅色列車",3400);
+ enterTeamPage();
+ toast(NET.code?"已進組隊頁——等隊友站好，全員準備就緒後開始":"組隊頁——換衣服、買道具，準備就緒後開始",3600);
 }
 function boardTrain(){
  /* 上車是真的走上車：走到月台車門直接走進去，不傳送 */
@@ -15144,11 +15429,9 @@ function scheduleLevelWarmup(){
    if(fg)_warmRender([fg.group]);});
  });
  tasks.push(function(){
-  /* 怪物/戰利品/偽人等平時隱藏物件一起預上傳 */
+  /* 怪物/偽人等平時隱藏物件一起預上傳 */
   var roots=[];
   LVL.mons.forEach(function(m){if(m.refs)roots.push(m.refs.group);});
-  Object.keys(lootItems).forEach(function(id){
-   if(lootItems[id].mesh)roots.push(lootItems[id].mesh);});
   if(mimic.refs)roots.push(mimic.refs.group);
   /* v11: 隊友預建 rig＋名字牌一起預上傳/預編譯，加入時零尖峰 */
   _parkedRigs.forEach(function(r){roots.push(r.group);});
@@ -15205,34 +15488,14 @@ function seededRng(seed){
 function resetRun(seed){
  if(LVL.idx!==G.levelIdx||!LVL.built)buildLevel(G.levelIdx);
  var cfg=lvlCfg();
- G.quota=cfg.quota;G.docsNeed=cfg.docs;G.docsGot=0;
- var rng=seededRng(seed||1);
- var optional=LOOT_SPOTS.filter(function(s){return!s.always});
- for(var i=optional.length-1;i>0;i--){
-  var j=Math.floor(rng()*(i+1));var tmp=optional[i];optional[i]=optional[j];optional[j]=tmp;}
- var activeIds={};
- LOOT_SPOTS.forEach(function(s){if(s.always)activeIds[s.id]=true});
- optional.slice(0,Math.min(optional.length,16+Math.floor(cfg.diff))).forEach(function(s){activeIds[s.id]=true});
- LOOT_SPOTS.forEach(function(spot){
-  var item=lootItems[spot.id];
-  if(!item){
-   var mesh=buildLootMesh(spot.type);
-   mesh.position.set(EXP_OX+spot.x,spot.y,spot.z);
-   mesh.rotation.y=rand(0,Math.PI*2);
-   scene.add(mesh);
-   item={spot:spot,mesh:mesh,taken:false,active:false,baseY:spot.y,lvl:!!spot.lvl};
-   lootItems[spot.id]=item;
-  }
-  item.taken=false;
-  item.active=!!activeIds[spot.id];
-  item.mesh.visible=item.active;
- });
  for(var id in doors){
   setDoorState(doors[id],false,true);
-  doors[id].locked=doors[id].electric;
+  doors[id].locked=false;
  }
- LVL.event.stageOn=false;LVL.event.silDone=false;LVL.mazeExitDone=false;LVL.mazeRewardDone=false;
- G.powerOn=false;G.hasFuse=false;G.bag=[];
+ LVL.event.stageOn=false;LVL.event.silDone=false;LVL.mazeExitDone=false;
+ G.endpointPaid=false;G.runReward=0;
+ G.dead=false;G.downed=false;G.rescue=null;
+ if(player)player.downedTarget=0;
  G.timer=cfg.timer+S.up.train*30;G.danger=0;G.evacT=-1;
  G.runActive=true;G.objectiveStage=0;G.eventT=rand(35,55);
  G.hp=Math.max(G.hp,70);
@@ -15248,102 +15511,91 @@ function arriveExpedition(){
  G.phase="expedition";
  updateFloorCulling();updateLightBudget();
  subtitle("列車員","到了，下車探索。別相信落單的隊友。",false);
- toast(lvlCfg().zh+" · 物資 ◉"+G.quota+" · 紀錄 "+G.docsNeed+" 份",3800);
+ toast(lvlCfg().zh+" · 走到迷宮終點拿 ◉ "+lvlCfg().reward,4200);
  updateObjective();updateHUD();netSendState(true);
 }
-function pickupItem(item){
- var t=LOOT_TYPES[item.spot.type];
- if(item.spot.type!=="fuse"&&item.spot.type!=="battery"&&item.spot.type!=="medkit"){
-  if(G.bag.length>=bagCap()){toast("背包滿了（"+bagCap()+" 格）——取捨一下，或先撤離");SFX.error();return;}
-  if(bagWeight()+t.weight>weightCap()){
-   toast("太重了（"+bagWeight().toFixed(1)+"/"+weightCap()+"kg）——升級背包或放棄重物");
-   SFX.error();return;}
+function claimMazeEndpoint(){
+ if(G.phase!=="expedition")return;
+ var cfg=lvlCfg(),reward=cfg.reward;
+ LVL.mazeExitDone=true;G.objectiveStage=3;
+ if(G.endpointPaid){
+  toast("終點獎金已領取——循粉末回列車撤離",3000);return;
  }
- if(NET.code&&!NET.host){
-  netSend({t:"pickReq",id:item.spot.id});
-  /* QoS1 之外再加兩次重試，訊息遺失時撿物不會毫無反應 */
-  [900,2100].forEach(function(ms){
-   setTimeout(function(){
-    if(NET.code&&!NET.host&&!item.taken)
-     netSend({t:"pickReq",id:item.spot.id});},ms);});
-  return;}
- applyPickup(item,NET.id);
- netSend({t:"taken",id:item.spot.id,to:NET.id});
+ G.endpointPaid=true;G.runReward=reward;
+ S.money+=reward;S.stats.earned+=reward;save();
+ G.danger=Math.min(100,G.danger+8);
+ if(LVL._endBeam)LVL._endBeam.material.opacity=0.04;
+ if(LVL._endGlow)LVL._endGlow.material.opacity=0.15;
+ SFX.coin();SFX.evac();glitch(0.35);
+ subtitle("列車員","終點抵達！獎金入帳——循著你的粉末回來，列車等你。",false);
+ toast("迷宮終點獎勵 ◉ "+reward+" 已入帳——循粉末回列車撤離",5200);
+ netSend({t:"event",ev:"mazeExit"});
+ updateObjective();updateHUD();renderTeam(true);netSendState(true);
 }
-function applyPickup(item,toId){
- if(item.taken)return;
- item.taken=true;item.takenBy=toId;item.mesh.visible=false;
- if(toId!==NET.id){
-  var r=remotes[toId];
-  if(r)toast((r.name||"隊友")+" 撿走了 "+LOOT_TYPES[item.spot.type].name,2200);
-  return;
+function startRescue(id){
+ var r=remotes[id];
+ if(!r||!r.downed||G.dead||G.phase==="team")return;
+ if(r.zone!==G.zone||dist2d(G.pos.x,G.pos.z,r.pos.x,r.pos.z)>2.6){
+  toast("靠近倒地的隊友才能救援",2600);return;
  }
- var type=item.spot.type,t=LOOT_TYPES[type];
- player.inspectT=1.25;
- if(player.heldMesh)player.armL.wrist.remove(player.heldMesh);
- var held=buildLootMesh(type);
- held.scale.setScalar(0.72);
- held.position.set(0,-0.06,0.10);held.rotation.x=0.4;
- player.armL.wrist.add(held);player.heldMesh=held;
- SFX.pickup();
- if(type==="fuse"){
-  G.hasFuse=true;
-  if(G.objectiveStage<1)G.objectiveStage=1;
-  toast("拿到保險絲——帶去電力控制面板恢復供電",3800);
-  subtitle(S.name,"找到保險絲了。",false);
- }else if(type==="battery"){
-  if(G.battery<battMax()-25){G.battery=battMax();toast("換上電池，手電筒恢復明亮");}
-  else{S.cons.battery++;save();toast("備用電池 +1（背包裡使用）");}
- }else if(type==="medkit"){
-  S.cons.medkit++;save();toast("醫療包 +1（按 H 使用）");
- }else{
-  G.bag.push(type);
-  if(item.spot.rec){
-   G.docsGot++;
-   toast("取得任務紀錄 "+G.docsGot+"/"+G.docsNeed+"（價值 "+t.value+"）",3400);
-   subtitle(S.name,"紀錄到手（"+G.docsGot+"/"+G.docsNeed+"）。",false);
-   SFX.bell();
-  }else toast("獲得 "+t.name+"（價值 "+t.value+"）· 背包價值 "+bagValue()+"/"+G.quota,3000);
-  if(bagValue()>=G.quota&&G.docsGot>=G.docsNeed&&G.objectiveStage<3){
-   G.objectiveStage=3;
-   subtitle(S.name,"目標完成，回火車撤離！",false);
-   SFX.bell();
-  }
- }
- G.noiseLevel=Math.min(1,G.noiseLevel+0.1);
- updateObjective();updateHUD();
+ G.rescue={id:id,t:0,dur:3};
+ $("rescueBar").style.display="block";
+ $("rescueText").textContent="救援 "+(r.name||"隊友")+" 中——留在旁邊";
+ $("rescueFill").style.width="0%";
 }
-function useGenerator(){
- if(G.powerOn){toast("電力面板運轉中，電力門已通電");return;}
- if(!G.hasFuse){
-  SFX.locked();
-  toast("電力面板缺保險絲——在入口層的房間裡找找",3400);return;
- }
- applyPower();
- if(NET.code&&!NET.host)netSend({t:"powerReq"});
- else netSend({t:"power"});
+function cancelRescue(msg){
+ if(!G.rescue)return;
+ G.rescue=null;$("rescueBar").style.display="none";
+ if(msg)toast(msg,2600);
 }
-function applyPower(){
- if(G.powerOn)return;
- G.powerOn=true;G.hasFuse=false;
- if(LVL.gateId&&doors[LVL.gateId])doors[LVL.gateId].locked=false;
- G.danger=Math.min(100,G.danger+16);
- if(G.objectiveStage<2)G.objectiveStage=2;
- SFX.generator();
- setTimeout(function(){SFX.gate()},900);
- subtitle(S.name,"有電了——封閉區域的電力門可以開了。",false);
- toast("供電恢復！但噪音會引來什麼東西……",3800);
- lampLights.forEach(function(L){
-  if(L.lvl)L.base*=1.35;});
- mimicSchedule(14);
- updateObjective();
+function updateRescue(dt){
+ if(!G.rescue)return;
+ var r=remotes[G.rescue.id];
+ if(G.dead||!r||!r.downed||r.zone!==G.zone||
+    dist2d(G.pos.x,G.pos.z,r.pos.x,r.pos.z)>2.7){
+  cancelRescue("救援中斷——回到隊友身邊再按互動");return;
+ }
+ G.rescue.t+=dt;
+ $("rescueFill").style.width=clamp(G.rescue.t/G.rescue.dur*100,0,100)+"%";
+ if(G.rescue.t>=G.rescue.dur){
+  var id=G.rescue.id,name=r.name||"隊友";
+  G.rescue=null;$("rescueBar").style.display="none";
+  r.downed=false;r.hp=45;if(r.refs)r.refs.downedTarget=0;
+  netSend({t:"rescue",to:id});
+  SFX.heal();toast("已把 "+name+" 扶起來",3200);
+  updateObjective();updatePartyUI();
+ }
+}
+function reviveSelf(fromName){
+ if(!G.downed)return;
+ G.downed=false;G.dead=false;G.hp=45;G.allDownT=0;
+ if(player)player.downedTarget=0;
+ SFX.heal();glitch(0.2);
+ subtitle(S.name,"謝謝——我還能走。",false);
+ toast((fromName?fromName+" 把你扶起來了":"隊友把你扶起來了")+"，生命 45",3600);
+ updateObjective();updateHUD();updatePartyUI();netSendState(true);
+}
+function checkAllDowned(dt){
+ if(!G.downed)return;
+ var alive=Object.keys(remotes).some(function(id){return !remotes[id].downed;});
+ if(alive){G.allDownT=0;return;}
+ G.allDownT=(G.allDownT||0)+dt;
+ if(G.allDownT>1.2){
+  G.allDownT=0;G.downed=false;
+  if(player)player.downedTarget=0;
+  $("deathTitle").textContent="全隊倒下";
+  $("deathTxt").textContent="沒有隊友能救援了。已領到的終點獎金、衣服與升級都會保留。";
+  $("btnDeathWake").style.display="none";
+  openModal("deathModal");
+ }
 }
 function requestEvac(){
  if(G.phase!=="expedition"||G.evacT>=0)return;
- var met=bagValue()>=G.quota&&G.docsGot>=G.docsNeed;
+ var reward=lvlCfg().reward;
  showConfirm("登車撤離",
-  met?"目標已完成（物資價值 "+bagValue()+" · 紀錄 "+G.docsGot+"/"+G.docsNeed+"）。列車將在倒數後出發，沒上車的人會被留在異常區。確定撤離？"
-     :"目標尚未完成（物資 "+bagValue()+"/"+G.quota+" · 紀錄 "+G.docsGot+"/"+G.docsNeed+"）。現在撤離只能帶回這些。確定要走嗎？",
+  G.endpointPaid?
+   "你已走到迷宮終點，獎金 ◉ "+reward+" 已入帳。列車將在倒數後出發，沒上車的人會被留在異常區。確定撤離？":
+   "你還沒走到迷宮終點，現在撤離拿不到終點獎金 ◉ "+reward+"。列車將在倒數後出發，沒上車的人會被留在異常區。確定要走嗎？",
   function(){
    if(NET.code&&!NET.host){netSend({t:"evacReq"});toast("已通知房主撤離");}
    else startEvac("manual");
@@ -15375,45 +15627,36 @@ function finishEvacCountdown(){
 function rideBackAndSettle(){
  G.phase="evacRiding";G.rideKind="back";G.evacT=-1;
  startRide("back");
- subtitle("列車員","撤離成功。列車駛回中央車站，清點物資吧。",false);
+ subtitle("列車員","撤離成功。列車駛回中央車站。",false);
  updateObjective();netSendState(true);
 }
 function settleRun(){
- var value=bagValue();
- var bonus=(value>=G.quota?90:0)+G.docsGot*45;
- var trainBonus=Math.round(value*S.up.train*0.1);
- var total=value+bonus+trainBonus;
- S.money+=total;S.stats.evac++;S.stats.earned+=total;save();
+ S.stats.evac++;save();
  var rows="";
- if(!G.bag.length)rows="<div class='kv'><span>帶回物資</span><b>無</b></div>";
- var counts={};
- G.bag.forEach(function(it){counts[it]=(counts[it]||0)+1});
- Object.keys(counts).forEach(function(it){
-  var t=LOOT_TYPES[it];
-  rows+="<div class='kv'><span>"+esc(t.name)+" ×"+counts[it]+"</span><b>◉ "+(t.value*counts[it])+"</b></div>";});
- rows+="<div class='kv'><span>物資價值</span><b>◉ "+value+"</b></div>";
- if(bonus)rows+="<div class='kv'><span>達標與紀錄獎金（紀錄 "+G.docsGot+"/"+G.docsNeed+"）</span><b>◉ "+bonus+"</b></div>";
- if(trainBonus)rows+="<div class='kv'><span>列車儲藏加成</span><b>◉ "+trainBonus+"</b></div>";
- rows+="<div class='kv'><span>入帳</span><b>◉ "+total+"</b></div>";
+ rows+="<div class='kv'><span>迷宮終點獎金</span><b>"+
+  (G.endpointPaid?"◉ "+G.runReward+"（已入帳）":"未領取")+"</b></div>";
+ rows+="<div class='kv'><span>目的地</span><b>"+esc(lvlCfg().zh)+
+  " · 難度 "+lvlCfg().diff+"/10</b></div>";
  rows+="<div class='kv'><span>持有金錢</span><b>◉ "+S.money+"</b></div>";
- $("settleSub").textContent=value>=G.quota?
-  "物資達標，列車載著收穫回到中央車站。":"未達標撤離——活著回來也是一種收穫。";
+ $("settleSub").textContent=G.endpointPaid?
+  "走到終點並成功撤離，獎金已入帳。":"未到終點就撤離——活著回來也是一種收穫。";
  $("settleRows").innerHTML=rows;
- G.bag=[];G.runActive=false;
+ G.runActive=false;G.downed=false;G.dead=false;
+ if(G.hp<60)G.hp=60;
+ if(player)player.downedTarget=0;
  SFX.coin();
  openModal("settleModal");
- updateHUD();
+ updateHUD();renderTeam(true);
 }
 function strandedDeath(){
- G.evacT=-1;
- var lost=G.bag.length;
- G.bag=[];G.runActive=false;
+ G.evacT=-1;G.runActive=false;G.downed=false;cancelRescue();
+ if(player)player.downedTarget=0;
  glitch(0.8);SFX.screech();
  $("deathTitle").textContent="你被留在異常區";
- $("deathTxt").textContent="列車的燈光消失在霧裡。身上 "+lost+" 件物資全部遺失，升級與金錢保留。";
+ $("deathTxt").textContent="列車的燈光消失在霧裡。已領到的終點獎金、衣服與升級都會保留。";
  $("btnDeathWake").style.display="none";
  openModal("deathModal");
- G.dead=true;
+ G.dead=true;netSendState(true);
 }
 function hurtPlayer(dmg,fromX,fromZ){
  if(G.dead||G.mode!=="play")return;
@@ -15432,38 +15675,54 @@ function hurtPlayer(dmg,fromX,fromZ){
  }
  updateHUD();
  if(G.hp<=0){
-  G.hp=0;G.dead=true;
-  var lost=G.bag.length;
-  $("deathTitle").textContent="你倒下了";
-  $("deathTxt").textContent="黑暗吞沒了視線。身上 "+lost+" 件物資將遺失，升級與金錢保留。";
-  $("btnDeathWake").style.display=G.phase==="expedition"?"block":"none";
-  setTimeout(function(){openModal("deathModal")},700);
+  G.hp=0;cancelRescue();
+  var aliveTeammate=Object.keys(remotes).some(function(id){
+   return !remotes[id].downed;});
+  if(NET.code&&aliveTeammate&&G.phase==="expedition"){
+   G.dead=true;G.downed=true;G.allDownT=0;G.lightOn=false;
+   $("btnLight").classList.remove("on");
+   if(player)player.downedTarget=1;
+   subtitle(S.name,"我倒下了——快來救我！",false);
+   toast("你倒地了，等待隊友靠近救援",5200);
+   updateObjective();updatePartyUI();netSendState(true);
+  }else{
+   G.dead=true;G.downed=false;
+   $("deathTitle").textContent="你倒下了";
+   $("deathTxt").textContent="黑暗吞沒了視線。已領到的終點獎金、衣服與升級都會保留。";
+   $("btnDeathWake").style.display=G.phase==="expedition"?"block":"none";
+   setTimeout(function(){openModal("deathModal")},700);
+   netSendState(true);
+  }
  }
 }
 function respawnAtTrain(){
  closeModals();
- G.bag=[];G.dead=false;G.hp=60;G.battery=Math.max(G.battery,40);
+ G.dead=false;G.downed=false;G.hp=60;G.battery=Math.max(G.battery,40);
+ if(player)player.downedTarget=0;
  fadeTo(function(){
   placeTrainAt("expedition");
   teleport("expedition",EXP_OX+6.3,20.35,Math.PI,0);
-  toast("在列車車廂裡醒來——物資沒了，從車門下車再搜一趟",3600);
-  updateHUD();updateObjective();
+  toast("在列車車廂裡醒來——從車門下車再走一次迷宮",3600);
+  updateHUD();updateObjective();netSendState(true);
  });
 }
 function returnToStation(){
  closeModals();
- G.bag=[];G.dead=false;G.hp=100;G.battery=battMax();
- G.runActive=false;G.evacT=-1;
+ G.dead=false;G.downed=false;G.hp=100;G.battery=battMax();
+ G.runActive=false;G.evacT=-1;cancelRescue();
+ if(player)player.downedTarget=0;
  mimicReset();woodenReset();
- if(G.zone==="station"&&TRAIN&&TRAIN.zone==="station"&&!TRAIN.moving){
+ if(G.zone==="station"&&TRAIN&&TRAIN.zone==="station"&&!TRAIN.moving&&
+    insideTrainAt("station",G.pos.x,G.pos.z)){
   G.phase="carriage";updateHUD();updateObjective();netSendState(true);
   toast("回到中央車站——從車門走下月台",3200);return;
  }
- G.phase="carriage";
+ G.phase="station";
  fadeTo(function(){
   placeTrainAt("station");
-  teleport("station",6.3,-12.6,0,Math.PI);
+  teleport("station",0,0.9,0,Math.PI);
   updateHUD();updateObjective();netSendState(true);
+  toast("回到小車站——四間店在南牆，拱門通往月台",3200);
  });
 }
 
@@ -15471,31 +15730,42 @@ function returnToStation(){
 var _objKey="",_objTimer=null;
 function updateObjective(){
  var title=$("objTitle"),text=$("objText"),meta=$("objMeta");
- if(G.phase==="station"){
-  title.textContent="中央車站大廳";
-  text.textContent=NET.code?"等朋友集合，走上月台、從車門走進紅色列車":"走上月台，從車門走進紅色列車出發";
-  meta.innerHTML="櫃台可販售升級 · 同行登記可邀朋友";
+ if(G.phase==="team"){
+  title.textContent="組隊頁";
+  text.textContent="四個站位集合，全員準備就緒後開始遊戲";
+  meta.innerHTML="衣服 · 道具 · 準備就緒 · 開始遊戲";
+  $("dangerWrap").style.display="none";
+ }else if(G.phase==="station"){
+  title.textContent="中央車站 · 小大廳";
+  text.textContent="南牆只有四間店：衣服、道具、升級、任務公告；中央拱門通往月台";
+  meta.innerHTML="目的地："+lvlCfg().zh+" · 終點獎金 ◉ "+lvlCfg().reward+
+   " · 選好後走上月台登車";
   $("dangerWrap").style.display="none";
  }else if(G.phase==="carriage"){
   title.textContent="紅色列車車廂";
-  text.textContent=NET.code&&!NET.host?"走到第一節任務車廂拉鈴表示準備好，等房主發車":"走到第一節任務車廂，拉下出發拉桿前往"+lvlCfg().zh+"（公告板可換目的地）";
-  meta.innerHTML="目的地："+lvlCfg().en+" "+lvlCfg().zh+" · 難度 "+lvlCfg().diff+"/10 · 物資 ◉ "+lvlCfg().quota+" · 紀錄 "+lvlCfg().docs+" 份";
+  text.textContent=NET.code&&!NET.host?"走到第一節車廂拉鈴表示準備好，等房主發車":
+   "走到第一節車廂，拉下出發拉桿前往"+lvlCfg().zh;
+  meta.innerHTML="目的地："+lvlCfg().en+" "+lvlCfg().zh+" · 難度 "+lvlCfg().diff+
+   "/10 · 終點獎金 ◉ "+lvlCfg().reward;
   $("dangerWrap").style.display="none";
  }else if(G.phase==="riding"){
   title.textContent="列車行駛中";
   text.textContent="同一台紅色列車正駛出車站——可以在車廂裡走動，看月台與隧道從窗外後退";
-  meta.innerHTML="";
+  meta.innerHTML="目的地："+lvlCfg().zh+" · 終點獎金 ◉ "+lvlCfg().reward;
+  $("dangerWrap").style.display="none";
  }else if(G.phase==="evacRiding"){
   title.textContent="撤離中";
-  text.textContent="列車載著物資駛回中央車站——可以在車廂裡走動";
-  meta.innerHTML="";
+  text.textContent="列車駛回中央車站——可以在車廂裡走動";
+  meta.innerHTML=G.endpointPaid?"終點獎金 ◉ "+G.runReward+" 已入帳":"本趟未領終點獎金";
   $("dangerWrap").style.display="none";
  }else if(G.phase==="expedition"){
   title.textContent=lvlCfg().zh+" · 難度 "+lvlCfg().diff+"/10";
-  if(G.evacT>=0)text.textContent="撤離倒數 "+Math.ceil(G.evacT)+" 秒——快走進列車車廂！";
-  else if(G.objectiveStage>=3)text.textContent="🏆 終點獎勵已領取——循粉末回月台，走進列車拉下撤離拉桿";
-  else text.textContent=lvlCfg().obj+"；到達最深處終點祭壇領獎，死路有物資與紀錄";
-  meta.innerHTML="物資 <b>◉ "+bagValue()+" / "+G.quota+"</b> · 紀錄 <b>"+G.docsGot+"/"+G.docsNeed+"</b> · 列車停留 <b>"+fmtTime(G.timer)+"</b>";
+  if(G.downed)text.textContent="你倒地了——等待隊友靠近救援，按 Q 呼喊";
+  else if(G.evacT>=0)text.textContent="撤離倒數 "+Math.ceil(G.evacT)+" 秒——快走進列車車廂！";
+  else if(G.endpointPaid)text.textContent="終點獎金 ◉ "+G.runReward+" 已入帳——循粉末回月台，走進列車拉下撤離拉桿";
+  else text.textContent=lvlCfg().obj+"；走到最深處終點拿 ◉ "+lvlCfg().reward;
+  meta.innerHTML="終點獎金 <b>◉ "+lvlCfg().reward+(G.endpointPaid?" 已領":"")+
+   "</b> · 列車停留 <b>"+fmtTime(G.timer)+"</b>";
   $("dangerWrap").style.display="block";
  }
  var key=title.textContent+"|"+(G.evacT>=0?"evac":text.textContent);
@@ -15515,8 +15785,7 @@ function updateHUD(){
  $("btFill2").style.transform="scaleX("+bp+")";
  $("btNum2").textContent=Math.round(clamp(G.battery/battMax(),0,1)*100)+"%";
  $("lightState").textContent=G.lightOn?"開":"關";
- $("bagNum").textContent=G.bag.length+"/"+bagCap();
- $("bagVal").textContent="◉ "+bagValue()+" · "+bagWeight().toFixed(1)+"kg";
+ $("itemNum").textContent="醫療包 "+S.cons.medkit+" · 電池 "+S.cons.battery;
  $("dangerFill").style.width=clamp(G.danger,0,100)+"%";
  if(G.phase==="expedition")updateObjectiveMeta();
 }
@@ -15525,93 +15794,111 @@ function updateObjectiveMeta(){
  if(G.evacT>=0){
   $("objText").textContent="撤離倒數 "+Math.ceil(G.evacT)+" 秒——快走進列車車廂！";
  }
- meta.innerHTML="物資 <b>◉ "+bagValue()+" / "+G.quota+"</b> · 紀錄 <b>"+G.docsGot+"/"+G.docsNeed+"</b> · 列車停留 <b>"+fmtTime(G.timer)+"</b>"+
-  " · 危險 "+Math.round(G.danger)+"%";
+ meta.innerHTML="終點獎金 <b>◉ "+lvlCfg().reward+(G.endpointPaid?" 已領":"")+
+  "</b> · 列車停留 <b>"+fmtTime(G.timer)+"</b> · 危險 "+Math.round(G.danger)+"%";
  $("dangerFill").style.width=clamp(G.danger,0,100)+"%";
 }
 
-/* ---------- 商店 / 背包 / 公告板 ---------- */
+/* ---------- 商店：衣服 / 道具 / 升級 ---------- */
 var UPGRADES=[
  {key:"light",name:"手電筒",desc:function(lv){return "照射距離 "+Math.round(lightRange())+"m · 電池 "+battMax()+"；升級更亮更遠、筒身變大";}},
- {key:"bag",name:"背包",desc:function(lv){return bagCap()+" 格 · 負重 "+weightCap()+"kg；升級後背上直接變大";}},
  {key:"boots",name:"靴子",desc:function(lv){return "奔跑速度與體力回復提升";}},
- {key:"train",name:"列車儲藏",desc:function(lv){return "結算加成 +"+(lv*10)+"% · 列車停留 +"+(lv*30)+" 秒";}}
+ {key:"train",name:"列車停留",desc:function(lv){return "列車在迷宮停留時間 +"+(lv*30)+" 秒";}}
 ];
 var UP_COST=[150,320,560];
-function openShop(){renderShop();openModal("shopModal");SFX.click();}
+function openShop(type){
+ G.shopType=type||G.shopType||"clothes";
+ renderShop();openModal("shopModal");SFX.click();
+}
+function shopRow(title,desc,button){
+ return "<div class='shopRow'><div class='info'><div class='t'>"+title+
+  "</div><div class='d'>"+desc+"</div></div>"+button+"</div>";
+}
 function renderShop(){
+ var type=G.shopType||"clothes";
+ $("shopTitle").textContent={clothes:"衣服商店",items:"道具商店",
+  upgrades:"升級商店"}[type]||"商店";
  $("shopMoney").innerHTML="持有金錢 <b style='color:#e8c87c'>◉ "+S.money+"</b>"+
-  (G.bag.length?" · 背包物資價值 ◉ "+bagValue():"");
+  " · 醫療包 "+S.cons.medkit+" · 備用電池 "+S.cons.battery;
  var html="";
- if(G.bag.length){
-  html+="<div class='shopRow'><div class='info'><div class='t'>出售背包物資</div>"+
-   "<div class='d'>"+G.bag.length+" 件，總價值 ◉ "+bagValue()+"</div></div>"+
-   "<button id='btnSellBag'>出售 ◉ "+bagValue()+"</button></div>";
+ if(type==="clothes"){
+  html+="<div class='shopRow'><div class='info'><div class='t'>你的名字</div>"+
+   "<div class='d'>顯示在組隊頁與隊友頭上</div></div>"+
+   "<span style='display:flex;gap:6px'><input id='shopName' maxlength='10' value='"+
+   esc(S.name)+"' style='width:118px'><button id='btnShopName'>儲存</button></span></div>";
+  OUTFITS.forEach(function(o,i){
+   var owned=S.ownedOutfits.indexOf(i)>=0,equipped=S.outfit===i;
+   var col="#"+new THREE.Color(o.coat).getHexString();
+   var title="<span style='display:inline-block;width:14px;height:14px;background:"+col+
+    ";border:1px solid #000;margin-right:9px;vertical-align:-2px'></span>"+o.name+"外套";
+   var desc=equipped?"目前穿著":(owned?"已擁有，可直接更換":"購買後永久擁有");
+   var btn=equipped?"<button disabled>穿著中</button>":
+    owned?"<button data-outfit='"+i+"'>換上</button>":
+    "<button data-outfit='"+i+"'>購買 ◉ "+o.price+"</button>";
+   html+=shopRow(title,desc,btn);
+  });
+ }else if(type==="items"){
+  html+=shopRow("醫療包","持有 "+S.cons.medkit+" 個 · 使用恢復 55 生命（H）",
+   "<span style='display:flex;gap:6px'><button data-use='medkit'>使用</button>"+
+   "<button data-buy='medkit'>購買 ◉ 50</button></span>");
+  html+=shopRow("備用電池","持有 "+S.cons.battery+" 顆 · 使用換滿手電筒電池",
+   "<span style='display:flex;gap:6px'><button data-use='battery'>使用</button>"+
+   "<button data-buy='battery'>購買 ◉ 30</button></span>");
+ }else{
+  UPGRADES.forEach(function(u){
+   var lv=S.up[u.key]||0,pips="";
+   for(var i=0;i<3;i++)pips+=i<lv?"●":"○";
+   html+=shopRow(u.name+" <span class='pips'>"+pips+"</span>",u.desc(lv),
+    lv>=3?"<button disabled>已滿級</button>":
+     "<button data-up='"+u.key+"'>升級 ◉ "+UP_COST[lv]+"</button>");
+  });
  }
- UPGRADES.forEach(function(u){
-  var lv=S.up[u.key];
-  var pips="";for(var i=0;i<3;i++)pips+=i<lv?"●":"○";
-  html+="<div class='shopRow'><div class='info'><div class='t'>"+u.name+
-   " <span class='pips'>"+pips+"</span></div><div class='d'>"+u.desc(lv)+"</div></div>"+
-   (lv>=3?"<button disabled>已滿級</button>":
-    "<button data-up='"+u.key+"'>升級 ◉ "+UP_COST[lv]+"</button>")+"</div>";
- });
- html+="<div class='shopRow'><div class='info'><div class='t'>備用電池</div>"+
-  "<div class='d'>持有 "+S.cons.battery+" 顆，手電筒沒電時更換</div></div>"+
-  "<button data-buy='battery'>購買 ◉ 30</button></div>";
- html+="<div class='shopRow'><div class='info'><div class='t'>醫療包</div>"+
-  "<div class='d'>持有 "+S.cons.medkit+" 個，按 H 恢復 55 生命</div></div>"+
-  "<button data-buy='medkit'>購買 ◉ 50</button></div>";
  $("shopRows").innerHTML=html;
- var sell=$("btnSellBag");
- if(sell)sell.addEventListener("click",function(){
-  S.money+=bagValue();G.bag=[];save();SFX.coin();
-  toast("物資已出售");renderShop();updateHUD();});
- document.querySelectorAll("[data-up]").forEach(function(btn){
+ var nameBtn=$("btnShopName");
+ if(nameBtn)nameBtn.addEventListener("click",function(){
+  var v=($("shopName").value||"").trim().slice(0,10);
+  if(!v){toast("名字不能空白");SFX.error();return;}
+  S.name=v;save();SFX.coin();toast("名字已儲存");
+  renderShop();updateHUD();renderTeam(true);netSendState(true);
+ });
+ document.querySelectorAll("[data-outfit]").forEach(function(btn){
   btn.addEventListener("click",function(){
-   var key=btn.getAttribute("data-up"),lv=S.up[key],cost=UP_COST[lv];
-   if(S.money<cost){toast("金錢不足——先去搜刮物資撤離");SFX.error();return;}
-   S.money-=cost;S.up[key]++;save();
-   if(key==="light")G.battery=battMax();
-   applyTorchStats();SFX.coin();
-   toast("升級完成");renderShop();updateHUD();
+   var i=+btn.getAttribute("data-outfit"),o=OUTFITS[i];
+   if(S.ownedOutfits.indexOf(i)<0){
+    if(S.money<o.price){toast("金錢不足——走到迷宮終點拿錢");SFX.error();return;}
+    S.money-=o.price;S.ownedOutfits.push(i);
+    toast("已購買 "+o.name+"外套，扣 ◉ "+o.price,3200);
+   }else toast("已換上 "+o.name+"外套");
+   S.outfit=i;save();rebuildPlayer();SFX.coin();
+   renderShop();updateHUD();renderTeam(true);netSendState(true);
   });});
  document.querySelectorAll("[data-buy]").forEach(function(btn){
   btn.addEventListener("click",function(){
-   var kind=btn.getAttribute("data-buy");
-   var cost=kind==="battery"?30:50;
-   if(S.money<cost){toast("金錢不足");SFX.error();return;}
+   var kind=btn.getAttribute("data-buy"),cost=kind==="battery"?30:50;
+   if(S.money<cost){toast("金錢不足——走到迷宮終點拿錢");SFX.error();return;}
    S.money-=cost;S.cons[kind]++;save();SFX.coin();
+   toast((kind==="battery"?"備用電池":"醫療包")+" +1，扣 ◉ "+cost);
+   renderShop();updateHUD();renderTeam(true);
+  });});
+ document.querySelectorAll("[data-use]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+   if(btn.getAttribute("data-use")==="medkit")useMedkit();else useBattery();
    renderShop();updateHUD();
   });});
-}
-function toggleBag(){
- if($("bagModal").classList.contains("on"))closeModals();
- else{renderBag();openModal("bagModal");}
-}
-function renderBag(){
- $("bagSub").innerHTML="容量 "+G.bag.length+"/"+bagCap()+" 格 · 負重 "+
-  bagWeight().toFixed(1)+"/"+weightCap()+"kg · 總價值 ◉ "+bagValue()+
-  (G.hasFuse?" · 攜帶保險絲":"");
- var html="";
- if(!G.bag.length)html="<div class='kv'><span>背包是空的</span><b>去搜刮吧</b></div>";
- var counts={};
- G.bag.forEach(function(it){counts[it]=(counts[it]||0)+1});
- Object.keys(counts).forEach(function(it){
-  var t=LOOT_TYPES[it];
-  var col="#"+new THREE.Color(t.color).getHexString();
-  html+="<div class='kv'><span><span style='display:inline-block;width:12px;height:12px;"+
-   "background:"+col+";border:1px solid #000;margin-right:9px'></span>"+esc(t.name)+
-   " ×"+counts[it]+"</span><b>◉ "+(t.value*counts[it])+" · "+(t.weight*counts[it]).toFixed(1)+"kg</b></div>";
- });
- html+="<div class='kv'><span>備用電池</span><b>"+S.cons.battery+" 顆</b></div>";
- html+="<div class='kv'><span>醫療包</span><b>"+S.cons.medkit+" 個</b></div>";
- $("bagRows").innerHTML=html;
+ document.querySelectorAll("[data-up]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+   var key=btn.getAttribute("data-up"),lv=S.up[key]||0,cost=UP_COST[lv];
+   if(S.money<cost){toast("金錢不足——走到迷宮終點拿錢");SFX.error();return;}
+   S.money-=cost;S.up[key]=lv+1;save();
+   if(key==="light")G.battery=battMax();
+   applyTorchStats();SFX.coin();toast("升級完成，扣 ◉ "+cost);
+   renderShop();updateHUD();renderTeam(true);
+  });});
 }
 function openBoard(){
  var canPick=!NET.code||NET.host;
  var html="<b>目的地（8 座迷宮）</b>"+
-  (canPick?"<br><span style='color:var(--dim)'>點選目的地，列車將前往該迷宮；走迷宮找出口拉桿、取得紀錄與物資後回列車撤離。</span>"
+  (canPick?"<br><span style='color:var(--dim)'>點選目的地，列車將前往該迷宮；走到迷宮終點拿錢，再回列車撤離。</span>"
    :"<br><span style='color:var(--dim)'>目的地由房主選擇。</span>")+"<br>";
  LEVELS.forEach(function(L,i){
   var sel=i===G.levelIdx;
@@ -15620,11 +15907,11 @@ function openBoard(){
    "' "+(canPick?"":"disabled")+">"+
    (sel?"▶ ":"")+"LEVEL "+("0"+(i+1)).slice(-2)+" · "+L.en+" "+L.zh+
    " · 難度 "+L.diff+"/10<br><span style='font-size:12px;opacity:.75'>"+L.obj+
-   " · 物資 ◉"+L.quota+" · 紀錄 "+L.docs+" 份</span></button>";
+   " · 終點獎金 ◉ "+L.reward+"</span></button>";
  });
  html+="<br><b>注意事項</b><br>"+
-  "列車停留時間有限，逾時未上車將被留在異常區。迷宮死路藏著物資與紀錄，"+
-  "最深處有出口拉桿，拉下後回列車撤離。<br>"+
+  "列車停留時間有限，逾時未上車將被留在異常區。走到迷宮最深處終點拿錢，"+
+  "每人每趟領一次，再循粉末回列車撤離。<br>"+
   "怪物只有木頭假人與偽人：假人被看著就凍結、移開視線才接近；"+
   "偽人會模仿隊友與呼喊，手電筒持續照射可以逼退它。"+
   "機械迷宮的牆會移動，去程與回程可能不一樣，也可能把隊友分隔兩側。<br><br>"+
@@ -15685,17 +15972,17 @@ function mimicHearNoise(x,z,strength){
 }
 function allPlayers(){
  var list=[{id:NET.id,name:S.name,outfit:S.outfit,x:G.pos.x,y:G.pos.y,z:G.pos.z,
-  yaw:G.yaw,lightOn:G.lightOn,zone:G.zone,phrase:G.lastPhrase,lightToggles:G.lightToggles}];
+  yaw:G.yaw,lightOn:G.lightOn,zone:G.zone,downed:G.downed,phrase:G.lastPhrase,lightToggles:G.lightToggles}];
  Object.keys(remotes).slice(0,8).forEach(function(id){
   var r=remotes[id];
   list.push({id:id,name:r.name||"通勤者",outfit:r.outfit||0,x:r.pos.x,y:r.pos.y,z:r.pos.z,
-   yaw:r.yaw||0,lightOn:r.lightOn,zone:r.zone,phrase:r.lastPhrase||"",
+   yaw:r.yaw||0,lightOn:r.lightOn,zone:r.zone,downed:!!r.downed,phrase:r.lastPhrase||"",
    lightToggles:r.lightToggles||0});
  });
  return list;
 }
 function mimicSpawn(){
- var players=allPlayers().filter(function(p){return p.zone==="expedition"});
+ var players=allPlayers().filter(function(p){return p.zone==="expedition"&&!p.downed});
  if(!players.length)return;
  var copy=pick(players);
  mimic.copyId=copy.id;mimic.copyName=copy.name;mimic.outfit=copy.outfit;
@@ -15764,16 +16051,6 @@ function mimicReveal(){
  subtitle(mimic.copyName,"你……看見我了？",true);
  netSend({t:"mimicReveal"});
 }
-function mimicDropSample(){
- var id="sample"+Math.floor(Math.random()*1e6);
- var mesh=buildLootMesh("sample");
- mesh.position.set(mimic.pos.x,mimic.pos.y+0.15,mimic.pos.z);
- scene.add(mesh);
- lootItems[id]={spot:{id:id,type:"sample",x:mimic.pos.x-EXP_OX,z:mimic.pos.z,y:mimic.pos.y+0.15},
-  mesh:mesh,taken:false,active:true,baseY:mimic.pos.y+0.15};
- netSend({t:"sampleDrop",id:id,x:mimic.pos.x-EXP_OX,z:mimic.pos.z,y:mimic.pos.y+0.15});
- toast("模仿者退散了，地上留下發光的樣本",3600);
-}
 function playerSeesMimic(p){
  /* 回傳 {dist,looked,lit}：looked=鏡頭/朝向看著它，lit=手電筒照著它 */
  var dx=mimic.pos.x-p.x,dz=mimic.pos.z-p.z;
@@ -15806,7 +16083,7 @@ function updateMimic(dt){
   if(mimic.cooldownT<=0&&G.runActive)mimicSpawn();
   return;
  }
- var players=allPlayers().filter(function(p){return p.zone==="expedition"});
+ var players=allPlayers().filter(function(p){return p.zone==="expedition"&&!p.downed});
  if(!players.length)return;
  var target=players[0],td=1e9;
  players.forEach(function(p){
@@ -15829,7 +16106,7 @@ function updateMimic(dt){
   if(anyLit){
    mimic.repel+=dt;
    if(mimic.repel>2.6){
-    mimicDropSample();
+    toast("模仿者被手電筒逼退了",3000);
     mimicVanish("repel");
     return;
    }
@@ -16051,7 +16328,7 @@ function woodenReset(){
  if(wooden.refs)wooden.refs.group.visible=false;
 }
 function woodenSpawn(silent){
- var players=allPlayers().filter(function(p){return p.zone==="expedition"});
+ var players=allPlayers().filter(function(p){return p.zone==="expedition"&&!p.downed});
  if(!players.length)return;
  var candidates=[],_wchk=0;
  var _wstep=Math.max(1,Math.floor(WAYPOINTS.length/220)),_woff=Math.floor(Math.random()*_wstep);
@@ -16104,7 +16381,7 @@ function updateWooden(dt){
   }
   return;
  }
- var players=allPlayers().filter(function(p){return p.zone==="expedition"});
+ var players=allPlayers().filter(function(p){return p.zone==="expedition"&&!p.downed});
  if(!players.length)return;
  var target=players[0],td=1e9;
  players.forEach(function(p){
@@ -16311,8 +16588,8 @@ function playRemoteEvent(ev){
  }else if(ev==="lampOut"){
   subtitle("？？？","（一盞燈熄了）",true);
  }else if(ev==="mazeExit"){
-  LVL.mazeExitDone=true;LVL.mazeRewardDone=true;G.objectiveStage=3;
-  subtitle("列車員","隊友抵達迷宮終點並領取獎勵——循藍色粉末回列車撤離。",false);
+  LVL.mazeExitDone=true;
+  subtitle("列車員","隊友抵達迷宮終點並領取獎金——你走到終點也能領，之後循粉末回列車。",false);
   updateObjective();updateHUD();
  }
 }
@@ -16325,8 +16602,8 @@ var BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt
  "wss://test.mosquitto.org:8081/mqtt","wss://mqtt.eclipseprojects.io:443/mqtt"];
 function netTopic(){return "oddcommute/v3/room/"+NET.code}
 var NET_RELIABLE={hello:1,full:1,snapshot:1,depart:1,levelSel:1,doorReq:1,
- door:1,trainDoorReq:1,trainDoor:1,pickReq:1,taken:1,sampleDrop:1,
- powerReq:1,power:1,evacReq:1,evacStart:1,evacEnd:1,hurt:1,event:1,bye:1,
+ door:1,trainDoorReq:1,trainDoor:1,teamStartReq:1,teamStart:1,rescue:1,
+ evacReq:1,evacStart:1,evacEnd:1,hurt:1,event:1,bye:1,
  act:1,emote:1,mimicReveal:1,mimicSay:1};
 function netSend(obj){
  if(!NET.client||!NET.client.connected||!NET.code)return;
@@ -16349,7 +16626,7 @@ function myState(){
   trz:_aboard?+(G.pos.z-TRAIN.group.position.z).toFixed(2):null,
   speed:+G.speedNow.toFixed(2),lightOn:G.lightOn,crouch:G.crouch?1:0,
   aim:G.aim?1:0,hp:Math.ceil(G.hp),ready:G.ready?1:0,host:NET.host?1:0,
-  phrase:G.lastPhrase,lightToggles:G.lightToggles,bagVal:bagValue(),
+  downed:G.downed?1:0,phrase:G.lastPhrase,lightToggles:G.lightToggles,
   sit:(G.sitting||G.floorSit)?1:0};
 }
 function netSendState(force){
@@ -16397,52 +16674,53 @@ function netLeave(silent){
  netSend({t:"bye"});
  if(NET.client){try{NET.client.end(true)}catch(e){}NET.client=null;}
  Object.keys(remotes).forEach(function(id){
-  parkRig(remotes[id].refs);_parkedRigs.push(remotes[id].refs);});
- remotes={};NET.code=null;NET.host=false;NET.latency=null;
+  var refs=remotes[id].refs;
+  refs.group.scale.setScalar(1);setRigGhost(refs,false);
+  if(refs.nameSprite)refs.nameSprite.visible=true;
+  parkRig(refs);_parkedRigs.push(refs);});
+ remotes={};NET.code=null;NET.host=false;NET.latency=null;NET.gotHost=false;
+ renderTeam(true);
  if(NET.joinTimer){clearTimeout(NET.joinTimer);NET.joinTimer=null;}
  updatePartyUI();renderLobby();
  if(!silent)toast("已離開房間");
 }
 function hostSnapshot(toId){
- var taken=[],active=[];
- Object.keys(lootItems).forEach(function(id){
-  if(lootItems[id].taken)taken.push(id);
-  if(lootItems[id].active)active.push(id);});
  var doorStates={};
  Object.keys(doors).forEach(function(id){doorStates[id]=doors[id].open?1:0;});
  var trainDoorStates={};
  trainDoors.forEach(function(d){trainDoorStates[d.id]=d.open?1:0;});
  netSend({t:"snapshot",to:toId,phase:G.phase,seed:G.seed,timer:G.timer,
-  danger:G.danger,powerOn:G.powerOn,taken:taken,active:active,doors:doorStates,
-  evacT:G.evacT,quota:G.quota,trainDoors:trainDoorStates,
-  idx:G.levelIdx,docsGot:G.docsGot,hasFuse:G.hasFuse,
+  danger:G.danger,doors:doorStates,evacT:G.evacT,trainDoors:trainDoorStates,
+  idx:G.levelIdx,
   mazeWalls:(LVL.maze&&LVL.maze.pairs)?LVL.maze.pairs.map(function(pr){return pr.state}):null});
 }
 function applySnapshot(m){
  if(m.to&&m.to!==NET.id)return;
  NET.gotHost=true;
  if(NET.joinTimer){clearTimeout(NET.joinTimer);NET.joinTimer=null;}
- G.seed=m.seed||G.seed;G.quota=m.quota||G.quota;
- if(m.idx!=null&&(LVL.idx!==m.idx||!LVL.built)){G.levelIdx=m.idx;buildLevel(m.idx);}
- if(m.docsGot!=null)G.docsGot=m.docsGot;
- if(m.hasFuse)G.hasFuse=true;
- if(m.phase==="expedition"||m.phase==="riding"){
+ G.seed=m.seed||G.seed;
+ if(m.idx!=null&&(LVL.idx!==m.idx||!LVL.built)&&m.phase!=="team"&&m.phase!=="station"){
+  G.levelIdx=m.idx;buildLevel(m.idx);
+ }else if(m.idx!=null)G.levelIdx=m.idx;
+ if(m.phase==="team"){
+  if(G.phase!=="team")enterTeamPage();
+  renderTeam(true);
+  toast("已加入組隊頁——站好後按準備就緒",3600);
+ }else if(m.phase==="station"){
+  if(G.phase==="team")startStationFromTeam();
+  else{G.phase="station";placeTrainAt("station");
+   teleport("station",0,0.9,0,Math.PI);}
+  toast("隊友已開始，你也進到小車站了",3200);
+ }else if(m.phase==="expedition"||m.phase==="riding"){
+  cleanupTeamStaging();
   resetRun(G.seed);
-  (m.active||[]).forEach(function(id){
-   if(lootItems[id]){lootItems[id].active=true;lootItems[id].mesh.visible=true;}});
-  Object.keys(lootItems).forEach(function(id){
-   if((m.active||[]).indexOf(id)<0&&lootItems[id].spot.type!=="sample"){
-    lootItems[id].active=false;lootItems[id].mesh.visible=false;}});
-  (m.taken||[]).forEach(function(id){
-   if(lootItems[id]){lootItems[id].taken=true;lootItems[id].mesh.visible=false;}});
   G.timer=m.timer||G.timer;G.danger=m.danger||0;
-  if(m.powerOn){G.powerOn=true;
-   if(LVL.gateId&&doors[LVL.gateId])doors[LVL.gateId].locked=false;}
   G.phase="expedition";
   placeTrainAt("expedition");
   teleport("expedition",EXP_OX+6.3,20.35,Math.PI,0);
   toast("已加入進行中的探索——從車門下車跟上隊友",3600);
  }else if(m.phase==="carriage"){
+  cleanupTeamStaging();
   G.phase="carriage";
   placeTrainAt("station");
   teleport("station",6.3,-12.6,0,Math.PI);
@@ -16456,7 +16734,7 @@ function applySnapshot(m){
  if(m.trainDoors)Object.keys(m.trainDoors).forEach(function(id){
   applyTrainDoor(id,!!m.trainDoors[id]);});
  if(m.evacT!=null&&m.evacT>=0)G.evacT=m.evacT;
- updateObjective();updateHUD();
+ updateObjective();updateHUD();renderTeam(true);
 }
 function netOnMessage(payload){
  var m;try{m=JSON.parse(payload.toString())}catch(e){return;}
@@ -16485,9 +16763,11 @@ function netOnMessage(payload){
    if(m.to===NET.id){NET.latency=Math.round(performance.now()-m.ts);updatePartyUI();}
    break;
   case "bye":
-   if(remotes[sender]){parkRig(remotes[sender].refs);
-    _parkedRigs.push(remotes[sender].refs);
-    delete remotes[sender];updatePartyUI();renderLobby();}
+   if(remotes[sender]){var _refs=remotes[sender].refs;
+    _refs.group.scale.setScalar(1);setRigGhost(_refs,false);
+    if(_refs.nameSprite)_refs.nameSprite.visible=true;
+    parkRig(_refs);_parkedRigs.push(_refs);
+    delete remotes[sender];updatePartyUI();renderLobby();renderTeam(true);}
    break;
   case "state":onRemoteState(m);break;
   case "act":{
@@ -16524,26 +16804,17 @@ function netOnMessage(payload){
     netSend({t:"trainDoor",id:m.id,open:m.open});}
    break;
   case "trainDoor":applyTrainDoor(m.id,m.open);break;
-  case "pickReq":
-   if(NET.host&&lootItems[m.id]){
-    if(!lootItems[m.id].taken)applyPickup(lootItems[m.id],sender);
-    netSend({t:"taken",id:m.id,
-     to:lootItems[m.id].takenBy||sender});
-   }break;
-  case "taken":
-   if(lootItems[m.id])applyPickup(lootItems[m.id],m.to);
+  case "teamStartReq":
+   if(NET.host&&G.phase==="team"&&teamAllReady()){
+    netSend({t:"teamStart"});startStationFromTeam();
+   }else if(NET.host)netSendState(true);
    break;
-  case "sampleDrop":
-   if(!lootItems[m.id]){
-    var mesh=buildLootMesh("sample");
-    mesh.position.set(EXP_OX+m.x,m.y||0.15,m.z);scene.add(mesh);
-    lootItems[m.id]={spot:{id:m.id,type:"sample",x:m.x,z:m.z,y:m.y||0.15},
-     mesh:mesh,taken:false,active:true,baseY:m.y||0.15};
-   }break;
-  case "powerReq":
-   if(NET.host){if(!G.powerOn)applyPower();netSend({t:"power"});}
+  case "teamStart":
+   if(!NET.host&&G.phase==="team")startStationFromTeam();
    break;
-  case "power":applyPower();break;
+  case "rescue":
+   if(m.to===NET.id)reviveSelf(remotes[sender]?(remotes[sender].name||"隊友"):"隊友");
+   break;
   case "evacReq":if(NET.host)startEvac("manual");break;
   case "evacStart":
    if(!NET.host){G.evacT=m.evacT;G.evacKind=m.kind;SFX.evac();
@@ -16620,12 +16891,13 @@ function onRemoteState(m){
    ns.position.y=1.80;refs.group.add(ns);refs.nameSprite=ns;
    refs._nameShown=m.name||"通勤者";
   }
-  refs.group.visible=true;
+  refs.group.visible=true;setRigGhost(refs,false);
+  if(G.phase!=="team")refs.group.scale.setScalar(1);
   refs.group.position.set(m.x,0,m.z);
   r={refs:refs,sig:sig,pos:new THREE.Vector3(m.x,0,m.z),
    tx:m.x,tz:m.z,yaw:m.yaw,zone:m.zone,last:performance.now()};
   remotes[sender]=r;
-  if(G.mode==="play")toast((m.name||"通勤者")+" 來到車站了",3000);
+  if(G.mode==="play")toast((m.name||"通勤者")+(G.phase==="team"?" 站進組隊頁了":" 來到車站了"),3000);
   if(NET.host)hostSnapshot(sender);
  }
  r.tx=m.x;r.ty=m.y||0;r.tz=m.z;r.tyaw=m.yaw;r.zone=m.zone;r.phase=m.phase;
@@ -16633,28 +16905,32 @@ function onRemoteState(m){
  if(r.trx!=null&&r.crx==null){r.crx=r.trx;r.crz=r.trz;}
  r.name=m.name;r.outfit=m.outfit;r.speed=m.speed||0;
  r.lightOn=!!m.lightOn;r.crouch=m.crouch||0;r.aim=!!m.aim;
- r.hp=m.hp;r.ready=!!m.ready;r.host=!!m.host;
+ r.hp=m.hp;r.ready=!!m.ready;r.host=!!m.host;r.downed=!!m.downed;
  r.lastPhrase=m.phrase||r.lastPhrase;r.lightToggles=m.lightToggles||0;
- r.bagVal=m.bagVal||0;r.sit=!!m.sit;r.last=performance.now();
+ r.sit=!!m.sit;r.last=performance.now();
+ if(r.refs)r.refs.downedTarget=r.downed?1:0;
  if(!NET.host&&m.host)NET.gotHost=true;
  /* state 每位客人約 11 次/秒：DOM 只在隊伍資訊真的變了才重建，
     否則房主三位客人時每秒重建 innerHTML 約 33 次，是房主卡頓來源 */
  var sig=Object.keys(remotes).map(function(id){var q=remotes[id];
-  return id+q.name+(q.host?1:0)+q.zone+(q.ready?1:0)+q.hp;}).join("|")+
+  return id+q.name+(q.host?1:0)+q.zone+(q.ready?1:0)+(q.downed?1:0)+q.hp;}).join("|")+
   G.phase+(G.ready?1:0)+(NET.latency||"");
  var now=performance.now();
  if(sig!==_partySig||now-_partyUiT>1500){
-  _partySig=sig;_partyUiT=now;updatePartyUI();renderLobby();}
+  _partySig=sig;_partyUiT=now;updatePartyUI();renderLobby();renderTeam();}
 }
 function updateRemotes(dt){
  var now=performance.now();
  Object.keys(remotes).forEach(function(id){
   var r=remotes[id];
   if(now-r.last>12000){
+   r.refs.group.scale.setScalar(1);setRigGhost(r.refs,false);
+   if(r.refs.nameSprite)r.refs.nameSprite.visible=true;
    parkRig(r.refs);_parkedRigs.push(r.refs);
    delete remotes[id];
-   updatePartyUI();renderLobby();return;
+   updatePartyUI();renderLobby();renderTeam(true);return;
   }
+  if(G.phase==="team")return; /* 組隊站位由 updateTeamStaging 統一排 */
   if(r.trx!=null&&typeof TRAIN!=="undefined"&&TRAIN){
    /* 車上：插值相對座標，再以本地火車位置還原絕對位置，
       遠端玩家與火車同速移動，不再滑動/抖動 */
@@ -16683,21 +16959,23 @@ function updateRemotes(dt){
   r.refs.group.visible=true;
   r.refs.crouch=lerp(r.refs.crouch,r.crouch||0,dt*8);
   r.refs.sitTarget=r.sit?1:0;if(!r.sit)r.refs.floorSit=false;
-  animateCharacter(r.refs,dt,r.speed||0,r.aim);
-  setTorch(r.refs,r.lightOn,0.95);
+  r.refs.downedTarget=r.downed?1:0;
+  if(r.refs.nameSprite)r.refs.nameSprite.visible=true;
+  animateCharacter(r.refs,dt,r.downed?0:(r.speed||0),r.aim);
+  setTorch(r.refs,r.lightOn&&!r.downed,0.95);
  });
 }
 function updatePartyUI(note){
  var el=$("partyList"),rl=$("roomLine");
  if(!el)return;
  var html=esc(S.name)+"（你）"+(NET.host?"・房主":"")+
-  (G.phase==="carriage"?(G.ready?"・已準備":""):"");
+  ((G.phase==="carriage"||G.phase==="team")?(G.ready?"・已準備":""):"")+(G.downed?"・倒地":"");
  Object.keys(remotes).forEach(function(id){
   var r=remotes[id];
   html+="<br>"+esc(r.name||"通勤者")+(r.host?"・房主":"")+
    "・"+(insideTrainAt(r.zone,r.pos.x,r.pos.z)?"車廂":
-    ({station:"大廳",carriage:"車廂",expedition:"探索中"}[r.zone]||""))+
-   (r.ready?"・已準備":"")+"・♥"+(r.hp==null?"":r.hp);
+    ({station:G.phase==="team"?"組隊頁":"小車站",carriage:"車廂",expedition:"探索中"}[r.zone]||""))+
+   (r.downed?"・倒地等待救援":(r.ready?"・已準備":""))+"・♥"+(r.hp==null?"":r.hp);
  });
  el.innerHTML=html;
  rl.innerHTML=note?esc(note):(NET.code?
@@ -16714,7 +16992,7 @@ function renderLobby(){
   Object.keys(remotes).forEach(function(id){
    html+="<br>"+esc(remotes[id].name||"通勤者")+(remotes[id].host?"（房主）":"");});
   html+="<br><span style='color:var(--dim)'>"+(1+Object.keys(remotes).length)+
-   " / 4 人 · 在大廳集合後一起登車</span>";
+   " / 4 人 · 在組隊頁全員準備就緒後開始</span>";
   $("lobbyParty").innerHTML=html;
  }
 }
@@ -16906,8 +17184,7 @@ carriageRefs.sceneryMat=new THREE.MeshStandardMaterial({map:carriageRefs.scenery
  emissive:0x8a94c8,emissiveMap:carriageRefs.sceneryTex,emissiveIntensity:0.55,roughness:0.6});
 var _worldBuilt=false;
 var WORLD_STEPS=[
- ["鋪設中央車站月台與穹頂",function(){buildStation();}],
- ["擺設大廳家具與招牌",function(){buildStationExtras();}],
+ ["鋪設小車站與紅色列車月台",function(){buildCompactStation();}],
  ["組裝紅色列車車廂",function(){buildCarriage();}],
  ["喚醒霧原站月台",function(){buildExpedition();}],
  ["鋪設月台欄杆",function(){buildExpeditionExtras();}],
@@ -16987,20 +17264,9 @@ if(player&&player.spot.shadow&&S.set.quality<2){
 /* ---------- 介面接線 ---------- */
 function refreshCharUI(){
  $("nameInput").value=S.name;
- var sw=$("swatches");sw.innerHTML="";
- OUTFITS.forEach(function(o,i){
-  var b=document.createElement("button");
-  b.className="swatch"+(i===S.outfit?" sel":"");
-  b.style.background="linear-gradient(180deg,#"+new THREE.Color(o.hood).getHexString()+
-   " 0 45%,#"+new THREE.Color(o.coat).getHexString()+" 45% 100%)";
-  b.innerHTML="<span>"+o.name+"</span>";
-  b.addEventListener("click",function(){
-   S.outfit=i;save();rebuildPlayer();refreshCharUI();SFX.click();});
-  sw.appendChild(b);
- });
 }
 $("nameInput").addEventListener("input",function(e){
- S.name=e.target.value.trim()||"通勤者";save();refreshCharUI();updateHUD();updatePartyUI();
+ S.name=e.target.value.trim()||"通勤者";save();updateHUD();updatePartyUI();renderTeam(true);netSendState(true);
 });
 function refreshSettingsUI(){
  $("setSens").value=S.set.sens;
@@ -17053,9 +17319,13 @@ $("btnCopyCode").addEventListener("click",function(){
 $("btnLeaveRoom").addEventListener("click",function(){netLeave();});
 $("btnInvite").addEventListener("click",function(){openLobby();});
 $("btnPause").addEventListener("click",function(){openPause();});
-$("bagMini").addEventListener("click",function(){toggleBag();});
-$("btnUseMed").addEventListener("click",useMedkit);
-$("btnUseBat").addEventListener("click",useBattery);
+$("itemMini").addEventListener("click",function(){openShop("items");});
+$("btnTeamRoom").addEventListener("click",function(){openLobby();});
+$("btnTeamMenu").addEventListener("click",function(){openPause();});
+$("btnTeamClothes").addEventListener("click",function(){openShop("clothes");});
+$("btnTeamItems").addEventListener("click",function(){openShop("items");});
+$("btnTeamReady").addEventListener("click",function(){toggleTeamReady();});
+$("btnTeamStart").addEventListener("click",function(){requestTeamStart();});
 $("confirmYes").addEventListener("click",function(){
  closeModals();var cb=G.confirmCb;G.confirmCb=null;if(cb)cb();});
 $("confirmNo").addEventListener("click",function(){closeModals();G.confirmCb=null;});
@@ -17070,8 +17340,9 @@ $("btnPauseHelp").addEventListener("click",function(){openModal("helpModal");});
 $("btnPauseSettings").addEventListener("click",function(){
  refreshSettingsUI();openModal("settingsModal");});
 $("btnToMenu").addEventListener("click",function(){
- closeModals();netLeave(true);
- G.mode="menu";G.phase="station";G.runActive=false;G.dead=false;
+ closeModals();netLeave(true);cleanupTeamStaging();cancelRescue();
+ G.mode="menu";G.phase="team";G.runActive=false;G.dead=false;G.downed=false;G.ready=false;
+ if(player){player.downedTarget=0;player.group.scale.setScalar(1);}
  mimicReset();woodenReset();placeTrainAt("station");
  $("hud").classList.remove("on");document.body.classList.remove("playing");applySize();
  $("menu").style.display="block";
@@ -17186,6 +17457,8 @@ function _animateFrame(){
   if(G.mode==="play"&&!modalOpen())updatePlayer(dt);
   else if(player)animateCharacter(player,dt,0,false);
   updateRemotes(dt);
+  if(G.phase==="team")updateTeamStaging(dt);
+  updateRescue(dt);checkAllDowned(dt);
   _guardSub("mimic",updateMimic,dt);
   _guardSub("wooden",updateWooden,dt);
   /* v7: monsters/horror 已停用，不再呼叫 */
@@ -17227,17 +17500,7 @@ function _animateFrame(){
    stationRefs.hangSign.rotation.z=Math.sin(now*0.0009)*0.035;
   if(stationRefs.departBoard)
    stationRefs.departBoard.rotation.z=Math.sin(now*0.0007)*0.012;
-  /* 戰利品浮動微光 */
   if(G.zone==="expedition"){
-   for(var lid in lootItems){
-    var item=lootItems[lid];
-    if(item.active&&!item.taken){
-     item.mesh.position.y=item.baseY+Math.sin(now*0.0022+item.spot.x)*0.035;
-     item.mesh.rotation.y+=dt*0.7;
-     if(item.mesh.userData.glint)
-      item.mesh.userData.glint.material.opacity=0.35+0.3*Math.abs(Math.sin(now*0.003+item.spot.z));
-    }
-   }
    /* 雨 */
    if(expRefs.rain){
     expRefs.rain.visible=G.pos.z>10.5||Math.abs(G.pos.x-EXP_OX)>32;
@@ -17255,8 +17518,7 @@ function _animateFrame(){
    var authority=!NET.code||NET.host;
    if(authority){
     G.timer-=dt;
-    G.danger=clamp(G.danger+dt*(0.5+G.noiseLevel*0.7)+
-     (G.powerOn?dt*0.22:0),0,100);
+    G.danger=clamp(G.danger+dt*(0.5+G.noiseLevel*0.7),0,100);
     if(G.timer<=60&&!warned60){warned60=true;
      subtitle("列車員","還有一分鐘，準備撤離！",false);SFX.bell();}
     if(G.timer<=30&&!warned30){warned30=true;
@@ -17337,12 +17599,17 @@ animate();
 
 /* 測試掛鉤（不顯示於介面） */
 window.ODD={G:G,S:S,NET:NET,remotes:remotes,mimic:mimic,wooden:wooden,doors:doors,
- lootItems:lootItems,enterGame:enterGame,boardTrain:boardTrain,
+ enterGame:enterGame,enterTeamPage:enterTeamPage,renderTeam:renderTeam,
+ teamAllReady:teamAllReady,toggleTeamReady:toggleTeamReady,
+ requestTeamStart:requestTeamStart,startStationFromTeam:startStationFromTeam,
+ openShop:openShop,claimMazeEndpoint:claimMazeEndpoint,endpointReward:endpointReward,
+ startRescue:startRescue,updateRescue:updateRescue,reviveSelf:reviveSelf,
+ netOnMessage:netOnMessage,myState:myState,boardTrain:boardTrain,
  pullLever:pullLever,departTrain:departTrain,arriveExpedition:arriveExpedition,
- teleport:teleport,pickupItem:pickupItem,useGenerator:useGenerator,
+ teleport:teleport,
  startEvac:startEvac,mimicSpawn:mimicSpawn,woodenSpawn:woodenSpawn,onRemoteState:onRemoteState,createRoom:createRoom,
  joinRoom:joinRoom,hostSnapshot:hostSnapshot,netSend:netSend,
- applyPickup:applyPickup,currentInteract:currentInteract,
+ currentInteract:currentInteract,
  doInteract:doInteract,hurtPlayer:hurtPlayer,player:function(){return player},
  seats:seats,trainDoors:trainDoors,insideTrainAt:insideTrainAt,
  train:function(){return TRAIN},ride:function(){return RIDE},
