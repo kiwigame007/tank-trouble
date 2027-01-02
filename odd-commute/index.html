@@ -951,10 +951,8 @@ function outfitThumbURL(i){
  if(o.pattern)drawOutfitPattern(g,o,96);
  else{g.fillStyle=_hexCss(o.coat);g.fillRect(0,0,96,96);}
  g.restore();
- /* 領口門襟與下襬收邊 */
+ /* 下襬收邊（胸前乾淨，不畫門襟） */
  g.fillStyle=dark;
- g.beginPath();g.moveTo(38,34);g.lineTo(58,34);g.lineTo(48,50);
- g.closePath();g.fill();
  g.fillRect(28,82,40,6);
  g.fillStyle=edge;g.fillRect(28,80.5,40,1.8);
  /* 口袋 */
@@ -4355,6 +4353,80 @@ function ironColumn(parent,x,z,zone,topY){
  box(parent,x,topY-0.08,z,0.82,0.18,0.82,M.woodDark);
  if(zone)addCol(zone,x,z,0.36,0.36,topY);
 }
+/* 維多利亞鐵柵欄：石座矮牆＋鐵柱（圓球柱頭）＋矛尖直欄＋三道橫桿
+   ＋黃銅扶手，擋住月台開放邊緣；opts.gate=距起點公尺處做一扇
+   上鎖的職員門扇（門框/斜撐/門環/掛鎖，碰撞照常連續不開口）。
+   座標為 parent 本地，ox 為 parent 世界 x 偏移（碰撞用）。 */
+function ironFence(parent,x1,z1,x2,z2,zone,ox,opts){
+ opts=opts||{};
+ var dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);
+ var g=new THREE.Group();
+ g.position.set((x1+x2)/2,0,(z1+z2)/2);
+ g.rotation.y=Math.atan2(-dz,dx);parent.add(g);
+ /* 石座矮牆與壓頂石（貼地、與地面無縫） */
+ box(g,0,0.09,0,len,0.18,0.36,M.concrete);
+ box(g,0,0.205,0,len,0.05,0.44,M.concrete);
+ box(g,0,0.245,0,len,0.03,0.3,M.brassDark,{shadow:false});
+ /* 三道橫桿＋黃銅扶手 */
+ box(g,0,0.34,0,len,0.07,0.05,M.iron);
+ box(g,0,0.8,0,len,0.06,0.045,M.iron);
+ box(g,0,1.22,0,len,0.09,0.07,M.iron);
+ cyl(g,0,1.315,0,0.035,0.035,len,M.brassDark,
+  {rz:Math.PI/2,seg:9,shadow:false});
+ /* 矛尖直欄 */
+ var nb=Math.max(2,Math.floor(len/0.19));
+ for(var i=0;i<=nb;i++){
+  var bx=-len/2+len*i/nb;
+  cyl(g,bx,0.73,0,0.021,0.021,0.98,M.iron,{seg:6,shadow:false});
+  cone(g,bx,1.4,0,0.045,0.17,M.iron,{seg:7,shadow:false});
+  if(i%2===0)cyl(g,bx,0.8,0,0.037,0.037,0.055,M.brassDark,
+   {seg:7,shadow:false});
+ }
+ /* 鐵柱：石座、柱身、黃銅箍環、圓球柱頭＋小矛尖 */
+ var np=Math.max(1,Math.round(len/2.3));
+ for(var p=0;p<=np;p++){
+  if(p===0&&opts.skipStartPost)continue;
+  if(p===np&&opts.skipEndPost)continue;
+  var px=-len/2+len*p/np;
+  box(g,px,0.15,0,0.38,0.3,0.38,M.concrete);
+  box(g,px,0.34,0,0.3,0.08,0.3,M.brassDark,{shadow:false});
+  box(g,px,0.92,0,0.15,1.16,0.15,M.iron);
+  box(g,px,0.52,0,0.23,0.07,0.23,M.brassDark,{shadow:false});
+  box(g,px,1.24,0,0.23,0.07,0.23,M.brassDark,{shadow:false});
+  sph(g,px,1.6,0,0.115,M.iron,{seg:12});
+  cone(g,px,1.76,0,0.05,0.16,M.brassDark,{seg:8,shadow:false});
+ }
+ /* 上鎖職員門扇（只做樣式，不開口） */
+ if(opts.gate!=null){
+  var gx=-len/2+opts.gate,gw=1.3;
+  [-gw/2,gw/2].forEach(function(off){
+   box(g,gx+off,0.82,0.055,0.09,1.14,0.06,M.iron);});
+  box(g,gx,1.36,0.055,gw,0.09,0.06,M.iron);
+  box(g,gx,0.3,0.055,gw,0.09,0.06,M.iron);
+  var brace=box(g,gx,0.83,0.055,Math.hypot(gw,1.02),0.07,0.045,M.iron,
+   {shadow:false});
+  brace.rotation.z=Math.atan2(1.02,gw);
+  [-0.32,0.32].forEach(function(dy){
+   box(g,gx-gw/2-0.03,0.83+dy,0.055,0.12,0.16,0.09,M.brassDark,
+    {shadow:false});}); /* 鉸鏈 */
+  var ring=new THREE.Mesh(new THREE.TorusGeometry(0.11,0.02,7,18),
+   M.brassDark);
+  ring.position.set(gx+gw/2-0.22,0.95,0.13);ring.castShadow=false;
+  g.add(ring); /* 門環 */
+  box(g,gx+gw/2-0.05,0.78,0.1,0.16,0.2,0.07,M.brass,
+   {shadow:false}); /* 掛鎖 */
+  var shackle=new THREE.Mesh(
+   new THREE.TorusGeometry(0.055,0.016,6,14,Math.PI),M.steel);
+  shackle.position.set(gx+gw/2-0.05,0.88,0.1);shackle.castShadow=false;
+  g.add(shackle);
+ }
+ if(zone){
+  var horiz=Math.abs(dx)>=Math.abs(dz);
+  addCol(zone,(ox||0)+(x1+x2)/2,(z1+z2)/2,
+   horiz?len/2:0.17,horiz?0.17:len/2,1.5);
+ }
+ return g;
+}
 
 /* ---------- 小車站：四個功能點 + 月台 + 紅色列車 ----------
    大廳只留衣服商店、道具商店、升級商店、任務公告；
@@ -4380,11 +4452,22 @@ function buildCompactStation(){
  box(g,0,-0.66,-14.9,46,1.32,1.1,M.concrete,{shadow:false});
  box(g,0,0.03,-14.55,46,0.05,0.16,mat(0xc8a83a,0.9,0),{shadow:false});
  box(g,0,0.03,-15.25,46,0.05,0.16,mat(0xc8a83a,0.9,0),{shadow:false});
+ /* 軌道尾段止衝擋：雙斜撐鋼架＋橫樑＋緩衝盤＋沙堆收尾 */
  [-13.75,-11.45].forEach(function(rz){
-  var leg=box(g,21.9,-0.55,rz,0.18,1.1,0.18,M.iron,{shadow:false});
-  leg.rotation.z=0.5;});
- box(g,21.55,-0.18,-12.6,0.28,0.5,3.0,mat(0x7a2a26,0.6,0.4),{shadow:false});
- box(g,21.38,-0.18,-12.6,0.08,0.2,3.0,M.white,{shadow:false});
+  var leg=box(g,21.15,-0.62,rz,1.7,0.2,0.2,M.iron,{shadow:false});
+  leg.rotation.z=0.62;
+  box(g,21.72,-0.72,rz,0.22,1.2,0.22,M.iron,{shadow:false});
+  box(g,20.55,-1.22,rz,0.7,0.22,0.44,M.concrete,{shadow:false});
+  var disc=cyl(g,21.32,-0.05,rz+(rz<-12.6?0.35:-0.35),0.24,0.24,0.14,
+   M.steel,{rz:Math.PI/2,seg:16,shadow:false});
+ });
+ box(g,21.55,-0.05,-12.6,0.3,0.58,3.0,mat(0x7a2a26,0.6,0.4),{shadow:false});
+ [-13.5,-12.6,-11.7].forEach(function(cz2){
+  var chev=box(g,21.38,-0.05,cz2,0.06,0.34,0.5,M.white,{shadow:false});
+  chev.rotation.x=0.6;});
+ var sand=cone(g,22.0,-1.05,-12.6,1.15,0.55,M.gravel,{seg:14,shadow:false});
+ sand.scale.set(1,1,1.9);
+ addCol(Z,21.55,-12.6,0.4,1.55,0.7);
  /* 紅毯：大廳中央 → 拱門 → 月台 → 第一節車門 */
  box(g,0,0.035,1.4,2.1,0.025,7.2,M.redCloth,{shadow:false});
  box(g,-0.05,0.04,-6.45,2.1,0.025,8.9,M.redCloth,{shadow:false});
@@ -4714,6 +4797,87 @@ function buildCompactStation(){
   {zone:Z,intensity:1.05,range:17,rodTop:7.28});});
  makeLamp(g,-15.5,-6.2,{zone:Z,intensity:0.85,range:15});
  makeLamp(g,15.5,-6.2,{zone:Z,intensity:0.85,range:15});
+ /* 月台開放邊緣全圍維多利亞鐵柵欄：大廳兩翼南緣（柵欄一端埋進
+    大廳側牆）、月台兩端、軌道側邊緣（車門處留登車缺口，缺口
+    對齊三節車廂門 -0.1/8.65/17.4）。轉角共用柱不重疊。 */
+ [-1,1].forEach(function(sd){
+  /* 月台南緣與兩端下方的混凝土擋土面，邊緣不懸空露底 */
+  box(g,sd*16.45,-0.66,-2.12,10.8,1.32,0.26,M.concrete,{shadow:false});
+  box(g,sd*22.9,-0.66,-6.45,0.26,1.32,8.9,M.concrete,{shadow:false});
+  ironFence(g,sd*11.05,-2.25,sd*21.85,-2.25,Z,0,
+   {gate:5.85}); /* 南緣，含上鎖職員門扇（x=±16.9） */
+  ironFence(g,sd*21.85,-2.25,sd*21.85,-9.97,Z,0,
+   {skipStartPost:true}); /* 月台端部 */
+ });
+ /* 軌道側邊緣柵欄：只在車門留缺口；退到 z=-9.97 讓列車踏板
+    （伸到 z=-10.27）出發時不掃到柵欄 */
+ ironFence(g,-21.85,-9.97,-0.92,-9.97,Z,0,{skipStartPost:true});
+ ironFence(g,0.72,-9.97,7.83,-9.97,Z,0,{});
+ ironFence(g,9.47,-9.97,16.58,-9.97,Z,0,{});
+ ironFence(g,18.22,-9.97,21.85,-9.97,Z,0,{skipEndPost:true});
+ /* 軌道兩端完整磚牆：西端隧道門面（拱洞對齊隧道襯砌）、
+    東端終點牆（止衝擋在牆前），兩牆都從月台南緣連到遠牆，
+    高度與月台對面遠牆一致（牆頂 y=6.8），牆上無窗無字 */
+ (function(){
+  var brickTex=TEX.brick.clone();brickTex.needsUpdate=true;
+  brickTex.repeat.set(0.85,0.85);
+  var wallMat=new THREE.MeshStandardMaterial({color:0xa89890,
+   roughness:0.96,map:brickTex});
+  var stone=mat(0x8a7c6c,0.95,0,TEX.concrete);
+  function endWall(sd){
+   var faceX=sd*22.35; /* 牆內側面 */
+   var hs=new THREE.Shape();
+   hs.moveTo(-9.1,-1.35);hs.lineTo(9.1,-1.35);
+   hs.lineTo(9.1,6.8);hs.lineTo(-9.1,6.8);hs.closePath();
+   if(sd<0){ /* 隧道拱洞：中心 z=-12.6、半徑 3.25、起拱 y=2.7 */
+    var hh=new THREE.Path();
+    hh.moveTo(-4.75,-1.35);hh.lineTo(-4.75,2.7);
+    hh.absarc(-1.5,2.7,3.25,Math.PI,0,true);
+    hh.lineTo(1.75,-1.35);hh.closePath();hs.holes.push(hh);
+   }
+   var wall=new THREE.Mesh(
+    new THREE.ExtrudeGeometry(hs,{depth:0.9,bevelEnabled:false}),
+    wallMat);
+   wall.rotation.y=-Math.PI/2;
+   wall.position.set(sd>0?23.25:-22.35,0,-11.1);
+   wall.receiveShadow=true;g.add(wall);
+   addCol(Z,sd*22.8,-11.1,0.5,9.1,6.8);
+   /* 簷口壓頂與遠牆同高（頂 y=6.8）＋黃銅線＋石砌腰線 */
+   box(g,sd*22.55,6.68,-11.1,1.25,0.24,18.7,M.concrete,{shadow:false});
+   box(g,faceX-sd*0.04,6.44,-11.1,0.14,0.14,18.4,M.brassDark,
+    {shadow:false});
+   var bands=sd<0?[[-8.65,-2.0],[-20.2,-16.85]]
+    :[[-20.2,-2.0]];
+   [2.95,5.95].forEach(function(by){
+    bands.forEach(function(seg){
+     box(g,faceX-sd*0.05,by,(seg[0]+seg[1])/2,0.16,0.2,
+      Math.abs(seg[1]-seg[0]),stone,{shadow:false});});});
+   /* 壁柱（石座＋柱身＋柱頭），與牆面齊平銜接 */
+   var pilZ=sd<0?[-2.7,-5.7,-8.5,-17.3,-19.7]
+    :[-2.7,-5.7,-8.5,-16.7,-19.7];
+   pilZ.forEach(function(pz){
+    box(g,faceX-sd*0.13,2.7,pz,0.3,8.1,0.72,stone,{shadow:false});
+    box(g,faceX-sd*0.16,-0.85,pz,0.4,1.1,0.95,M.concrete,
+     {shadow:false});
+    box(g,faceX-sd*0.16,6.42,pz,0.4,0.34,0.95,stone,{shadow:false});
+    box(g,faceX-sd*0.16,2.95,pz,0.4,0.3,0.9,stone,{shadow:false});
+   });
+   if(sd<0){ /* 西牆隧道拱圈石（牆上無窗無字） */
+    for(var vi=0;vi<13;vi++){
+     var th=Math.PI*(vi+0.5)/13,isKey=vi===6;
+     var vous=box(g,faceX+0.02,2.7+3.42*Math.sin(th),
+      -12.6+3.42*Math.cos(th),0.34,isKey?0.95:0.68,
+      isKey?0.62:0.76,vi%2?stone:M.concrete,{shadow:false});
+     vous.rotation.x=Math.PI/2-th;
+    }
+    box(g,faceX+0.02,6.55,-12.6,0.3,0.28,8.6,stone,{shadow:false});
+   }
+   /* 壁燈照亮牆面與月台端部 */
+   wallSconce(g,faceX-sd*0.18,3.1,-5.7,sd>0?-Math.PI/2:Math.PI/2);
+   wallSconce(g,faceX-sd*0.18,3.1,-17.3,sd>0?-Math.PI/2:Math.PI/2);
+  }
+  endWall(-1);endWall(1);
+ })();
  /* 四個功能點 */
  function shopBay(cx,title,sub){
   box(g,cx,1.72,7.72,4.75,3.45,0.18,M.woodDark,{shadow:false});
@@ -13971,41 +14135,8 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     ring(0, T(0.398), -0.005, 0.33, 0.228, 34, { p: 0.8, fold: 0.016, foldN: 11, foldPhase: 0.9, yFn: hemY }),
     ring(0, T(0.445), -0.005, 0.338, 0.233, 34, { p: 0.8, fold: 0.014, foldN: 11, foldPhase: 0.9 })
   ], M.coatDark, true, false);
-  /* 腰身收分縫：兩側腰線壓出曲線，不方盒 */
-  [-1, 1].forEach(function (sd) {
-    tube(coatGroup, [V(sd * 0.272, T(0.94), 0.10), V(sd * 0.298, T(0.78), 0.125),
-      V(sd * 0.312, T(0.62), 0.13), V(sd * 0.33, T(0.47), 0.115)],
-      function () { return 0.007; }, M.coatDark, 8, false);
-  });
-  /* 內層衣物中央面 */
-  ribbon(coatGroup, [V(0, T(1.0), 0.178), V(0, T(0.86), 0.212), V(0, T(0.70), 0.226),
-    V(0, T(0.55), 0.236), V(0, T(0.435), 0.238)],
-    [0.14, 0.128, 0.114, 0.10, 0.086], M.inner, 0.02);
-  panel(coatGroup, [V(-0.08, T(1.0), 0.192), V(0.08, T(1.0), 0.192),
-    V(0.028, T(0.90), 0.224), V(-0.028, T(0.90), 0.224)], M.inner, 0.018); /* 內層 V 領 */
-  /* 內層衣物鈕扣列 */
-  [0.82, 0.70, 0.58].forEach(function (by) {
-    var ib = addMesh(coatGroup, new THREE.CylinderGeometry(0.013, 0.013, 0.012, 12), M.trim);
-    ib.position.set(0, T(by), 0.238 - (0.82 - by) * 0.03); ib.rotation.x = Math.PI / 2;
-  });
-  /* 前襟翻邊：領口→下襬尖角 */
-  [-1, 1].forEach(function (sd) {
-    ribbon(coatGroup, [
-      V(sd * 0.06, T(1.02), 0.184), V(sd * 0.148, T(0.93), 0.218),
-      V(sd * 0.162, T(0.80), 0.232), V(sd * 0.108, T(0.64), 0.242),
-      V(sd * 0.112, T(0.52), 0.244), V(sd * 0.155, T(0.41), 0.228)
-    ], [0.096, 0.11, 0.096, 0.082, 0.082, 0.068], M.coatDark, 0.028);
-    /* 前襟邊縫線 */
-    tube(coatGroup, [V(sd * 0.105, T(0.965), 0.222), V(sd * 0.135, T(0.80), 0.238),
-      V(sd * 0.085, T(0.64), 0.248), V(sd * 0.09, T(0.50), 0.25),
-      V(sd * 0.135, T(0.42), 0.234)],
-      function () { return 0.0055; }, M.coatDark, 8, false);
-  });
-  /* 鈕扣 */
-  [0.78, 0.65, 0.52].forEach(function (by) {
-    var btn = addMesh(coatGroup, new THREE.CylinderGeometry(0.02, 0.02, 0.016, 14), M.trim);
-    btn.position.set(0.08, T(by), 0.248); btn.rotation.x = Math.PI / 2;
-  });
+  /* 胸前保持乾淨：不做前襟翻邊、門襟明線、內層中央面與腰身縫線，
+     衣身（素色或花紋）整片連續，不被兩條彎曲條狀物切開 */
   /* 口袋（左胸下/左腰） */
   [-1, 1].forEach(function (sd) {
     panel(coatGroup, [V(sd * 0.182, T(0.495), 0.224), V(sd * 0.292, T(0.50), 0.208),
@@ -14034,12 +14165,6 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     arcRing(T(1.005), -0.015, 0.286, 0.23, 34, 0.38, 0.045),
     arcRing(T(1.05), -0.02, 0.238, 0.20, 34, 0.48, 0.015)
   ], M.coatDark, false, false);
-  [-1, 1].forEach(function (sd) {
-    panel(coatGroup, [
-      V(sd * 0.095, T(1.04), 0.194), V(sd * 0.308, T(0.92), 0.126),
-      V(sd * 0.27, T(0.88), 0.186), V(sd * 0.136, T(0.865), 0.228)
-    ], M.coatDark, 0.03);
-  });
 
   /* 斜背帶：右肩→左腰，分段 + 方扣 */
   var strapPts = [V(-0.20, T(0.965), 0.198), V(-0.112, T(0.875), 0.24),
@@ -17640,21 +17765,31 @@ function netConnect(code,isHost,onReady,onFail){
   document.head.appendChild(sc);return;
  }
  NET.code=code;NET.host=isHost;NET.gotHost=isHost;
- var tried=0,done=false;
+ /* 房號尾數 1-4 = 房主所在中繼編號：客人只連該中繼，
+    不再各自逐一試中繼而分流到不同中繼、永遠遇不到。
+    舊版 5 碼房號（無尾數）維持逐一嘗試的舊連法。 */
+ var relayIdx=(!isHost&&code.length===6&&code[5]>="1"&&code[5]<="4")
+  ?(+code[5]-1):-1;
+ var order=relayIdx>=0?[relayIdx,relayIdx,relayIdx]:[0,1,2,3];
+ var tried=0,done=false,curIdx=order[0];
  function attempt(){
-  var url=BROKERS[tried%BROKERS.length];tried++;
+  curIdx=order[tried];var url=BROKERS[curIdx];tried++;
   var client;
   try{client=mqtt.connect(url,{clientId:"odd3-"+NET.id+"-"+Math.random().toString(36).slice(2,6),
    clean:true,reconnectPeriod:2500,connectTimeout:9000,keepalive:30});}
-  catch(e){if(tried<4)setTimeout(attempt,600);else onFail("無法連上中繼伺服器");return;}
+  catch(e){if(tried<order.length)setTimeout(attempt,600);else onFail("無法連上中繼伺服器");return;}
   NET.client=client;
   var failTimer=setTimeout(function(){
-   if(!done&&tried<4){try{client.end(true)}catch(e){}attempt();}
+   if(!done&&tried<order.length){try{client.end(true)}catch(e){}attempt();}
    else if(!done)onFail("連線逾時，請重試或檢查網路");
   },10000);
   client.on("connect",function(){
+   /* 房主連上哪個中繼，房號尾數就標哪個；訂閱主題用完整房號，
+      客人輸入完整房號即連同一中繼、同一主題 */
+   if(isHost)NET.code=code+(curIdx+1);
    client.subscribe(netTopic(),{qos:1},function(err){
-    if(err){clearTimeout(failTimer);if(tried<4)attempt();else onFail("加入房間失敗");return;}
+    if(err){clearTimeout(failTimer);try{client.end(true)}catch(e){}
+     if(tried<order.length)attempt();else onFail("加入房間失敗");return;}
     clearTimeout(failTimer);
     if(!done){done=true;onReady();}
     netSend({t:"hello"});netSendState(true);
@@ -18019,7 +18154,7 @@ function createRoom(){
   renderLobby();updatePartyUI();
   if(G.mode!=="play")enterGame();
   openLobby();
-  toast("房間已建立，房號 "+code,4200);
+  toast("房間已建立，房號 "+NET.code,4200);
  },function(err){
   $("btnCreate").disabled=false;
   $("lobbyMsg").textContent=err;
@@ -18043,7 +18178,7 @@ function joinRoom(){
     toast("找不到這個房間——確認房號，或請朋友先開房",4600);
     netLeave(true);renderLobby();updatePartyUI();
    }
-  },8000);
+  },15000);
  },function(err){
   $("btnJoin").disabled=false;
   $("lobbyMsg").textContent=err;
@@ -18081,19 +18216,12 @@ function ticketMachine(parent,x,z,ry,zone,wx){
 function buildExpeditionExtras(){
  var OX=EXP_OX,Z="expedition";
  var g=expRefs.group;
- function W(x){return OX+x}
- function railing(x1,x2,z){
-  var len=x2-x1;
-  for(var i=0;i<=Math.floor(len/1.6);i++)
-   cyl(g,x1+i*1.6,0.5,z,0.035,0.035,1.0,mat(0x6b4a30,0.75,0.5),{seg:7});
-  cyl(g,(x1+x2)/2,0.98,z,0.04,0.04,len,mat(0x7a5638,0.7,0.5),
-   {rz:Math.PI/2,seg:7});
-  cyl(g,(x1+x2)/2,0.55,z,0.03,0.03,len,mat(0x6b4a30,0.75,0.5),
-   {rz:Math.PI/2,seg:7});
-  addCol(Z,W((x1+x2)/2),z,len/2,0.14,1.05);
- }
- railing(-30,-0.63,17.55);railing(0.93,8.12,17.55);
- railing(9.68,16.87,17.55);railing(18.43,30,17.55);
+ /* 月台軌道側邊緣：維多利亞鐵柵欄（與中央車站同款），只在三節
+    車廂門留登車缺口，兩端延伸埋進隧道門面，不留開放邊緣 */
+ ironFence(g,-35.55,17.55,-0.92,17.55,Z,OX,{});
+ ironFence(g,0.72,17.55,7.83,17.55,Z,OX,{});
+ ironFence(g,9.47,17.55,16.58,17.55,Z,OX,{});
+ ironFence(g,18.22,17.55,35.55,17.55,Z,OX,{});
  /* v12 刪月台招牌板與孤桿（使用者真機批評） */
 }
 function buildStationExtras(){
