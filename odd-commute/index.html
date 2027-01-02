@@ -2550,17 +2550,17 @@ function recolorRig(refs,outfitIdx){
   if(want&&mat.map!==want){mat.map=want;mat.needsUpdate=true;}
   if(usePattern&&pTex)setC(mat,0xffffff);else setC(mat,hex);
  }
- setZone(refs.mats.coat,o.coat,true);
- setZone(refs.mats.sleeve,zn.sleeve,!!o.sleevePat);
- setZone(refs.mats.hood,o.hood,false);
+ setZone(refs.mats.coat,o.pattern?o.coat:_shadeHex(o.coat,0.8),true);
+ setZone(refs.mats.sleeve,o.pattern?zn.sleeve:_shadeHex(zn.sleeve,0.8),!!o.sleevePat);
+ setZone(refs.mats.hood,o.pattern?o.hood:_shadeHex(o.hood,0.78),false);
  setZone(refs.mats.hoodDark,zn.hoodDark,false);
- setZone(refs.mats.hoodEdge,zn.edge,false);
+ setZone(refs.mats.hoodEdge,_shadeHex(zn.edge,0.85),false);
  setZone(refs.mats.coatDark,zn.dark,false);
- setZone(refs.mats.pocket,zn.pocket,false);
+ setZone(refs.mats.pocket,_shadeHex(zn.pocket,0.75),false);
  setC(refs.mats.scarf,o.scarf);setC(refs.mats.scarfDark,zn.scarfDark);
  setC(refs.mats.pants,o.pants);setC(refs.mats.pantsDark,zn.pantsDark);
  setC(refs.mats.pack,o.pack);setC(refs.mats.trim,o.trim);
- setC(refs.mats.beak,o.beak,0.55);
+ setC(refs.mats.beak,o.beak,0.88);
  refs.outfit=idx;
  return refs;
 }
@@ -13778,100 +13778,140 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
   var rand = env.rand, clamp = env.clamp;
   function V(x, y, z) { return new THREE.Vector3(x, y, z); }
   function col(hex) { return new THREE.Color(hex).convertSRGBToLinear(); }
+  function mixHex(a, b, t) {
+    var r = Math.round(((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t);
+    var g = Math.round(((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t);
+    var bb = Math.round((a & 255) * (1 - t) + (b & 255) * t);
+    return (r << 16) | (g << 8) | bb;
+  }
+  function shadeHex(hex, f) { return mixHex(hex, f < 1 ? 0x000000 : 0xffffff, Math.abs(f - 1)); }
 
-  /* 布料紋理：細織紋 + 污漬斑駁（灰階乘色，全域快取共用） */
+  /* ---- 程序布料：經緯織紋 + 磨損 + 污漬，灰階乘色全域共用 ---- */
   var clothTex = env._clothTex || (env._clothTex = (function () {
     var c = document.createElement("canvas"); c.width = c.height = 256;
     var g = c.getContext("2d");
-    g.fillStyle = "#e9e4d9"; g.fillRect(0, 0, 256, 256);
-    for (var i = 0; i < 2600; i++) {
-      var v = 185 + Math.random() * 60;
-      g.fillStyle = "rgba(" + v + "," + (v - 6) + "," + (v - 16) + ",0.25)";
-      g.fillRect(Math.random() * 256, Math.random() * 256, 2.2, 1.4);
+    g.fillStyle = "#c8c0b0"; g.fillRect(0, 0, 256, 256);
+    for (var y = 0; y < 256; y += 2) {
+      g.fillStyle = (y / 2) % 2 ? "rgba(70,60,46,0.10)" : "rgba(255,250,238,0.07)";
+      g.fillRect(0, y, 256, 1);
     }
-    for (var j = 0; j < 26; j++) {
-      var x = Math.random() * 256, y = Math.random() * 256, r = 14 + Math.random() * 46;
-      var gr = g.createRadialGradient(x, y, 1, x, y, r);
-      var dark = Math.random() < 0.62;
-      gr.addColorStop(0, dark ? "rgba(88,74,58,0.06)" : "rgba(238,230,214,0.05)");
+    for (var x = 0; x < 256; x += 2) {
+      g.fillStyle = (x / 2) % 2 ? "rgba(70,60,46,0.07)" : "rgba(255,250,238,0.05)";
+      g.fillRect(x, 0, 1, 256);
+    }
+    for (var i = 0; i < 5200; i++) {
+      var v = 130 + Math.random() * 110;
+      g.fillStyle = "rgba(" + v + "," + (v - 8) + "," + (v - 22) + ",0.20)";
+      g.fillRect(Math.random() * 256, Math.random() * 256, 2.4, 1.3);
+    }
+    for (var j = 0; j < 42; j++) {
+      var gx = Math.random() * 256, gy = Math.random() * 256, r = 12 + Math.random() * 52;
+      var gr = g.createRadialGradient(gx, gy, 1, gx, gy, r);
+      gr.addColorStop(0, Math.random() < 0.66 ? "rgba(66,52,38,0.10)" : "rgba(240,232,214,0.08)");
       gr.addColorStop(1, "rgba(0,0,0,0)");
-      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+      g.fillStyle = gr; g.beginPath(); g.arc(gx, gy, r, 0, 7); g.fill();
     }
-    g.strokeStyle = "rgba(70,58,44,0.20)"; g.lineWidth = 1;
-    for (var k = 0; k < 34; k++) {
+    g.strokeStyle = "rgba(58,46,34,0.16)"; g.lineWidth = 1;
+    for (var k = 0; k < 46; k++) {
       g.beginPath();
       var sx = Math.random() * 256, sy = Math.random() * 256;
-      g.moveTo(sx, sy); g.lineTo(sx + (Math.random() - 0.5) * 44, sy + (Math.random() - 0.5) * 44);
+      g.moveTo(sx, sy);
+      g.lineTo(sx + (Math.random() - 0.5) * 30, sy + 14 + Math.random() * 42);
       g.stroke();
     }
     var t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1.3, 1.3);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.encoding = THREE.sRGBEncoding;
     return t;
   })());
+  /* ---- 羽毛紋理：深色羽枝斜紋（烏鴉黑羽的層次） ---- */
+  var featherTex = env._featherTex || (env._featherTex = (function () {
+    var c = document.createElement("canvas"); c.width = c.height = 256;
+    var g = c.getContext("2d");
+    g.fillStyle = "#7d8492"; g.fillRect(0, 0, 256, 256);
+    for (var i = 0; i < 900; i++) {
+      var x = Math.random() * 256, y = Math.random() * 256, len = 14 + Math.random() * 30;
+      var tone = Math.random();
+      g.strokeStyle = tone < 0.55 ? "rgba(20,22,30,0.55)"
+        : (tone < 0.85 ? "rgba(150,160,180,0.34)" : "rgba(200,208,224,0.22)");
+      g.lineWidth = 1 + Math.random() * 1.6;
+      g.beginPath(); g.moveTo(x, y);
+      g.quadraticCurveTo(x + 3, y + len * 0.55, x + (Math.random() - 0.5) * 7, y + len);
+      g.stroke();
+    }
+    var t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2);
+    t.encoding = THREE.sRGBEncoding;
+    return t;
+  })());
+
   function cloth(hex, rough) {
     return new THREE.MeshStandardMaterial({
-      color: col(hex), map: clothTex, roughness: rough == null ? 0.97 : rough,
-      metalness: 0, flatShading: true, side: THREE.DoubleSide,
-      shadowSide: THREE.FrontSide });
+      color: col(hex), map: clothTex, bumpMap: clothTex, bumpScale: 0.35,
+      roughness: rough == null ? 0.94 : rough, metalness: 0,
+      vertexColors: true, side: THREE.DoubleSide, shadowSide: THREE.FrontSide });
   }
   function matte(hex, rough) {
     return new THREE.MeshStandardMaterial({
-      color: col(hex), roughness: rough == null ? 0.96 : rough,
-      metalness: 0, side: THREE.DoubleSide, shadowSide: THREE.FrontSide });
+      color: col(hex), roughness: rough == null ? 0.92 : rough,
+      metalness: 0, vertexColors: true,
+      side: THREE.DoubleSide, shadowSide: THREE.FrontSide });
   }
   var pTex = env.outfitPatternTex ? env.outfitPatternTex(outfitIdx) : null;
-  /* 分區材質：花紋只上衣身（sleevePat 款袖子同布料），
-     連帽/領口/門襟/袖口/下襬/口袋/圍巾/褲子素色收邊搭配 */
   var zn = env.outfitZone(outfit);
   function clothP(hex, usePattern) {
     if (!pTex || !usePattern) return cloth(hex);
     return new THREE.MeshStandardMaterial({
-      color: col(0xffffff), map: pTex, roughness: 0.97,
-      metalness: 0, flatShading: true, side: THREE.DoubleSide,
-      shadowSide: THREE.FrontSide });
+      color: col(0xffffff), map: pTex, bumpMap: clothTex, bumpScale: 0.3,
+      roughness: 0.94, metalness: 0, vertexColors: true,
+      side: THREE.DoubleSide, shadowSide: THREE.FrontSide });
   }
+  /* 預設款向參考圖靠：外套橄欖灰褐、連帽更深；花紋款保留原色 */
+  var coatHex = outfit.pattern ? outfit.coat : mixHex(outfit.coat, 0x47402f, 0.62);
+  var hoodHex = outfit.pattern ? outfit.hood : mixHex(outfit.hood, 0x3b3428, 0.55);
   var M = {
-    coat: clothP(outfit.coat, true),
-    sleeve: clothP(zn.sleeve, !!outfit.sleevePat),
-    hood: cloth(outfit.hood), hoodEdge: cloth(zn.edge),
+    coat: clothP(coatHex, true),
+    sleeve: clothP(outfit.pattern ? zn.sleeve : mixHex(zn.sleeve, 0x443b2c, 0.62), !!outfit.sleevePat),
+    hood: cloth(hoodHex), hoodEdge: cloth(zn.edge),
     coatDark: cloth(zn.dark), pocket: cloth(zn.pocket),
-    hoodIn: matte(0x171310, 1), scarf: cloth(outfit.scarf),
+    hoodIn: matte(0x14100d, 1), scarf: cloth(outfit.scarf),
     scarfDark: cloth(zn.scarfDark),
     pants: cloth(outfit.pants), pantsDark: cloth(zn.pantsDark),
     pack: cloth(outfit.pack),
-    packDark: cloth(0x3a3026), strap: cloth(0x463627),
-    inner: matte(0x211b15, 1), glove: matte(0x2d251e, 0.97),
-    face: matte(0x1a1511, 0.98), beak: matte(0xcdbb9c, 0.85),
-    beakLow: matte(0xb3a284, 0.88), boot: matte(0x2e2620, 0.96),
-    sole: matte(0x1f1914, 1), trim: matte(outfit.trim, 0.9),
-    eye: new THREE.MeshStandardMaterial({ color: col(0xffc978), roughness: 0.35, metalness: 0, emissive: col(0xffa63d), emissiveIntensity: 1.7 }),
-    glint: new THREE.MeshBasicMaterial({ color: 0x9a8f7c }),
-    torchMetal: matte(0x35302a, 0.88), torchDark: matte(0x211d19, 0.9)
+    packDark: cloth(0x38302a), strap: cloth(0x4a3a28, 0.82),
+    inner: matte(0x1d1712, 1), glove: matte(0x2b241d, 0.9),
+    face: new THREE.MeshStandardMaterial({ color: col(0x1f222b), map: featherTex,
+      roughness: 0.62, metalness: 0.08, vertexColors: true,
+      side: THREE.DoubleSide, shadowSide: THREE.FrontSide }),
+    feather: new THREE.MeshStandardMaterial({ color: col(0x21252f), map: featherTex,
+      roughness: 0.55, metalness: 0.1, vertexColors: true,
+      side: THREE.DoubleSide, shadowSide: THREE.FrontSide }),
+    feather2: new THREE.MeshStandardMaterial({ color: col(0x1c2029), map: featherTex,
+      roughness: 0.6, metalness: 0.08, vertexColors: true,
+      side: THREE.DoubleSide, shadowSide: THREE.FrontSide }),
+    maskPlate: matte(0x8d7d64, 0.82),
+    beak: matte(shadeHex(outfit.beak, 0.88), 0.55),
+    beakLow: matte(shadeHex(outfit.beak, 0.7), 0.62),
+    boot: matte(0x2e2620, 0.88), sole: matte(0x1c1611, 1),
+    trim: new THREE.MeshStandardMaterial({ color: col(outfit.trim),
+      roughness: 0.42, metalness: 0.55, vertexColors: true,
+      side: THREE.DoubleSide, shadowSide: THREE.FrontSide }),
+    eye: new THREE.MeshStandardMaterial({ color: col(0xffd9a0), roughness: 0.3,
+      metalness: 0, emissive: col(0xff9a2e), emissiveIntensity: 1.65 }),
+    torchMetal: matte(0x3a352e, 0.55), torchDark: matte(0x211d19, 0.7)
   };
-  M.beak.flatShading = false; M.beakLow.flatShading = false;
-  /* 下襬暖鏽色：素色款向鏽橘混色（參考圖下半身暖棕），花紋款少混保留花紋身份 */
-  function mixHex(a, b, t) {
-    var r = Math.round(((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t);
-    var gg = Math.round(((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t);
-    var bb = Math.round((a & 255) * (1 - t) + (b & 255) * t);
-    return (r << 16) | (gg << 8) | bb;
-  }
-  M.coatLow = cloth(mixHex(outfit.coat, 0xb26c36, outfit.pattern ? 0.22 : 0.72));
-  M.strapLight = cloth(0x9a7d55);
+  M.strapLight = cloth(0x66522f, 0.85);
   M.hoodDark = cloth(zn.hoodDark);
+  M.leather = cloth(0x42301f, 0.78);
 
   function addMesh(parent, geo, material) {
     var m = new THREE.Mesh(geo, material);
     m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
   }
-  /* 放樣：rings = 點陣列陣列；closed 環閉合；caps 端蓋 */
-  function loft(parent, rings, material, closed, caps) {
-    var n = rings[0].length, pos = [], uv = [], idx = [];
-    /* UV 依實際尺寸：u 沿環弧長、v 沿環間距離（1.6 重複/公尺），
-       花紋在衣身/袖子比例一致不拉扯；閉合環重複數取整，
-       繞一圈無縫拼接，接縫不切碎圖案 */
-    var K = 1.6, vAcc = 0, prevCen = null;
+  /* 放樣：rings 點陣列；colorFn(ringIdx, pointIdx, point) 回傳 [r,g,b] 頂點色 */
+  function loft(parent, rings, material, closed, caps, colorFn) {
+    var n = rings[0].length, pos = [], uv = [], idx = [], vcol = [];
+    var K = 1.7, vAcc = 0, prevCen = null;
     rings.forEach(function (ring, r) {
       var cen = V(0, 0, 0);
       ring.forEach(function (v) { cen.add(v); });
@@ -13879,21 +13919,21 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
       if (prevCen) vAcc += cen.distanceTo(prevCen) * K;
       prevCen = cen;
       var cum = [0], perim = 0;
-      for (var i = 1; i < n; i++) {
-        perim += ring[i].distanceTo(ring[i - 1]); cum.push(perim);
-      }
+      for (var i = 1; i < n; i++) { perim += ring[i].distanceTo(ring[i - 1]); cum.push(perim); }
       if (closed) perim += ring[0].distanceTo(ring[n - 1]);
       var reps = closed ? Math.max(1, Math.round(perim * K)) : 0;
       ring.forEach(function (v, i) {
         pos.push(v.x, v.y, v.z);
         uv.push(closed ? cum[i] / perim * reps : cum[i] * K, vAcc);
+        var cc = colorFn ? colorFn(r, i, v) : [1, 1, 1];
+        vcol.push(cc[0], cc[1], cc[2]);
       });
     });
-    for (var r = 0; r < rings.length - 1; r++) {
+    for (var r2 = 0; r2 < rings.length - 1; r2++) {
       var lim = closed ? n : n - 1;
-      for (var i = 0; i < lim; i++) {
-        var j = (i + 1) % n;
-        var a = r * n + i, b = r * n + j, c2 = (r + 1) * n + i, d = (r + 1) * n + j;
+      for (var i2 = 0; i2 < lim; i2++) {
+        var j = (i2 + 1) % n;
+        var a = r2 * n + i2, b = r2 * n + j, c2 = (r2 + 1) * n + i2, d = (r2 + 1) * n + j;
         idx.push(a, c2, b, b, c2, d);
       }
     }
@@ -13904,86 +13944,100 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
         cen.multiplyScalar(1 / n);
         var ciIdx = pos.length / 3;
         pos.push(cen.x, cen.y, cen.z); uv.push(0.5, 0.5);
+        var cc = colorFn ? colorFn(ri, 0, cen) : [1, 1, 1];
+        vcol.push(cc[0], cc[1], cc[2]);
         var lim2 = closed ? n : n - 1;
-        for (var i = 0; i < lim2; i++) {
-          var j = (i + 1) % n;
-          if (ci === 0) idx.push(ciIdx, ri * n + j, ri * n + i);
-          else idx.push(ciIdx, ri * n + i, ri * n + j);
+        for (var i3 = 0; i3 < lim2; i3++) {
+          var j3 = (i3 + 1) % n;
+          if (ci === 0) idx.push(ciIdx, ri * n + j3, ri * n + i3);
+          else idx.push(ciIdx, ri * n + i3, ri * n + j3);
         }
       });
     }
     var geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
     geo.setIndex(idx); geo.computeVertexNormals();
-    if (!closed) { /* 閉合環以弧參數化時首尾重合：法線平均，避免正面接縫裂線 */
-      var na = geo.attributes.normal, pa2 = geo.attributes.position;
-      for (var wr = 0; wr < rings.length; wr++) {
-        var i0 = wr * n, i1 = wr * n + n - 1;
-        var dxw = pa2.getX(i0) - pa2.getX(i1), dyw = pa2.getY(i0) - pa2.getY(i1),
-            dzw = pa2.getZ(i0) - pa2.getZ(i1);
-        if (dxw * dxw + dyw * dyw + dzw * dzw < 1e-8) {
-          var mx = (na.getX(i0) + na.getX(i1)) / 2, my = (na.getY(i0) + na.getY(i1)) / 2,
-              mz = (na.getZ(i0) + na.getZ(i1)) / 2, ml = Math.hypot(mx, my, mz) || 1;
-          na.setXYZ(i0, mx / ml, my / ml, mz / ml);
-          na.setXYZ(i1, mx / ml, my / ml, mz / ml);
-        }
-      }
-    }
     return addMesh(parent, geo, material);
   }
-  /* 超橢圓環：a=0 在正面 +Z；p 越小越方 */
+  /* 超橢圓環：a=0 正面 +Z；fold 布料褶皺（雙頻） */
   function ring(cx, cy, cz, rx, rz, n, opt) {
-    opt = opt || {}; var p = opt.p == null ? 0.85 : opt.p, pts = [];
+    opt = opt || {}; var p = opt.p == null ? 0.86 : opt.p, pts = [];
     for (var i = 0; i < n; i++) {
       var a = i / n * Math.PI * 2, s = Math.sin(a), c = Math.cos(a);
-      var fold = 1 + (opt.fold || 0) * Math.sin(a * (opt.foldN || 9) + (opt.foldPhase || 0))
-        + (opt.fold2 || 0) * Math.sin(a * 4 + 1.3);
-      var x = cx + Math.sign(s) * Math.pow(Math.abs(s), p) * rx * fold;
-      var z = cz + Math.sign(c) * Math.pow(Math.abs(c), p) * rz * fold;
-      var y = cy + (opt.yFn ? opt.yFn(a) : 0);
-      pts.push(V(x, y, z));
+      var fold = 1 + (opt.fold || 0) * Math.sin(a * (opt.foldN || 11) + (opt.foldPhase || 0))
+        + (opt.fold2 || 0) * Math.sin(a * 5 + 1.7 + (opt.foldPhase || 0));
+      pts.push(V(cx + Math.sign(s) * Math.pow(Math.abs(s), p) * rx * fold,
+        cy + (opt.yFn ? opt.yFn(a) : 0),
+        cz + Math.sign(c) * Math.pow(Math.abs(c), p) * rz * fold));
     }
     return pts;
   }
-  /* 沿曲線的管（袖/腿/捲邊/手指）：radiusFn(t) 回傳 [rx,rz] 或數字 */
+  /* 剖面插值：控制點 [y,rx,rz,cz] 以 Catmull-Rom 平滑成多環 */
+  function profileRings(ctrl, n, optFn) {
+    var rings = [], per = 3;
+    function cr(p0, p1, p2, p3, t) {
+      var t2 = t * t, t3 = t2 * t;
+      return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2
+        + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+    }
+    for (var i = 0; i < ctrl.length - 1; i++) {
+      var steps = i === ctrl.length - 2 ? per + 1 : per;
+      for (var sIdx = 0; sIdx < steps; sIdx++) {
+        var t = sIdx / per, vals = [];
+        for (var k = 0; k < 4; k++) {
+          var p0 = ctrl[Math.max(0, i - 1)][k], p1 = ctrl[i][k],
+              p2 = ctrl[i + 1][k], p3 = ctrl[Math.min(ctrl.length - 1, i + 2)][k];
+          vals.push(cr(p0, p1, p2, p3, t));
+        }
+        var u = (i + t) / (ctrl.length - 1);
+        rings.push(ring(0, vals[0], vals[3], vals[1], vals[2], n, optFn ? optFn(u, vals[0]) : {}));
+      }
+    }
+    return rings;
+  }
   function tube(parent, pts, radiusFn, material, radial, capEnds) {
-    radial = radial || 18;
+    radial = Math.min(radial || 14, 16);
     var curve = new THREE.CatmullRomCurve3(pts);
-    var segs = Math.max(10, pts.length * 7), rings = [];
-    var up = V(0, 0, 1);
+    var segs = Math.max(8, pts.length * 4), rings = [];
+    var up = V(0, 0, 1), prevSide = null;
     for (var i = 0; i <= segs; i++) {
       var t = i / segs, cen = curve.getPoint(t), tan = curve.getTangent(t);
       var side = V(0, 0, 0).crossVectors(up, tan);
-      if (side.lengthSq() < 0.01) side = V(1, 0, 0); else side.normalize();
+      if (side.lengthSq() < 0.01) side = prevSide ? prevSide.clone() : V(1, 0, 0);
+      else side.normalize();
+      if (prevSide && side.dot(prevSide) < 0) side.negate();
+      prevSide = side.clone();
       var nor = V(0, 0, 0).crossVectors(tan, side).normalize();
       var rr = radiusFn(t), rx = Array.isArray(rr) ? rr[0] : rr, rz = Array.isArray(rr) ? rr[1] : rr;
       var ringPts = [];
       for (var k = 0; k < radial; k++) {
         var a = k / radial * Math.PI * 2;
-        ringPts.push(cen.clone()
-          .addScaledVector(side, Math.sin(a) * rx)
+        ringPts.push(cen.clone().addScaledVector(side, Math.sin(a) * rx)
           .addScaledVector(nor, Math.cos(a) * rz));
       }
       rings.push(ringPts);
     }
     return loft(parent, rings, material, true, capEnds !== false);
   }
-  /* 緞帶（背帶/門襟）：沿點列、寬度、厚度，面向 +Z 附近 */
   function ribbon(parent, pts, widths, material, thick) {
-    thick = thick == null ? 0.024 : thick;
-    var L = [], R = [], Lb = [], Rb = [];
-    for (var i = 0; i < pts.length; i++) {
-      var a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
-      var dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
-      var nx = -dy / len, ny = dx / len, w = (Array.isArray(widths) ? widths[i] : widths) / 2;
-      L.push(V(pts[i].x + nx * w, pts[i].y + ny * w, pts[i].z + thick / 2));
-      R.push(V(pts[i].x - nx * w, pts[i].y - ny * w, pts[i].z + thick / 2));
-      Lb.push(V(pts[i].x + nx * w, pts[i].y + ny * w, pts[i].z - thick / 2));
-      Rb.push(V(pts[i].x - nx * w, pts[i].y - ny * w, pts[i].z - thick / 2));
+    thick = thick == null ? 0.02 : thick;
+    var curve = new THREE.CatmullRomCurve3(pts);
+    var segs = Math.max(12, pts.length * 5), L = [], R = [], Lb = [], Rb = [];
+    for (var i = 0; i <= segs; i++) {
+      var t = i / segs, p = curve.getPoint(t), tan = curve.getTangent(t);
+      var len = Math.hypot(tan.x, tan.y) || 1;
+      var nx = -tan.y / len, ny = tan.x / len;
+      var w = (Array.isArray(widths)
+        ? widths[Math.min(widths.length - 1, Math.round(t * (widths.length - 1)))] : widths) / 2;
+      L.push(V(p.x + nx * w, p.y + ny * w, p.z + thick / 2));
+      R.push(V(p.x - nx * w, p.y - ny * w, p.z + thick / 2));
+      Lb.push(V(p.x + nx * w, p.y + ny * w, p.z - thick / 2));
+      Rb.push(V(p.x - nx * w, p.y - ny * w, p.z - thick / 2));
     }
     var tris = [];
-    for (var k = 0; k < pts.length - 1; k++) {
+    for (var k = 0; k < segs; k++) {
       tris.push([L[k], R[k], L[k + 1]], [R[k], R[k + 1], L[k + 1]]);
       tris.push([Lb[k], Lb[k + 1], Rb[k]], [Rb[k], Lb[k + 1], Rb[k + 1]]);
       tris.push([L[k], L[k + 1], Lb[k]], [Lb[k], L[k + 1], Lb[k + 1]]);
@@ -13992,19 +14046,20 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     return trisMesh(parent, tris, material);
   }
   function trisMesh(parent, tris, material) {
-    var pos = [], uv = [];
+    var pos = [], uv = [], vcol = [];
     tris.forEach(function (t) { t.forEach(function (v) {
-      pos.push(v.x, v.y, v.z); uv.push(v.x * 1.6 + 0.5, v.y * 1.6);
+      pos.push(v.x, v.y, v.z); uv.push(v.x * 1.7 + 0.5, v.y * 1.7);
+      vcol.push(1, 1, 1);
     }); });
     var geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
     geo.computeVertexNormals();
     return addMesh(parent, geo, material);
   }
-  /* 有厚度的多邊形片（領尖/口袋蓋/圍巾垂片以網格另做） */
   function panel(parent, pts, material, thick) {
-    thick = thick == null ? 0.022 : thick;
+    thick = thick == null ? 0.02 : thick;
     var f = pts.map(function (v) { return V(v.x, v.y, v.z + thick / 2); });
     var b = pts.map(function (v) { return V(v.x, v.y, v.z - thick / 2); });
     var tris = [];
@@ -14016,698 +14071,737 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     }
     return trisMesh(parent, tris, material);
   }
-  /* 橢球團塊（臉/手掌/背包身）可加變形函數 */
-  function blob(parent, cx, cy, cz, rx, ry, rz, material, deform) {
-    var geo = new THREE.SphereGeometry(1, 40, 28);
-    var pa = geo.attributes.position;
+  /* 曲面片：rows = 每列 [y, halfWidth, zCenter, zEdgeDrop]，正面微凸 */
+  function curvedPanel(parent, cx, rows, material, thick) {
+    var rings = rows.map(function (r) {
+      var pts = [];
+      for (var i = 0; i <= 10; i++) {
+        var u = i / 10 * 2 - 1;
+        pts.push(V(cx + u * r[1], r[0], r[2] - u * u * r[3]));
+      }
+      return pts;
+    });
+    var m = loft(parent, rings, material, false, false);
+    return m;
+  }
+  function blob(parent, cx, cy, cz, rx, ry, rz, material, deform, seg) {
+    var geo = new THREE.SphereGeometry(1, seg || 20, seg ? Math.round(seg * 0.72) : 15);
+    var pa = geo.attributes.position, vcol = [];
     for (var i = 0; i < pa.count; i++) {
       var v = V(pa.getX(i), pa.getY(i), pa.getZ(i));
       if (deform) v = deform(v);
       pa.setXYZ(i, cx + v.x * rx, cy + v.y * ry, cz + v.z * rz);
+      vcol.push(1, 1, 1);
     }
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
     geo.computeVertexNormals();
-    /* UV 依實際尺寸（與 loft 同 1.6 重複/公尺），
-       肩頭/手肘的花紋比例與袖管一致 */
-    var uv = [], repsB = Math.max(1, Math.round(Math.PI * (rx + rz) * 1.6));
+    var uv = [], repsB = Math.max(1, Math.round(Math.PI * (rx + rz) * 1.7));
     for (var j = 0; j < pa.count; j++)
       uv.push((Math.atan2(pa.getX(j) - cx, pa.getZ(j) - cz) / (Math.PI * 2) + 0.5) * repsB,
-        (pa.getY(j) - cy) * 1.6 + 0.5);
+        (pa.getY(j) - cy) * 1.7 + 0.5);
     geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     return addMesh(parent, geo, material);
   }
-  function band(parent, cx, cy, cz, rx, rz, h, material, p) {
+  function band(parent, cx, cy, cz, rx, rz, h, material, p, colorFn) {
     return loft(parent, [
-      ring(cx, cy - h / 2, cz, rx, rz, 26, { p: p == null ? 0.85 : p }),
-      ring(cx, cy + h / 2, cz, rx, rz, 26, { p: p == null ? 0.85 : p })
-    ], material, true, false);
+      ring(cx, cy - h / 2, cz, rx, rz, 44, { p: p == null ? 0.86 : p }),
+      ring(cx, cy, cz, rx * 1.008, rz * 1.008, 44, { p: p == null ? 0.86 : p }),
+      ring(cx, cy + h / 2, cz, rx, rz, 44, { p: p == null ? 0.86 : p })
+    ], material, true, false, colorFn);
+  }
+  /* 方扣：圓管矩形框 + 中桿 */
+  function buckle(parent, x, y, z, w, h, rotZ, material) {
+    var g = new THREE.Group();
+    g.position.set(x, y, z); g.rotation.z = rotZ; parent.add(g);
+    var hw = w / 2, hh = h / 2, r = 0.0105;
+    tube(g, [V(-hw, hh, 0), V(0, hh, 0), V(hw, hh, 0)], function () { return r; }, material, 10, true);
+    tube(g, [V(-hw, -hh, 0), V(0, -hh, 0), V(hw, -hh, 0)], function () { return r; }, material, 10, true);
+    tube(g, [V(-hw, -hh, 0), V(-hw, 0, 0), V(-hw, hh, 0)], function () { return r; }, material, 10, true);
+    tube(g, [V(hw, -hh, 0), V(hw, 0, 0), V(hw, hh, 0)], function () { return r; }, material, 10, true);
+    tube(g, [V(-hw, 0, 0.004), V(0, 0, 0.006), V(hw, 0, 0.004)],
+      function () { return 0.0075; }, material, 10, true);
+    return g;
+  }
+  function button(parent, x, y, z, r, material) {
+    var b = blob(parent, x, y, z, r, r, r * 0.45, material, null, 16);
+    return b;
   }
 
   var g = new THREE.Group();
   var modelRoot = new THREE.Group(); g.add(modelRoot);
   var torso = new THREE.Group(); torso.position.y = 0.55; modelRoot.add(torso);
-  function T(y) { return y - 0.55; } /* 絕對高度 → torso 本地 */
+  function T(y) { return y - 0.55; }
 
-  /* ================= 腿：寬鬆褲 + 細踝 + 厚靴 ================= */
+  /* ================= 腿：寬鬆褲管 + 羽毛細踝 + 厚靴 ================= */
   function makeLeg(side) {
-    var hip = new THREE.Group(); hip.position.set(0.178 * side, 0.54, 0.005);
+    var hip = new THREE.Group(); hip.position.set(0.165 * side, 0.55, 0.005);
     modelRoot.add(hip);
-    /* 褲管：上寬下收，褶皺 */
-    loft(hip, [
-      ring(0, -0.33, 0.005, 0.116, 0.106, 26, { p: 0.8, fold: 0.03, foldN: 7 }),
-      ring(0, -0.24, 0.005, 0.132, 0.12, 26, { p: 0.8, fold: 0.026, foldN: 7 }),
-      ring(0, -0.14, 0.002, 0.145, 0.13, 26, { p: 0.82, fold: 0.02, foldN: 7 }),
-      ring(0, -0.04, 0, 0.148, 0.132, 26, { p: 0.84 }),
-      ring(0, 0.05, 0, 0.135, 0.122, 26, { p: 0.85 })
-    ], M.pants, true, true);
-    band(hip, 0, -0.32, 0.005, 0.119, 0.109, 0.04, M.pantsDark, 0.8); /* 褲腳捲邊 */
-    var knee = new THREE.Group(); knee.position.y = -0.30; hip.add(knee);
-    /* 細小腿（羽毛黑） */
-    loft(knee, [
-      ring(0, -0.10, 0, 0.042, 0.042, 16, { p: 0.9 }),
-      ring(0, -0.02, 0, 0.048, 0.048, 16, { p: 0.9 }),
-      ring(0, 0.045, 0, 0.055, 0.055, 16, { p: 0.9 })
-    ], M.face, true, true);
-    var boot = new THREE.Group(); boot.position.y = -0.24; knee.add(boot);
+    loft(hip, profileRings([
+      [-0.30, 0.104, 0.096, 0.006], [-0.22, 0.122, 0.11, 0.004],
+      [-0.13, 0.136, 0.122, 0.002], [-0.04, 0.14, 0.126, 0],
+      [0.05, 0.13, 0.118, 0], [0.10, 0.112, 0.104, 0]
+    ], 30, function (u) {
+      return { p: 0.82, fold: 0.016 * (1 - u * 0.5), foldN: 7, foldPhase: side };
+    }), M.pants, true, true, function (r, i, v) {
+      var d = 0.82 + 0.18 * clamp((v.y + 0.3) / 0.4, 0, 1);
+      return [d, d, d];
+    });
+    band(hip, 0, -0.295, 0.006, 0.107, 0.099, 0.042, M.pantsDark, 0.82);
+    ribbon(hip, [V(0, -0.02, 0.126), V(0, -0.16, 0.12), V(0, -0.28, 0.104)],
+      0.014, M.pantsDark, 0.008);
+    var knee = new THREE.Group(); knee.position.y = -0.27; hip.add(knee);
+    /* 烏鴉細踝：黑羽 */
+    loft(knee, profileRings([
+      [-0.16, 0.04, 0.04, 0], [-0.08, 0.046, 0.046, 0], [0.0, 0.054, 0.054, 0],
+      [0.05, 0.06, 0.058, 0]
+    ], 20, function () { return { p: 0.92 }; }), M.feather, true, true);
+    var boot = new THREE.Group(); boot.position.y = -0.28; knee.add(boot);
     /* 鞋筒 */
-    loft(boot, [
-      ring(0, 0.045, -0.01, 0.092, 0.09, 26, { p: 0.8 }),
-      ring(0, 0.11, -0.012, 0.096, 0.093, 26, { p: 0.8 }),
-      ring(0, 0.165, -0.012, 0.1, 0.097, 26, { p: 0.8 }),
-      ring(0, 0.19, -0.012, 0.098, 0.096, 26, { p: 0.8 })
-    ], M.boot, true, false);
-    band(boot, 0, 0.176, -0.012, 0.1, 0.098, 0.038, M.strap, 0.8); /* 筒口扣帶 */
-    panel(boot, [V(0.085 * side, 0.165, 0.05), V(0.11 * side, 0.165, 0.05),
-      V(0.11 * side, 0.215, 0.05), V(0.085 * side, 0.215, 0.05)], M.trim, 0.016);
-    /* 鞋面：沿 Z 放樣收圓鞋頭 */
+    loft(boot, profileRings([
+      [0.03, 0.088, 0.086, -0.012], [0.09, 0.093, 0.09, -0.014],
+      [0.16, 0.097, 0.094, -0.014], [0.225, 0.094, 0.091, -0.012]
+    ], 30, function () { return { p: 0.82, fold: 0.008, foldN: 9 }; }),
+      M.boot, true, false, function (r, i, v) {
+        var d = 0.8 + 0.2 * clamp(v.y / 0.2, 0, 1); return [d, d, d];
+      });
+    band(boot, 0, 0.21, -0.012, 0.097, 0.094, 0.034, M.leather, 0.82);
+    /* 鞋面放樣收圓鞋頭 */
     function footRing(z, rx, cy, ry) {
       var pts = [];
-      for (var i = 0; i < 22; i++) {
-        var a = i / 22 * Math.PI * 2;
+      for (var i = 0; i < 26; i++) {
+        var a = i / 26 * Math.PI * 2;
         pts.push(V(Math.sin(a) * rx, cy + Math.cos(a) * ry, z));
       }
       return pts;
     }
     loft(boot, [
-      footRing(-0.115, 0.084, 0.078, 0.07),
-      footRing(-0.04, 0.094, 0.074, 0.072),
-      footRing(0.05, 0.097, 0.067, 0.065),
-      footRing(0.13, 0.09, 0.057, 0.055),
-      footRing(0.152, 0.068, 0.047, 0.043),
-      footRing(0.178, 0.035, 0.04, 0.03)
-    ], M.boot, true, true);
-    /* 鞋底 */
+      footRing(-0.12, 0.08, 0.075, 0.068), footRing(-0.05, 0.092, 0.072, 0.07),
+      footRing(0.03, 0.096, 0.066, 0.064), footRing(0.10, 0.093, 0.058, 0.056),
+      footRing(0.145, 0.08, 0.05, 0.047), footRing(0.175, 0.055, 0.043, 0.036),
+      footRing(0.192, 0.026, 0.038, 0.026)
+    ], M.boot, true, true, function (r) {
+      var d = 0.85 + r * 0.025; return [d, d * 0.99, d * 0.97];
+    });
+    /* 鞋底 + 鞋跟 */
     loft(boot, [
-      ring(0, 0.002, 0.035, 0.108, 0.168, 26, { p: 0.68 }),
-      ring(0, 0.038, 0.035, 0.11, 0.17, 26, { p: 0.68 })
+      ring(0, 0.004, 0.032, 0.104, 0.164, 30, { p: 0.66 }),
+      ring(0, 0.026, 0.032, 0.107, 0.167, 30, { p: 0.66 }),
+      ring(0, 0.042, 0.032, 0.102, 0.16, 30, { p: 0.68 })
     ], M.sole, true, true);
-    /* 鞋帶三道 */
+    panel(boot, [V(-0.068, 0.0, -0.128), V(0.068, 0.0, -0.128),
+      V(0.068, 0.052, -0.128), V(-0.068, 0.052, -0.128)], M.sole, 0.045);
+    /* 鞋舌 + 交叉鞋帶 */
+    curvedPanel(boot, 0, [[0.075, 0.042, 0.092, 0.01], [0.13, 0.044, 0.088, 0.01],
+      [0.185, 0.04, 0.082, 0.01]], M.packDark);
     for (var li = 0; li < 3; li++) {
-      var ly = 0.085 + li * 0.04, lz = 0.088 - li * 0.01;
-      ribbon(boot, [V(-0.05, ly - 0.013, lz), V(0.05, ly + 0.013, lz)], 0.019, M.strap, 0.012);
-      ribbon(boot, [V(-0.05, ly + 0.013, lz + 0.004), V(0.05, ly - 0.013, lz + 0.004)], 0.019, M.strap, 0.012);
+      var ly = 0.095 + li * 0.038, lz = 0.098 - li * 0.006;
+      ribbon(boot, [V(-0.048, ly - 0.012, lz), V(0.048, ly + 0.012, lz)], 0.015, M.inner, 0.01);
+      ribbon(boot, [V(-0.048, ly + 0.012, lz + 0.005), V(0.048, ly - 0.012, lz + 0.005)], 0.015, M.inner, 0.01);
     }
-    ribbon(hip, [V(0, -0.05, 0.132), V(0, -0.18, 0.128), V(0, -0.30, 0.112)],
-      0.016, M.pantsDark, 0.01); /* 褲管中線 */
-    panel(boot, [V(-0.045, 0.10, 0.088), V(0.045, 0.10, 0.088),
-      V(0.04, 0.185, 0.082), V(-0.04, 0.185, 0.082)], M.packDark, 0.016); /* 鞋舌 */
-    panel(boot, [V(-0.07, 0.0, -0.135), V(0.07, 0.0, -0.135),
-      V(0.07, 0.055, -0.135), V(-0.07, 0.055, -0.135)], M.sole, 0.05); /* 鞋跟 */
     return { hip: hip, knee: knee, boot: boot };
   }
   var legL = makeLeg(1), legR = makeLeg(-1);
-  /* 骨盆（藏外套下） */
-  loft(modelRoot, [
-    ring(0, 0.50, 0, 0.27, 0.20, 26, { p: 0.8 }),
-    ring(0, 0.58, 0, 0.29, 0.21, 26, { p: 0.8 }),
-    ring(0, 0.66, 0, 0.27, 0.20, 26, { p: 0.82 })
-  ], M.pants, true, true);
+  loft(modelRoot, profileRings([
+    [0.46, 0.25, 0.19, 0], [0.55, 0.28, 0.205, 0], [0.64, 0.27, 0.2, 0]
+  ], 34, function () { return { p: 0.82 }; }), M.pants, true, true);
 
-  /* ================= 外套：一體 A 字殼 ================= */
-  function hemY(a) {
-    var d1 = Math.atan2(Math.sin(a - 0.42), Math.cos(a - 0.42));
-    var d2 = Math.atan2(Math.sin(a + 0.42), Math.cos(a + 0.42));
-    return -0.032 * Math.exp(-d1 * d1 / 0.09) - 0.032 * Math.exp(-d2 * d2 / 0.09)
-      + 0.045 * Math.pow(Math.abs(Math.sin(a)), 4);
-  }
-  function shoulderY(drop) {
-    return function (a) { return -drop * Math.pow(Math.abs(Math.sin(a)), 3); };
-  }
+  /* ================= 外套：一體 A 字長外套 ================= */
   var coatGroup = new THREE.Group(); torso.add(coatGroup);
-  /* 上身：灰褐連帽外套，腰身收窄 */
-  loft(coatGroup, [
-    ring(0, T(0.68), -0.002, 0.312, 0.224, 34, { p: 0.82, fold: 0.014, foldN: 11, foldPhase: 0.4 }),
-    ring(0, T(0.76), 0, 0.302, 0.218, 34, { p: 0.84, fold: 0.011, foldN: 11, foldPhase: 0.4 }),
-    ring(0, T(0.85), 0, 0.296, 0.214, 34, { p: 0.85, fold: 0.008, foldN: 11, foldPhase: 0.4 }),
-    ring(0, T(0.92), 0, 0.292, 0.212, 34, { p: 0.86, yFn: shoulderY(0.06) }),
-    ring(0, T(0.98), -0.005, 0.274, 0.204, 34, { p: 0.87, yFn: shoulderY(0.10) }),
-    ring(0, T(1.03), -0.01, 0.22, 0.18, 34, { p: 0.88, yFn: shoulderY(0.05) })
-  ], M.coat, true, true);
-  /* 下襬：寬幅外張裙襬垂到膝上（參考圖比例），暖鏽色、深褶 */
-  loft(coatGroup, [
-    ring(0, T(0.315), -0.005, 0.392, 0.272, 38, { p: 0.78, fold: 0.018, foldN: 13, foldPhase: 0.4, yFn: hemY }),
-    ring(0, T(0.40), -0.005, 0.372, 0.26, 38, { p: 0.79, fold: 0.016, foldN: 13, foldPhase: 0.4 }),
-    ring(0, T(0.50), -0.004, 0.348, 0.246, 38, { p: 0.8, fold: 0.023, foldN: 13, foldPhase: 0.4 }),
-    ring(0, T(0.60), -0.002, 0.328, 0.234, 38, { p: 0.81, fold: 0.018, foldN: 13, foldPhase: 0.4 }),
-    ring(0, T(0.70), 0, 0.314, 0.226, 38, { p: 0.82, fold: 0.014, foldN: 13, foldPhase: 0.4 }),
-    ring(0, T(0.78), 0, 0.304, 0.22, 38, { p: 0.83, fold: 0.01, foldN: 13, foldPhase: 0.4 })
-  ], M.coatLow, true, false);
-  /* 腰帶：上身與裙襬交界一圈淺棕帶，壓出比例分界 */
-  band(coatGroup, 0, T(0.735), -0.001, 0.316, 0.23, 0.045, M.strapLight, 0.81);
-  band(coatGroup, 0, T(0.33), -0.005, 0.396, 0.276, 0.036, M.coatDark, 0.78); /* 下襬捲邊 */
-  band(coatGroup, 0, T(0.362), -0.005, 0.39, 0.27, 0.013, M.hoodEdge, 0.78); /* 下襬明線滾邊 */
-  /* 下襬內層：捲邊下再露一層深色內襯，層次分明 */
-  loft(coatGroup, [
-    ring(0, T(0.288), -0.005, 0.378, 0.262, 38, { p: 0.78, fold: 0.014, foldN: 13, foldPhase: 0.9, yFn: hemY }),
-    ring(0, T(0.335), -0.005, 0.388, 0.27, 38, { p: 0.78, fold: 0.022, foldN: 13, foldPhase: 0.9 })
-  ], M.coatDark, true, false);
-  /* 胸前保持乾淨：不做前襟翻邊、門襟明線、內層中央面與腰身縫線，
-     衣身（素色或花紋）整片連續，不被兩條彎曲條狀物切開 */
-  /* 口袋（左胸下/左腰） */
-  [-1, 1].forEach(function (sd) {
-    panel(coatGroup, [V(sd * 0.19, T(0.47), 0.248), V(sd * 0.305, T(0.475), 0.228),
-      V(sd * 0.31, T(0.56), 0.222), V(sd * 0.195, T(0.555), 0.244)], M.pocket, 0.03);
-    ribbon(coatGroup, [V(sd * 0.186, T(0.578), 0.254), V(sd * 0.314, T(0.582), 0.23)],
-      0.052, M.coatDark, 0.03); /* 口袋蓋 */
-    tube(coatGroup, [V(sd * 0.198, T(0.485), 0.256), V(sd * 0.30, T(0.49), 0.236)],
-      function () { return 0.0045; }, M.coatDark, 8, false); /* 口袋縫線 */
+  function hemY(a) {
+    var front = Math.exp(-Math.pow(Math.atan2(Math.sin(a), Math.cos(a)), 2) / 0.5);
+    return 0.028 * front + 0.02 * Math.pow(Math.abs(Math.sin(a)), 3)
+      - 0.018 * Math.exp(-Math.pow(Math.abs(a) - Math.PI, 2) / 0.8);
+  }
+  var coatCtrl = [
+    [0.335, 0.398, 0.282, -0.004], [0.42, 0.378, 0.268, -0.004],
+    [0.52, 0.352, 0.25, -0.002], [0.62, 0.332, 0.238, -0.001],
+    [0.72, 0.318, 0.228, 0], [0.80, 0.31, 0.222, 0],
+    [0.88, 0.312, 0.224, 0], [0.96, 0.305, 0.219, -0.003],
+    [1.02, 0.278, 0.205, -0.006], [1.07, 0.232, 0.182, -0.008]
+  ];
+  var coatRings = profileRings(coatCtrl.map(function (c) {
+    return [T(c[0]), c[1], c[2], c[3]];
+  }), 42, function (u, y) {
+    var absY = y + 0.55;
+    return { p: 0.84, fold: 0.004 + 0.017 * Math.pow(1 - u, 1.6),
+      foldN: 12, foldPhase: 0.5, fold2: 0.006 * (1 - u),
+      yFn: absY < 0.38 ? hemY : null };
   });
-
-  /* 翻領：弧形領座 + 兩尖角 */
-  function arcRing(cy, cz, rx, rz, n, open, edgeDrop) {
-    var pts = [];
-    for (var i = 0; i < n; i++) {
-      var a = open + (Math.PI * 2 - open * 2) * (i / (n - 1));
-      var s = Math.sin(a), c = Math.cos(a), p = 0.8;
-      var edge = Math.min(i, n - 1 - i) / (n - 1);
-      var y = cy - (edgeDrop || 0) * Math.exp(-edge * edge / 0.012);
-      pts.push(V(Math.sign(s) * Math.pow(Math.abs(s), p) * rx, y,
-        cz + Math.sign(c) * Math.pow(Math.abs(c), p) * rz));
-    }
-    return pts;
-  }
-  loft(coatGroup, [
-    arcRing(T(0.955), -0.01, 0.302, 0.238, 34, 0.30, 0.075),
-    arcRing(T(1.005), -0.015, 0.268, 0.214, 34, 0.38, 0.045),
-    arcRing(T(1.05), -0.02, 0.238, 0.20, 34, 0.48, 0.015)
-  ], M.coatDark, false, false);
-
-  /* 斜背帶：右肩→左腰，分段 + 方扣 */
-  var strapPts = [V(-0.20, T(0.965), 0.198), V(-0.112, T(0.875), 0.242),
-    V(-0.01, T(0.79), 0.256), V(0.094, T(0.70), 0.258),
-    V(0.20, T(0.60), 0.25), V(0.30, T(0.50), 0.218)];
-  for (var si = 0; si < strapPts.length - 1; si++) {
-    var sa = strapPts[si], sb = strapPts[si + 1];
-    var mid = sa.clone().lerp(sb, 0.5);
-    ribbon(coatGroup, [sa.clone().lerp(mid, 0.09), sb.clone().lerp(mid, 0.09)],
-      0.098, M.strapLight, 0.034);
-  }
-  var buckle = new THREE.Group();
-  buckle.position.set(0.145, T(0.655), 0.272); buckle.rotation.z = -0.72; buckle.scale.setScalar(1.12);
-  coatGroup.add(buckle);
-  ribbon(buckle, [V(-0.058, 0.05, 0), V(0.058, 0.05, 0)], 0.024, M.trim, 0.02);
-  ribbon(buckle, [V(-0.058, -0.05, 0), V(0.058, -0.05, 0)], 0.024, M.trim, 0.02);
-  ribbon(buckle, [V(-0.058, -0.05, 0), V(-0.058, 0.05, 0)], 0.024, M.trim, 0.02);
-  ribbon(buckle, [V(0.058, -0.05, 0), V(0.058, 0.05, 0)], 0.024, M.trim, 0.02);
-  ribbon(buckle, [V(-0.058, 0, 0.004), V(0.058, 0, 0.004)], 0.017, M.trim, 0.016);
+  loft(coatGroup, coatRings, M.coat, true, false, function (r, i, v) {
+    /* 頂點色：下襬暖鏽漸層 + 褶皺陰影 + 下緣磨損 */
+    var absY = v.y + 0.55;
+    var t = clamp((0.82 - absY) / 0.5, 0, 1);
+    var warm = outfit.pattern ? 0.25 : 1;
+    var rr = 1 + 0.10 * t * warm, gg = 1 - 0.20 * t * warm, bb = 1 - 0.34 * t * warm;
+    var a = Math.atan2(v.x, v.z);
+    var foldShade = 0.94 + 0.06 * Math.sin(a * 12 + 0.5) * clamp((0.9 - absY), 0, 0.55);
+    var d = (0.86 + 0.14 * clamp((absY - 0.3) / 0.75, 0, 1)) * foldShade;
+    return [rr * d, gg * d, bb * d];
+  });
+  /* 下襬捲邊 + 內襯 */
+  (function () {
+    var pts = ring(0, T(0.345), -0.004, 0.4, 0.284, 42,
+      { p: 0.84, fold: 0.02, foldN: 12, foldPhase: 0.5, yFn: hemY });
+    tube(coatGroup, pts.concat([pts[0].clone(), pts[1].clone()]),
+      function () { return 0.016; }, M.coatDark, 12, false);
+    loft(coatGroup, [
+      ring(0, T(0.315), -0.004, 0.384, 0.27, 42,
+        { p: 0.84, fold: 0.016, foldN: 12, foldPhase: 0.9, yFn: hemY }),
+      ring(0, T(0.36), -0.004, 0.394, 0.28, 42,
+        { p: 0.84, fold: 0.018, foldN: 12, foldPhase: 0.9 })
+    ], M.inner, true, false);
+  })();
+  /* 門襟：中央壓條 + 牛角扣 */
+  ribbon(coatGroup, [V(0, T(0.40), 0.282), V(0, T(0.55), 0.256),
+    V(0, T(0.72), 0.236), V(0, T(0.88), 0.232), V(0, T(1.0), 0.214)],
+    0.052, M.coatDark, 0.018);
+  [0.945, 0.86, 0.68, 0.575].forEach(function (by) {
+    var bz = 0.245 - (by - 0.65) * 0.05;
+    tube(coatGroup, [V(-0.052, T(by), bz), V(0, T(by) + 0.004, bz + 0.012),
+      V(0.052, T(by), bz)], function () { return 0.009; }, M.leather, 10, true);
+    blob(coatGroup, 0, T(by), bz + 0.014, 0.026, 0.011, 0.011, M.trim, null, 14);
+  });
+  /* 腰帶 + 前方扣 */
+  band(coatGroup, 0, T(0.795), 0, 0.318, 0.23, 0.056, M.leather, 0.84);
+  band(coatGroup, 0, T(0.795), 0, 0.32, 0.232, 0.012, M.strapLight, 0.84);
+  buckle(coatGroup, 0.172, T(0.795), 0.198, 0.072, 0.058, 0, M.trim)
+    .rotation.y = 0.68;
+  [-0.24, 0.24].forEach(function (lx) {
+    ribbon(coatGroup, [V(lx, T(0.755), 0.175), V(lx, T(0.835), 0.172)],
+      0.034, M.leather, 0.02);
+  });
+  /* 斜背帶：連續一條貼合衣身 + 明線 + 大方扣 */
+  var strapPts = [V(-0.205, T(1.005), 0.185), V(-0.125, T(0.915), 0.23),
+    V(-0.03, T(0.83), 0.246), V(0.07, T(0.74), 0.25),
+    V(0.175, T(0.645), 0.24), V(0.27, T(0.55), 0.212), V(0.335, T(0.47), 0.155)];
+  ribbon(coatGroup, strapPts, 0.088, M.strapLight, 0.026);
+  [-0.032, 0.032].forEach(function (off) {
+    var pts = strapPts.map(function (p, i) {
+      var q = strapPts[Math.min(strapPts.length - 1, i + 1)];
+      var dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1;
+      return V(p.x - dy / len * off, p.y + dx / len * off, p.z + 0.016);
+    });
+    tube(coatGroup, pts, function () { return 0.0032; }, M.leather, 6, false);
+  });
+  buckle(coatGroup, 0.125, T(0.695), 0.262, 0.105, 0.088, -0.78, M.trim);
+  /* 貼袋：曲面袋身 + 袋蓋 + 扣 */
+  [-1, 1].forEach(function (sd) {
+    curvedPanel(coatGroup, sd * 0.215, [
+      [T(0.44), 0.082, 0.252, 0.045], [T(0.52), 0.088, 0.244, 0.048],
+      [T(0.585), 0.086, 0.238, 0.048]
+    ], M.pocket);
+    curvedPanel(coatGroup, sd * 0.215, [
+      [T(0.565), 0.092, 0.252, 0.05], [T(0.615), 0.09, 0.246, 0.05]
+    ], M.coatDark);
+    button(coatGroup, sd * 0.215, T(0.578), 0.262, 0.016, M.trim);
+    tube(coatGroup, [V(sd * 0.135, T(0.455), 0.235), V(sd * 0.215, T(0.448), 0.26),
+      V(sd * 0.295, T(0.455), 0.228)], function () { return 0.0035; }, M.coatDark, 6, false);
+  });
+  /* 肩部縫線 */
+  [-1, 1].forEach(function (sd) {
+    tube(coatGroup, [V(sd * 0.20, T(1.045), 0.13), V(sd * 0.275, T(1.0), 0.06),
+      V(sd * 0.30, T(0.955), -0.02), V(sd * 0.285, T(0.93), -0.12)],
+      function () { return 0.005; }, M.coatDark, 8, false);
+  });
 
   /* ================= 背包 ================= */
-  var pack = new THREE.Group(); pack.position.set(0, T(0.72), -0.29); torso.add(pack);
-  loft(pack, [
-    ring(0, -0.23, 0, 0.182, 0.102, 30, { p: 0.7, fold: 0.014, foldN: 8 }),
-    ring(0, -0.10, 0, 0.196, 0.114, 30, { p: 0.7, fold: 0.012, foldN: 8 }),
-    ring(0, 0.05, 0, 0.194, 0.114, 30, { p: 0.7 }),
-    ring(0, 0.16, 0, 0.18, 0.106, 30, { p: 0.72 }),
-    ring(0, 0.225, 0, 0.15, 0.09, 30, { p: 0.74 })
-  ], M.pack, true, true);
-  panel(pack, [V(-0.205, 0.25, -0.115), V(0.205, 0.25, -0.115), V(0.218, 0.05, -0.135),
-    V(0.10, -0.035, -0.142), V(-0.10, -0.035, -0.142), V(-0.218, 0.05, -0.135)],
-    M.packDark, 0.03);
-  [-0.125, 0.125].forEach(function (dx) {
-    ribbon(pack, [V(dx, 0.22, -0.14), V(dx, -0.16, -0.14)], 0.056, M.strap, 0.026);
-    panel(pack, [V(dx - 0.042, 0.01, -0.164), V(dx + 0.042, 0.01, -0.164),
-      V(dx + 0.042, 0.088, -0.164), V(dx - 0.042, 0.088, -0.164)], M.trim, 0.018);
+  var pack = new THREE.Group(); pack.position.set(0, T(0.72), -0.285); torso.add(pack);
+  loft(pack, profileRings([
+    [-0.24, 0.175, 0.098, 0], [-0.14, 0.198, 0.112, 0], [0.0, 0.205, 0.116, 0],
+    [0.13, 0.196, 0.11, 0], [0.21, 0.172, 0.098, 0], [0.255, 0.13, 0.078, 0]
+  ], 36, function (u) {
+    return { p: 0.72, fold: 0.01 * (1 - u), foldN: 8 };
+  }), M.pack, true, true, function (r, i, v) {
+    var d = 0.82 + 0.18 * clamp((v.y + 0.24) / 0.5, 0, 1); return [d, d, d];
   });
-  ribbon(pack, [V(-0.21, -0.19, -0.125), V(0.21, -0.19, -0.125)], 0.056, M.strap, 0.026);
-  [-1, 1].forEach(function (sd) {
-    loft(pack, [
-      ring(sd * 0.245, -0.20, 0, 0.066, 0.098, 20, { p: 0.76 }),
-      ring(sd * 0.25, -0.06, 0, 0.072, 0.103, 20, { p: 0.76 }),
-      ring(sd * 0.245, 0.03, 0, 0.064, 0.094, 20, { p: 0.76 })
-    ], M.packDark, true, true);
-    /* 肩帶繞肩到胸前 */
-    ribbon(torso, [V(sd * 0.19, T(0.97), -0.30), V(sd * 0.25, T(1.02), -0.10),
-      V(sd * 0.262, T(0.97), 0.10), V(sd * 0.248, T(0.88), 0.214)], 0.082, M.strap, 0.03);
+  /* 包蓋：曲面翻蓋垂到中段 */
+  (function () {
+    var rows = [[0.27, 0.16, -0.055, 0.03], [0.20, 0.20, -0.105, 0.045],
+      [0.08, 0.215, -0.122, 0.05], [-0.02, 0.20, -0.12, 0.05],
+      [-0.07, 0.15, -0.112, 0.04]];
+    var rings = rows.map(function (r) {
+      var pts = [];
+      for (var i = 0; i <= 12; i++) {
+        var u = i / 12 * 2 - 1;
+        pts.push(V(u * r[1], r[0] - Math.abs(u) * 0.012, r[2] + u * u * r[3]));
+      }
+      return pts;
+    });
+    loft(pack, rings, M.packDark, false, false);
+    tube(pack, rings[rings.length - 1], function () { return 0.009; }, M.leather, 10, false);
+  })();
+  [-0.115, 0.115].forEach(function (dx) {
+    ribbon(pack, [V(dx, 0.16, -0.128), V(dx, 0.0, -0.14), V(dx, -0.17, -0.128)],
+      0.052, M.leather, 0.022);
+    buckle(pack, dx, -0.045, -0.152, 0.062, 0.055, 0, M.trim);
   });
-  tube(pack, [V(-0.09, 0.24, -0.02), V(-0.05, 0.29, -0.03),
-    V(0.05, 0.29, -0.03), V(0.09, 0.24, -0.02)],
-    function () { return 0.02; }, M.strap, 10, false); /* 背包提把 */
+  ribbon(pack, [V(-0.20, -0.195, -0.105), V(0, -0.205, -0.122), V(0.20, -0.195, -0.105)],
+    0.05, M.leather, 0.022);
+  /* 側袋 */
   [-1, 1].forEach(function (sd) {
-    panel(pack, [V(sd * 0.30, -0.02, -0.07), V(sd * 0.30, -0.02, 0.07),
-      V(sd * 0.305, 0.055, 0.07), V(sd * 0.305, 0.055, -0.07)], M.pack, 0.02);
-  }); /* 側袋蓋 */
-  var roll = addMesh(pack, new THREE.CylinderGeometry(0.068, 0.068, 0.39, 18), M.scarf);
-  roll.position.set(0, -0.315, 0); roll.rotation.z = Math.PI / 2;
+    loft(pack, profileRings([
+      [-0.20, 0.058, 0.088, 0], [-0.10, 0.066, 0.096, 0],
+      [0.0, 0.062, 0.092, 0], [0.045, 0.052, 0.082, 0]
+    ], 24, function () { return { p: 0.76 }; }).map(function (ringPts) {
+      return ringPts.map(function (v) { return V(v.x + sd * 0.238, v.y, v.z); });
+    }), M.packDark, true, true);
+    band(pack, sd * 0.238, 0.035, 0, 0.056, 0.086, 0.03, M.leather, 0.76);
+  });
+  /* 頂部捲毯 + 綁帶 */
+  (function () {
+    var roll = tube(pack, [V(-0.17, 0.285, -0.01), V(0, 0.30, -0.015), V(0.17, 0.285, -0.01)],
+      function () { return [0.062, 0.062]; }, M.scarf, 20, true);
+    [-0.10, 0.10].forEach(function (dx) {
+      var pts = [];
+      for (var i = 0; i <= 20; i++) {
+        var a = i / 20 * Math.PI * 2;
+        pts.push(V(dx, 0.293 + Math.cos(a) * 0.066, -0.012 + Math.sin(a) * 0.066));
+      }
+      tube(pack, pts, function () { return 0.009; }, M.leather, 8, false);
+    });
+    [-1, 1].forEach(function (sd) {
+      var disc = blob(pack, sd * 0.175, 0.285, -0.01, 0.014, 0.052, 0.052, M.scarfDark, null, 16);
+    });
+  })();
+  tube(pack, [V(-0.085, 0.25, 0.03), V(-0.04, 0.315, 0.035),
+    V(0.04, 0.315, 0.035), V(0.085, 0.25, 0.03)],
+    function () { return 0.017; }, M.leather, 12, false);
+  /* 肩帶繞肩 */
+  [-1, 1].forEach(function (sd) {
+    ribbon(torso, [V(sd * 0.175, T(0.99), -0.27), V(sd * 0.245, T(1.035), -0.10),
+      V(sd * 0.265, T(0.99), 0.085), V(sd * 0.25, T(0.89), 0.20)],
+      0.078, M.leather, 0.026);
+  });
 
-  /* ================= 手臂：寬袖 + 手套 ================= */
+  /* ================= 手臂：寬袖 + 翻袖口 + 手套 ================= */
+  function makeHand(parent, side, grip) {
+    var hand = new THREE.Group(); parent.add(hand);
+    blob(hand, 0, -0.035, 0.005, 0.047, 0.072, 0.058, M.glove, function (v) {
+      if (v.y < -0.4) v.z *= 0.88;
+      return v;
+    }, 22);
+    if (grip) return hand;
+    var fingers = [
+      { dz: 0.042, len: 0.082 }, { dz: 0.014, len: 0.098 },
+      { dz: -0.014, len: 0.09 }, { dz: -0.04, len: 0.068 }
+    ];
+    fingers.forEach(function (fd) {
+      var bz = fd.dz, L = fd.len, ix = -side;
+      tube(hand, [V(ix * 0.012, -0.088, bz),
+        V(ix * 0.03, -0.088 - L * 0.45, bz * 1.08),
+        V(ix * 0.05, -0.088 - L * 0.74, bz * 1.13),
+        V(ix * 0.064, -0.088 - L * 0.9, bz * 1.15)],
+        function (t) { return 0.0185 - t * 0.006; }, M.glove, 12, true);
+    });
+    tube(hand, [V(-side * 0.008, -0.035, 0.052),
+      V(-side * 0.034, -0.075, 0.062), V(-side * 0.056, -0.115, 0.05),
+      V(-side * 0.066, -0.145, 0.032)],
+      function (t) { return 0.019 - t * 0.005; }, M.glove, 12, true);
+    return hand;
+  }
+  function makePointHand(parent, side) {
+    var hand = new THREE.Group(); parent.add(hand);
+    blob(hand, 0, -0.035, 0.005, 0.047, 0.072, 0.058, M.glove, null, 22);
+    tube(hand, [V(-side * 0.008, -0.088, 0.042), V(-side * 0.01, -0.15, 0.043),
+      V(-side * 0.01, -0.20, 0.043), V(-side * 0.01, -0.235, 0.043)],
+      function (t) { return 0.0185 - t * 0.006; }, M.glove, 12, true);
+    [0.014, -0.014, -0.04].forEach(function (bz) {
+      tube(hand, [V(-side * 0.012, -0.088, bz), V(-side * 0.042, -0.125, bz),
+        V(-side * 0.062, -0.105, bz), V(-side * 0.066, -0.082, bz)],
+        function (t) { return 0.018 - t * 0.005; }, M.glove, 12, true);
+    });
+    tube(hand, [V(-side * 0.008, -0.035, 0.052), V(-side * 0.036, -0.08, 0.058),
+      V(-side * 0.046, -0.122, 0.038)],
+      function (t) { return 0.019 - t * 0.005; }, M.glove, 12, true);
+    return hand;
+  }
   function makeArm(side) {
     var sh = new THREE.Group();
-    sh.position.set(0.286 * side, T(0.92), 0.005); torso.add(sh);
-    /* 上臂袖：肩→肘 */
-    /* 肩頭圓包覆，接軀幹不分離 */
-    blob(sh, side * -0.015, 0.035, 0, 0.098, 0.095, 0.092, M.sleeve, null);
-    tube(sh, [
-      V(0, 0.05, 0), V(side * 0.03, -0.08, 0.008), V(side * 0.055, -0.17, 0.018)
-    ], function (t) {
-      var r = 0.086 + 0.012 * t;
-      return [r, r * 0.94];
-    }, M.sleeve, 22, true);
-    /* 肘關節 */
-    var el = new THREE.Group(); el.position.set(side * 0.055, -0.17, 0.018); sh.add(el);
-    blob(el, 0, 0.01, 0, 0.096, 0.092, 0.09, M.sleeve, null); /* 肘部包覆不分離 */
-    /* 前臂袖：肘→寬袖口 */
-    tube(el, [
-      V(0, 0.035, 0), V(side * 0.02, -0.07, 0.012),
-      V(side * 0.038, -0.145, 0.028), V(side * 0.045, -0.185, 0.035)
-    ], function (t) {
-      var r = 0.092 + 0.022 * Math.pow(t, 1.6); /* 寬袖口喇叭 */
-      return [r, r * 0.94];
-    }, M.sleeve, 24, true);
-    /* 袖口捲邊：放樣環帶完整包覆 + 內暗面 */
-    var cuffC = V(side * 0.045, -0.185, 0.035);
+    sh.position.set(0.292 * side, T(0.955), 0.005); torso.add(sh);
+    blob(sh, side * -0.02, 0.03, 0, 0.104, 0.10, 0.098, M.sleeve, function (v) {
+      if (v.y > 0.3) v.x *= 1 - (v.y - 0.3) * 0.25;
+      return v;
+    }, 26);
+    tube(sh, [V(0, 0.045, 0), V(side * 0.032, -0.07, 0.008),
+      V(side * 0.056, -0.165, 0.018)],
+      function (t) { var r = 0.09 + 0.008 * t; return [r, r * 0.95]; },
+      M.sleeve, 24, true);
+    var el = new THREE.Group(); el.position.set(side * 0.056, -0.175, 0.018); sh.add(el);
+    blob(el, 0, 0.008, 0, 0.094, 0.09, 0.088, M.sleeve, null, 24);
+    tube(el, [V(0, 0.03, 0), V(side * 0.02, -0.07, 0.014),
+      V(side * 0.04, -0.145, 0.03), V(side * 0.048, -0.19, 0.038)],
+      function (t) {
+        var r = 0.09 + 0.015 * Math.pow(t, 1.7);
+        return [r, r * 0.95];
+      }, M.sleeve, 24, true);
+    /* 翻袖口：外翻布邊 + 內襯 */
+    var cuffC = V(side * 0.048, -0.19, 0.038);
     loft(el, [
-      ring(cuffC.x, cuffC.y - 0.016, cuffC.z, 0.12, 0.113, 26, { p: 0.86 }),
-      ring(cuffC.x, cuffC.y + 0.014, cuffC.z, 0.123, 0.116, 26, { p: 0.86 }),
-      ring(cuffC.x, cuffC.y + 0.04, cuffC.z, 0.116, 0.109, 26, { p: 0.86 })
+      ring(cuffC.x, cuffC.y - 0.028, cuffC.z, 0.109, 0.104, 30, { p: 0.88, fold: 0.012, foldN: 9 }),
+      ring(cuffC.x, cuffC.y + 0.002, cuffC.z, 0.115, 0.109, 30, { p: 0.88, fold: 0.01, foldN: 9 }),
+      ring(cuffC.x, cuffC.y + 0.038, cuffC.z, 0.107, 0.102, 30, { p: 0.88 })
     ], M.coatDark, true, false);
-    band(el, cuffC.x, cuffC.y + 0.052, cuffC.z, 0.114, 0.107, 0.012, M.hoodEdge, 0.86); /* 袖口明線滾邊 */
-    var disc = addMesh(el, new THREE.CircleGeometry(0.098, 24), M.inner);
-    disc.position.set(cuffC.x, cuffC.y - 0.02, cuffC.z);
-    disc.rotation.x = Math.PI / 2 - 0.15; disc.scale.set(1, 0.94, 1);
-    /* 袖外縫線 */
-    tube(sh, [V(side * 0.085, 0.02, -0.02), V(side * 0.115, -0.09, -0.012),
-      V(side * 0.14, -0.17, 0.0)], function () { return 0.008; }, M.coatDark, 8, false);
-    /* 腕關節 + 手套 */
+    band(el, cuffC.x, cuffC.y - 0.03, cuffC.z, 0.107, 0.102, 0.012, M.hoodEdge, 0.88);
+    var disc = addMesh(el, new THREE.CircleGeometry(0.1, 26), M.inner);
+    disc.position.set(cuffC.x, cuffC.y - 0.032, cuffC.z);
+    disc.rotation.x = Math.PI / 2 - 0.12; disc.scale.set(1, 0.95, 1);
+    var vcol = [];
+    for (var vi = 0; vi < disc.geometry.attributes.position.count; vi++) vcol.push(1, 1, 1);
+    disc.geometry.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
+    /* 袖縫線 */
+    tube(sh, [V(side * 0.088, 0.015, -0.025), V(side * 0.122, -0.085, -0.015),
+      V(side * 0.148, -0.17, 0.0)], function () { return 0.0045; }, M.coatDark, 8, false);
     var wrist = new THREE.Group();
-    wrist.position.set(side * 0.048, -0.215, 0.042); el.add(wrist);
-    /* 手套腕口捲邊 */
+    wrist.position.set(side * 0.05, -0.22, 0.045); el.add(wrist);
     loft(wrist, [
-      ring(0, -0.004, 0.002, 0.058, 0.054, 22, { p: 0.88 }),
-      ring(0, 0.026, 0.002, 0.062, 0.058, 22, { p: 0.88 })
+      ring(0, -0.006, 0.002, 0.056, 0.052, 24, { p: 0.9 }),
+      ring(0, 0.028, 0.002, 0.061, 0.057, 24, { p: 0.9 })
     ], M.glove, true, false);
-    if (side < 0) {
-      /* 右手腕橋：連袖口與握筒手掌（手掌手指在 aimG 內隨手電筒） */
-      blob(wrist, -0.032, -0.028, 0.028, 0.056, 0.062, 0.06, M.glove, null);
-    }
+    band(wrist, 0, 0.012, 0.002, 0.06, 0.056, 0.016, M.leather, 0.9);
     var handN = null, pointG = null;
     if (side > 0) {
-      /* 左手自然垂：掌心朝內（朝大腿 -X）、手背朝外、拇指朝前（+Z），
-         四指沿 Z 排開（食指靠拇指在前）、朝掌心方向彎曲。
-         整隻手收進 handN，指向時整隻換成 pointG，不疊手。 */
-      handN = new THREE.Group(); wrist.add(handN);
-      blob(handN, 0.004, -0.038, 0, 0.048, 0.08, 0.066, M.glove, function (v) {
-        v.z *= 1 - 0.14 * Math.max(0, -v.y);
-        if (v.x > 0) v.x *= 0.85; /* 手背微平 */
-        return v;
-      });
-      blob(handN, -0.006, -0.098, 0, 0.042, 0.03, 0.06, M.glove, null); /* 指根肉墊 */
-      var fingerDefs = [ /* dz: 食指在前 → 小指在後 */
-        { dz: 0.046, len: 0.078 }, { dz: 0.016, len: 0.096 },
-        { dz: -0.015, len: 0.089 }, { dz: -0.044, len: 0.066 }
-      ];
-      fingerDefs.forEach(function (fd) {
-        var bz = fd.dz, L = fd.len;
-        var j1 = V(-0.028, -0.104 - L * 0.42, bz * 1.1);
-        var j2 = V(-0.05, -0.104 - L * 0.72, bz * 1.16);
-        var tip = V(-0.068, -0.104 - L * 0.88, bz * 1.18);
-        tube(handN, [V(-0.008, -0.10, bz), j1, j2, tip],
-          function (t) { return 0.019 - t * 0.006; }, M.glove, 12, true);
-        blob(handN, j1.x, j1.y, j1.z, 0.0195, 0.0195, 0.0195, M.glove, null);
-        blob(handN, j2.x, j2.y, j2.z, 0.017, 0.017, 0.017, M.glove, null);
-      });
-      /* 拇指在前方，朝掌心內收 */
-      var th1 = V(-0.032, -0.082, 0.064), th2 = V(-0.056, -0.122, 0.052);
-      tube(handN, [V(-0.006, -0.04, 0.056), th1, th2,
-        V(-0.068, -0.152, 0.034)],
-        function (t) { return 0.0195 - t * 0.0055; }, M.glove, 12, true);
-      blob(handN, th1.x, th1.y, th1.z, 0.018, 0.018, 0.018, M.glove, null);
-      blob(handN, th2.x, th2.y, th2.z, 0.016, 0.016, 0.016, M.glove, null);
-
-      /* 指向手：與平常手同一套座標與同一塊 M.glove 材質重作一隻完整的手。
-         掌心朝內（-X）、手背朝外（+X）、拇指側朝前（+Z）；
-         手臂舉向前方時拇指自然朝上、食指直指視線方向。
-         只伸食指，中指/無名指/小指捲回掌心，拇指壓在捲起手指前方。 */
-      pointG = new THREE.Group(); pointG.visible = false; wrist.add(pointG);
-      blob(pointG, 0.004, -0.038, 0, 0.048, 0.08, 0.066, M.glove, function (v) {
-        v.z *= 1 - 0.14 * Math.max(0, -v.y);
-        if (v.x > 0) v.x *= 0.85; /* 手背微平 */
-        return v;
-      });
-      blob(pointG, -0.004, -0.10, 0, 0.044, 0.032, 0.062, M.glove, null); /* 指根肉墊 */
-      /* 食指：指根→指尖一條直線沿 -Y（舉臂時即視線前方），三節微收細 */
-      var ik1 = V(-0.006, -0.148, 0.047), ik2 = V(-0.006, -0.192, 0.047);
-      tube(pointG, [V(-0.004, -0.096, 0.046), ik1, ik2, V(-0.006, -0.228, 0.047)],
-        function (t) { return 0.019 - t * 0.0055; }, M.glove, 12, true);
-      blob(pointG, ik1.x, ik1.y, ik1.z, 0.0195, 0.0195, 0.0195, M.glove, null);
-      blob(pointG, ik2.x, ik2.y, ik2.z, 0.017, 0.017, 0.017, M.glove, null);
-      /* 中指/無名指/小指：捲起貼回掌心，指尖碰掌 */
-      [{ dz: 0.016, s: 1 }, { dz: -0.015, s: 0.94 }, { dz: -0.044, s: 0.8 }]
-        .forEach(function (fd) {
-          var bz = fd.dz, s = fd.s;
-          var c1 = V(-0.032, -0.10 - 0.04 * s, bz);
-          var c2 = V(-0.058, -0.10 - 0.033 * s, bz);
-          tube(pointG, [V(-0.01, -0.098, bz), c1, c2, V(-0.066, -0.098, bz)],
-            function (t) { return 0.019 - t * 0.0055; }, M.glove, 12, true);
-          blob(pointG, c1.x, c1.y, c1.z, 0.0195, 0.0195, 0.0195, M.glove, null);
-          blob(pointG, c2.x, c2.y, c2.z, 0.017, 0.017, 0.017, M.glove, null);
-        });
-      /* 拇指：從掌根前緣斜壓過中指指節前方，指尖停在食指根旁 */
-      var pt1 = V(-0.03, -0.082, 0.064), pt2 = V(-0.04, -0.126, 0.05);
-      tube(pointG, [V(-0.008, -0.04, 0.058), pt1, pt2, V(-0.038, -0.152, 0.02)],
-        function (t) { return 0.0195 - t * 0.0055; }, M.glove, 12, true);
-      blob(pointG, pt1.x, pt1.y, pt1.z, 0.018, 0.018, 0.018, M.glove, null);
-      blob(pointG, pt2.x, pt2.y, pt2.z, 0.016, 0.016, 0.016, M.glove, null);
+      handN = makeHand(wrist, side, false);
+      pointG = makePointHand(wrist, side);
+      pointG.visible = false;
+    } else {
+      blob(wrist, -0.03, -0.03, 0.03, 0.054, 0.06, 0.058, M.glove, null, 20);
     }
     return { sh: sh, el: el, wrist: wrist, handG: wrist, handN: handN, pointG: pointG };
   }
   var armL = makeArm(1), armR = makeArm(-1);
 
-  /* ================= 圍巾 ================= */
-  /* 圍巾貼頸纏繞：半徑收近脖子（頸 rx0.12），下緣埋進領口、
-     上緣捲邊貼下巴，不再是浮空大圈；內壁連到頸部無空洞 */
-  /* 厚圍巾：高領纏繞到下巴、下緣寬幅併入肩膀與外套，
-     頭頸之間全是布料，沒有細頸斷頭感 */
-  loft(torso, [
-    ring(0, T(0.915), 0.01, 0.245, 0.212, 34, { p: 0.8, fold: 0.03, foldN: 9,
-      yFn: function (a) { var d = Math.atan2(Math.sin(a), Math.cos(a));
-        return -0.04 * Math.exp(-d * d / 0.14); } }),
-    ring(0, T(0.985), 0.008, 0.232, 0.20, 34, { p: 0.81, fold: 0.028, foldN: 9 }),
-    ring(0, T(1.04), 0.005, 0.222, 0.194, 34, { p: 0.82, fold: 0.024, foldN: 9 }),
-    ring(0, T(1.085), 0.008, 0.208, 0.188, 34, { p: 0.84, fold: 0.018, foldN: 9,
-      yFn: function (a) { var d = Math.atan2(Math.sin(a), Math.cos(a));
-        return -0.018 * Math.exp(-d * d / 0.35); } }),
-    ring(0, T(1.12), 0.012, 0.196, 0.18, 34, { p: 0.85, fold: 0.012, foldN: 9,
-      yFn: function (a) { var d = Math.atan2(Math.sin(a), Math.cos(a));
-        return -0.02 * Math.exp(-d * d / 0.35); } })
-  ], M.scarf, true, false);
-  loft(torso, [ /* 上緣內折貼頸（厚布內壁，非空洞） */
-    ring(0, T(1.12), 0.012, 0.196, 0.18, 34, { p: 0.85, fold: 0.012, foldN: 9,
-      yFn: function (a) { var d = Math.atan2(Math.sin(a), Math.cos(a));
-        return -0.02 * Math.exp(-d * d / 0.35); } }),
-    ring(0, T(1.09), 0.006, 0.172, 0.16, 34, { p: 0.86 }),
-    ring(0, T(1.04), 0.0, 0.164, 0.15, 34, { p: 0.87 })
-  ], M.scarfDark, true, false);
-  /* 肩頸橋接：斜方肌形布料 mound，圍巾併入肩膀 */
-  loft(torso, [
-    ring(0, T(0.90), -0.005, 0.285, 0.22, 34, { p: 0.82,
-      yFn: function (a) { return -0.07 * Math.pow(Math.abs(Math.sin(a)), 3); } }),
-    ring(0, T(0.97), -0.002, 0.255, 0.21, 34, { p: 0.83,
-      yFn: function (a) { return -0.045 * Math.pow(Math.abs(Math.sin(a)), 3); } }),
-    ring(0, T(1.03), 0, 0.23, 0.198, 34, { p: 0.84 })
-  ], M.coatDark, true, false);
-  [0.965, 1.025].forEach(function (wy, wi) {
-    var pts = [];
-    for (var i = 0; i <= 36; i++) {
-      var a = i / 36 * Math.PI * 2, s = Math.sin(a), c = Math.cos(a), pp = 0.82;
-      var rx = wi ? 0.226 : 0.238, rz = wi ? 0.198 : 0.208;
-      pts.push(V(Math.sign(s) * Math.pow(Math.abs(s), pp) * rx,
-        T(wy + 0.018 * Math.sin(a + 0.6)),
-        0.006 + Math.sign(c) * Math.pow(Math.abs(c), pp) * rz));
-    }
-    tube(torso, pts, function () { return 0.0075; }, M.scarfDark, 8, false);
-  });
-  /* 胸前三角垂片（網格微凸） */
+  /* ================= 領口 + 圍脖 ================= */
   (function () {
-    var rows = [
-      { y: 1.145, hw: 0.118, z: 0.192 }, { y: 1.06, hw: 0.112, z: 0.22 }, { y: 1.0, hw: 0.10, z: 0.232 },
-      { y: 0.95, hw: 0.078, z: 0.242 }, { y: 0.91, hw: 0.036, z: 0.244 },
-      { y: 0.89, hw: 0.004, z: 0.236 }
-    ];
-    var rings = rows.map(function (r) {
+    function arcRing(cy, cz, rx, rz, n, open, edgeDrop) {
       var pts = [];
-      for (var i = 0; i <= 8; i++) {
-        var u = i / 8 * 2 - 1;
-        pts.push(V(u * r.hw, T(r.y) - Math.abs(u) * 0.012,
-          r.z - Math.abs(u) * Math.abs(u) * 0.035));
+      for (var i = 0; i < n; i++) {
+        var a = open + (Math.PI * 2 - open * 2) * (i / (n - 1));
+        var s = Math.sin(a), c = Math.cos(a), p = 0.82;
+        var edge = Math.min(i, n - 1 - i) / (n - 1);
+        var y = cy - (edgeDrop || 0) * Math.exp(-edge * edge / 0.014);
+        pts.push(V(Math.sign(s) * Math.pow(Math.abs(s), p) * rx, y,
+          cz + Math.sign(c) * Math.pow(Math.abs(c), p) * rz));
       }
       return pts;
+    }
+    loft(coatGroup, [
+      arcRing(T(0.985), -0.008, 0.295, 0.232, 40, 0.34, 0.07),
+      arcRing(T(1.04), -0.012, 0.262, 0.212, 40, 0.44, 0.04),
+      arcRing(T(1.085), -0.014, 0.236, 0.198, 40, 0.54, 0.012)
+    ], M.coatDark, false, false, function (r) {
+      var d = 0.9 + r * 0.05; return [d, d, d];
     });
-    loft(torso, rings, M.scarfDark, false, false);
-    ribbon(torso, [V(0, T(1.12), 0.205), V(0, T(0.90), 0.248)], 0.018, M.scarfDark, 0.012);
+    /* 圍脖纏繞：貼頸厚布，褶皺 + 纏繞縫 */
+    loft(torso, profileRings([
+      [T(0.975), 0.242, 0.208, 0.008], [T(1.03), 0.23, 0.198, 0.008],
+      [T(1.09), 0.214, 0.188, 0.01], [T(1.15), 0.198, 0.176, 0.012]
+    ], 40, function (u) {
+      return { p: 0.84, fold: 0.02 - u * 0.008, foldN: 9, foldPhase: 0.3,
+        yFn: function (a) {
+          var d = Math.atan2(Math.sin(a), Math.cos(a));
+          return -0.02 * Math.exp(-d * d / 0.3) * u;
+        } };
+    }), M.scarf, true, false, function (r, i, v) {
+      var d = 0.84 + 0.16 * clamp((v.y - T(0.97)) / 0.16, 0, 1);
+      return [d, d, d];
+    });
+    [1.005, 1.065].forEach(function (wy, wi) {
+      var pts = [];
+      for (var i = 0; i <= 40; i++) {
+        var a = i / 40 * Math.PI * 2, s = Math.sin(a), c = Math.cos(a), pp = 0.84;
+        var rx = wi ? 0.224 : 0.238, rz = wi ? 0.196 : 0.208;
+        pts.push(V(Math.sign(s) * Math.pow(Math.abs(s), pp) * rx,
+          T(wy + 0.016 * Math.sin(a + 0.7)),
+          0.008 + Math.sign(c) * Math.pow(Math.abs(c), pp) * rz));
+      }
+      tube(torso, pts, function () { return 0.006; }, M.scarfDark, 8, false);
+    });
+    /* 肩頸橋接 */
+    loft(torso, profileRings([
+      [T(0.915), 0.288, 0.224, -0.004], [T(0.975), 0.258, 0.212, -0.002],
+      [T(1.03), 0.232, 0.2, 0]
+    ], 40, function () {
+      return { p: 0.83, yFn: function (a) {
+        return -0.055 * Math.pow(Math.abs(Math.sin(a)), 3);
+      } };
+    }), M.coatDark, true, false);
   })();
 
-  /* ================= 頭：臉/眼/喙/連帽 ================= */
+  /* ================= 頭：烏鴉黑羽 + 發光眼 + 烏鴉喙 ================= */
   var headG = new THREE.Group(); headG.position.y = T(1.08); torso.add(headG);
   function H(y) { return y - 1.08; }
-  /* 頸（下端深入圍巾，低頭不露縫） */
-  loft(headG, [
-    ring(0, H(0.92), -0.005, 0.165, 0.155, 22, { p: 0.88 }),
-    ring(0, H(1.02), 0, 0.158, 0.15, 22, { p: 0.88 }),
-    ring(0, H(1.10), 0.005, 0.16, 0.152, 22, { p: 0.87 }),
-    ring(0, H(1.17), 0.005, 0.155, 0.148, 22, { p: 0.87 })
-  ], M.face, true, true);
-  /* 後領橋接片（綁軀幹）：圍巾後方升起貼住帽後下緣，
-     鞠躬低頭時帽子與脖子肩膀之間永遠有布料連接不斷裂 */
+  loft(headG, profileRings([
+    [H(0.94), 0.158, 0.148, -0.004], [H(1.03), 0.152, 0.144, 0],
+    [H(1.11), 0.154, 0.146, 0.004], [H(1.18), 0.15, 0.142, 0.004]
+  ], 28, function () { return { p: 0.88 }; }), M.feather, true, true);
+  /* 後領橋接片：低頭時帽後與肩背不斷裂 */
   (function () {
-    var rows = [
-      [0.96, 0.245, 0.212], [1.04, 0.24, 0.222],
-      [1.12, 0.23, 0.242], [1.20, 0.215, 0.262], [1.26, 0.20, 0.272]
-    ];
+    var rows = [[0.97, 0.242, 0.21], [1.05, 0.236, 0.222],
+      [1.13, 0.226, 0.24], [1.21, 0.21, 0.258], [1.27, 0.196, 0.268]];
     var rings = rows.map(function (r) {
-      var pts = [], n = 17;
+      var pts = [], n = 19;
       for (var i = 0; i < n; i++) {
-        var a = Math.PI - 1.18 + 2.36 * (i / (n - 1));
-        var s = Math.sin(a), c = Math.cos(a), p = 0.8;
+        var a = Math.PI - 1.15 + 2.3 * (i / (n - 1));
+        var s = Math.sin(a), c = Math.cos(a), p = 0.82;
         pts.push(V(Math.sign(s) * Math.pow(Math.abs(s), p) * r[1],
-          T(r[0]), Math.sign(c) * Math.pow(Math.abs(c), p) * r[2] - 0.008));
+          T(r[0]), Math.sign(c) * Math.pow(Math.abs(c), p) * r[2] - 0.006));
       }
       return pts;
     });
     var flap = loft(torso, rings, M.hood, false, false);
     flap.castShadow = false; flap.receiveShadow = false;
   })();
-  /* 臉：蛋形，頰寬、額斜、正面微平 */
-  var head = blob(headG, 0, H(1.315), -0.035, 0.172, 0.20, 0.17, M.face, function (v) {
-    v.x *= 1 + 0.07 * Math.exp(-Math.pow(v.y + 0.25, 2) / 0.08);
-    if (v.z > 0.55) v.z = 0.55 + (v.z - 0.55) * 0.62;
-    if (v.y > 0.55) v.z -= (v.y - 0.55) * 0.16;
-    if (v.y < -0.6) v.x *= 1 - (-v.y - 0.6) * 0.35;
+  /* 頭骨：額高、頰寬、下巴收 */
+  var head = blob(headG, 0, H(1.345), -0.028, 0.168, 0.192, 0.168, M.face, function (v) {
+    v.x *= 1 + 0.08 * Math.exp(-Math.pow(v.y + 0.18, 2) / 0.07);
+    if (v.z > 0.5) v.z = 0.5 + (v.z - 0.5) * 0.66;
+    if (v.y > 0.45) { v.z -= (v.y - 0.45) * 0.22; v.x *= 1 - (v.y - 0.45) * 0.18; }
+    if (v.y < -0.55) { v.x *= 1 - (-v.y - 0.55) * 0.42; v.z *= 1 - (-v.y - 0.55) * 0.2; }
     return v;
-  });
-  /* 鳥臉：深色羽毛臉 + 圓黑眼 + 短鳥嘴（上喙/下喙），
-     無面具零件。eyeL/eyeR 為眼球組（眨眼微縮放）、
-     beakG 為喙組、lowerBeakG 為下喙組（揮手/呼喊時微張），
-     沿用既有動畫 refs。 */
-  var featherDark = matte(0x211c16, 0.98);
-  var featherMid = matte(0x3a332a, 0.97);
-  /* 頰羽：兩側蓬鬆頰毛，臉與帽緣之間不留空洞 */
-  [-1, 1].forEach(function (sd) {
-    blob(headG, sd * 0.138, H(1.278), -0.025, 0.042, 0.098, 0.09, featherDark,
-      function (v) {
-        if (v.y < -0.3) { v.x *= 1 - (-v.y - 0.3) * 0.45; v.z *= 1 - (-v.y - 0.3) * 0.3; }
-        return v;
-      });
-  });
-  /* 圓黑眼 + 羽毛眼圈 + 高光 */
+  }, 36);
+  /* 羽毛鱗片：頰部 + 喉部層疊黑羽（烏鴉鬃羽） */
+  var featherGeo = new THREE.SphereGeometry(1, 10, 7);
+  (function () {
+    var vcol = [];
+    for (var i = 0; i < featherGeo.attributes.position.count; i++) vcol.push(1, 1, 1);
+    featherGeo.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
+  })();
+  function featherScale(parent, x, y, z, w, len, rotX, rotY, rotZ, mat) {
+    var m = new THREE.Mesh(featherGeo, mat || M.feather);
+    m.position.set(x, y, z);
+    m.scale.set(w, len, w * 0.22);
+    m.rotation.set(rotX, rotY, rotZ);
+    m.castShadow = false; m.receiveShadow = true;
+    parent.add(m); return m;
+  }
+  loft(headG, profileRings([
+    [H(1.24), 0.128, 0.118, 0.01], [H(1.19), 0.15, 0.136, 0.012],
+    [H(1.145), 0.174, 0.156, 0.014], [H(1.11), 0.194, 0.174, 0.014]
+  ], 36, function () { return { p: 0.86, fold: 0.012, foldN: 11 }; }),
+    M.feather2, true, false);
+  /* 大圓發光眼 */
   function makeEye(side) {
     var eg = new THREE.Group();
-    eg.position.set(side * 0.086, H(1.41), 0.096);
-    eg.rotation.y = side * 0.18;
+    eg.position.set(side * 0.093, H(1.412), 0.1);
+    eg.rotation.y = side * 0.16;
     headG.add(eg);
-    var ringM = addMesh(eg, new THREE.TorusGeometry(0.053, 0.01, 10, 32), featherDark);
-    ringM.castShadow = false;
-    var ball = addMesh(eg, new THREE.SphereGeometry(0.052, 28, 20), M.eye);
-    ball.scale.z = 0.52; ball.position.z = 0.008; ball.castShadow = false;
-    var core = addMesh(eg, new THREE.CircleGeometry(0.03, 24),
-      new THREE.MeshBasicMaterial({ color: 0xffe6a8 }));
-    core.position.set(0, 0.004, 0.038); core.castShadow = false;
+    var rim = addMesh(eg, new THREE.TorusGeometry(0.054, 0.011, 12, 36), M.inner);
+    rim.castShadow = false;
+    var vcol = [];
+    for (var i = 0; i < rim.geometry.attributes.position.count; i++) vcol.push(1, 1, 1);
+    rim.geometry.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
+    var ball = blob(eg, 0, 0, 0.01, 0.052, 0.052, 0.03, M.eye, null, 26);
+    ball.castShadow = false;
+    var core = addMesh(eg, new THREE.CircleGeometry(0.026, 26),
+      new THREE.MeshBasicMaterial({ color: 0xffe6ac }));
+    core.position.set(0, 0.005, 0.045); core.castShadow = false;
+    /* 眉羽脊 */
+    featherScale(eg, side * 0.01, 0.072, 0.012, 0.052, 0.028,
+      -0.5, side * 0.2, side * -0.35, M.feather);
     return eg;
   }
   var eyeL = makeEye(1), eyeR = makeEye(-1);
   function eyeGlow(eg) {
-    var sp = env.glowSprite(0xffb85c, 0.26, 0.38);
-    sp.position.set(0, 0, 0.05); eg.add(sp); return sp;
+    var sp = env.glowSprite(0xffb85c, 0.30, 0.42);
+    sp.position.set(0, 0, 0.055); eg.add(sp); return sp;
   }
   var eyeGlowL = eyeGlow(eyeL), eyeGlowR = eyeGlow(eyeR);
-  /* 喉羽圍脖：下巴羽毛垂到圍巾上，頭頸肩全是羽毛/布料，
-     沒有細頸、黑縫或斷頭感（取代舊面罩裙邊） */
-  loft(headG, [
-    ring(0, H(1.235), 0.012, 0.136, 0.124, 30, { p: 0.86 }),
-    ring(0, H(1.19), 0.014, 0.160, 0.144, 30, { p: 0.86, fold: 0.012, foldN: 11 }),
-    ring(0, H(1.145), 0.016, 0.184, 0.164, 30, { p: 0.86, fold: 0.014, foldN: 11 }),
-    ring(0, H(1.108), 0.016, 0.202, 0.180, 30, { p: 0.86 })
-  ], featherDark, true, false);
-  /* 淺色鳥嘴面罩：寬基面罩覆蓋下半臉，收向圓鈍喙尖 */
-  blob(headG, 0, H(1.292), 0.072, 0.13, 0.104, 0.052, M.beak, function (v) {
-    if (v.y < -0.1) v.x *= 1 - (-v.y - 0.1) * 0.72;
-    if (v.y > 0.45) v.x *= 1 - (v.y - 0.45) * 0.8;
-    return v;
-  });
-  /* 鳥嘴：短喙，上喙寬基收尖微下勾，下喙較小可微張 */
+  /* 烏鴉喙：深基、脊隆、尖端下勾 */
   var beakG = new THREE.Group(); headG.add(beakG);
   function beakRings(sections, yBase, zBase) {
     return sections.map(function (s) {
-      var pts = [], n = 26;
+      var pts = [], n = 30;
       for (var i = 0; i < n; i++) {
         var a = i / n * Math.PI * 2, sn = Math.sin(a), cs = Math.cos(a);
-        /* 上半圓隆、下半較平：喙的截面 */
         var ry = cs >= 0 ? s.ryTop : s.ryBot;
-        pts.push(V(Math.sign(sn) * Math.pow(Math.abs(sn), 0.82) * s.rx,
-          H(s.y) - yBase + Math.sign(cs) * Math.pow(Math.abs(cs), 0.9) * ry,
+        var ridge = cs > 0.82 ? (cs - 0.82) * 0.05 : 0;
+        pts.push(V(Math.sign(sn) * Math.pow(Math.abs(sn), 0.78) * s.rx,
+          H(s.y) - yBase + Math.sign(cs) * Math.pow(Math.abs(cs), 0.88) * ry + ridge,
           s.z - zBase));
       }
       return pts;
     });
   }
   loft(beakG, beakRings([
-    { z: -0.01, y: 1.326, rx: 0.104, ryTop: 0.066, ryBot: 0.042 },
-    { z: 0.05, y: 1.320, rx: 0.098, ryTop: 0.062, ryBot: 0.040 },
-    { z: 0.105, y: 1.302, rx: 0.082, ryTop: 0.053, ryBot: 0.034 },
-    { z: 0.15, y: 1.284, rx: 0.062, ryTop: 0.043, ryBot: 0.027 },
-    { z: 0.185, y: 1.266, rx: 0.042, ryTop: 0.032, ryBot: 0.020 },
-    { z: 0.205, y: 1.248, rx: 0.020, ryTop: 0.020, ryBot: 0.013 }
-  ], 0, 0), M.beak, true, true);
-  /* 喙基蠟膜 + 鼻孔 */
-  blob(beakG, 0, H(1.366), 0.04, 0.045, 0.02, 0.05, M.beakLow, null);
-  [-1, 1].forEach(function (sd) {
-    var nos = blob(beakG, sd * 0.024, H(1.374), 0.068, 0.009, 0.006, 0.014, featherDark, null);
-    nos.castShadow = false;
+    { z: -0.015, y: 1.345, rx: 0.098, ryTop: 0.07, ryBot: 0.042 },
+    { z: 0.045, y: 1.34, rx: 0.09, ryTop: 0.066, ryBot: 0.04 },
+    { z: 0.105, y: 1.328, rx: 0.07, ryTop: 0.056, ryBot: 0.033 },
+    { z: 0.16, y: 1.31, rx: 0.055, ryTop: 0.046, ryBot: 0.027 },
+    { z: 0.205, y: 1.29, rx: 0.038, ryTop: 0.035, ryBot: 0.02 },
+    { z: 0.238, y: 1.266, rx: 0.02, ryTop: 0.023, ryBot: 0.013 },
+    { z: 0.256, y: 1.244, rx: 0.007, ryTop: 0.011, ryBot: 0.007 }
+  ], 0, 0), M.beak, true, true, function (r) {
+    var d = 0.92 + r * 0.035; return [d, d * 0.99, d * 0.96];
   });
-  /* 嘴線：上喙下緣兩側一道深線 */
+  /* 鼻孔縫（喙基兩側）+ 嘴線 */
   [-1, 1].forEach(function (sd) {
-    tube(beakG, [V(sd * 0.088, H(1.288), 0.04), V(sd * 0.072, H(1.282), 0.105),
-      V(sd * 0.05, H(1.274), 0.16), V(sd * 0.02, H(1.268), 0.2)],
-      function () { return 0.0045; }, featherDark, 8, true);
+    tube(beakG, [V(sd * 0.052, H(1.378), 0.028), V(sd * 0.05, H(1.37), 0.075),
+      V(sd * 0.044, H(1.362), 0.115)],
+      function () { return 0.005; }, M.inner, 8, true);
+    tube(beakG, [V(sd * 0.072, H(1.304), 0.08), V(sd * 0.06, H(1.298), 0.13),
+      V(sd * 0.047, H(1.29), 0.175), V(sd * 0.02, H(1.272), 0.23)],
+      function () { return 0.0038; }, M.inner, 8, true);
+    /* 喙基鬃羽 */
+    for (var bi = 0; bi < 3; bi++) {
+      featherScale(beakG, sd * (0.062 + bi * 0.014), H(1.372 - bi * 0.012),
+        0.012 + bi * 0.008, 0.016, 0.04, 1.15, sd * 0.5, sd * 0.4, M.feather);
+    }
   });
   var lowerBeakG = new THREE.Group();
-  lowerBeakG.position.set(0, H(1.272), 0.03); beakG.add(lowerBeakG);
+  lowerBeakG.position.set(0, H(1.29), 0.025); beakG.add(lowerBeakG);
   loft(lowerBeakG, beakRings([
-    { z: 0.0, y: 1.262, rx: 0.084, ryTop: 0.018, ryBot: 0.036 },
-    { z: 0.06, y: 1.258, rx: 0.076, ryTop: 0.016, ryBot: 0.032 },
-    { z: 0.115, y: 1.242, rx: 0.06, ryTop: 0.013, ryBot: 0.026 },
-    { z: 0.16, y: 1.234, rx: 0.04, ryTop: 0.01, ryBot: 0.019 },
-    { z: 0.19, y: 1.232, rx: 0.018, ryTop: 0.007, ryBot: 0.011 }
-  ], H(1.272), 0.03), M.beakLow, true, true); /* yBase 須為 headG 本地 H(1.272)，寫絕對值會把下喙掉到腳間 */
+    { z: -0.005, y: 1.282, rx: 0.072, ryTop: 0.016, ryBot: 0.034 },
+    { z: 0.055, y: 1.276, rx: 0.065, ryTop: 0.014, ryBot: 0.03 },
+    { z: 0.115, y: 1.264, rx: 0.052, ryTop: 0.012, ryBot: 0.024 },
+    { z: 0.17, y: 1.252, rx: 0.036, ryTop: 0.009, ryBot: 0.017 },
+    { z: 0.212, y: 1.242, rx: 0.018, ryTop: 0.006, ryBot: 0.01 },
+    { z: 0.232, y: 1.238, rx: 0.006, ryTop: 0.004, ryBot: 0.005 }
+  ], H(1.29), 0.025), M.beakLow, true, true);
 
-  /* 連帽（照正面參考圖量測重做）：
-     尖頂略後、左右 45° 直斜面下收至圍巾高度的尖角、
-     正面開口上尖下寬倒水滴、帽沿折邊有厚度、
-     兩側下垂尖片接領口、帽後垂到背包上方、臉藏開口陰影。
-     上排閉合形成帽頂與額前帽簷，開口頂點在額頭上方。 */
-  /* 單一連續殼面：尖頂三排全閉合環（開口半角 0），
-     開口頂點降到額頭上方成圓拱，尖頂與開口上方完全閉合無缺口 */
+  /* ================= 連帽：低圓帽身包頭 ================= */
   var hoodProfile = [
-    /* y, rx, rz, cz, 開口半角, 下緣垂降權重 */
-    [1.602, 0.042, 0.07, -0.062, 0.00, 0],
-    [1.582, 0.096, 0.13, -0.054, 0.00, 0],
-    [1.548, 0.134, 0.182, -0.036, 0.00, 0],
-    [1.532, 0.148, 0.206, -0.024, 0.05, 0],
-    [1.504, 0.166, 0.222, -0.012, 0.20, 0],
-    [1.442, 0.2, 0.24, -0.018, 0.68, 0],
-    [1.382, 0.226, 0.25, -0.026, 1.06, 0],
-    [1.322, 0.248, 0.262, -0.024, 1.30, 0],
-    [1.264, 0.266, 0.272, -0.020, 1.45, 0.12],
-    [1.198, 0.262, 0.272, -0.015, 1.51, 0.45],
-    [1.144, 0.24, 0.272, -0.010, 1.55, 1]
+    [1.605, 0.05, 0.08, -0.068, 0.00, 0],
+    [1.598, 0.105, 0.14, -0.058, 0.00, 0],
+    [1.566, 0.152, 0.19, -0.042, 0.00, 0],
+    [1.54, 0.18, 0.218, -0.03, 0.10, 0],
+    [1.50, 0.215, 0.242, -0.02, 0.42, 0],
+    [1.44, 0.244, 0.26, -0.022, 0.84, 0],
+    [1.38, 0.264, 0.272, -0.026, 1.14, 0],
+    [1.32, 0.28, 0.282, -0.026, 1.34, 0.1],
+    [1.26, 0.29, 0.288, -0.022, 1.48, 0.42],
+    [1.20, 0.284, 0.288, -0.018, 1.54, 0.8],
+    [1.15, 0.268, 0.286, -0.014, 1.56, 1]
   ];
-  function hoodRings(scale, yOff) {
-    return hoodProfile.map(function (pr) {
-      var pts = [], n = 30, open = pr[4];
-      for (var i = 0; i < n; i++) {
-        var a = open + (Math.PI * 2 - open * 2) * (i / (n - 1));
-        var s = Math.sin(a), c = Math.cos(a), p = 0.7;
-        var fold = 1 + 0.007 * Math.sin(a * 7 + pr[0] * 9)
-          + 0.005 * Math.sin(a * 3 - pr[0] * 5);
-        var x = Math.sign(s) * Math.pow(Math.abs(s), p) * pr[1] * scale * fold;
-        var z = pr[3] + Math.sign(c) * Math.pow(Math.abs(c), p) * pr[2] * scale * fold;
-        /* 下緣形狀：前側尖片垂到領口、帽後垂片到背包上方、兩側較高 */
-        var dEdge = Math.min(a - open, Math.PI * 2 - open - a);
-        var dBack = Math.abs(a - Math.PI);
-        var drop = pr[5] * (0.060 + 0.085 * Math.exp(-Math.pow(dEdge / 0.52, 2))
-          + 0.090 * Math.exp(-Math.pow(dBack / 0.90, 2)));
-        pts.push(V(x, H(pr[0] - drop) + yOff, z));
+  function hoodRings(scale, yOff, inner) {
+    var rings = [], per = 3;
+    function cr(p0, p1, p2, p3, t) {
+      var t2 = t * t, t3 = t2 * t;
+      return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2
+        + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+    }
+    for (var i = 0; i < hoodProfile.length - 1; i++) {
+      var steps = i === hoodProfile.length - 2 ? per + 1 : per;
+      for (var sIdx = 0; sIdx < steps; sIdx++) {
+        var t = sIdx / per, pr = [];
+        for (var k = 0; k < 6; k++) {
+          pr.push(cr(hoodProfile[Math.max(0, i - 1)][k], hoodProfile[i][k],
+            hoodProfile[i + 1][k],
+            hoodProfile[Math.min(hoodProfile.length - 1, i + 2)][k], t));
+        }
+        var pts = [], n = 38, open = Math.max(0, pr[4]);
+        for (var j = 0; j < n; j++) {
+          var a = open + (Math.PI * 2 - open * 2) * (j / (n - 1));
+          var s = Math.sin(a), c = Math.cos(a), p = 0.76;
+          var fold = 1 + 0.009 * Math.sin(a * 7 + pr[0] * 8)
+            + 0.006 * Math.sin(a * 3 - pr[0] * 5);
+          var x = Math.sign(s) * Math.pow(Math.abs(s), p) * pr[1] * scale * fold;
+          var z = pr[3] + Math.sign(c) * Math.pow(Math.abs(c), p) * pr[2] * scale * fold;
+          var dEdge = Math.min(a - open, Math.PI * 2 - open - a);
+          var dBack = Math.abs(a - Math.PI);
+          var drop = pr[5] * (0.045 + 0.075 * Math.exp(-Math.pow(dEdge / 0.5, 2))
+            + 0.085 * Math.exp(-Math.pow(dBack / 0.9, 2)));
+          pts.push(V(x, H(pr[0] - drop) + yOff, z));
+        }
+        rings.push(pts);
       }
-      return pts;
-    });
+    }
+    return rings;
   }
   var hood = new THREE.Group(); headG.add(hood);
-  var hoodOuter = loft(hood, hoodRings(1, 0), M.hood, false, false);
-  var hoodInner = loft(hood, hoodRings(0.92, -0.006), M.hoodIn, false, false);
-  /* 帽殼不自投陰影，避免額前三角假缺口 */
+  var hoodOuter = loft(hood, hoodRings(1, 0), M.hood, false, false,
+    function (r, i, v) {
+      var absY = v.y + 1.08;
+      var d = 0.8 + 0.2 * clamp((absY - 1.1) / 0.52, 0, 1);
+      return [d, d * 0.99, d * 0.97];
+    });
+  var hoodInner = loft(hood, hoodRings(0.925, -0.005, true), M.hoodIn, false, false);
   hoodOuter.castShadow = false; hoodOuter.receiveShadow = false;
   hoodInner.castShadow = false; hoodInner.receiveShadow = false;
-  /* 橋接三角：閉合環→開口環正面中央補面，尖頂與開口上方完全閉合 */
-  [2, 3].forEach(function (r) {
-    [[1, M.hood], [0.92, M.hoodIn]].forEach(function (cfg) {
-      var rr = hoodRings(cfg[0], cfg[0] === 1 ? 0 : -0.006), nn = rr[0].length;
-      var bt = trisMesh(hood, [
-        [rr[r][0], rr[r + 1][0], rr[r][nn - 1]],
-        [rr[r][nn - 1], rr[r + 1][0], rr[r + 1][nn - 1]]
-      ], cfg[1]);
-      bt.castShadow = false; bt.receiveShadow = false;
-    });
-  });
-  /* 尖頂內芯：填滿殼面頂部，任何角度都不透光無裂縫 */
-  blob(hood, 0, H(1.585), -0.052, 0.052, 0.055, 0.105, M.hood, function (v) {
-    if (v.y > 0.4) { v.x *= 1 - (v.y - 0.4) * 0.9; v.z *= 1 - (v.y - 0.4) * 0.55; }
+  blob(hood, 0, H(1.592), -0.06, 0.055, 0.038, 0.105, M.hood, function (v) {
+    if (v.y > 0.35) { v.x *= 1 - (v.y - 0.35) * 0.85; v.z *= 1 - (v.y - 0.35) * 0.5; }
     return v;
-  });
-  /* 開口邊緣曲線（左下尖片→開口頂→右下尖片） */
-  var hoodEdge = (function () {
+  }, 24);
+  /* 開口捲邊（厚布邊） */
+  var hoodEdgePts = (function () {
     var rings = hoodRings(1, 0), pts = [];
-    for (var r = rings.length - 1; r >= 4; r--) pts.push(rings[r][0].clone());
-    for (var r2 = 4; r2 < rings.length; r2++) pts.push(rings[r2][rings[r2].length - 1].clone());
+    for (var r = rings.length - 1; r >= 9; r--) pts.push(rings[r][0].clone());
+    for (var r2 = 10; r2 < rings.length; r2++) pts.push(rings[r2][rings[r2].length - 1].clone());
     return pts;
   })();
-  /* 開口邊厚度（細捲邊，非粗繩） */
-  tube(hood, hoodEdge, function () { return 0.0125; }, M.hoodEdge, 12, false);
-  /* 帽頂中央縫線：開口頂→尖頂→帽後，貼合殼面 */
-  tube(hood, [V(0, H(1.622), -0.028), V(0, H(1.634), -0.068),
-    V(0, H(1.612), -0.112), V(0, H(1.588), -0.16),
-    V(0, H(1.505), -0.222), V(0, H(1.398), -0.276),
-    V(0, H(1.336), -0.29), V(0, H(1.278), -0.302),
-    V(0, H(1.168), -0.292)],
-    function () { return 0.006; }, M.hoodDark, 8, false);
-  /* 兩側面縫線：尖頂→尖角，壓出側面平面 */
+  tube(hood, hoodEdgePts, function (t) {
+    return 0.017 + 0.006 * Math.sin(t * Math.PI);
+  }, M.hoodEdge, 14, false);
+  /* 帽頂中央縫 + 兩側縫 */
+  tube(hood, [V(0, H(1.585), 0.115), V(0, H(1.628), 0.02), V(0, H(1.64), -0.07),
+    V(0, H(1.615), -0.155), V(0, H(1.54), -0.245), V(0, H(1.43), -0.29),
+    V(0, H(1.33), -0.305), V(0, H(1.24), -0.30), V(0, H(1.16), -0.285)],
+    function () { return 0.0055; }, M.hoodDark, 8, false);
   [-1, 1].forEach(function (sd) {
-    tube(hood, [V(sd * 0.045, H(1.596), -0.052), V(sd * 0.128, H(1.50), -0.004),
-      V(sd * 0.222, H(1.386), -0.022), V(sd * 0.278, H(1.27), -0.014),
-      V(sd * 0.272, H(1.188), -0.01)],
-      function () { return 0.0055; }, M.hoodDark, 8, false);
+    tube(hood, [V(sd * 0.055, H(1.60), -0.055), V(sd * 0.15, H(1.52), -0.01),
+      V(sd * 0.238, H(1.415), -0.025), V(sd * 0.282, H(1.31), -0.02),
+      V(sd * 0.278, H(1.215), -0.015)],
+      function () { return 0.005; }, M.hoodDark, 8, false);
   });
 
-  /* ================= 手電筒：固定右手 ================= */
+  /* ================= 手電筒（右手握持） ================= */
   var aimG = new THREE.Group();
   aimG.position.set(-0.06, -0.05, 0.075); armR.wrist.add(aimG);
   var torch = new THREE.Group(); aimG.add(torch);
   function torchCyl(z, r1, r2, len, material) {
-    var m = addMesh(torch, new THREE.CylinderGeometry(r1, r2, len, 26), material);
+    var geo = new THREE.CylinderGeometry(r1, r2, len, 28);
+    var vcol = [];
+    for (var i = 0; i < geo.attributes.position.count; i++) vcol.push(1, 1, 1);
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
+    var m = addMesh(torch, geo, material);
     m.position.z = z; m.rotation.x = Math.PI / 2; return m;
   }
-  torchCyl(-0.055, 0.040, 0.044, 0.19, M.torchMetal);
-  torchCyl(-0.155, 0.047, 0.047, 0.035, M.torchDark);
-  torchCyl(0.028, 0.049, 0.049, 0.03, M.torchDark);
-  torchCyl(0.085, 0.072, 0.050, 0.09, M.torchMetal);
+  torchCyl(-0.06, 0.041, 0.045, 0.20, M.torchMetal);
+  torchCyl(-0.165, 0.048, 0.048, 0.035, M.torchDark);
+  [-0.13, -0.09, -0.05, -0.01].forEach(function (rz) {
+    var ringM = addMesh(torch, new THREE.TorusGeometry(0.0455, 0.0055, 10, 30), M.torchDark);
+    ringM.position.z = rz;
+    var vcol = [];
+    for (var i = 0; i < ringM.geometry.attributes.position.count; i++) vcol.push(1, 1, 1);
+    ringM.geometry.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
+  });
+  torchCyl(0.045, 0.052, 0.047, 0.035, M.torchDark);
+  torchCyl(0.10, 0.074, 0.052, 0.085, M.torchMetal);
   var lensMat = new THREE.MeshStandardMaterial({
-    color: col(0xd9c49c), roughness: 0.5, metalness: 0,
+    color: col(0xd9c49c), roughness: 0.4, metalness: 0,
     emissive: col(0xffdf9a), emissiveIntensity: 0.65 });
-  var lens = torchCyl(0.132, 0.062, 0.062, 0.016, lensMat);
+  var lens = torchCyl(0.146, 0.063, 0.063, 0.016, lensMat);
   lens.castShadow = false;
-  var lensRim = addMesh(torch, new THREE.TorusGeometry(0.068, 0.011, 10, 28), M.torchDark);
-  lensRim.position.z = 0.13;
-  /* 右手握筒：手掌包覆握把、四指逐根繞筒、拇指壓前，
-     建在 aimG 內隨手電筒俯仰不脫手 */
+  var lensRim = addMesh(torch, new THREE.TorusGeometry(0.069, 0.011, 12, 32), M.torchDark);
+  lensRim.position.z = 0.144;
   (function () {
-    blob(aimG, 0.028, 0.038, -0.055, 0.058, 0.052, 0.088, M.glove, function (v) {
-      if (v.y < -0.3) v.y = -0.3 + (v.y + 0.3) * 0.55; /* 掌面貼筒 */
+    var vcol = [];
+    for (var i = 0; i < lensRim.geometry.attributes.position.count; i++) vcol.push(1, 1, 1);
+    lensRim.geometry.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
+  })();
+  /* 握筒手：掌包覆 + 四指繞筒 + 拇指 */
+  (function () {
+    blob(aimG, 0.03, 0.04, -0.06, 0.058, 0.052, 0.09, M.glove, function (v) {
+      if (v.y < -0.3) v.y = -0.3 + (v.y + 0.3) * 0.55;
       return v;
-    });
-    blob(aimG, 0.045, 0.045, -0.145, 0.05, 0.048, 0.045, M.glove, null); /* 掌根連腕 */
-    [0.012, -0.033, -0.078, -0.12].forEach(function (fz, fi) {
-      var pts = [], angs = [-32, 8, 52, 96, 140, 184, 226];
+    }, 22);
+    blob(aimG, 0.047, 0.047, -0.15, 0.05, 0.048, 0.046, M.glove, null, 20);
+    [0.008, -0.037, -0.082, -0.124].forEach(function (fz) {
+      var pts = [], angs = [-34, 6, 50, 94, 138, 182, 224];
       angs.forEach(function (deg) {
-        var a = deg * Math.PI / 180, rr = 0.055 - (deg > 200 ? 0.004 : 0);
+        var a = deg * Math.PI / 180, rr = 0.056 - (deg > 200 ? 0.005 : 0);
         pts.push(V(Math.cos(a) * rr, Math.sin(a) * rr, fz));
       });
       tube(aimG, pts, function (t) { return 0.0185 - t * 0.005; }, M.glove, 12, true);
-      [2, 4].forEach(function (ji) {
-        blob(aimG, pts[ji].x, pts[ji].y, pts[ji].z,
-          0.019, 0.019, 0.019, M.glove, null); /* 指關節 */
-      });
     });
-    /* 拇指斜壓筒身前方 */
-    var tp1 = V(0.048, 0.032, 0.05), tp2 = V(0.026, 0.054, 0.08);
-    tube(aimG, [V(0.06, -0.012, 0.015), tp1, tp2, V(0.004, 0.058, 0.108)],
+    tube(aimG, [V(0.062, -0.014, 0.012), V(0.05, 0.03, 0.048),
+      V(0.027, 0.055, 0.078), V(0.004, 0.06, 0.106)],
       function (t) { return 0.017 - t * 0.0045; }, M.glove, 12, true);
-    blob(aimG, tp1.x, tp1.y, tp1.z, 0.0175, 0.0175, 0.0175, M.glove, null);
-    blob(aimG, tp2.x, tp2.y, tp2.z, 0.016, 0.016, 0.016, M.glove, null);
   })();
   var lensGlow = env.glowSprite(0xffdf9a, 0.20, 0.36);
-  lensGlow.position.set(0, 0, 0.20); torch.add(lensGlow);
+  lensGlow.position.set(0, 0, 0.21); torch.add(lensGlow);
   var spot = new THREE.SpotLight(0xffd9a0, 2.4, 20, 0.46, 0.55, 1.05);
-  spot.position.set(0, 0, 0.14); aimG.add(spot);
+  spot.position.set(0, 0, 0.15); aimG.add(spot);
   spot.target.position.set(0, 0, 12); aimG.add(spot.target);
-  /* v13 自己/隊友/偽人手電筒全部投射陰影，牆擋光不穿牆；
-     開場就固定啟用、永不切換，燈光/shader 數量恆定不重編譯 */
   spot.castShadow = true;
   spot.shadow.mapSize.set(512, 512);
   spot.shadow.camera.near = 0.25; spot.shadow.camera.far = 24;
@@ -14735,7 +14829,6 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
   if (env.glowTex) dustMat.map = env.glowTex();
   var dust = new THREE.Points(dustGeo, dustMat);
   aimG.add(dust);
-  /* 貼地軟影：徑向漸層、浮在地板飾面之上不被切、不閃爍 */
   var blobCv = document.createElement("canvas"); blobCv.width = blobCv.height = 128;
   var blobCtx = blobCv.getContext("2d");
   var blobGr = blobCtx.createRadialGradient(64, 64, 4, 64, 64, 62);
@@ -14772,7 +14865,6 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
   g.traverse(function (o) { if (o.isMesh) refs.partCount++; });
   return refs;
 }
-
 var _heroEnv=null;
 var _allRigs=[];
 function buildCharacter(outfitIdx, opts) {
