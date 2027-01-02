@@ -13772,6 +13772,13 @@ function updateLevelFx(dt){
    連帽一體殼（開口淚滴形+捲邊）、麻雀臉/喙/眼、圍巾、翻領外套、
    斜背帶+方扣、寬袖手套、寬鬆褲、厚靴、背包、手電筒。
    材質全霧面（roughness>=0.9、metalness=0），布料程序紋理。 */
+/* ============================================================
+   主角建構器 v2 — SDF 雕塑法（signed distance field + surface nets）
+   不再拼基本幾何：連帽/臉/圍巾/大衣/袖子/手/腿/靴/喙全部是
+   距離場的平滑等值面，像黏土/搪膠公仔一體成形，法線取距離場
+   梯度。幾何只雕一次、快取共用（玩家/隊友/偽人同建模），
+   換裝只換材質顏色。身高約 1.66，頭/連帽約佔 1/3。
+   ============================================================ */
 function createHeroCharacter(THREE, env, outfitIdx, opts) {
   opts = opts || {};
   var outfit = env.OUTFITS[outfitIdx % env.OUTFITS.length];
@@ -13787,7 +13794,7 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
   }
   function shadeHex(hex, f) { return mixHex(hex, f < 1 ? 0x000000 : 0xffffff, Math.abs(f - 1)); }
 
-  /* ---- 程序布料：經緯織紋 + 磨損 + 污漬，灰階乘色全域共用 ---- */
+  /* ---- 程序布料/羽毛紋理（與舊版相同，全域共用） ---- */
   var clothTex = env._clothTex || (env._clothTex = (function () {
     var c = document.createElement("canvas"); c.width = c.height = 256;
     var g = c.getContext("2d");
@@ -13812,20 +13819,11 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
       gr.addColorStop(1, "rgba(0,0,0,0)");
       g.fillStyle = gr; g.beginPath(); g.arc(gx, gy, r, 0, 7); g.fill();
     }
-    g.strokeStyle = "rgba(58,46,34,0.16)"; g.lineWidth = 1;
-    for (var k = 0; k < 46; k++) {
-      g.beginPath();
-      var sx = Math.random() * 256, sy = Math.random() * 256;
-      g.moveTo(sx, sy);
-      g.lineTo(sx + (Math.random() - 0.5) * 30, sy + 14 + Math.random() * 42);
-      g.stroke();
-    }
     var t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.encoding = THREE.sRGBEncoding;
     return t;
   })());
-  /* ---- 羽毛紋理：深色羽枝斜紋（烏鴉黑羽的層次） ---- */
   var featherTex = env._featherTex || (env._featherTex = (function () {
     var c = document.createElement("canvas"); c.width = c.height = 256;
     var g = c.getContext("2d");
@@ -13848,7 +13846,7 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
 
   function cloth(hex, rough) {
     return new THREE.MeshStandardMaterial({
-      color: col(hex), map: clothTex, bumpMap: clothTex, bumpScale: 0.35,
+      color: col(hex), map: clothTex, bumpMap: clothTex, bumpScale: 0.22,
       roughness: rough == null ? 0.94 : rough, metalness: 0,
       vertexColors: true, side: THREE.DoubleSide, shadowSide: THREE.FrontSide });
   }
@@ -13863,11 +13861,10 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
   function clothP(hex, usePattern) {
     if (!pTex || !usePattern) return cloth(hex);
     return new THREE.MeshStandardMaterial({
-      color: col(0xffffff), map: pTex, bumpMap: clothTex, bumpScale: 0.3,
+      color: col(0xffffff), map: pTex, bumpMap: clothTex, bumpScale: 0.18,
       roughness: 0.94, metalness: 0, vertexColors: true,
       side: THREE.DoubleSide, shadowSide: THREE.FrontSide });
   }
-  /* 預設款向參考圖靠：外套橄欖灰褐、連帽更深；花紋款保留原色 */
   var coatHex = outfit.pattern ? outfit.coat : mixHex(outfit.coat, 0x47402f, 0.62);
   var hoodHex = outfit.pattern ? outfit.hood : mixHex(outfit.hood, 0x3b3428, 0.55);
   var M = {
@@ -13905,722 +13902,583 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
   M.hoodDark = cloth(zn.hoodDark);
   M.leather = cloth(0x42301f, 0.78);
 
+  /* ================= SDF 雕塑核心 ================= */
+  function smin(a, b, k) {
+    var h = clamp(0.5 + 0.5 * (b - a) / k, 0, 1);
+    return b + (a - b) * h - k * h * (1 - h);
+  }
+  function smax(a, b, k) { return -smin(-a, -b, k); }
+  function sdEll(x, y, z, cx, cy, cz, rx, ry, rz) {
+    var px = x - cx, py = y - cy, pz = z - cz;
+    var k0 = Math.sqrt((px / rx) * (px / rx) + (py / ry) * (py / ry) + (pz / rz) * (pz / rz));
+    var k1 = Math.sqrt((px / (rx * rx)) * (px / (rx * rx)) +
+      (py / (ry * ry)) * (py / (ry * ry)) + (pz / (rz * rz)) * (pz / (rz * rz)));
+    return k1 > 1e-9 ? k0 * (k0 - 1) / k1 : -Math.min(rx, ry, rz);
+  }
+  function sdCap(x, y, z, ax, ay, az, bx, by, bz, ra, rb) {
+    var pax = x - ax, pay = y - ay, paz = z - az;
+    var bax = bx - ax, bay = by - ay, baz = bz - az;
+    var h = clamp((pax * bax + pay * bay + paz * baz) /
+      (bax * bax + bay * bay + baz * baz), 0, 1);
+    var dx = pax - bax * h, dy = pay - bay * h, dz = paz - baz * h;
+    return Math.sqrt(dx * dx + dy * dy + dz * dz) - (ra + (rb - ra) * h);
+  }
+  function sdRBox(x, y, z, cx, cy, cz, hx, hy, hz, r) {
+    var qx = Math.abs(x - cx) - hx, qy = Math.abs(y - cy) - hy, qz = Math.abs(z - cz) - hz;
+    var ax = Math.max(qx, 0), ay = Math.max(qy, 0), az = Math.max(qz, 0);
+    return Math.sqrt(ax * ax + ay * ay + az * az) +
+      Math.min(Math.max(qx, Math.max(qy, qz)), 0) - r;
+  }
+  /* 剖面半徑插值（控制點 [y,rx,rz]，Catmull-Rom 平滑） */
+  function profile(ctrl) {
+    var lut = [], yMin = ctrl[0][0], yMax = ctrl[ctrl.length - 1][0];
+    var raw = function (y) {
+      if (y <= ctrl[0][0]) return [ctrl[0][1], ctrl[0][2]];
+      var n = ctrl.length;
+      if (y >= ctrl[n - 1][0]) return [ctrl[n - 1][1], ctrl[n - 1][2]];
+      var i = 0; while (ctrl[i + 1][0] < y) i++;
+      var p0 = ctrl[Math.max(0, i - 1)], p1 = ctrl[i], p2 = ctrl[i + 1],
+        p3 = ctrl[Math.min(n - 1, i + 2)];
+      var t = (y - p1[0]) / (p2[0] - p1[0]), t2 = t * t, t3 = t2 * t;
+      function cr(a, b, c, d) {
+        return 0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 +
+          (-a + 3 * b - 3 * c + d) * t3);
+      }
+      return [cr(p0[1], p1[1], p2[1], p3[1]), cr(p0[2], p1[2], p2[2], p3[2])];
+    };
+    for (var li = 0; li <= 160; li++) lut.push(raw(yMin + (yMax - yMin) * li / 160));
+    return function (y) {
+      var t = clamp((y - yMin) / (yMax - yMin), 0, 1) * 160;
+      var i = Math.min(159, Math.floor(t)), f = t - i;
+      return [lut[i][0] + (lut[i + 1][0] - lut[i][0]) * f,
+        lut[i][1] + (lut[i + 1][1] - lut[i][1]) * f];
+    };
+  }
+
+  /* surface nets：距離場 -> 平滑網格。頂點放在每格邊界交點平均，
+     法線 = 距離場梯度，頂點色 = 灰階明暗（AO/漸層），UV 依位置投影。 */
+  var cache = env._sculptCache || (env._sculptCache = {});
+  function sculpt(key, sdf, mn, mx, cell, shadeFn, uvK) {
+    if (cache[key]) return cache[key];
+    var nx = Math.max(2, Math.round((mx[0] - mn[0]) / cell)),
+      ny = Math.max(2, Math.round((mx[1] - mn[1]) / cell)),
+      nz = Math.max(2, Math.round((mx[2] - mn[2]) / cell));
+    var sx = (mx[0] - mn[0]) / nx, sy = (mx[1] - mn[1]) / ny, sz = (mx[2] - mn[2]) / nz;
+    var gx = nx + 1, gy = ny + 1, gz = nz + 1;
+    var field = new Float32Array(gx * gy * gz);
+    function fi(i, j, k) { return i + gx * (j + gy * k); }
+    for (var k = 0; k < gz; k++) for (var j = 0; j < gy; j++) for (var i = 0; i < gx; i++)
+      field[fi(i, j, k)] = sdf(mn[0] + i * sx, mn[1] + j * sy, mn[2] + k * sz);
+    var vertIdx = new Int32Array(nx * ny * nz).fill(-1);
+    var pos = [], nor = [], vcol = [], uv = [], idx = [];
+    var eps = cell * 0.6;
+    var cornerOff = [[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]];
+    var edges = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
+    for (var cz = 0; cz < nz; cz++) for (var cy = 0; cy < ny; cy++) for (var cx = 0; cx < nx; cx++) {
+      var vals = [], mask = 0;
+      for (var c = 0; c < 8; c++) {
+        var v = field[fi(cx + cornerOff[c][0], cy + cornerOff[c][1], cz + cornerOff[c][2])];
+        vals.push(v); if (v < 0) mask |= (1 << c);
+      }
+      if (mask === 0 || mask === 255) continue;
+      var px = 0, py = 0, pz = 0, cnt = 0;
+      for (var e = 0; e < 12; e++) {
+        var a = edges[e][0], b = edges[e][1];
+        if ((vals[a] < 0) === (vals[b] < 0)) continue;
+        var t = vals[a] / (vals[a] - vals[b]);
+        px += mn[0] + (cx + cornerOff[a][0] + (cornerOff[b][0] - cornerOff[a][0]) * t) * sx;
+        py += mn[1] + (cy + cornerOff[a][1] + (cornerOff[b][1] - cornerOff[a][1]) * t) * sy;
+        pz += mn[2] + (cz + cornerOff[a][2] + (cornerOff[b][2] - cornerOff[a][2]) * t) * sz;
+        cnt++;
+      }
+      px /= cnt; py /= cnt; pz /= cnt;
+      var gxv = (field[fi(cx + 1, cy, cz)] + field[fi(cx + 1, cy + 1, cz)] +
+        field[fi(cx + 1, cy, cz + 1)] + field[fi(cx + 1, cy + 1, cz + 1)] -
+        field[fi(cx, cy, cz)] - field[fi(cx, cy + 1, cz)] -
+        field[fi(cx, cy, cz + 1)] - field[fi(cx, cy + 1, cz + 1)]) / sx;
+      var gyv = (field[fi(cx, cy + 1, cz)] + field[fi(cx + 1, cy + 1, cz)] +
+        field[fi(cx, cy + 1, cz + 1)] + field[fi(cx + 1, cy + 1, cz + 1)] -
+        field[fi(cx, cy, cz)] - field[fi(cx + 1, cy, cz)] -
+        field[fi(cx, cy, cz + 1)] - field[fi(cx + 1, cy, cz + 1)]) / sy;
+      var gzv = (field[fi(cx, cy, cz + 1)] + field[fi(cx + 1, cy, cz + 1)] +
+        field[fi(cx, cy + 1, cz + 1)] + field[fi(cx + 1, cy + 1, cz + 1)] -
+        field[fi(cx, cy, cz)] - field[fi(cx + 1, cy, cz)] -
+        field[fi(cx, cy + 1, cz)] - field[fi(cx + 1, cy + 1, cz)]) / sz;
+      var gl = Math.sqrt(gxv * gxv + gyv * gyv + gzv * gzv) || 1;
+      vertIdx[cx + nx * (cy + ny * cz)] = pos.length / 3;
+      pos.push(px, py, pz);
+      nor.push(gxv / gl, gyv / gl, gzv / gl);
+      var sh = shadeFn ? shadeFn(px, py, pz, gxv / gl, gyv / gl, gzv / gl) : 1;
+      vcol.push(sh, sh, sh);
+      var uk = uvK || 1.7;
+      uv.push((px * 0.7 + pz * 0.7) * uk, py * uk);
+    }
+    /* 面：每條跨界格邊連接相鄰 4 格的頂點 */
+    function quad(v0, v1, v2, v3, flip) {
+      if (v0 < 0 || v1 < 0 || v2 < 0 || v3 < 0) return;
+      if (flip) idx.push(v0, v2, v1, v1, v2, v3);
+      else idx.push(v0, v1, v2, v1, v3, v2);
+    }
+    function vi(x, y, z) {
+      if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) return -1;
+      return vertIdx[x + nx * (y + ny * z)];
+    }
+    for (var zz = 0; zz < gz; zz++) for (var yy = 0; yy < gy; yy++) for (var xx = 0; xx < gx; xx++) {
+      var f0 = field[fi(xx, yy, zz)];
+      if (xx < nx) { /* x 邊 */
+        var fx = field[fi(xx + 1, yy, zz)];
+        if ((f0 < 0) !== (fx < 0))
+          quad(vi(xx, yy - 1, zz - 1), vi(xx, yy, zz - 1), vi(xx, yy - 1, zz), vi(xx, yy, zz), f0 < 0);
+      }
+      if (yy < ny) {
+        var fy = field[fi(xx, yy + 1, zz)];
+        if ((f0 < 0) !== (fy < 0))
+          quad(vi(xx - 1, yy, zz - 1), vi(xx - 1, yy, zz), vi(xx, yy, zz - 1), vi(xx, yy, zz), f0 < 0);
+      }
+      if (zz < nz) {
+        var fz = field[fi(xx, yy, zz + 1)];
+        if ((f0 < 0) !== (fz < 0))
+          quad(vi(xx - 1, yy - 1, zz), vi(xx, yy - 1, zz), vi(xx - 1, yy, zz), vi(xx, yy, zz), f0 < 0);
+      }
+    }
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeBoundingSphere();
+    cache[key] = geo;
+    return geo;
+  }
   function addMesh(parent, geo, material) {
     var m = new THREE.Mesh(geo, material);
     m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
   }
-  /* 放樣：rings 點陣列；colorFn(ringIdx, pointIdx, point) 回傳 [r,g,b] 頂點色 */
-  function loft(parent, rings, material, closed, caps, colorFn) {
-    var n = rings[0].length, pos = [], uv = [], idx = [], vcol = [];
-    var K = 1.7, vAcc = 0, prevCen = null;
-    rings.forEach(function (ring, r) {
-      var cen = V(0, 0, 0);
-      ring.forEach(function (v) { cen.add(v); });
-      cen.multiplyScalar(1 / n);
-      if (prevCen) vAcc += cen.distanceTo(prevCen) * K;
-      prevCen = cen;
-      var cum = [0], perim = 0;
-      for (var i = 1; i < n; i++) { perim += ring[i].distanceTo(ring[i - 1]); cum.push(perim); }
-      if (closed) perim += ring[0].distanceTo(ring[n - 1]);
-      var reps = closed ? Math.max(1, Math.round(perim * K)) : 0;
-      ring.forEach(function (v, i) {
-        pos.push(v.x, v.y, v.z);
-        uv.push(closed ? cum[i] / perim * reps : cum[i] * K, vAcc);
-        var cc = colorFn ? colorFn(r, i, v) : [1, 1, 1];
-        vcol.push(cc[0], cc[1], cc[2]);
-      });
-    });
-    for (var r2 = 0; r2 < rings.length - 1; r2++) {
-      var lim = closed ? n : n - 1;
-      for (var i2 = 0; i2 < lim; i2++) {
-        var j = (i2 + 1) % n;
-        var a = r2 * n + i2, b = r2 * n + j, c2 = (r2 + 1) * n + i2, d = (r2 + 1) * n + j;
-        idx.push(a, c2, b, b, c2, d);
+  /* 圓管沿路徑（帽沿滾邊、扣環、嘴線等配件） */
+  function tubeGeo(pts, radiusFn, radial, closed) {
+    var curve = new THREE.CatmullRomCurve3(pts, !!closed, "catmullrom", 0.5);
+    var segs = Math.max(16, pts.length * 6);
+    var frames = curve.computeFrenetFrames(segs, !!closed);
+    var pos = [], nor = [], vcol = [], uv = [], idx = [];
+    for (var i = 0; i <= segs; i++) {
+      var t = i / segs, p = curve.getPointAt(closed ? t % 1 : t);
+      var N = frames.normals[Math.min(i, segs)], B = frames.binormals[Math.min(i, segs)];
+      var r = radiusFn(t);
+      for (var j = 0; j <= radial; j++) {
+        var a = j / radial * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+        var nxv = ca * N.x + sa * B.x, nyv = ca * N.y + sa * B.y, nzv = ca * N.z + sa * B.z;
+        pos.push(p.x + nxv * r, p.y + nyv * r, p.z + nzv * r);
+        nor.push(nxv, nyv, nzv); vcol.push(1, 1, 1);
+        uv.push(j / radial, t * 3);
       }
     }
-    if (caps) {
-      [0, rings.length - 1].forEach(function (ri, ci) {
-        var cen = V(0, 0, 0);
-        rings[ri].forEach(function (v) { cen.add(v); });
-        cen.multiplyScalar(1 / n);
-        var ciIdx = pos.length / 3;
-        pos.push(cen.x, cen.y, cen.z); uv.push(0.5, 0.5);
-        var cc = colorFn ? colorFn(ri, 0, cen) : [1, 1, 1];
-        vcol.push(cc[0], cc[1], cc[2]);
-        var lim2 = closed ? n : n - 1;
-        for (var i3 = 0; i3 < lim2; i3++) {
-          var j3 = (i3 + 1) % n;
-          if (ci === 0) idx.push(ciIdx, ri * n + j3, ri * n + i3);
-          else idx.push(ciIdx, ri * n + i3, ri * n + j3);
-        }
-      });
+    for (var i2 = 0; i2 < segs; i2++) for (var j2 = 0; j2 < radial; j2++) {
+      var a2 = i2 * (radial + 1) + j2, b2 = a2 + radial + 1;
+      idx.push(a2, b2, a2 + 1, a2 + 1, b2, b2 + 1);
     }
     var geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
     geo.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
-    geo.setIndex(idx); geo.computeVertexNormals();
-    return addMesh(parent, geo, material);
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx); geo.computeBoundingSphere();
+    return geo;
   }
-  /* 超橢圓環：a=0 正面 +Z；fold 布料褶皺（雙頻） */
-  function ring(cx, cy, cz, rx, rz, n, opt) {
-    opt = opt || {}; var p = opt.p == null ? 0.86 : opt.p, pts = [];
-    for (var i = 0; i < n; i++) {
-      var a = i / n * Math.PI * 2, s = Math.sin(a), c = Math.cos(a);
-      var fold = 1 + (opt.fold || 0) * Math.sin(a * (opt.foldN || 11) + (opt.foldPhase || 0))
-        + (opt.fold2 || 0) * Math.sin(a * 5 + 1.7 + (opt.foldPhase || 0));
-      pts.push(V(cx + Math.sign(s) * Math.pow(Math.abs(s), p) * rx * fold,
-        cy + (opt.yFn ? opt.yFn(a) : 0),
-        cz + Math.sign(c) * Math.pow(Math.abs(c), p) * rz * fold));
-    }
-    return pts;
+  function tube(parent, pts, radiusFn, material, radial, closed) {
+    return addMesh(parent, tubeGeo(pts, radiusFn, radial || 10, closed), material);
   }
-  /* 剖面插值：控制點 [y,rx,rz,cz] 以 Catmull-Rom 平滑成多環 */
-  function profileRings(ctrl, n, optFn) {
-    var rings = [], per = 3;
-    function cr(p0, p1, p2, p3, t) {
-      var t2 = t * t, t3 = t2 * t;
-      return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2
-        + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
-    }
-    for (var i = 0; i < ctrl.length - 1; i++) {
-      var steps = i === ctrl.length - 2 ? per + 1 : per;
-      for (var sIdx = 0; sIdx < steps; sIdx++) {
-        var t = sIdx / per, vals = [];
-        for (var k = 0; k < 4; k++) {
-          var p0 = ctrl[Math.max(0, i - 1)][k], p1 = ctrl[i][k],
-              p2 = ctrl[i + 1][k], p3 = ctrl[Math.min(ctrl.length - 1, i + 2)][k];
-          vals.push(cr(p0, p1, p2, p3, t));
-        }
-        var u = (i + t) / (ctrl.length - 1);
-        rings.push(ring(0, vals[0], vals[3], vals[1], vals[2], n, optFn ? optFn(u, vals[0]) : {}));
+  /* 寬帶沿路徑（斜背帶）：圓角矩形截面掃掠 */
+  function ribbonGeo(pts, width, thick, outFn) {
+    var curve = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.5);
+    var segs = 40, pos = [], nor = [], vcol = [], uv = [], idx = [];
+    var ringN = 10;
+    for (var i = 0; i <= segs; i++) {
+      var t = i / segs, p = curve.getPointAt(t), tan = curve.getTangentAt(t);
+      var out = outFn(p, t);
+      var side = new THREE.Vector3().crossVectors(tan, out).normalize();
+      var nrm = new THREE.Vector3().crossVectors(side, tan).normalize();
+      for (var j = 0; j <= ringN; j++) {
+        var a = j / ringN * Math.PI * 2;
+        var lx = Math.cos(a), ly = Math.sin(a);
+        var ex = Math.sign(lx) * Math.pow(Math.abs(lx), 0.55) * width / 2;
+        var ey = Math.sign(ly) * Math.pow(Math.abs(ly), 0.55) * thick / 2;
+        pos.push(p.x + side.x * ex + nrm.x * ey,
+          p.y + side.y * ex + nrm.y * ey, p.z + side.z * ex + nrm.z * ey);
+        var nl = Math.sqrt(lx * lx + ly * ly) || 1;
+        nor.push((side.x * lx + nrm.x * ly) / nl, (side.y * lx + nrm.y * ly) / nl,
+          (side.z * lx + nrm.z * ly) / nl);
+        vcol.push(1, 1, 1); uv.push(j / ringN, t * 2);
       }
     }
-    return rings;
-  }
-  function tube(parent, pts, radiusFn, material, radial, capEnds) {
-    radial = Math.min(radial || 14, 16);
-    var curve = new THREE.CatmullRomCurve3(pts);
-    var segs = Math.max(8, pts.length * 4), rings = [];
-    var up = V(0, 0, 1), prevSide = null;
-    for (var i = 0; i <= segs; i++) {
-      var t = i / segs, cen = curve.getPoint(t), tan = curve.getTangent(t);
-      var side = V(0, 0, 0).crossVectors(up, tan);
-      if (side.lengthSq() < 0.01) side = prevSide ? prevSide.clone() : V(1, 0, 0);
-      else side.normalize();
-      if (prevSide && side.dot(prevSide) < 0) side.negate();
-      prevSide = side.clone();
-      var nor = V(0, 0, 0).crossVectors(tan, side).normalize();
-      var rr = radiusFn(t), rx = Array.isArray(rr) ? rr[0] : rr, rz = Array.isArray(rr) ? rr[1] : rr;
-      var ringPts = [];
-      for (var k = 0; k < radial; k++) {
-        var a = k / radial * Math.PI * 2;
-        ringPts.push(cen.clone().addScaledVector(side, Math.sin(a) * rx)
-          .addScaledVector(nor, Math.cos(a) * rz));
-      }
-      rings.push(ringPts);
+    for (var i2 = 0; i2 < segs; i2++) for (var j2 = 0; j2 < ringN; j2++) {
+      var a2 = i2 * (ringN + 1) + j2, b2 = a2 + ringN + 1;
+      idx.push(a2, b2, a2 + 1, a2 + 1, b2, b2 + 1);
     }
-    return loft(parent, rings, material, true, capEnds !== false);
-  }
-  function ribbon(parent, pts, widths, material, thick) {
-    thick = thick == null ? 0.02 : thick;
-    var curve = new THREE.CatmullRomCurve3(pts);
-    var segs = Math.max(12, pts.length * 5), L = [], R = [], Lb = [], Rb = [];
-    for (var i = 0; i <= segs; i++) {
-      var t = i / segs, p = curve.getPoint(t), tan = curve.getTangent(t);
-      var len = Math.hypot(tan.x, tan.y) || 1;
-      var nx = -tan.y / len, ny = tan.x / len;
-      var w = (Array.isArray(widths)
-        ? widths[Math.min(widths.length - 1, Math.round(t * (widths.length - 1)))] : widths) / 2;
-      L.push(V(p.x + nx * w, p.y + ny * w, p.z + thick / 2));
-      R.push(V(p.x - nx * w, p.y - ny * w, p.z + thick / 2));
-      Lb.push(V(p.x + nx * w, p.y + ny * w, p.z - thick / 2));
-      Rb.push(V(p.x - nx * w, p.y - ny * w, p.z - thick / 2));
-    }
-    var tris = [];
-    for (var k = 0; k < segs; k++) {
-      tris.push([L[k], R[k], L[k + 1]], [R[k], R[k + 1], L[k + 1]]);
-      tris.push([Lb[k], Lb[k + 1], Rb[k]], [Rb[k], Lb[k + 1], Rb[k + 1]]);
-      tris.push([L[k], L[k + 1], Lb[k]], [Lb[k], L[k + 1], Lb[k + 1]]);
-      tris.push([R[k], Rb[k], R[k + 1]], [Rb[k], Rb[k + 1], R[k + 1]]);
-    }
-    return trisMesh(parent, tris, material);
-  }
-  function trisMesh(parent, tris, material) {
-    var pos = [], uv = [], vcol = [];
-    tris.forEach(function (t) { t.forEach(function (v) {
-      pos.push(v.x, v.y, v.z); uv.push(v.x * 1.7 + 0.5, v.y * 1.7);
-      vcol.push(1, 1, 1);
-    }); });
     var geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
     geo.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
-    geo.computeVertexNormals();
-    return addMesh(parent, geo, material);
-  }
-  function panel(parent, pts, material, thick) {
-    thick = thick == null ? 0.02 : thick;
-    var f = pts.map(function (v) { return V(v.x, v.y, v.z + thick / 2); });
-    var b = pts.map(function (v) { return V(v.x, v.y, v.z - thick / 2); });
-    var tris = [];
-    for (var i = 1; i < pts.length - 1; i++)
-      tris.push([f[0], f[i], f[i + 1]], [b[0], b[i + 1], b[i]]);
-    for (var k = 0; k < pts.length; k++) {
-      var j = (k + 1) % pts.length;
-      tris.push([f[k], b[k], f[j]], [b[k], b[j], f[j]]);
-    }
-    return trisMesh(parent, tris, material);
-  }
-  /* 曲面片：rows = 每列 [y, halfWidth, zCenter, zEdgeDrop]，正面微凸 */
-  function curvedPanel(parent, cx, rows, material, thick) {
-    var rings = rows.map(function (r) {
-      var pts = [];
-      for (var i = 0; i <= 10; i++) {
-        var u = i / 10 * 2 - 1;
-        pts.push(V(cx + u * r[1], r[0], r[2] - u * u * r[3]));
-      }
-      return pts;
-    });
-    var m = loft(parent, rings, material, false, false);
-    return m;
-  }
-  function blob(parent, cx, cy, cz, rx, ry, rz, material, deform, seg) {
-    var geo = new THREE.SphereGeometry(1, seg || 20, seg ? Math.round(seg * 0.72) : 15);
-    var pa = geo.attributes.position, vcol = [];
-    for (var i = 0; i < pa.count; i++) {
-      var v = V(pa.getX(i), pa.getY(i), pa.getZ(i));
-      if (deform) v = deform(v);
-      pa.setXYZ(i, cx + v.x * rx, cy + v.y * ry, cz + v.z * rz);
-      vcol.push(1, 1, 1);
-    }
-    geo.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
-    geo.computeVertexNormals();
-    var uv = [], repsB = Math.max(1, Math.round(Math.PI * (rx + rz) * 1.7));
-    for (var j = 0; j < pa.count; j++)
-      uv.push((Math.atan2(pa.getX(j) - cx, pa.getZ(j) - cz) / (Math.PI * 2) + 0.5) * repsB,
-        (pa.getY(j) - cy) * 1.7 + 0.5);
     geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-    return addMesh(parent, geo, material);
-  }
-  function band(parent, cx, cy, cz, rx, rz, h, material, p, colorFn) {
-    return loft(parent, [
-      ring(cx, cy - h / 2, cz, rx, rz, 44, { p: p == null ? 0.86 : p }),
-      ring(cx, cy, cz, rx * 1.008, rz * 1.008, 44, { p: p == null ? 0.86 : p }),
-      ring(cx, cy + h / 2, cz, rx, rz, 44, { p: p == null ? 0.86 : p })
-    ], material, true, false, colorFn);
-  }
-  /* 方扣：圓管矩形框 + 中桿 */
-  function buckle(parent, x, y, z, w, h, rotZ, material) {
-    var g = new THREE.Group();
-    g.position.set(x, y, z); g.rotation.z = rotZ; parent.add(g);
-    var hw = w / 2, hh = h / 2, r = 0.0105;
-    tube(g, [V(-hw, hh, 0), V(0, hh, 0), V(hw, hh, 0)], function () { return r; }, material, 10, true);
-    tube(g, [V(-hw, -hh, 0), V(0, -hh, 0), V(hw, -hh, 0)], function () { return r; }, material, 10, true);
-    tube(g, [V(-hw, -hh, 0), V(-hw, 0, 0), V(-hw, hh, 0)], function () { return r; }, material, 10, true);
-    tube(g, [V(hw, -hh, 0), V(hw, 0, 0), V(hw, hh, 0)], function () { return r; }, material, 10, true);
-    tube(g, [V(-hw, 0, 0.004), V(0, 0, 0.006), V(hw, 0, 0.004)],
-      function () { return 0.0075; }, material, 10, true);
-    return g;
-  }
-  function button(parent, x, y, z, r, material) {
-    var b = blob(parent, x, y, z, r, r, r * 0.45, material, null, 16);
-    return b;
+    geo.setIndex(idx); geo.computeBoundingSphere();
+    return geo;
   }
 
+  /* ================= 骨架（與舊版相同關節） ================= */
   var g = new THREE.Group();
   var modelRoot = new THREE.Group(); g.add(modelRoot);
-  modelRoot.scale.set(1.045, 0.955, 1.045);
   var torso = new THREE.Group(); torso.position.y = 0.55; modelRoot.add(torso);
   function T(y) { return y - 0.55; }
-
-  /* ================= 腿：寬鬆褲管 + 羽毛細踝 + 厚靴 ================= */
-  function makeLeg(side) {
-    var hip = new THREE.Group(); hip.position.set(0.165 * side, 0.55, 0.005);
-    modelRoot.add(hip);
-    loft(hip, profileRings([
-      [-0.30, 0.104, 0.096, 0.006], [-0.22, 0.122, 0.11, 0.004],
-      [-0.13, 0.136, 0.122, 0.002], [-0.04, 0.14, 0.126, 0],
-      [0.05, 0.13, 0.118, 0], [0.10, 0.112, 0.104, 0]
-    ], 30, function (u) {
-      return { p: 0.82, fold: 0.016 * (1 - u * 0.5), foldN: 7, foldPhase: side };
-    }), M.pants, true, true, function (r, i, v) {
-      var d = 0.82 + 0.18 * clamp((v.y + 0.3) / 0.4, 0, 1);
-      return [d, d, d];
-    });
-    band(hip, 0, -0.295, 0.006, 0.107, 0.099, 0.042, M.pantsDark, 0.82);
-    ribbon(hip, [V(0, -0.02, 0.126), V(0, -0.16, 0.12), V(0, -0.28, 0.104)],
-      0.014, M.pantsDark, 0.008);
-    var knee = new THREE.Group(); knee.position.y = -0.27; hip.add(knee);
-    /* 烏鴉細踝：黑羽 */
-    loft(knee, profileRings([
-      [-0.16, 0.04, 0.04, 0], [-0.08, 0.046, 0.046, 0], [0.0, 0.054, 0.054, 0],
-      [0.05, 0.06, 0.058, 0]
-    ], 20, function () { return { p: 0.92 }; }), M.feather, true, true);
-    var boot = new THREE.Group(); boot.position.y = -0.28; knee.add(boot);
-    /* 鞋筒 */
-    loft(boot, profileRings([
-      [0.03, 0.088, 0.086, -0.012], [0.09, 0.093, 0.09, -0.014],
-      [0.16, 0.097, 0.094, -0.014], [0.225, 0.094, 0.091, -0.012]
-    ], 30, function () { return { p: 0.82, fold: 0.008, foldN: 9 }; }),
-      M.boot, true, false, function (r, i, v) {
-        var d = 0.8 + 0.2 * clamp(v.y / 0.2, 0, 1); return [d, d, d];
-      });
-    if (!isRed) band(boot, 0, 0.21, -0.012, 0.097, 0.094, 0.034, M.leather, 0.82);
-    /* 鞋面放樣收圓鞋頭 */
-    function footRing(z, rx, cy, ry) {
-      var pts = [];
-      for (var i = 0; i < 26; i++) {
-        var a = i / 26 * Math.PI * 2;
-        pts.push(V(Math.sin(a) * rx, cy + Math.cos(a) * ry, z));
-      }
-      return pts;
-    }
-    loft(boot, [
-      footRing(-0.12, 0.08, 0.075, 0.068), footRing(-0.05, 0.092, 0.072, 0.07),
-      footRing(0.03, 0.096, 0.066, 0.064), footRing(0.10, 0.093, 0.058, 0.056),
-      footRing(0.145, 0.08, 0.05, 0.047), footRing(0.175, 0.055, 0.043, 0.036),
-      footRing(0.192, 0.026, 0.038, 0.026)
-    ], M.boot, true, true, function (r) {
-      var d = 0.85 + r * 0.025; return [d, d * 0.99, d * 0.97];
-    });
-    /* 鞋底 + 鞋跟 */
-    loft(boot, [
-      ring(0, 0.004, 0.032, 0.104, 0.164, 30, { p: 0.66 }),
-      ring(0, 0.026, 0.032, 0.107, 0.167, 30, { p: 0.66 }),
-      ring(0, 0.042, 0.032, 0.102, 0.16, 30, { p: 0.68 })
-    ], M.sole, true, true);
-    panel(boot, [V(-0.068, 0.0, -0.128), V(0.068, 0.0, -0.128),
-      V(0.068, 0.052, -0.128), V(-0.068, 0.052, -0.128)], M.sole, 0.045);
-    /* 靴筒綁帶 + 金方扣（參考圖） */
-    band(boot, 0, 0.155, -0.012, 0.1, 0.097, 0.045, M.leather, 0.82);
-    buckle(boot, 0.055, 0.155, 0.082, 0.045, 0.038, 0, M.trim).rotation.y = 0.5;
-    /* 鞋舌 + 交叉鞋帶 */
-    if (!isRed) curvedPanel(boot, 0, [[0.075, 0.042, 0.092, 0.01], [0.13, 0.044, 0.088, 0.01],
-      [0.185, 0.04, 0.082, 0.01]], M.packDark);
-    for (var li = 0; li < (isRed ? 0 : 3); li++) {
-      var ly = 0.095 + li * 0.038, lz = 0.098 - li * 0.006;
-      ribbon(boot, [V(-0.048, ly - 0.012, lz), V(0.048, ly + 0.012, lz)], 0.015, M.inner, 0.01);
-      ribbon(boot, [V(-0.048, ly + 0.012, lz + 0.005), V(0.048, ly - 0.012, lz + 0.005)], 0.015, M.inner, 0.01);
-    }
-    return { hip: hip, knee: knee, boot: boot };
-  }
-  var legL = makeLeg(1), legR = makeLeg(-1);
-  loft(modelRoot, profileRings([
-    [0.46, 0.25, 0.19, 0], [0.55, 0.28, 0.205, 0], [0.64, 0.27, 0.2, 0]
-  ], 34, function () { return { p: 0.82 }; }), M.pants, true, true);
-
-  /* ================= 外套：一體 A 字長外套 ================= */
   var coatGroup = new THREE.Group(); torso.add(coatGroup);
-  function hemY(a) {
-    var front = Math.exp(-Math.pow(Math.atan2(Math.sin(a), Math.cos(a)), 2) / 0.5);
-    return 0.028 * front + 0.02 * Math.pow(Math.abs(Math.sin(a)), 3)
-      - 0.018 * Math.exp(-Math.pow(Math.abs(a) - Math.PI, 2) / 0.8);
-  }
-  var coatCtrl = [
-    [0.265, 0.435, 0.302, -0.004], [0.35, 0.42, 0.292, -0.004],
-    [0.46, 0.395, 0.276, -0.002], [0.58, 0.365, 0.256, -0.001],
-    [0.70, 0.34, 0.24, 0], [0.80, 0.325, 0.23, 0],
-    [0.88, 0.322, 0.23, 0], [0.96, 0.312, 0.224, -0.003],
-    [1.02, 0.282, 0.208, -0.006], [1.07, 0.235, 0.184, -0.008]
-  ];
-  var coatRings = profileRings(coatCtrl.map(function (c) {
-    return [T(c[0]), c[1], c[2], c[3]];
-  }), 42, function (u, y) {
-    var absY = y + 0.55;
-    return { p: 0.84, fold: 0.004 + 0.017 * Math.pow(1 - u, 1.6),
-      foldN: 12, foldPhase: 0.5, fold2: 0.006 * (1 - u),
-      yFn: absY < 0.32 ? hemY : null };
-  });
-  loft(coatGroup, coatRings, M.coat, true, false, function (r, i, v) {
-    /* 頂點色：下襬暖鏽漸層 + 褶皺陰影 + 下緣磨損 */
-    var absY = v.y + 0.55;
-    var t = clamp((0.82 - absY) / 0.5, 0, 1);
-    var warm = outfit.pattern ? 0 : 1;
-    var rr = 1 + 0.10 * t * warm, gg = 1 - 0.20 * t * warm, bb = 1 - 0.34 * t * warm;
-    var a = Math.atan2(v.x, v.z);
-    var foldShade = 0.94 + 0.06 * Math.sin(a * 12 + 0.5) * clamp((0.9 - absY), 0, 0.55);
-    var d = (0.86 + 0.14 * clamp((absY - 0.3) / 0.75, 0, 1)) * foldShade;
-    return [rr * d, gg * d, bb * d];
-  });
-  /* 下襬捲邊 + 內襯 */
-  (function () {
-    var pts = ring(0, T(0.275), -0.004, 0.437, 0.304, 42,
-      { p: 0.84, fold: 0.02, foldN: 12, foldPhase: 0.5, yFn: hemY });
-    tube(coatGroup, pts.concat([pts[0].clone(), pts[1].clone()]),
-      function () { return 0.016; }, M.coatDark, 12, false);
-    loft(coatGroup, [
-      ring(0, T(0.245), -0.004, 0.42, 0.29, 42,
-        { p: 0.84, fold: 0.016, foldN: 12, foldPhase: 0.9, yFn: hemY }),
-      ring(0, T(0.295), -0.004, 0.43, 0.3, 42,
-        { p: 0.84, fold: 0.018, foldN: 12, foldPhase: 0.9 })
-    ], M.inner, true, false);
-  })();
-  if (isRed) {
-    band(coatGroup, 0, T(0.30), -0.004, 0.434, 0.302, 0.052, M.coatDark, 0.84);
-    band(coatGroup, 0, T(0.352), -0.004, 0.426, 0.297, 0.03, M.hoodEdge, 0.84);
-  }
-  /* 門襟：中央壓條 + 牛角扣（紅格紋照參考圖無門襟扣） */
-  if (!isRed) ribbon(coatGroup, [V(0, T(0.40), 0.30), V(0, T(0.55), 0.268),
-    V(0, T(0.72), 0.244), V(0, T(0.88), 0.238), V(0, T(1.0), 0.218)],
-    0.052, M.coatDark, 0.018);
-  (isRed ? [] : [0.945, 0.86, 0.68, 0.575]).forEach(function (by) {
-    var bz = 0.245 - (by - 0.65) * 0.05;
-    tube(coatGroup, [V(-0.052, T(by), bz), V(0, T(by) + 0.004, bz + 0.012),
-      V(0.052, T(by), bz)], function () { return 0.009; }, M.leather, 10, true);
-    blob(coatGroup, 0, T(by), bz + 0.014, 0.026, 0.011, 0.011, M.trim, null, 14);
-  });
-  /* 腰帶 + 前方扣 */
-  if (isRed) curvedPanel(coatGroup, 0, [
-      [T(0.845), 0.27, 0.246, 0.075], [T(0.885), 0.27, 0.244, 0.075]
-    ], M.hoodEdge);
-  band(coatGroup, 0, T(0.795), 0, 0.332, 0.238, isRed ? 0.072 : 0.056,
-    isRed ? M.coatDark : M.leather, 0.84);
-  if (!isRed) band(coatGroup, 0, T(0.795), 0, 0.334, 0.24, 0.012, M.strapLight, 0.84);
-  buckle(coatGroup, 0.172, T(0.795), 0.198, 0.072, 0.058, 0, M.trim)
-    .rotation.y = 0.68;
-  (isRed ? [] : [-0.24, 0.24]).forEach(function (lx) {
-    ribbon(coatGroup, [V(lx, T(0.755), 0.175), V(lx, T(0.835), 0.172)],
-      0.034, M.leather, 0.02);
-  });
-  /* 斜背帶：連續一條貼合衣身 + 明線 + 大方扣 */
-  var strapPts = [V(-0.205, T(1.005), 0.185), V(-0.125, T(0.915), 0.23),
-    V(-0.03, T(0.83), 0.246), V(0.07, T(0.74), 0.25),
-    V(0.175, T(0.645), 0.24), V(0.27, T(0.55), 0.212), V(0.335, T(0.47), 0.155)];
-  ribbon(coatGroup, strapPts, isRed ? 0.108 : 0.088, isRed ? M.leather : M.strapLight, 0.03);
-  [-0.032, 0.032].forEach(function (off) {
-    var pts = strapPts.map(function (p, i) {
-      var q = strapPts[Math.min(strapPts.length - 1, i + 1)];
-      var dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1;
-      return V(p.x - dy / len * off, p.y + dx / len * off, p.z + 0.016);
-    });
-    tube(coatGroup, pts, function () { return 0.0032; }, M.leather, 6, false);
-  });
-  buckle(coatGroup, 0.14, T(0.70), 0.272, isRed ? 0.14 : 0.105, isRed ? 0.115 : 0.088, -0.78, M.trim);
-  /* 貼袋：曲面袋身 + 袋蓋 + 扣 */
-  [-1, 1].forEach(function (sd) {
-    curvedPanel(coatGroup, sd * 0.24, [
-      [T(0.40), 0.076, 0.278, 0.045], [T(0.475), 0.08, 0.268, 0.048],
-      [T(0.54), 0.078, 0.26, 0.048]
-    ], M.pocket);
-    if (!isRed) {
-      curvedPanel(coatGroup, sd * 0.235, [
-        [T(0.565), 0.098, 0.268, 0.054], [T(0.615), 0.096, 0.26, 0.054]
-      ], M.coatDark);
-      button(coatGroup, sd * 0.235, T(0.578), 0.278, 0.016, M.trim);
+
+  /* ---------- 大衣：A 字雕塑，衣襬褶皺、肩膀一體 ---------- */
+  var coatProf = profile([
+    [0.28, 0.418, 0.292], [0.38, 0.406, 0.285], [0.52, 0.375, 0.266],
+    [0.66, 0.343, 0.246], [0.78, 0.323, 0.233], [0.88, 0.320, 0.231],
+    [0.96, 0.332, 0.239], [1.02, 0.315, 0.228], [1.07, 0.262, 0.196],
+    [1.11, 0.190, 0.155]
+  ]);
+  function coatSDF(x, y, z) {
+    var pr = coatProf(y), rx = pr[0], rz = pr[1];
+    var qx = x / rx, qz = z / rz;
+    var q = Math.sqrt(qx * qx + qz * qz);
+    /* 超橢圓化：把圓截面推向參考圖的微方圓衣身 */
+    var d = (q - 1) * Math.min(rx, rz) -
+      0.018 * Math.pow(Math.abs(Math.sin(2 * Math.atan2(z, x))), 3) *
+      clamp(q, 0, 1);
+    if (d > -0.06 && d < 0.06) {
+      var ang = Math.atan2(z, x);
+      var tt = clamp((1.0 - y) / 0.72, 0, 1);
+      var foldAmp = 0.004 + 0.020 * tt * tt;
+      d -= foldAmp * (0.5 + 0.5 * Math.cos(ang * 9 + 1.2));
     }
-    tube(coatGroup, [V(sd * 0.135, T(0.455), 0.235), V(sd * 0.215, T(0.448), 0.26),
-      V(sd * 0.295, T(0.455), 0.228)], function () { return 0.0035; }, M.coatDark, 6, false);
-  });
-  /* 肩部縫線 */
-  [-1, 1].forEach(function (sd) {
-    tube(coatGroup, [V(sd * 0.20, T(1.045), 0.13), V(sd * 0.275, T(1.0), 0.06),
-      V(sd * 0.30, T(0.955), -0.02), V(sd * 0.285, T(0.93), -0.12)],
-      function () { return 0.005; }, M.coatDark, 8, false);
-  });
-
-  /* ================= 背包 ================= */
-  var pack = new THREE.Group(); pack.position.set(0, T(0.72), -0.285); torso.add(pack);
-  loft(pack, profileRings([
-    [-0.24, 0.175, 0.098, 0], [-0.14, 0.198, 0.112, 0], [0.0, 0.205, 0.116, 0],
-    [0.13, 0.196, 0.11, 0], [0.21, 0.172, 0.098, 0], [0.255, 0.13, 0.078, 0]
-  ], 36, function (u) {
-    return { p: 0.72, fold: 0.01 * (1 - u), foldN: 8 };
-  }), M.pack, true, true, function (r, i, v) {
-    var d = 0.82 + 0.18 * clamp((v.y + 0.24) / 0.5, 0, 1); return [d, d, d];
-  });
-  /* 包蓋：曲面翻蓋垂到中段 */
-  (function () {
-    var rows = [[0.27, 0.16, -0.055, 0.03], [0.20, 0.20, -0.105, 0.045],
-      [0.08, 0.215, -0.122, 0.05], [-0.02, 0.20, -0.12, 0.05],
-      [-0.07, 0.15, -0.112, 0.04]];
-    var rings = rows.map(function (r) {
-      var pts = [];
-      for (var i = 0; i <= 12; i++) {
-        var u = i / 12 * 2 - 1;
-        pts.push(V(u * r[1], r[0] - Math.abs(u) * 0.012, r[2] + u * u * r[3]));
-      }
-      return pts;
-    });
-    loft(pack, rings, M.packDark, false, false);
-    tube(pack, rings[rings.length - 1], function () { return 0.009; }, M.leather, 10, false);
-  })();
-  [-0.115, 0.115].forEach(function (dx) {
-    ribbon(pack, [V(dx, 0.16, -0.128), V(dx, 0.0, -0.14), V(dx, -0.17, -0.128)],
-      0.052, M.leather, 0.022);
-    buckle(pack, dx, -0.045, -0.152, 0.062, 0.055, 0, M.trim);
-  });
-  ribbon(pack, [V(-0.20, -0.195, -0.105), V(0, -0.205, -0.122), V(0.20, -0.195, -0.105)],
-    0.05, M.leather, 0.022);
-  /* 側袋 */
-  [-1, 1].forEach(function (sd) {
-    loft(pack, profileRings([
-      [-0.20, 0.058, 0.088, 0], [-0.10, 0.066, 0.096, 0],
-      [0.0, 0.062, 0.092, 0], [0.045, 0.052, 0.082, 0]
-    ], 24, function () { return { p: 0.76 }; }).map(function (ringPts) {
-      return ringPts.map(function (v) { return V(v.x + sd * 0.238, v.y, v.z); });
-    }), M.packDark, true, true);
-    band(pack, sd * 0.238, 0.035, 0, 0.056, 0.086, 0.03, M.leather, 0.76);
-  });
-  /* 頂部捲毯 + 綁帶 */
-  (function () {
-    var roll = tube(pack, [V(-0.17, 0.285, -0.01), V(0, 0.30, -0.015), V(0.17, 0.285, -0.01)],
-      function () { return [0.062, 0.062]; }, M.scarf, 20, true);
-    [-0.10, 0.10].forEach(function (dx) {
-      var pts = [];
-      for (var i = 0; i <= 20; i++) {
-        var a = i / 20 * Math.PI * 2;
-        pts.push(V(dx, 0.293 + Math.cos(a) * 0.066, -0.012 + Math.sin(a) * 0.066));
-      }
-      tube(pack, pts, function () { return 0.009; }, M.leather, 8, false);
-    });
-    [-1, 1].forEach(function (sd) {
-      var disc = blob(pack, sd * 0.175, 0.285, -0.01, 0.014, 0.052, 0.052, M.scarfDark, null, 16);
-    });
-  })();
-  tube(pack, [V(-0.085, 0.25, 0.03), V(-0.04, 0.315, 0.035),
-    V(0.04, 0.315, 0.035), V(0.085, 0.25, 0.03)],
-    function () { return 0.017; }, M.leather, 12, false);
-  /* 肩帶繞肩 */
-  [-1, 1].forEach(function (sd) {
-    var ps = ribbon(torso, [V(sd * 0.175, T(0.99), -0.27), V(sd * 0.245, T(1.035), -0.10),
-      V(sd * 0.265, T(0.99), 0.085), V(sd * 0.25, T(0.89), 0.20)],
-      0.078, M.leather, 0.026);
-    if (isRed) ps.visible = false;
-  });
-  if (isRed) pack.visible = false;
-
-  /* ================= 手臂：寬袖 + 翻袖口 + 手套 ================= */
-  function makeHand(parent, side, grip) {
-    var hand = new THREE.Group(); parent.add(hand);
-    blob(hand, 0, -0.035, 0.005, 0.047, 0.072, 0.058, M.glove, function (v) {
-      if (v.y < -0.4) v.z *= 0.88;
-      return v;
-    }, 22);
-    if (grip) return hand;
-    var fingers = [
-      { dz: 0.042, len: 0.082 }, { dz: 0.014, len: 0.098 },
-      { dz: -0.014, len: 0.09 }, { dz: -0.04, len: 0.068 }
-    ];
-    fingers.forEach(function (fd) {
-      var bz = fd.dz, L = fd.len, ix = -side;
-      tube(hand, [V(ix * 0.012, -0.088, bz),
-        V(ix * 0.03, -0.088 - L * 0.45, bz * 1.08),
-        V(ix * 0.05, -0.088 - L * 0.74, bz * 1.13),
-        V(ix * 0.064, -0.088 - L * 0.9, bz * 1.15)],
-        function (t) { return 0.0185 - t * 0.006; }, M.glove, 12, true);
-    });
-    tube(hand, [V(-side * 0.008, -0.035, 0.052),
-      V(-side * 0.034, -0.075, 0.062), V(-side * 0.056, -0.115, 0.05),
-      V(-side * 0.066, -0.145, 0.032)],
-      function (t) { return 0.019 - t * 0.005; }, M.glove, 12, true);
-    return hand;
+    /* 前中門襟微凹 */
+    if (z > 0) d += 0.006 * Math.exp(-Math.pow(x / 0.035, 2)) *
+      clamp((y - 0.36) / 0.2, 0, 1) * clamp((1.02 - y) / 0.1, 0, 1);
+    d = smin(d, sdEll(x, y, z, 0.262, 0.985, 0, 0.142, 0.118, 0.140), 0.07);
+    d = smin(d, sdEll(x, y, z, -0.262, 0.985, 0, 0.142, 0.118, 0.140), 0.07);
+    d = smin(d, sdEll(x, y, z, 0, 0.72, 0.07, 0.27, 0.33, 0.18), 0.09); /* 肚腹圓潤 */
+    var hemWave = 0.300 + 0.012 * Math.cos(Math.atan2(z, x) * 9 + 1.2);
+    d = smax(d, hemWave - y, 0.028);
+    d = smax(d, y - 1.115, 0.045);
+    return d;
   }
-  function makePointHand(parent, side) {
-    var hand = new THREE.Group(); parent.add(hand);
-    blob(hand, 0, -0.035, 0.005, 0.047, 0.072, 0.058, M.glove, null, 22);
-    tube(hand, [V(-side * 0.008, -0.088, 0.042), V(-side * 0.01, -0.15, 0.043),
-      V(-side * 0.01, -0.20, 0.043), V(-side * 0.01, -0.235, 0.043)],
-      function (t) { return 0.0185 - t * 0.006; }, M.glove, 12, true);
-    [0.014, -0.014, -0.04].forEach(function (bz) {
-      tube(hand, [V(-side * 0.012, -0.088, bz), V(-side * 0.042, -0.125, bz),
-        V(-side * 0.062, -0.105, bz), V(-side * 0.066, -0.082, bz)],
-        function (t) { return 0.018 - t * 0.005; }, M.glove, 12, true);
+  function bandSDF(y0, y1, grow) {
+    return function (x, y, z) {
+      var d = coatSDF(x, y, z) - grow;
+      d = smax(d, y0 - y, 0.012);
+      d = smax(d, y - y1, 0.012);
+      return d;
+    };
+  }
+  var coatMesh = addMesh(coatGroup,
+    sculpt("coat", coatSDF, [-0.50, 0.25, -0.37], [0.50, 1.16, 0.38], 0.0215,
+      function (x, y, z, nx, ny, nz) {
+        var s = 0.86 + 0.14 * clamp((y - 0.3) / 0.8, 0, 1);
+        if (ny < -0.3) s *= 0.82;
+        return s;
+      }),
+    M.coat);
+  coatMesh.position.y = T(0);
+  /* 下襬米白條 + 深色下襬帶（雕塑環帶，貼合衣面） */
+  var hemStripe = addMesh(coatGroup,
+    sculpt("hemStripe", bandSDF(0.350, 0.384, 0.009),
+      [-0.50, 0.32, -0.37], [0.50, 0.41, 0.38], 0.023), M.hoodEdge);
+  hemStripe.position.y = T(0);
+  var hemBand = addMesh(coatGroup,
+    sculpt("hemBand", bandSDF(0.292, 0.350, 0.007),
+      [-0.50, 0.26, -0.37], [0.50, 0.38, 0.38], 0.023), M.coatDark);
+  hemBand.position.y = T(0);
+  /* 腰帶 + 上方米白帶 */
+  var belt = addMesh(coatGroup,
+    sculpt("belt", bandSDF(0.762, 0.832, 0.014),
+      [-0.42, 0.73, -0.34], [0.42, 0.86, 0.35], 0.023), M.leather);
+  belt.position.y = T(0);
+  var beltStripe = addMesh(coatGroup,
+    sculpt("beltStripe", bandSDF(0.832, 0.864, 0.010),
+      [-0.42, 0.80, -0.34], [0.42, 0.89, 0.35], 0.023), M.hoodEdge);
+  beltStripe.position.y = T(0);
+
+  function buckle(parent, x, y, z, w, h, rotZ, material, rotY) {
+    var bg = new THREE.Group();
+    bg.position.set(x, y, z); bg.rotation.z = rotZ; bg.rotation.y = rotY || 0;
+    parent.add(bg);
+    var hw = w / 2, hh = h / 2, r = Math.min(w, h) * 0.16;
+    var pts = [];
+    var corners = [[hw - r, hh], [hw, hh - r], [hw, -hh + r], [hw - r, -hh],
+      [-hw + r, -hh], [-hw, -hh + r], [-hw, hh - r], [-hw + r, hh]];
+    corners.forEach(function (c) { pts.push(V(c[0], c[1], 0)); });
+    tube(bg, pts, function () { return 0.016; }, material, 10, true);
+    tube(bg, [V(-hw + 0.01, 0, 0), V(0, 0, 0.004), V(hw - 0.01, 0, 0)],
+      function () { return 0.0075; }, material, 8, false);
+    return bg;
+  }
+  buckle(coatGroup, 0.168, T(0.797), 0.238, 0.075, 0.06, 0, M.trim, 0.55);
+
+  /* 斜背帶：貼著衣面掃掠 */
+  function coatFrontZ(x, y) {
+    var pr = coatProf(y);
+    var qx = Math.min(Math.abs(x) / pr[0], 0.98);
+    var qz = Math.sqrt(1 - qx * qx);
+    return qz * pr[1] + 0.018;
+  }
+  (function () {
+    var pts = [];
+    var path = [[-0.235, 1.005], [-0.16, 0.93], [-0.07, 0.855], [0.03, 0.775],
+      [0.125, 0.695], [0.205, 0.615], [0.262, 0.535], [0.285, 0.475]];
+    path.forEach(function (p) {
+      pts.push(V(p[0], T(p[1]), coatFrontZ(p[0], p[1]) + 0.016));
     });
-    tube(hand, [V(-side * 0.008, -0.035, 0.052), V(-side * 0.036, -0.08, 0.058),
-      V(-side * 0.046, -0.122, 0.038)],
-      function (t) { return 0.019 - t * 0.005; }, M.glove, 12, true);
-    return hand;
+    addMesh(coatGroup, ribbonGeo(pts, 0.105, 0.030, function (p) {
+      return V(p.x * 0.6, 0, 1).normalize();
+    }), M.leather);
+    buckle(coatGroup, 0.135, T(0.70), coatFrontZ(0.135, 0.70) + 0.042,
+      0.145, 0.118, -0.72, M.trim, 0.28);
+    /* 背帶小方章 */
+    var badge = addMesh(coatGroup,
+      sculpt("badge", function (x, y, z) {
+        return sdRBox(x, y, z, 0, 0, 0, 0.015, 0.015, 0.005, 0.005);
+      }, [-0.04, -0.04, -0.02], [0.04, 0.04, 0.02], 0.010), M.trim);
+    badge.position.set(-0.205, T(0.985), coatFrontZ(-0.205, 0.985) + 0.034);
+    badge.rotation.set(-0.15, -0.45, 0.2);
+  })();
+  /* 貼袋：圓角雕塑 + 袋蓋 */
+  [-1, 1].forEach(function (sd) {
+    var pocket = addMesh(coatGroup,
+      sculpt("pocket", function (x, y, z) {
+        var d = sdRBox(x, y, z, 0, 0, 0, 0.056, 0.068, 0.016, 0.016);
+        d = smin(d, sdEll(x, y, z, 0, -0.07, 0.004, 0.060, 0.030, 0.022), 0.02);
+        return d;
+      }, [-0.10, -0.13, -0.05], [0.10, 0.11, 0.05], 0.012), M.pocket);
+    pocket.position.set(sd * 0.232, T(0.565), coatFrontZ(0.232, 0.565) - 0.010);
+    pocket.rotation.y = sd * 0.62; pocket.rotation.x = 0.06;
+    var flap = addMesh(coatGroup,
+      sculpt("pocketFlap", function (x, y, z) {
+        return sdRBox(x, y, z, 0, 0, 0, 0.066, 0.026, 0.024, 0.014);
+      }, [-0.10, -0.05, -0.05], [0.10, 0.05, 0.05], 0.012), M.coatDark);
+    flap.position.set(sd * 0.235, T(0.640), coatFrontZ(0.235, 0.640) - 0.004);
+    flap.rotation.y = sd * 0.62;
+  });
+
+  /* ---------- 背包（雕塑圓角） ---------- */
+  var pack = new THREE.Group(); pack.position.set(0, T(0.76), -0.235); torso.add(pack);
+  (function () {
+    var body = addMesh(pack, sculpt("pack", function (x, y, z) {
+      var d = sdRBox(x, y, z, 0, 0, -0.045, 0.135, 0.175, 0.072, 0.050);
+      d = smin(d, sdEll(x, y, z, 0, 0.145, -0.045, 0.122, 0.080, 0.068), 0.05);
+      d = smin(d, sdRBox(x, y, z, 0, -0.09, -0.115, 0.088, 0.080, 0.030, 0.026), 0.03);
+      return d;
+    }, [-0.23, -0.29, -0.23], [0.23, 0.29, 0.05], 0.022,
+      function (x, y) { return 0.88 + 0.12 * clamp((y + 0.2) / 0.4, 0, 1); }), M.pack);
+    body.castShadow = true;
+    tube(pack, [V(-0.115, 0.115, -0.135), V(0, 0.15, -0.15), V(0.115, 0.115, -0.135)],
+      function () { return 0.010; }, M.leather, 8, false);
+    [-0.085, 0.085].forEach(function (dx) {
+      tube(pack, [V(dx, 0.18, -0.12), V(dx, 0.02, -0.152), V(dx, -0.16, -0.145)],
+        function () { return 0.015; }, M.packDark, 8, false);
+      buckle(pack, dx, -0.02, -0.162, 0.038, 0.034, 0, M.trim, Math.PI);
+    });
+    var roll = addMesh(pack, sculpt("packRoll", function (x, y, z) {
+      return sdCap(x, y, z, -0.14, 0, 0, 0.14, 0, 0, 0.052, 0.052);
+    }, [-0.22, -0.08, -0.08], [0.22, 0.08, 0.08], 0.013), M.scarf);
+    roll.position.set(0, 0.235, -0.045);
+  })();
+
+  /* ---------- 手臂：寬袖雕塑（上臂+喇叭袖口）+ 手套手 ---------- */
+  function sleeveSDF(side, upper) {
+    if (upper) return function (x, y, z) {
+      var d = sdCap(x, y, z, 0, 0.05, 0, side * 0.056, -0.185, 0.018, 0.122, 0.108);
+      d = smin(d, sdEll(x, y, z, side * -0.01, 0.045, 0, 0.128, 0.112, 0.118), 0.06);
+      var ang = Math.atan2(z - 0.01, x - side * 0.03);
+      d -= 0.006 * (0.5 + 0.5 * Math.cos(ang * 6 + side)) *
+        clamp((-y) / 0.18, 0, 1);
+      return d;
+    };
+    return function (x, y, z) {
+      /* 前臂袖：越往袖口越寬（喇叭） */
+      var d = sdCap(x, y, z, 0, 0.03, 0, side * 0.05, -0.225, 0.045, 0.106, 0.128);
+      d = smin(d, sdEll(x, y, z, side * 0.052, -0.225, 0.047, 0.128, 0.055, 0.122), 0.04);
+      var ang = Math.atan2(z - 0.03, x - side * 0.03);
+      d -= 0.007 * (0.5 + 0.5 * Math.cos(ang * 7)) * clamp((-y - 0.05) / 0.18, 0, 1);
+      return d;
+    };
+  }
+  function sleeveBandSDF(side, y0, y1, grow) {
+    var base = sleeveSDF(side, false);
+    return function (x, y, z) {
+      var d = base(x, y, z) - grow;
+      d = smax(d, y0 - y, 0.010);
+      d = smax(d, y - y1, 0.010);
+      return d;
+    };
+  }
+  function handSDF(grip) {
+    return function (x, y, z) {
+      var d = sdEll(x, y, z, 0, -0.038, 0.004, 0.050, 0.066, 0.056);
+      d = smin(d, sdEll(x, y, z, 0, 0.017, 0, 0.046, 0.040, 0.050), 0.03);
+      var fx = [-0.036, -0.017, 0.017, 0.036];
+      for (var i = 0; i < 4; i++) {
+        var len = [0.052, 0.062, 0.058, 0.044][i];
+        if (grip) {
+          d = smin(d, sdCap(x, y, z, fx[i], -0.085, 0.018,
+            fx[i], -0.085 - len * 0.45, 0.052, 0.0165, 0.0145), 0.016);
+          d = smin(d, sdCap(x, y, z, fx[i], -0.085 - len * 0.45, 0.052,
+            fx[i], -0.085 - len * 0.30, 0.082, 0.0145, 0.012), 0.014);
+        } else {
+          d = smin(d, sdCap(x, y, z, fx[i], -0.082, 0.010,
+            fx[i] * 1.06, -0.082 - len, 0.020, 0.0165, 0.013), 0.016);
+        }
+      }
+      d = smin(d, sdCap(x, y, z, grip ? -0.045 : 0.045, -0.045, 0.030,
+        grip ? -0.020 : 0.062, -0.095, 0.052, 0.017, 0.019), 0.016);
+      return d;
+    };
+  }
+  function pointHandSDF() {
+    return function (x, y, z) {
+      var d = sdEll(x, y, z, 0, -0.02, 0.0, 0.050, 0.058, 0.054);
+      d = smin(d, sdCap(x, y, z, 0.017, -0.03, 0.03, 0.017, -0.035, 0.155, 0.016, 0.012), 0.015);
+      [-0.019, -0.038].forEach(function (fx) {
+        d = smin(d, sdCap(x, y, z, fx, -0.07, 0.015, fx, -0.105, 0.045, 0.0155, 0.013), 0.014);
+      });
+      d = smin(d, sdCap(x, y, z, 0.042, -0.04, 0.02, 0.030, -0.085, 0.04, 0.016, 0.013), 0.014);
+      return d;
+    };
   }
   function makeArm(side) {
     var sh = new THREE.Group();
     sh.position.set(0.305 * side, T(0.955), 0.005); torso.add(sh);
-    blob(sh, side * -0.02, 0.03, 0, 0.115, 0.105, 0.105, M.sleeve, function (v) {
-      if (v.y > 0.3) v.x *= 1 - (v.y - 0.3) * 0.25;
-      return v;
-    }, 26);
-    tube(sh, [V(0, 0.045, 0), V(side * 0.032, -0.07, 0.008),
-      V(side * 0.056, -0.165, 0.018)],
-      function (t) { var r = 0.098 + 0.012 * t; return [r, r * 0.95]; },
-      M.sleeve, 24, true);
+    addMesh(sh, sculpt("sleeveU" + side, sleeveSDF(side, true),
+      [-0.19, -0.31, -0.18], [0.19, 0.19, 0.18], 0.020,
+      function (x, y) { return 0.90 + 0.10 * clamp((y + 0.18) / 0.3, 0, 1); }), M.sleeve);
     var el = new THREE.Group(); el.position.set(side * 0.056, -0.175, 0.018); sh.add(el);
-    blob(el, 0, 0.008, 0, 0.104, 0.098, 0.096, M.sleeve, null, 24);
-    tube(el, [V(0, 0.03, 0), V(side * 0.02, -0.07, 0.014),
-      V(side * 0.04, -0.145, 0.03), V(side * 0.048, -0.19, 0.038)],
-      function (t) {
-        var r = 0.098 + 0.042 * Math.pow(t, 1.6);
-        return [r, r * 0.95];
-      }, M.sleeve, 24, true);
-    if (isRed) band(el, side * 0.032, -0.082, 0.028, 0.12, 0.114, 0.03, M.hoodEdge, 0.88);
-    /* 翻袖口：外翻布邊 + 內襯 */
-    var cuffC = V(side * 0.048, -0.19, 0.038);
-    loft(el, [
-      ring(cuffC.x, cuffC.y - 0.032, cuffC.z, 0.144, 0.137, 30, { p: 0.88, fold: 0.012, foldN: 9 }),
-      ring(cuffC.x, cuffC.y + 0.002, cuffC.z, 0.15, 0.143, 30, { p: 0.88, fold: 0.01, foldN: 9 }),
-      ring(cuffC.x, cuffC.y + 0.04, cuffC.z, 0.14, 0.134, 30, { p: 0.88 })
-    ], M.coatDark, true, false);
-    if (!isRed) band(el, cuffC.x, cuffC.y - 0.034, cuffC.z, 0.142, 0.135, 0.012, M.hoodEdge, 0.88);
-    var disc = addMesh(el, new THREE.CircleGeometry(0.135, 26), M.inner);
-    disc.position.set(cuffC.x, cuffC.y - 0.032, cuffC.z);
-    disc.rotation.x = Math.PI / 2 - 0.12; disc.scale.set(1, 0.95, 1);
-    var vcol = [];
-    for (var vi = 0; vi < disc.geometry.attributes.position.count; vi++) vcol.push(1, 1, 1);
-    disc.geometry.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
-    /* 袖縫線 */
-    tube(sh, [V(side * 0.088, 0.015, -0.025), V(side * 0.122, -0.085, -0.015),
-      V(side * 0.148, -0.17, 0.0)], function () { return 0.0045; }, M.coatDark, 8, false);
+    addMesh(el, sculpt("sleeveF" + side, sleeveSDF(side, false),
+      [-0.21, -0.33, -0.18], [0.21, 0.15, 0.20], 0.020,
+      function (x, y) { return 0.88 + 0.12 * clamp((y + 0.22) / 0.3, 0, 1); }), M.sleeve);
+    /* 袖口米白條 + 深色袖口 */
+    addMesh(el, sculpt("sleeveStripe" + side, sleeveBandSDF(side, -0.208, -0.170, 0.009),
+      [-0.21, -0.25, -0.18], [0.21, -0.13, 0.20], 0.022), M.hoodEdge);
+    addMesh(el, sculpt("sleeveCuff" + side, sleeveBandSDF(side, -0.278, -0.208, 0.007),
+      [-0.21, -0.32, -0.18], [0.21, -0.16, 0.20], 0.022), M.coatDark);
     var wrist = new THREE.Group();
-    wrist.position.set(side * 0.05, -0.22, 0.045); el.add(wrist);
-    loft(wrist, [
-      ring(0, -0.006, 0.002, 0.056, 0.052, 24, { p: 0.9 }),
-      ring(0, 0.028, 0.002, 0.061, 0.057, 24, { p: 0.9 })
-    ], M.glove, true, false);
-    band(wrist, 0, 0.012, 0.002, 0.06, 0.056, 0.016, M.leather, 0.9);
-    var handN = null, pointG = null;
-    if (side > 0) {
-      handN = makeHand(wrist, side, false);
-      pointG = makePointHand(wrist, side);
-      pointG.visible = false;
-    } else {
-      blob(wrist, -0.03, -0.03, 0.03, 0.054, 0.06, 0.058, M.glove, null, 20);
-    }
+    wrist.position.set(side * 0.05, -0.258, 0.045); el.add(wrist);
+    var handN = new THREE.Group(); wrist.add(handN);
+    addMesh(handN, sculpt("hand" + (side < 0 ? "Grip" : "Open"),
+      handSDF(side < 0), [-0.10, -0.20, -0.08], [0.10, 0.07, 0.12], 0.013), M.glove);
+    var pointG = new THREE.Group(); wrist.add(pointG); pointG.visible = false;
+    addMesh(pointG, sculpt("handPoint", pointHandSDF(),
+      [-0.10, -0.16, -0.08], [0.10, 0.06, 0.20], 0.013), M.glove);
     return { sh: sh, el: el, wrist: wrist, handG: wrist, handN: handN, pointG: pointG };
   }
   var armL = makeArm(1), armR = makeArm(-1);
 
-  /* ================= 領口 + 圍脖 ================= */
-  (function () {
-    function arcRing(cy, cz, rx, rz, n, open, edgeDrop) {
-      var pts = [];
-      for (var i = 0; i < n; i++) {
-        var a = open + (Math.PI * 2 - open * 2) * (i / (n - 1));
-        var s = Math.sin(a), c = Math.cos(a), p = 0.82;
-        var edge = Math.min(i, n - 1 - i) / (n - 1);
-        var y = cy - (edgeDrop || 0) * Math.exp(-edge * edge / 0.014);
-        pts.push(V(Math.sign(s) * Math.pow(Math.abs(s), p) * rx, y,
-          cz + Math.sign(c) * Math.pow(Math.abs(c), p) * rz));
-      }
-      return pts;
-    }
-    loft(coatGroup, [
-      arcRing(T(0.985), -0.008, 0.295, 0.232, 40, 0.34, 0.07),
-      arcRing(T(1.04), -0.012, 0.262, 0.212, 40, 0.44, 0.04),
-      arcRing(T(1.085), -0.014, 0.236, 0.198, 40, 0.54, 0.012)
-    ], M.coatDark, false, false, function (r) {
-      var d = 0.9 + r * 0.05; return [d, d, d];
-    });
-    /* 圍脖纏繞：貼頸厚布，褶皺 + 纏繞縫 */
-    loft(torso, profileRings([
-      [T(0.96), 0.262, 0.224, 0.01], [T(1.02), 0.25, 0.214, 0.01],
-      [T(1.09), 0.232, 0.202, 0.012], [T(1.16), 0.212, 0.188, 0.014]
-    ], 40, function (u) {
-      return { p: 0.84, fold: 0.02 - u * 0.008, foldN: 9, foldPhase: 0.3,
-        yFn: function (a) {
-          var d = Math.atan2(Math.sin(a), Math.cos(a));
-          return -0.02 * Math.exp(-d * d / 0.3) * u;
-        } };
-    }), M.scarf, true, false, function (r, i, v) {
-      var d = 0.84 + 0.16 * clamp((v.y - T(0.97)) / 0.16, 0, 1);
-      return [d, d, d];
-    });
-    [1.005, 1.065].forEach(function (wy, wi) {
-      var pts = [];
-      for (var i = 0; i <= 40; i++) {
-        var a = i / 40 * Math.PI * 2, s = Math.sin(a), c = Math.cos(a), pp = 0.84;
-        var rx = wi ? 0.224 : 0.238, rz = wi ? 0.196 : 0.208;
-        pts.push(V(Math.sign(s) * Math.pow(Math.abs(s), pp) * rx,
-          T(wy + 0.016 * Math.sin(a + 0.7)),
-          0.008 + Math.sign(c) * Math.pow(Math.abs(c), pp) * rz));
-      }
-      tube(torso, pts, function () { return 0.006; }, M.scarfDark, 8, false);
-    });
-    /* 圍巾前垂片：包住下巴與胸口（參考圖深色大圍巾） */
-    curvedPanel(torso, 0, [
-      [T(0.94), 0.13, 0.228, 0.055], [T(1.01), 0.175, 0.232, 0.06],
-      [T(1.09), 0.19, 0.224, 0.06], [T(1.16), 0.175, 0.206, 0.055]
-    ], M.scarf);
-    /* 肩頸橋接 */
-    loft(torso, profileRings([
-      [T(0.915), 0.288, 0.224, -0.004], [T(0.975), 0.258, 0.212, -0.002],
-      [T(1.03), 0.232, 0.2, 0]
-    ], 40, function () {
-      return { p: 0.83, yFn: function (a) {
-        return -0.055 * Math.pow(Math.abs(Math.sin(a)), 3);
-      } };
-    }), M.coatDark, true, false);
-  })();
+  /* ---------- 腿 + 厚靴雕塑 ---------- */
+  function makeLeg(side) {
+    var hip = new THREE.Group(); hip.position.set(0.165 * side, 0.55, 0.005);
+    modelRoot.add(hip);
+    addMesh(hip, sculpt("thigh", function (x, y, z) {
+      var d = sdCap(x, y, z, 0, 0.06, 0, 0, -0.27, 0.004, 0.122, 0.098);
+      d = smin(d, sdEll(x, y, z, 0, 0.02, 0.01, 0.125, 0.13, 0.115), 0.05);
+      var ang = Math.atan2(z, x);
+      d -= 0.006 * (0.5 + 0.5 * Math.cos(ang * 7 + 1)) * clamp((-y) / 0.25, 0, 1);
+      return d;
+    }, [-0.17, -0.39, -0.16], [0.17, 0.21, 0.16], 0.021,
+      function (x, y) { return 0.90 + 0.10 * clamp((y + 0.25) / 0.35, 0, 1); }), M.pants);
+    var knee = new THREE.Group(); knee.position.y = -0.27; hip.add(knee);
+    addMesh(knee, sculpt("shin", function (x, y, z) {
+      return sdCap(x, y, z, 0, 0.03, 0.004, 0, -0.26, 0, 0.088, 0.076);
+    }, [-0.13, -0.35, -0.13], [0.13, 0.13, 0.13], 0.020), M.feather);
+    var boot = new THREE.Group(); boot.position.y = -0.28; knee.add(boot);
+    addMesh(boot, sculpt("boot", function (x, y, z) {
+      var d = sdCap(x, y, z, 0, 0.10, -0.017, 0, 0.26, -0.017, 0.098, 0.100);
+      d = smin(d, sdEll(x, y, z, 0, 0.075, 0.055, 0.098, 0.072, 0.150), 0.045);
+      d = smin(d, sdEll(x, y, z, 0, 0.058, 0.165, 0.090, 0.056, 0.070), 0.04);
+      d = smin(d, sdEll(x, y, z, 0, 0.13, -0.075, 0.092, 0.10, 0.055), 0.04);
+      d = smax(d, -y - 0.002, 0.012);
+      return d;
+    }, [-0.15, -0.03, -0.19], [0.15, 0.39, 0.29], 0.019,
+      function (x, y, z, nx, ny) { return ny < -0.4 ? 0.7 : 0.94 + 0.06 * clamp(y / 0.25, 0, 1); }),
+      M.boot);
+    addMesh(boot, sculpt("sole", function (x, y, z) {
+      var d = sdRBox(x, y, z, 0, 0.020, 0.045, 0.098, 0.020, 0.165, 0.018);
+      d = smin(d, sdEll(x, y, z, 0, 0.020, 0.185, 0.092, 0.020, 0.045), 0.015);
+      return d;
+    }, [-0.15, -0.02, -0.19], [0.15, 0.07, 0.29], 0.019), M.sole);
+    /* 靴綁帶 + 金扣 */
+    addMesh(boot, sculpt("bootStrap", function (x, y, z) {
+      var d = sdCap(x, y, z, 0, 0.10, -0.017, 0, 0.26, -0.017, 0.104, 0.106);
+      d = smax(d, 0.155 - y, 0.010);
+      d = smax(d, y - 0.205, 0.010);
+      return d;
+    }, [-0.15, 0.12, -0.16], [0.15, 0.24, 0.14], 0.019), M.leather);
+    buckle(boot, side * 0.102, 0.180, -0.017, 0.042, 0.038, 0, M.trim, side * Math.PI / 2);
+    return { hip: hip, knee: knee, boot: boot };
+  }
+  var legL = makeLeg(1), legR = makeLeg(-1);
+  /* 褲襠橋接 */
+  var hipsMesh = addMesh(modelRoot, sculpt("hips", function (x, y, z) {
+    var d = sdEll(x, y, z, 0, 0.52, 0, 0.27, 0.17, 0.20);
+    d = smin(d, sdEll(x, y, z, 0.165, 0.50, 0, 0.13, 0.14, 0.12), 0.06);
+    d = smin(d, sdEll(x, y, z, -0.165, 0.50, 0, 0.13, 0.14, 0.12), 0.06);
+    return d;
+  }, [-0.38, 0.30, -0.26], [0.38, 0.72, 0.26], 0.026), M.pants);
+  hipsMesh.castShadow = false;
 
-  /* ================= 頭：烏鴉黑羽 + 發光眼 + 烏鴉喙 ================= */
+  /* ---------- 圍巾：雙層環繞雕塑，前垂 ---------- */
+  var scarfMesh = addMesh(torso, sculpt("scarf", function (x, y, z) {
+    function ring(R, yc, tubeR, drape) {
+      var ang = Math.atan2(z, x);
+      var len = Math.sqrt(x * x + z * z) || 1e-6;
+      var cy = yc - drape * (z / len) + 0.008 * Math.sin(ang * 3 + 1);
+      var rr = tubeR + 0.007 * Math.sin(ang * 7 + 0.5) + 0.005 * Math.sin(ang * 11);
+      var dx = len - R, dy = y - cy;
+      return Math.sqrt(dx * dx + dy * dy) - rr;
+    }
+    var d = ring(0.168, 1.088, 0.070, 0.032);
+    d = smin(d, ring(0.160, 1.152, 0.058, 0.024), 0.045);
+    d = smin(d, sdEll(x, y, z, 0, 1.005, 0.140, 0.135, 0.066, 0.062), 0.05);
+    d = smin(d, sdEll(x, y, z, 0.10, 1.03, 0.12, 0.09, 0.10, 0.07), 0.045);
+    d = smin(d, sdEll(x, y, z, -0.10, 1.03, 0.12, 0.09, 0.10, 0.07), 0.045);
+    return d;
+  }, [-0.32, 0.90, -0.32], [0.32, 1.29, 0.32], 0.020,
+    function (x, y, z, nx, ny) {
+      var s = 0.84 + 0.16 * clamp((y - 0.98) / 0.28, 0, 1);
+      if (ny < -0.35) s *= 0.85;
+      return s;
+    }), M.scarf);
+  scarfMesh.position.y = T(0);
+
+  /* ---------- 頭：黑臉雕塑 + 大發光眼 + 灰喙 ---------- */
   var headG = new THREE.Group(); headG.position.y = T(1.08); torso.add(headG);
   function H(y) { return y - 1.08; }
-  loft(headG, profileRings([
-    [H(0.94), 0.158, 0.148, -0.004], [H(1.03), 0.152, 0.144, 0],
-    [H(1.11), 0.154, 0.146, 0.004], [H(1.18), 0.15, 0.142, 0.004]
-  ], 28, function () { return { p: 0.88 }; }), M.feather, true, true);
-  /* 後領橋接片：低頭時帽後與肩背不斷裂 */
-  (function () {
-    var rows = [[0.97, 0.242, 0.21], [1.05, 0.236, 0.222],
-      [1.13, 0.226, 0.24], [1.21, 0.21, 0.258], [1.27, 0.196, 0.268]];
-    var rings = rows.map(function (r) {
-      var pts = [], n = 19;
-      for (var i = 0; i < n; i++) {
-        var a = Math.PI - 1.15 + 2.3 * (i / (n - 1));
-        var s = Math.sin(a), c = Math.cos(a), p = 0.82;
-        pts.push(V(Math.sign(s) * Math.pow(Math.abs(s), p) * r[1],
-          T(r[0]), Math.sign(c) * Math.pow(Math.abs(c), p) * r[2] - 0.006));
-      }
-      return pts;
-    });
-    var flap = loft(torso, rings, M.hood, false, false);
-    flap.castShadow = false; flap.receiveShadow = false;
-  })();
-  /* 頭骨：額高、頰寬、下巴收 */
-  var head = blob(headG, 0, H(1.345), -0.028, 0.168, 0.192, 0.168, M.face, function (v) {
-    v.x *= 1 + 0.08 * Math.exp(-Math.pow(v.y + 0.18, 2) / 0.07);
-    if (v.z > 0.5) v.z = 0.5 + (v.z - 0.5) * 0.66;
-    if (v.y > 0.45) { v.z -= (v.y - 0.45) * 0.22; v.x *= 1 - (v.y - 0.45) * 0.18; }
-    if (v.y < -0.55) { v.x *= 1 - (-v.y - 0.55) * 0.42; v.z *= 1 - (-v.y - 0.55) * 0.2; }
-    return v;
-  }, 36);
-  /* 羽毛鱗片：頰部 + 喉部層疊黑羽（烏鴉鬃羽） */
-  var featherGeo = new THREE.SphereGeometry(1, 10, 7);
-  (function () {
-    var vcol = [];
-    for (var i = 0; i < featherGeo.attributes.position.count; i++) vcol.push(1, 1, 1);
-    featherGeo.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
-  })();
-  function featherScale(parent, x, y, z, w, len, rotX, rotY, rotZ, mat) {
-    var m = new THREE.Mesh(featherGeo, mat || M.feather);
-    m.position.set(x, y, z);
-    m.scale.set(w, len, w * 0.22);
-    m.rotation.set(rotX, rotY, rotZ);
-    m.castShadow = false; m.receiveShadow = true;
-    parent.add(m); return m;
-  }
-  loft(headG, profileRings([
-    [H(1.24), 0.128, 0.118, 0.01], [H(1.19), 0.15, 0.136, 0.012],
-    [H(1.145), 0.174, 0.156, 0.014], [H(1.11), 0.194, 0.174, 0.014]
-  ], 36, function () { return { p: 0.86, fold: 0.012, foldN: 11 }; }),
-    M.feather2, true, false);
-  /* 大圓發光眼 */
+  var head = addMesh(headG, sculpt("head", function (x, y, z) {
+    var d = sdEll(x, y, z, 0, 1.355, -0.015, 0.168, 0.192, 0.165);
+    d = smin(d, sdEll(x, y, z, 0.095, 1.275, 0.055, 0.092, 0.095, 0.092), 0.05);
+    d = smin(d, sdEll(x, y, z, -0.095, 1.275, 0.055, 0.092, 0.095, 0.092), 0.05);
+    d = smin(d, sdEll(x, y, z, 0, 1.225, 0.03, 0.115, 0.085, 0.105), 0.05);
+    d = smin(d, sdCap(x, y, z, 0, 1.30, -0.01, 0, 1.08, -0.01, 0.125, 0.145), 0.06);
+    /* 眼窩微凹，讓發光眼嵌進去 */
+    d = smax(d, -sdEll(x, y, z, 0.085, 1.405, 0.115, 0.062, 0.062, 0.055), 0.02);
+    d = smax(d, -sdEll(x, y, z, -0.085, 1.405, 0.115, 0.062, 0.062, 0.055), 0.02);
+    return d;
+  }, [-0.24, 1.00, -0.24], [0.24, 1.59, 0.24], 0.018,
+    function (x, y, z, nx, ny, nz) { return 0.92 + 0.08 * clamp(nz, 0, 1); }), M.face);
+  head.position.y = H(0);
   function makeEye(side) {
     var eg = new THREE.Group();
-    eg.position.set(side * 0.088, H(1.402), 0.104);
-    eg.rotation.y = side * 0.16;
+    eg.position.set(side * 0.085, H(1.405), 0.118);
+    eg.rotation.y = side * 0.18;
     headG.add(eg);
-    var rim = addMesh(eg, new THREE.TorusGeometry(0.059, 0.01, 12, 36), M.inner);
-    rim.castShadow = false;
-    var vcol = [];
-    for (var i = 0; i < rim.geometry.attributes.position.count; i++) vcol.push(1, 1, 1);
-    rim.geometry.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
-    var ball = blob(eg, 0, 0, 0.01, 0.062, 0.062, 0.034, M.eye, null, 26);
+    var ball = addMesh(eg, sculpt("eyeBall", function (x, y, z) {
+      return sdEll(x, y, z, 0, 0, 0, 0.056, 0.056, 0.034);
+    }, [-0.08, -0.08, -0.06], [0.08, 0.08, 0.06], 0.012), M.eye);
     ball.castShadow = false;
-    var core = addMesh(eg, new THREE.CircleGeometry(0.032, 26),
+    var core = addMesh(eg, new THREE.CircleGeometry(0.030, 26),
       new THREE.MeshBasicMaterial({ color: 0xfff8e2 }));
-    core.position.set(0, 0.005, 0.045); core.castShadow = false;
-    /* 眉羽脊 */
-    featherScale(eg, side * 0.01, 0.072, 0.012, 0.052, 0.028,
-      -0.5, side * 0.2, side * -0.35, M.feather);
+    core.position.set(0, 0.004, 0.036); core.castShadow = false;
+    var vcol = [];
+    for (var i = 0; i < core.geometry.attributes.position.count; i++) vcol.push(1, 1, 1);
+    core.geometry.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
     return eg;
   }
   var eyeL = makeEye(1), eyeR = makeEye(-1);
@@ -14629,199 +14487,115 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     sp.position.set(0, 0, 0.055); eg.add(sp); return sp;
   }
   var eyeGlowL = eyeGlow(eyeL), eyeGlowR = eyeGlow(eyeR);
-  /* 烏鴉喙：深基、脊隆、尖端下勾 */
+  /* 喙：沿彎曲脊線的錐形雕塑，上下喙分開 */
   var beakG = new THREE.Group(); headG.add(beakG);
-  function beakRings(sections, yBase, zBase) {
-    return sections.map(function (s) {
-      var pts = [], n = 30;
-      for (var i = 0; i < n; i++) {
-        var a = i / n * Math.PI * 2, sn = Math.sin(a), cs = Math.cos(a);
-        var ry = cs >= 0 ? s.ryTop : s.ryBot;
-        var ridge = cs > 0.82 ? (cs - 0.82) * 0.05 : 0;
-        pts.push(V(Math.sign(sn) * Math.pow(Math.abs(sn), 0.78) * s.rx,
-          H(s.y) - yBase + Math.sign(cs) * Math.pow(Math.abs(cs), 0.88) * ry + ridge,
-          s.z - zBase));
+  function beakSDF(upper) {
+    return function (x, y, z) {
+      x = x * 0.80; /* 喙基寬、三角感 */
+      var yy = (y - 1.30) * 1.30 + 1.30; /* 垂直壓扁 */
+      var d;
+      if (upper) {
+        d = sdCap(x, yy, z, 0, 1.355, -0.01, 0, 1.342, 0.10, 0.090, 0.068);
+        d = smin(d, sdCap(x, yy, z, 0, 1.342, 0.10, 0, 1.310, 0.195, 0.068, 0.040), 0.03);
+        d = smin(d, sdCap(x, yy, z, 0, 1.310, 0.195, 0, 1.262, 0.265, 0.040, 0.011), 0.025);
+        d = smin(d, sdEll(x, yy, z, 0, 1.375, 0.03, 0.055, 0.045, 0.075), 0.03); /* 喙脊 */
+      } else {
+        d = sdCap(x, yy, z, 0, 1.292, 0.0, 0, 1.278, 0.11, 0.064, 0.044);
+        d = smin(d, sdCap(x, yy, z, 0, 1.278, 0.11, 0, 1.250, 0.215, 0.044, 0.013), 0.025);
       }
-      return pts;
-    });
+      return d * 0.85;
+    };
   }
-  loft(beakG, beakRings([
-    { z: -0.015, y: 1.348, rx: 0.102, ryTop: 0.072, ryBot: 0.044 },
-    { z: 0.04, y: 1.342, rx: 0.094, ryTop: 0.068, ryBot: 0.042 },
-    { z: 0.09, y: 1.33, rx: 0.075, ryTop: 0.058, ryBot: 0.035 },
-    { z: 0.135, y: 1.314, rx: 0.058, ryTop: 0.048, ryBot: 0.029 },
-    { z: 0.172, y: 1.296, rx: 0.04, ryTop: 0.037, ryBot: 0.022 },
-    { z: 0.198, y: 1.276, rx: 0.021, ryTop: 0.025, ryBot: 0.014 },
-    { z: 0.212, y: 1.258, rx: 0.008, ryTop: 0.012, ryBot: 0.008 }
-  ], 0, 0), M.beak, true, true, function (r) {
-    var d = 0.92 + r * 0.035; return [d, d * 0.99, d * 0.96];
-  });
-  /* 鼻孔縫（喙基兩側）+ 嘴線 */
-  [-1, 1].forEach(function (sd) {
-    tube(beakG, [V(sd * 0.052, H(1.378), 0.028), V(sd * 0.05, H(1.37), 0.075),
-      V(sd * 0.044, H(1.362), 0.115)],
-      function () { return 0.005; }, M.inner, 8, true);
-    tube(beakG, [V(sd * 0.072, H(1.304), 0.08), V(sd * 0.06, H(1.298), 0.13),
-      V(sd * 0.047, H(1.29), 0.175), V(sd * 0.02, H(1.272), 0.23)],
-      function () { return 0.0038; }, M.inner, 8, true);
-    /* 喙基鬃羽 */
-    for (var bi = 0; bi < 3; bi++) {
-      featherScale(beakG, sd * (0.062 + bi * 0.014), H(1.372 - bi * 0.012),
-        0.012 + bi * 0.008, 0.016, 0.04, 1.15, sd * 0.5, sd * 0.4, M.feather);
-    }
-  });
+  var beakMesh = addMesh(beakG, sculpt("beakUp", beakSDF(true),
+    [-0.13, 1.18, -0.08], [0.13, 1.46, 0.30], 0.018,
+    function (x, y, z) { return 0.90 + 0.10 * clamp(z / 0.22, 0, 1); }), M.beak);
+  beakMesh.position.y = H(0);
   var lowerBeakG = new THREE.Group();
   lowerBeakG.position.set(0, H(1.29), 0.025); beakG.add(lowerBeakG);
-  loft(lowerBeakG, beakRings([
-    { z: -0.005, y: 1.284, rx: 0.075, ryTop: 0.016, ryBot: 0.035 },
-    { z: 0.045, y: 1.278, rx: 0.068, ryTop: 0.014, ryBot: 0.031 },
-    { z: 0.095, y: 1.268, rx: 0.054, ryTop: 0.012, ryBot: 0.025 },
-    { z: 0.14, y: 1.258, rx: 0.038, ryTop: 0.009, ryBot: 0.018 },
-    { z: 0.175, y: 1.25, rx: 0.019, ryTop: 0.006, ryBot: 0.011 },
-    { z: 0.192, y: 1.246, rx: 0.006, ryTop: 0.004, ryBot: 0.005 }
-  ], H(1.29), 0.025), M.beakLow, true, true);
-
-  /* ================= 連帽：低圓帽身包頭 ================= */
-  var hoodProfile = [
-    [1.695, 0.018, 0.04, -0.06, 0.00, 0],
-    [1.665, 0.062, 0.10, -0.052, 0.00, 0],
-    [1.615, 0.125, 0.165, -0.04, 0.10, 0],
-    [1.56, 0.178, 0.22, -0.028, 0.42, 0],
-    [1.50, 0.22, 0.25, -0.02, 0.72, 0],
-    [1.44, 0.25, 0.27, -0.02, 1.02, 0],
-    [1.38, 0.27, 0.284, -0.022, 1.18, 0],
-    [1.32, 0.284, 0.292, -0.022, 1.38, 0.1],
-    [1.26, 0.292, 0.296, -0.018, 1.5, 0.42],
-    [1.20, 0.286, 0.294, -0.014, 1.55, 0.8],
-    [1.145, 0.27, 0.29, -0.01, 1.57, 1]
-  ];
-  function hoodRings(scale, yOff, inner) {
-    var rings = [], per = 3;
-    function cr(p0, p1, p2, p3, t) {
-      var t2 = t * t, t3 = t2 * t;
-      return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2
-        + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
-    }
-    for (var i = 0; i < hoodProfile.length - 1; i++) {
-      var steps = i === hoodProfile.length - 2 ? per + 1 : per;
-      for (var sIdx = 0; sIdx < steps; sIdx++) {
-        var t = sIdx / per, pr = [];
-        for (var k = 0; k < 6; k++) {
-          pr.push(cr(hoodProfile[Math.max(0, i - 1)][k], hoodProfile[i][k],
-            hoodProfile[i + 1][k],
-            hoodProfile[Math.min(hoodProfile.length - 1, i + 2)][k], t));
-        }
-        var pts = [], n = 38, open = Math.max(0, pr[4]);
-        for (var j = 0; j < n; j++) {
-          var a = open + (Math.PI * 2 - open * 2) * (j / (n - 1));
-          var s = Math.sin(a), c = Math.cos(a), p = 0.76;
-          var fold = 1 + 0.009 * Math.sin(a * 7 + pr[0] * 8)
-            + 0.006 * Math.sin(a * 3 - pr[0] * 5);
-          var x = Math.sign(s) * Math.pow(Math.abs(s), p) * pr[1] * scale * fold;
-          var z = pr[3] + Math.sign(c) * Math.pow(Math.abs(c), p) * pr[2] * scale * fold;
-          var dEdge = Math.min(a - open, Math.PI * 2 - open - a);
-          var dBack = Math.abs(a - Math.PI);
-          var drop = pr[5] * (0.045 + 0.075 * Math.exp(-Math.pow(dEdge / 0.5, 2))
-            + 0.085 * Math.exp(-Math.pow(dBack / 0.9, 2)));
-          pts.push(V(x, H(pr[0] - drop) + yOff, z));
-        }
-        rings.push(pts);
-      }
-    }
-    return rings;
-  }
-  var hood = new THREE.Group(); headG.add(hood);
-  var hoodOuter = loft(hood, hoodRings(1, 0), M.hood, false, false,
-    function (r, i, v) {
-      var absY = v.y + 1.08;
-      var d = 0.8 + 0.2 * clamp((absY - 1.1) / 0.52, 0, 1);
-      return [d, d * 0.99, d * 0.97];
-    });
-  var hoodInner = loft(hood, hoodRings(0.925, -0.005, true), M.hoodIn, false, false);
-  hoodOuter.castShadow = false; hoodOuter.receiveShadow = false;
-  hoodInner.castShadow = false; hoodInner.receiveShadow = false;
-  blob(hood, 0, H(1.645), -0.058, 0.045, 0.045, 0.09, M.hood, function (v) {
-    if (v.y > 0.35) { v.x *= 1 - (v.y - 0.35) * 0.85; v.z *= 1 - (v.y - 0.35) * 0.5; }
-    return v;
-  }, 24);
-  /* 開口捲邊（厚布邊） */
-  var hoodEdgePts = (function () {
-    var rings = hoodRings(1, 0), pts = [];
-    for (var r = rings.length - 1; r >= 9; r--) pts.push(rings[r][0].clone());
-    for (var r2 = 10; r2 < rings.length; r2++) pts.push(rings[r2][rings[r2].length - 1].clone());
-    return pts;
-  })();
-  tube(hood, hoodEdgePts, function (t) {
-    return 0.0095 + 0.003 * Math.sin(t * Math.PI);
-  }, M.hoodEdge, 12, false);
-  /* 帽頂中央縫 + 兩側縫 */
-  tube(hood, [V(0, H(1.60), 0.10), V(0, H(1.665), 0.0), V(0, H(1.675), -0.075),
-    V(0, H(1.625), -0.16), V(0, H(1.54), -0.25), V(0, H(1.43), -0.295),
-    V(0, H(1.33), -0.31), V(0, H(1.24), -0.305), V(0, H(1.16), -0.29)],
-    function () { return 0.0055; }, M.hoodDark, 8, false);
+  var lowerBeak = addMesh(lowerBeakG, sculpt("beakLow", beakSDF(false),
+    [-0.11, 1.18, -0.06], [0.11, 1.38, 0.26], 0.013), M.beakLow);
+  lowerBeak.position.set(0, H(0) - H(1.29), -0.025);
+  /* 嘴線 */
   [-1, 1].forEach(function (sd) {
-    tube(hood, [V(sd * 0.055, H(1.60), -0.055), V(sd * 0.15, H(1.52), -0.01),
-      V(sd * 0.238, H(1.415), -0.025), V(sd * 0.282, H(1.31), -0.02),
-      V(sd * 0.278, H(1.215), -0.015)],
-      function () { return 0.005; }, M.hoodDark, 8, false);
+    tube(beakG, [V(sd * 0.066, H(1.302), 0.07), V(sd * 0.054, H(1.296), 0.13),
+      V(sd * 0.038, H(1.284), 0.185), V(sd * 0.016, H(1.268), 0.228)],
+      function () { return 0.0036; }, M.inner, 8, false);
   });
 
-  /* ================= 手電筒（右手握持） ================= */
+  /* ---------- 連帽：尖頂殼雕塑，淚滴開口 + 米白滾邊 ---------- */
+  var hood = new THREE.Group(); headG.add(hood);
+  function hoodSDF(x, y, z) {
+    var d = sdEll(x, y, z, 0, 1.375, -0.035, 0.248, 0.270, 0.244);
+    d = smin(d, sdCap(x, y, z, 0, 1.46, -0.055, 0, 1.648, -0.115, 0.165, 0.030), 0.085);
+    d = smin(d, sdEll(x, y, z, 0.175, 1.235, -0.02, 0.105, 0.175, 0.165), 0.06);
+    d = smin(d, sdEll(x, y, z, -0.175, 1.235, -0.02, 0.105, 0.175, 0.165), 0.06);
+    d = smin(d, sdEll(x, y, z, 0, 1.20, -0.13, 0.20, 0.16, 0.12), 0.06); /* 後垂 */
+    /* 布褶：側面與後面柔和波紋 */
+    var ang = Math.atan2(z + 0.03, x);
+    d -= 0.007 * (0.5 + 0.5 * Math.cos(ang * 7 + 0.8)) *
+      clamp((1.48 - y) / 0.35, 0, 1) * clamp((Math.abs(x) - 0.08) / 0.12, 0, 1);
+    /* 內腔 + 臉部開口（淚滴：上寬下收） */
+    d = smax(d, -sdEll(x, y, z, 0, 1.365, -0.02, 0.192, 0.232, 0.198), 0.022);
+    var open = sdEll(x, y, z, 0, 1.372, 0.105, 0.176, 0.192, 0.168);
+    open = smin(open, sdEll(x, y, z, 0, 1.228, 0.10, 0.128, 0.112, 0.14), 0.05);
+    d = smax(d, -open, 0.020);
+    /* 下緣：兩側垂低、前面收進圍巾 */
+    var bottomY = 1.115 - 0.045 * clamp(Math.abs(x) / 0.24, 0, 1) +
+      0.03 * clamp(z / 0.2, 0, 1);
+    d = smax(d, bottomY - y, 0.030);
+    return d;
+  }
+  var hoodMesh = addMesh(hood, sculpt("hood", hoodSDF,
+    [-0.31, 1.04, -0.34], [0.31, 1.73, 0.28], 0.0185,
+    function (x, y, z, nx, ny, nz) {
+      var s = 0.88 + 0.12 * clamp((y - 1.1) / 0.55, 0, 1);
+      if (nz < -0.4) s *= 0.94;
+      return s;
+    }), M.hood);
+  hoodMesh.position.y = H(0);
+  /* 開口滾邊：沿淚滴邊緣的圓管 */
+  (function () {
+    var pts = [], n = 26;
+    for (var i = 0; i < n; i++) {
+      var a = i / n * Math.PI * 2;
+      var ca = Math.cos(a), sa = Math.sin(a);
+      var rx = 0.184 * (sa < 0 ? 1 + sa * 0.20 : 1);
+      var px = ca * rx;
+      var py = 1.355 + sa * 0.215;
+      var pz = 0.172 - Math.abs(ca) * 0.058 - Math.max(0, sa) * 0.030 +
+        Math.max(0, -sa) * 0.006;
+      pts.push(V(px, H(py), pz));
+    }
+    tube(hood, pts, function () { return 0.0125; }, M.hoodEdge, 10, true);
+  })();
+
+  /* ---------- 手電筒（右手）+ 燈光（不新增燈數，與舊版相同） ---------- */
   var aimG = new THREE.Group();
   aimG.position.set(-0.06, -0.05, 0.075); armR.wrist.add(aimG);
   var torch = new THREE.Group(); aimG.add(torch);
-  function torchCyl(z, r1, r2, len, material) {
-    var geo = new THREE.CylinderGeometry(r1, r2, len, 28);
-    var vcol = [];
-    for (var i = 0; i < geo.attributes.position.count; i++) vcol.push(1, 1, 1);
-    geo.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
-    var m = addMesh(torch, geo, material);
-    m.position.z = z; m.rotation.x = Math.PI / 2; return m;
-  }
-  torchCyl(-0.06, 0.041, 0.045, 0.20, M.torchMetal);
-  torchCyl(-0.165, 0.048, 0.048, 0.035, M.torchDark);
-  [-0.13, -0.09, -0.05, -0.01].forEach(function (rz) {
-    var ringM = addMesh(torch, new THREE.TorusGeometry(0.0455, 0.0055, 10, 30), M.torchDark);
-    ringM.position.z = rz;
-    var vcol = [];
-    for (var i = 0; i < ringM.geometry.attributes.position.count; i++) vcol.push(1, 1, 1);
-    ringM.geometry.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
-  });
-  torchCyl(0.045, 0.052, 0.047, 0.035, M.torchDark);
-  torchCyl(0.10, 0.06, 0.047, 0.08, M.torchMetal);
-  var lensMat = new THREE.MeshStandardMaterial({
-    color: col(0xd9c49c), roughness: 0.4, metalness: 0,
-    emissive: col(0xffdf9a), emissiveIntensity: 0.65 });
-  var lens = torchCyl(0.143, 0.05, 0.05, 0.014, lensMat);
-  lens.castShadow = false;
-  var lensRim = addMesh(torch, new THREE.TorusGeometry(0.056, 0.01, 12, 32), M.torchDark);
-  lensRim.position.z = 0.144;
+  var lens;
   (function () {
-    var vcol = [];
-    for (var i = 0; i < lensRim.geometry.attributes.position.count; i++) vcol.push(1, 1, 1);
-    lensRim.geometry.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
-  })();
-  /* 握筒手：掌包覆 + 四指繞筒 + 拇指 */
-  (function () {
-    blob(aimG, 0.03, 0.04, -0.06, 0.058, 0.052, 0.09, M.glove, function (v) {
-      if (v.y < -0.3) v.y = -0.3 + (v.y + 0.3) * 0.55;
-      return v;
-    }, 22);
-    blob(aimG, 0.047, 0.047, -0.15, 0.05, 0.048, 0.046, M.glove, null, 20);
-    [0.008, -0.037, -0.082, -0.124].forEach(function (fz) {
-      var pts = [], angs = [-34, 6, 50, 94, 138, 182, 224];
-      angs.forEach(function (deg) {
-        var a = deg * Math.PI / 180, rr = 0.056 - (deg > 200 ? 0.005 : 0);
-        pts.push(V(Math.cos(a) * rr, Math.sin(a) * rr, fz));
-      });
-      tube(aimG, pts, function (t) { return 0.0185 - t * 0.005; }, M.glove, 12, true);
+    var body = addMesh(torch, sculpt("torch", function (x, y, z) {
+      var d = sdCap(x, y, z, 0, 0, -0.055, 0, 0, 0.075, 0.030, 0.032);
+      d = smin(d, sdCap(x, y, z, 0, 0, 0.075, 0, 0, 0.125, 0.040, 0.044), 0.015);
+      d = smin(d, sdEll(x, y, z, 0, 0, -0.062, 0.028, 0.028, 0.018), 0.012);
+      return d;
+    }, [-0.07, -0.07, -0.11], [0.07, 0.07, 0.17], 0.011), M.torchMetal);
+    body.castShadow = false;
+    [-0.03, 0.005, 0.04].forEach(function (zz) {
+      tube(torch, [V(0.032, 0, zz), V(0, 0.032, zz), V(-0.032, 0, zz),
+        V(0, -0.032, zz)], function () { return 0.004; }, M.torchDark, 8, true);
     });
-    tube(aimG, [V(0.062, -0.014, 0.012), V(0.05, 0.03, 0.048),
-      V(0.027, 0.055, 0.078), V(0.004, 0.06, 0.106)],
-      function (t) { return 0.017 - t * 0.0045; }, M.glove, 12, true);
+    lens = addMesh(torch, new THREE.CircleGeometry(0.036, 24),
+      new THREE.MeshStandardMaterial({ color: col(0xfff2cf), roughness: 0.25,
+        emissive: col(0xffdf9a), emissiveIntensity: 0.05, vertexColors: true }));
+    lens.position.set(0, 0, 0.128); lens.castShadow = false;
+    var vcol = [];
+    for (var i = 0; i < lens.geometry.attributes.position.count; i++) vcol.push(1, 1, 1);
+    lens.geometry.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
   })();
   var lensGlow = env.glowSprite(0xffdf9a, 0.13, 0.30);
-  lensGlow.position.set(0, 0, 0.21); torch.add(lensGlow);
+  lensGlow.position.set(0, 0, 0.16); torch.add(lensGlow);
   var spot = new THREE.SpotLight(0xffd9a0, 2.4, 20, 0.46, 0.55, 1.05);
   spot.position.set(0, 0, 0.15); aimG.add(spot);
   spot.target.position.set(0, 0, 12); aimG.add(spot.target);
