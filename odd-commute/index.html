@@ -15296,7 +15296,8 @@ function wheelHide(execute){
  btn.addEventListener("pointercancel",function(e){end(e,true);});
 })();
 bindTouchBtn("btnRun",function(){
- G.runToggle=!G.runToggle;$("btnRun").classList.toggle("on",G.runToggle);});
+ G.runToggle=!G.runToggle;if(G.runToggle)G.runExhausted=false;
+ $("btnRun").classList.toggle("on",G.runToggle);});
 bindTouchBtn("btnCrouch",function(){
  G.crouch=!G.crouch;$("btnCrouch").classList.toggle("on",G.crouch);});
 
@@ -15534,7 +15535,8 @@ function updatePlayer(dt){
     if(G.battery<=0){G.lightOn=false;$("btnLight").classList.remove("on");}}
    return;}
  }
- var wantRun=(keys["shift"]||G.runToggle)&&iz>0.15&&!G.crouch&&!G.aim;
+ if(G.runExhausted&&!keys["shift"])G.runExhausted=false;
+ var wantRun=(keys["shift"]||G.runToggle)&&!G.runExhausted&&iz>0.15&&!G.crouch&&!G.aim;
  var slow=keys["alt"];
  player.heavy=lerp(player.heavy,0,dt*3);
  var speed=2.65;
@@ -15567,8 +15569,11 @@ function updatePlayer(dt){
  }else if(G.aim){
   G.yaw=angLerp(G.yaw,Math.atan2(cf.x,cf.z),Math.min(1,dt*14));
  }
- if(wantRun&&moving)G.stamina=Math.max(0,G.stamina-dt*(13-S.up.boots*2));
- else G.stamina=Math.min(100,G.stamina+dt*(G.crouch?16:11));
+ if(wantRun&&moving&&G.stamina>1){
+  G.stamina=Math.max(0,G.stamina-dt*(13-S.up.boots*2));
+  if(G.stamina<=0){G.runExhausted=true;G.runToggle=false;
+   $("btnRun").classList.remove("on");}
+ }else G.stamina=Math.min(100,G.stamina+dt*(G.crouch?16:11));
  G.noiseLevel=Math.max(0,G.noiseLevel-dt*0.25);
  /* 樓層高度：樓梯斜坡平滑升降，墜落快速落下 */
  if(G.zone==="expedition"&&typeof LVL!=="undefined"&&LVL.built&&
