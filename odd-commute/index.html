@@ -4800,6 +4800,8 @@ function buildCompactStation(){
   {zone:Z,intensity:1.05,range:17,rodTop:7.28});});
  makeLamp(g,-15.5,-6.2,{zone:Z,intensity:0.85,range:15});
  makeLamp(g,15.5,-6.2,{zone:Z,intensity:0.85,range:15});
+ /* 月台長椅：面向軌道（-Z），避開車門缺口與紅毯動線，可坐 */
+ makeBench(g,-6,-8.6,Math.PI,Z);makeBench(g,12.5,-8.6,Math.PI,Z);
  /* 月台開放邊緣全圍維多利亞鐵柵欄：大廳兩翼南緣（柵欄一端埋進
     大廳側牆）、月台兩端、軌道側邊緣（車門處留登車缺口，缺口
     對齊三節車廂門 -0.1/8.65/17.4）。轉角共用柱不重疊。 */
