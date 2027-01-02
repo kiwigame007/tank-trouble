@@ -17720,7 +17720,8 @@ var NET={client:null,code:null,host:false,
  id:"p"+Math.random().toString(36).slice(2,9),
  stateT:0,pingT:0,latency:null,seenSeq:{},joinTimer:null,gotHost:false};
 var BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt",
- "wss://test.mosquitto.org:8081/mqtt","wss://mqtt.eclipseprojects.io:443/mqtt"];
+ "wss://test.mosquitto.org:8081/mqtt","wss://mqtt.eclipseprojects.io:443/mqtt",
+ "wss://broker-cn.emqx.io:8084/mqtt"];
 function netTopic(){return "oddcommute/v3/room/"+NET.code}
 var NET_RELIABLE={hello:1,full:1,snapshot:1,depart:1,levelSel:1,doorReq:1,
  door:1,trainDoorReq:1,trainDoor:1,teamStartReq:1,teamStart:1,rescue:1,
@@ -17768,38 +17769,69 @@ function netConnect(code,isHost,onReady,onFail){
  /* 房號尾數 1-4 = 房主所在中繼編號：客人只連該中繼，
     不再各自逐一試中繼而分流到不同中繼、永遠遇不到。
     舊版 5 碼房號（無尾數）維持逐一嘗試的舊連法。 */
- var relayIdx=(!isHost&&code.length===6&&code[5]>="1"&&code[5]<="4")
+ /* 房號尾數 1-5 = 房主所在中繼編號：客人只連該中繼。
+    房主（與舊 5 碼客人）平行競速全部中繼，第一個連上者勝、
+    其餘立刻關閉，尾數標勝者編號——逐一試每個等 10 秒在
+    中繼被擋時必然逾時。初連關閉自動重連，避免重連干擾競速。 */
+ var relayIdx=(!isHost&&code.length===6&&code[5]>="1"&&code[5]<="5")
   ?(+code[5]-1):-1;
- var order=relayIdx>=0?[relayIdx,relayIdx,relayIdx]:[0,1,2,3];
- var tried=0,done=false,curIdx=order[0];
- function attempt(){
-  curIdx=order[tried];var url=BROKERS[curIdx];tried++;
-  var client;
-  try{client=mqtt.connect(url,{clientId:"odd3-"+NET.id+"-"+Math.random().toString(36).slice(2,6),
-   clean:true,reconnectPeriod:2500,connectTimeout:9000,keepalive:30});}
-  catch(e){if(tried<order.length)setTimeout(attempt,600);else onFail("無法連上中繼伺服器");return;}
-  NET.client=client;
-  var failTimer=setTimeout(function(){
-   if(!done&&tried<order.length){try{client.end(true)}catch(e){}attempt();}
-   else if(!done)onFail("連線逾時，請重試或檢查網路");
-  },10000);
-  client.on("connect",function(){
-   /* 房主連上哪個中繼，房號尾數就標哪個；訂閱主題用完整房號，
-      客人輸入完整房號即連同一中繼、同一主題 */
-   if(isHost)NET.code=code+(curIdx+1);
-   client.subscribe(netTopic(),{qos:1},function(err){
-    if(err){clearTimeout(failTimer);try{client.end(true)}catch(e){}
-     if(tried<order.length)attempt();else onFail("加入房間失敗");return;}
-    clearTimeout(failTimer);
-    if(!done){done=true;onReady();}
-    netSend({t:"hello"});netSendState(true);
-   });});
-  client.on("message",function(topic,payload){netOnMessage(payload);});
-  client.on("error",function(){});
-  client.on("offline",function(){updatePartyUI("連線中斷，自動重連中…");});
-  client.on("reconnect",function(){updatePartyUI("重新連線中…");});
+ var done=false,won=false,failed=false,clients=[],raceTimer=null;
+ function endClient(c){try{c.end(true)}catch(e){}}
+ function finishFail(msg){
+  if(done||failed)return;failed=true;
+  if(raceTimer)clearTimeout(raceTimer);
+  clients.forEach(endClient);clients=[];
+  onFail(msg);
  }
- attempt();
+ function win(client,idx){
+  if(won||failed){endClient(client);return;}
+  won=true;
+  if(raceTimer)clearTimeout(raceTimer);
+  clients.forEach(function(c){if(c!==client)endClient(c)});
+  clients=[client];NET.client=client;
+  if(isHost)NET.code=code+(idx+1);else NET.code=code;
+  try{client.options.reconnectPeriod=2500;}catch(e){}
+  client.subscribe(netTopic(),{qos:1},function(err){
+   if(err){won=false;finishFail("加入房間失敗");return;}
+   done=true;onReady();
+   netSend({t:"hello"});netSendState(true);
+  });
+ }
+ function race(indices,retriesLeft){
+  var alive=indices.length;
+  raceTimer=setTimeout(function(){
+   if(done||failed)return;
+   if(retriesLeft>0){clients.forEach(endClient);clients=[];race(indices,retriesLeft-1);}
+   else finishFail("連線逾時，請重試或檢查網路");
+  },relayIdx>=0?7000:12000);
+  indices.forEach(function(idx){
+   var client;
+   try{client=mqtt.connect(BROKERS[idx],
+    {clientId:"odd3-"+NET.id+"-"+Math.random().toString(36).slice(2,6),
+     clean:true,reconnectPeriod:0,connectTimeout:8000,keepalive:30});}
+   catch(e){if(--alive<=0&&!done){clearTimeout(raceTimer);
+     if(retriesLeft>0)race(indices,retriesLeft-1);
+     else finishFail("無法連上中繼伺服器");}return;}
+   clients.push(client);
+   var dead=false;
+   function markDead(){
+    if(dead||won||failed)return;dead=true;endClient(client);
+    if(--alive<=0){clearTimeout(raceTimer);
+     if(retriesLeft>0){clients=[];setTimeout(function(){race(indices,retriesLeft-1)},600);}
+     else finishFail("連線逾時，請重試或檢查網路");}
+   }
+   client.on("connect",function(){win(client,idx);});
+   client.on("error",markDead);
+   client.on("close",function(){if(!won)markDead();});
+   client.on("message",function(topic,payload){netOnMessage(payload);});
+   client.on("offline",function(){
+    if(done&&NET.client===client)updatePartyUI("連線中斷，自動重連中…");});
+   client.on("reconnect",function(){
+    if(done&&NET.client===client)updatePartyUI("重新連線中…");});
+  });
+ }
+ if(relayIdx>=0)race([relayIdx],2);
+ else race(BROKERS.map(function(_,i){return i}),0);
 }
 function netLeave(silent){
  netSend({t:"bye"});
