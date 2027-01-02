@@ -705,7 +705,7 @@ _crashWrite();
    組隊頁不能買衣服，只能換自己已有的。 */
 var OUTFITS=[
  /* ---- 素色款（免費） ---- */
- {name:"灰褐",price:0,coat:0x4a443e,hood:0x575046,scarf:0x4f4438,pants:0x2f2a26,pack:0x483c30,beak:0x9a8468,trim:0x55442f},
+ {name:"灰褐",price:0,coat:0x6d6354,hood:0x776c5b,scarf:0x54473a,pants:0x332c26,pack:0x504234,beak:0x9a8468,trim:0x6b543c},
  {name:"炭黑",price:0,coat:0x35322f,hood:0x3d3a37,scarf:0x2c2a27,pants:0x242220,pack:0x322c26,beak:0x8f7d62,trim:0x4e4438},
  {name:"陶土",price:0,coat:0x554336,hood:0x5f4b3a,scarf:0x48382a,pants:0x372c21,pack:0x4e3d2c,beak:0xa08a6a,trim:0x6b543c},
  {name:"暗綠",price:0,coat:0x3f453a,hood:0x484f41,scarf:0x31362c,pants:0x2a3027,pack:0x3c4032,beak:0x978468,trim:0x5c624e},
@@ -13850,6 +13850,15 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     torchMetal: matte(0x35302a, 0.88), torchDark: matte(0x211d19, 0.9)
   };
   M.beak.flatShading = false; M.beakLow.flatShading = false;
+  /* 下襬暖鏽色：素色款向鏽橘混色（參考圖下半身暖棕），花紋款少混保留花紋身份 */
+  function mixHex(a, b, t) {
+    var r = Math.round(((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t);
+    var gg = Math.round(((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t);
+    var bb = Math.round((a & 255) * (1 - t) + (b & 255) * t);
+    return (r << 16) | (gg << 8) | bb;
+  }
+  M.coatLow = cloth(mixHex(outfit.coat, 0xb26c36, outfit.pattern ? 0.22 : 0.72));
+  M.strapLight = cloth(0x9a7d55);
   M.hoodDark = cloth(zn.hoodDark);
 
   function addMesh(parent, geo, material) {
@@ -14117,39 +14126,49 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
   function hemY(a) {
     var d1 = Math.atan2(Math.sin(a - 0.42), Math.cos(a - 0.42));
     var d2 = Math.atan2(Math.sin(a + 0.42), Math.cos(a + 0.42));
-    return -0.055 * Math.exp(-d1 * d1 / 0.09) - 0.055 * Math.exp(-d2 * d2 / 0.09)
+    return -0.032 * Math.exp(-d1 * d1 / 0.09) - 0.032 * Math.exp(-d2 * d2 / 0.09)
       + 0.045 * Math.pow(Math.abs(Math.sin(a)), 4);
   }
   function shoulderY(drop) {
     return function (a) { return -drop * Math.pow(Math.abs(Math.sin(a)), 3); };
   }
   var coatGroup = new THREE.Group(); torso.add(coatGroup);
+  /* 上身：灰褐連帽外套，腰身收窄 */
   loft(coatGroup, [
-    ring(0, T(0.425), -0.005, 0.342, 0.236, 34, { p: 0.8, fold: 0.02, foldN: 11, foldPhase: 0.4, yFn: hemY }),
-    ring(0, T(0.50), -0.005, 0.336, 0.232, 34, { p: 0.8, fold: 0.018, foldN: 11, foldPhase: 0.4 }),
-    ring(0, T(0.60), -0.002, 0.322, 0.226, 34, { p: 0.82, fold: 0.015, foldN: 11, foldPhase: 0.4 }),
-    ring(0, T(0.71), 0, 0.308, 0.22, 34, { p: 0.84, fold: 0.011, foldN: 11, foldPhase: 0.4 }),
-    ring(0, T(0.82), 0, 0.296, 0.214, 34, { p: 0.85, fold: 0.008, foldN: 11, foldPhase: 0.4 }),
-    ring(0, T(0.91), 0, 0.29, 0.21, 34, { p: 0.86, yFn: shoulderY(0.06) }),
-    ring(0, T(0.98), -0.005, 0.272, 0.202, 34, { p: 0.87, yFn: shoulderY(0.10) }),
-    ring(0, T(1.03), -0.01, 0.218, 0.178, 34, { p: 0.88, yFn: shoulderY(0.05) })
+    ring(0, T(0.68), -0.002, 0.312, 0.224, 34, { p: 0.82, fold: 0.014, foldN: 11, foldPhase: 0.4 }),
+    ring(0, T(0.76), 0, 0.302, 0.218, 34, { p: 0.84, fold: 0.011, foldN: 11, foldPhase: 0.4 }),
+    ring(0, T(0.85), 0, 0.296, 0.214, 34, { p: 0.85, fold: 0.008, foldN: 11, foldPhase: 0.4 }),
+    ring(0, T(0.92), 0, 0.292, 0.212, 34, { p: 0.86, yFn: shoulderY(0.06) }),
+    ring(0, T(0.98), -0.005, 0.274, 0.204, 34, { p: 0.87, yFn: shoulderY(0.10) }),
+    ring(0, T(1.03), -0.01, 0.22, 0.18, 34, { p: 0.88, yFn: shoulderY(0.05) })
   ], M.coat, true, true);
-  band(coatGroup, 0, T(0.44), -0.005, 0.347, 0.24, 0.034, M.coatDark, 0.8); /* 下襬捲邊 */
-  band(coatGroup, 0, T(0.468), -0.005, 0.343, 0.238, 0.013, M.hoodEdge, 0.8); /* 下襬明線滾邊 */
+  /* 下襬：寬幅外張裙襬垂到膝上（參考圖比例），暖鏽色、深褶 */
+  loft(coatGroup, [
+    ring(0, T(0.315), -0.005, 0.392, 0.272, 38, { p: 0.78, fold: 0.018, foldN: 13, foldPhase: 0.4, yFn: hemY }),
+    ring(0, T(0.40), -0.005, 0.372, 0.26, 38, { p: 0.79, fold: 0.016, foldN: 13, foldPhase: 0.4 }),
+    ring(0, T(0.50), -0.004, 0.348, 0.246, 38, { p: 0.8, fold: 0.023, foldN: 13, foldPhase: 0.4 }),
+    ring(0, T(0.60), -0.002, 0.328, 0.234, 38, { p: 0.81, fold: 0.018, foldN: 13, foldPhase: 0.4 }),
+    ring(0, T(0.70), 0, 0.314, 0.226, 38, { p: 0.82, fold: 0.014, foldN: 13, foldPhase: 0.4 }),
+    ring(0, T(0.78), 0, 0.304, 0.22, 38, { p: 0.83, fold: 0.01, foldN: 13, foldPhase: 0.4 })
+  ], M.coatLow, true, false);
+  /* 腰帶：上身與裙襬交界一圈淺棕帶，壓出比例分界 */
+  band(coatGroup, 0, T(0.735), -0.001, 0.316, 0.23, 0.045, M.strapLight, 0.81);
+  band(coatGroup, 0, T(0.33), -0.005, 0.396, 0.276, 0.036, M.coatDark, 0.78); /* 下襬捲邊 */
+  band(coatGroup, 0, T(0.362), -0.005, 0.39, 0.27, 0.013, M.hoodEdge, 0.78); /* 下襬明線滾邊 */
   /* 下襬內層：捲邊下再露一層深色內襯，層次分明 */
   loft(coatGroup, [
-    ring(0, T(0.398), -0.005, 0.33, 0.228, 34, { p: 0.8, fold: 0.016, foldN: 11, foldPhase: 0.9, yFn: hemY }),
-    ring(0, T(0.445), -0.005, 0.338, 0.233, 34, { p: 0.8, fold: 0.014, foldN: 11, foldPhase: 0.9 })
+    ring(0, T(0.288), -0.005, 0.378, 0.262, 38, { p: 0.78, fold: 0.014, foldN: 13, foldPhase: 0.9, yFn: hemY }),
+    ring(0, T(0.335), -0.005, 0.388, 0.27, 38, { p: 0.78, fold: 0.022, foldN: 13, foldPhase: 0.9 })
   ], M.coatDark, true, false);
   /* 胸前保持乾淨：不做前襟翻邊、門襟明線、內層中央面與腰身縫線，
      衣身（素色或花紋）整片連續，不被兩條彎曲條狀物切開 */
   /* 口袋（左胸下/左腰） */
   [-1, 1].forEach(function (sd) {
-    panel(coatGroup, [V(sd * 0.182, T(0.495), 0.224), V(sd * 0.292, T(0.50), 0.208),
-      V(sd * 0.298, T(0.58), 0.204), V(sd * 0.187, T(0.575), 0.221)], M.pocket, 0.03);
-    ribbon(coatGroup, [V(sd * 0.178, T(0.598), 0.23), V(sd * 0.302, T(0.602), 0.212)],
+    panel(coatGroup, [V(sd * 0.19, T(0.47), 0.248), V(sd * 0.305, T(0.475), 0.228),
+      V(sd * 0.31, T(0.56), 0.222), V(sd * 0.195, T(0.555), 0.244)], M.pocket, 0.03);
+    ribbon(coatGroup, [V(sd * 0.186, T(0.578), 0.254), V(sd * 0.314, T(0.582), 0.23)],
       0.052, M.coatDark, 0.03); /* 口袋蓋 */
-    tube(coatGroup, [V(sd * 0.19, T(0.51), 0.232), V(sd * 0.288, T(0.515), 0.216)],
+    tube(coatGroup, [V(sd * 0.198, T(0.485), 0.256), V(sd * 0.30, T(0.49), 0.236)],
       function () { return 0.0045; }, M.coatDark, 8, false); /* 口袋縫線 */
   });
 
@@ -14173,17 +14192,17 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
   ], M.coatDark, false, false);
 
   /* 斜背帶：右肩→左腰，分段 + 方扣 */
-  var strapPts = [V(-0.20, T(0.965), 0.198), V(-0.112, T(0.875), 0.24),
-    V(-0.01, T(0.79), 0.254), V(0.094, T(0.70), 0.252),
-    V(0.192, T(0.605), 0.236), V(0.284, T(0.52), 0.196)];
+  var strapPts = [V(-0.20, T(0.965), 0.198), V(-0.112, T(0.875), 0.242),
+    V(-0.01, T(0.79), 0.256), V(0.094, T(0.70), 0.258),
+    V(0.20, T(0.60), 0.25), V(0.30, T(0.50), 0.218)];
   for (var si = 0; si < strapPts.length - 1; si++) {
     var sa = strapPts[si], sb = strapPts[si + 1];
     var mid = sa.clone().lerp(sb, 0.5);
     ribbon(coatGroup, [sa.clone().lerp(mid, 0.09), sb.clone().lerp(mid, 0.09)],
-      0.082, M.strap, 0.032);
+      0.098, M.strapLight, 0.034);
   }
   var buckle = new THREE.Group();
-  buckle.position.set(-0.136, T(0.895), 0.258); buckle.rotation.z = -0.68; buckle.scale.setScalar(0.82);
+  buckle.position.set(0.145, T(0.655), 0.272); buckle.rotation.z = -0.72; buckle.scale.setScalar(1.12);
   coatGroup.add(buckle);
   ribbon(buckle, [V(-0.058, 0.05, 0), V(0.058, 0.05, 0)], 0.024, M.trim, 0.02);
   ribbon(buckle, [V(-0.058, -0.05, 0), V(0.058, -0.05, 0)], 0.024, M.trim, 0.02);
@@ -14232,7 +14251,7 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
   /* ================= 手臂：寬袖 + 手套 ================= */
   function makeArm(side) {
     var sh = new THREE.Group();
-    sh.position.set(0.272 * side, T(0.92), 0.005); torso.add(sh);
+    sh.position.set(0.286 * side, T(0.92), 0.005); torso.add(sh);
     /* 上臂袖：肩→肘 */
     /* 肩頭圓包覆，接軀幹不分離 */
     blob(sh, side * -0.015, 0.035, 0, 0.098, 0.095, 0.092, M.sleeve, null);
@@ -14399,9 +14418,9 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
   /* 胸前三角垂片（網格微凸） */
   (function () {
     var rows = [
-      { y: 1.145, hw: 0.145, z: 0.192 }, { y: 1.06, hw: 0.14, z: 0.22 }, { y: 1.0, hw: 0.128, z: 0.232 },
-      { y: 0.945, hw: 0.104, z: 0.242 }, { y: 0.885, hw: 0.048, z: 0.244 },
-      { y: 0.855, hw: 0.004, z: 0.236 }
+      { y: 1.145, hw: 0.118, z: 0.192 }, { y: 1.06, hw: 0.112, z: 0.22 }, { y: 1.0, hw: 0.10, z: 0.232 },
+      { y: 0.95, hw: 0.078, z: 0.242 }, { y: 0.91, hw: 0.036, z: 0.244 },
+      { y: 0.89, hw: 0.004, z: 0.236 }
     ];
     var rings = rows.map(function (r) {
       var pts = [];
@@ -14547,7 +14566,7 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     { z: 0.115, y: 1.242, rx: 0.06, ryTop: 0.013, ryBot: 0.026 },
     { z: 0.16, y: 1.234, rx: 0.04, ryTop: 0.01, ryBot: 0.019 },
     { z: 0.19, y: 1.232, rx: 0.018, ryTop: 0.007, ryBot: 0.011 }
-  ], 1.272, 0.03), M.beakLow, true, true);
+  ], H(1.272), 0.03), M.beakLow, true, true); /* yBase 須為 headG 本地 H(1.272)，寫絕對值會把下喙掉到腳間 */
 
   /* 連帽（照正面參考圖量測重做）：
      尖頂略後、左右 45° 直斜面下收至圍巾高度的尖角、
