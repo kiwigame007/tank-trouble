@@ -15297,7 +15297,7 @@ function wheelHide(execute){
  btn.addEventListener("pointercancel",function(e){end(e,true);});
 })();
 bindTouchBtn("btnRun",function(){
- G.runToggle=!G.runToggle;if(G.runToggle)G.runExhausted=false;
+ G.runToggle=!G.runToggle&&G.stamina>0;if(G.runToggle)G.runExhausted=false;
  $("btnRun").classList.toggle("on",G.runToggle);});
 bindTouchBtn("btnCrouch",function(){
  G.crouch=!G.crouch;$("btnCrouch").classList.toggle("on",G.crouch);});
@@ -15541,7 +15541,7 @@ function updatePlayer(dt){
  var slow=keys["alt"];
  player.heavy=lerp(player.heavy,0,dt*3);
  var speed=2.65;
- if(wantRun&&G.stamina>1)speed=runSpeed();
+ if(wantRun&&G.stamina>0)speed=runSpeed();
  else if(G.crouch)speed=1.45;
  else if(slow)speed=1.35;
  else if(G.aim)speed=1.7;
@@ -15557,7 +15557,7 @@ function updatePlayer(dt){
   var turnRate=G.aim?14:11;
   G.yaw=angLerp(G.yaw,targetYaw,Math.min(1,dt*turnRate));
   G.stepAcc+=speed*mag*dt;
-  var stepLen=wantRun&&G.stamina>1?2.5:1.75;
+  var stepLen=wantRun&&G.stamina>0?2.5:1.75;
   if(G.stepAcc>stepLen){
    G.stepAcc=0;
    var surf=surfaceAt();
@@ -15570,7 +15570,7 @@ function updatePlayer(dt){
  }else if(G.aim){
   G.yaw=angLerp(G.yaw,Math.atan2(cf.x,cf.z),Math.min(1,dt*14));
  }
- if(wantRun&&moving&&G.stamina>1){
+ if(wantRun&&moving&&G.stamina>0){
   G.stamina=Math.max(0,G.stamina-dt*(13-S.up.boots*2));
   if(G.stamina<=0){G.runExhausted=true;G.runToggle=false;
    $("btnRun").classList.remove("on");}
