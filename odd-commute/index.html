@@ -17453,6 +17453,38 @@ function updateMimicGuest(dt){
  /* 偽人無接近警示音：只有衝刺/追擊開始時才出聲 */
 }
 
+/* 木頭假人移動聲：關節吱呀＋木頭摩擦＋喀喀聲，移動才響、依距離衰減，
+   被看著凍結或停住時不響。節奏跟著步距觸發，不是常駐嗡鳴。 */
+function woodenCreak(dist){
+ if(!AC||dist>32||_toneN>20)return;
+ var att=1/(1+dist*0.32),vol=0.52*att*att+0.10*att; /* 近處明顯、遠處漸弱 */
+ var t=AC.currentTime,dur=0.26+Math.random()*0.12;
+ var f0=340+Math.random()*300,down=Math.random()<0.72;
+ var o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();
+ o.type="sawtooth";o.frequency.setValueAtTime(f0,t);
+ o.frequency.exponentialRampToValueAtTime(f0*(down?0.52:1.45),t+dur);
+ f.type="bandpass";f.Q.value=7;
+ f.frequency.setValueAtTime(f0*2.3,t);
+ f.frequency.exponentialRampToValueAtTime(f0*(down?1.25:3.1),t+dur);
+ g.gain.setValueAtTime(0.0001,t);
+ g.gain.exponentialRampToValueAtTime(vol,t+0.045);
+ g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+ o.connect(f);f.connect(g);g.connect(masterGain);_toneN++;
+ o.onended=function(){_toneN=Math.max(0,_toneN-1);try{o.disconnect();f.disconnect();g.disconnect();}catch(e){}};
+ o.start(t);o.stop(t+dur+0.05);
+ /* 木頭摩擦沙沙聲 */
+ noiseHit(dur*0.85,1500+Math.random()*800,vol*0.55,"bandpass");
+ /* 關節喀喀：起步與收尾各一聲 */
+ noiseHit(0.045,2600,vol*0.85,"highpass");
+ noiseHit(0.04,1900,vol*0.6,"highpass",dur*0.62);
+ /* 低木腔共鳴 */
+ tone(f0*0.5,dur*0.9,"triangle",vol*0.5,f0*0.34);
+}
+function woodenCreakTick(disp,dist,moving){
+ if(!moving||disp<=0){wooden._creakAcc=0;return;}
+ wooden._creakAcc=(wooden._creakAcc||0)+disp;
+ if(wooden._creakAcc>=0.8){wooden._creakAcc=0;woodenCreak(dist);}
+}
 /* ---------- 木頭假人（核心怪物：被看見就凍結、移開視線快速接近） ---------- */
 var wooden={
  active:false,refs:null,pos:new THREE.Vector3(0,-10,0),yaw:0,
@@ -17531,7 +17563,7 @@ function updateWooden(dt){
  wooden._moveAcc=(wooden._moveAcc||0)+dt;
  var _wtick=false,_wmdt=0;
  if(wooden._moveAcc>=0.05){_wmdt=Math.min(wooden._moveAcc,0.1);wooden._moveAcc=0;_wtick=true;}
- if(seen||td>sense)wooden.speedNow=0;
+ if(seen||td>sense){wooden.speedNow=0;wooden._creakAcc=0;}
  if(!seen&&_wtick&&td<=sense){
   /* 移開視線：沿導航快速接近（不瞬移、不穿牆） */
   /* v6 觸控降級：直線接近＋軸向碰撞滑行，不尋路、不掃門；
@@ -17582,7 +17614,7 @@ function updateWooden(dt){
     0.32,"expedition");
    wooden.yaw=angLerp(wooden.yaw,Math.atan2(dx,dz),Math.min(1,_wmdt*10));
    wooden.speedNow=_wmdt>0?Math.hypot(wooden.pos.x-_wpx,wooden.pos.z-_wpz)/_wmdt:0;
-   /* 木頭假人移動完全無聲：不做接近警示 */
+   woodenCreakTick(Math.hypot(wooden.pos.x-_wpx,wooden.pos.z-_wpz),dist2d(G.pos.x,G.pos.z,wooden.pos.x,wooden.pos.z),wooden.speedNow>0.3);
   }else wooden.speedNow=0;
  }
  if(isTouch&&!seen&&td>1.6&&td<=sense){
@@ -17642,6 +17674,7 @@ function updateWoodenGuest(dt){
  wooden.refs.group.position.y=wooden.pos.y;
  wooden.refs.group.rotation.y=angLerp(wooden.refs.group.rotation.y,
   wooden.yaw,Math.min(1,dt*10));
+ woodenCreakTick(wooden.speedNow*dt,dist2d(G.pos.x,G.pos.z,wooden.pos.x,wooden.pos.z),!wooden.frozen&&wooden.speedNow>0.3);
  if(!wooden.frozen)
   animateMonster({type:"woodenWatcher",refs:wooden.refs,pos:wooden.pos,
    speedNow:wooden.speedNow,state:"chase"},dt);
