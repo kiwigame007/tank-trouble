@@ -351,7 +351,9 @@ body.team #itemMini,body.team .touchBtns,body.team #joyBase,body.team #prompt,
 body.team #cross,body.team #recDot{display:none!important}
 #teamTop{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;pointer-events:none}
 #teamTop .teamPill{flex:0 0 auto}
-body.team #toast{top:calc(max(64px,env(safe-area-inset-top) + 58px));z-index:28}
+/* toast 放在組隊資訊卡（目的地／終點獎金／隊伍）下方，避免壓住獎金文字 */
+body.team #toast{top:calc(max(12px,env(safe-area-inset-top)) + 122px);z-index:28;max-width:min(560px,calc(100vw - 24px));box-sizing:border-box;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+#lobbyMsg{min-height:22px;line-height:1.5;overflow-wrap:anywhere;text-wrap:pretty}
 #teamTop .teamPill{pointer-events:auto;min-height:38px;padding:7px 12px;font-size:13px;letter-spacing:.08em;white-space:nowrap;background:rgba(18,10,8,.78);border:1px solid rgba(216,171,74,.55);border-radius:3px;color:#f0e2c0;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 #teamTitle{flex:1 1 auto;min-width:0;margin:0 auto;text-align:center;pointer-events:none;text-shadow:0 3px 12px #000;overflow:hidden}
 #teamTitle b{display:block;font-size:clamp(22px,5.4vw,34px);letter-spacing:.34em;text-indent:.34em;color:#ffe9bd;line-height:1.05}
@@ -390,6 +392,7 @@ body.team #teamBar{display:block}
  #teamTop{left:8px;right:8px;top:max(8px,env(safe-area-inset-top));gap:5px}
  #teamInfo{left:8px;right:8px;top:calc(max(8px,env(safe-area-inset-top)) + 54px);gap:6px}
  .teamInfoCard{padding:7px 8px}.teamInfoCard b{font-size:13px}
+ body.team #toast{top:calc(max(8px,env(safe-area-inset-top)) + 110px)}
  #teamSlots{bottom:192px}
  #teamTop .teamPill{padding:6px 8px;font-size:12px;min-height:34px}
  #teamTitle b{font-size:20px}#teamTitle span{font-size:9px;letter-spacing:.1em;text-indent:.1em}
@@ -17829,6 +17832,7 @@ function netLeave(silent){
  remotes={};NET.code=null;NET.host=false;NET.latency=null;NET.gotHost=false;
  renderTeam(true);
  if(NET.joinTimer){clearTimeout(NET.joinTimer);NET.joinTimer=null;}
+ if(NET.joinRetry){clearInterval(NET.joinRetry);NET.joinRetry=null;}
  updatePartyUI();renderLobby();
  if(!silent)toast("已離開房間");
 }
@@ -17845,8 +17849,12 @@ function hostSnapshot(toId){
 }
 function applySnapshot(m){
  if(m.to&&m.to!==NET.id)return;
+ var _joinConfirm=!NET.gotHost;
  NET.gotHost=true;
  if(NET.joinTimer){clearTimeout(NET.joinTimer);NET.joinTimer=null;}
+ if(NET.joinRetry){clearInterval(NET.joinRetry);NET.joinRetry=null;}
+ if(_joinConfirm){$("btnJoin").disabled=false;$("lobbyMsg").textContent="";
+  closeModals();if(G.mode!=="play")enterGame();renderLobby();updatePartyUI();}
  G.seed=m.seed||G.seed;
  if(m.idx!=null&&(LVL.idx!==m.idx||!LVL.built)&&m.phase!=="team"&&m.phase!=="station"){
   G.levelIdx=m.idx;buildLevel(m.idx);
@@ -18185,15 +18193,20 @@ function joinRoom(){
  $("lobbyMsg").textContent="加入房間中…";
  $("btnJoin").disabled=true;
  netConnect(code,false,function(){
-  $("btnJoin").disabled=false;
-  renderLobby();updatePartyUI();
-  if(G.mode!=="play")enterGame();
-  openLobby();
-  toast("已連上中繼，等待房主回應…",3200);
+  /* 連上中繼不等於進房：留在加入對話等房主 snapshot 確認，
+     沒房主就逾時回單人，絕不自動變房主或建立房間 */
+  $("lobbyMsg").textContent="等待房主確認…";
+  NET.joinRetry=setInterval(function(){
+   if(NET.gotHost){clearInterval(NET.joinRetry);NET.joinRetry=null;return;}
+   netSend({t:"hello"});netSendState(true);
+  },3000);
   NET.joinTimer=setTimeout(function(){
-   if(!NET.gotHost&&Object.keys(remotes).length===0){
-    toast("找不到這個房間——確認房號，或請朋友先開房",4600);
+   if(NET.joinRetry){clearInterval(NET.joinRetry);NET.joinRetry=null;}
+   if(!NET.gotHost){
     netLeave(true);renderLobby();updatePartyUI();
+    $("btnJoin").disabled=false;
+    $("lobbyMsg").textContent="找不到房間——確認房號，或請朋友先開房";
+    toast("找不到房間——確認房號，或請朋友先開房",4600);
    }
   },15000);
  },function(err){
