@@ -13836,20 +13836,20 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     sleeve: clothP(zn.sleeve, !!outfit.sleevePat),
     hood: cloth(outfit.hood), hoodEdge: cloth(zn.edge),
     coatDark: cloth(zn.dark), pocket: cloth(zn.pocket),
-    hoodIn: matte(0x241d16, 1), scarf: cloth(outfit.scarf),
+    hoodIn: matte(0x171310, 1), scarf: cloth(outfit.scarf),
     scarfDark: cloth(zn.scarfDark),
     pants: cloth(outfit.pants), pantsDark: cloth(zn.pantsDark),
     pack: cloth(outfit.pack),
     packDark: cloth(0x3a3026), strap: cloth(0x463627),
     inner: matte(0x211b15, 1), glove: matte(0x2d251e, 0.97),
-    face: matte(0x2b251e, 0.96), beak: matte(new THREE.Color(outfit.beak).multiplyScalar(0.92).getHex(), 0.88),
-    beakLow: matte(0x7a6a52, 0.92), boot: matte(0x2e2620, 0.96),
+    face: matte(0x1a1511, 0.98), beak: matte(0xcdbb9c, 0.85),
+    beakLow: matte(0xb3a284, 0.88), boot: matte(0x2e2620, 0.96),
     sole: matte(0x1f1914, 1), trim: matte(outfit.trim, 0.9),
-    eye: new THREE.MeshStandardMaterial({ color: col(0x0a0908), roughness: 0.45, metalness: 0 }),
+    eye: new THREE.MeshStandardMaterial({ color: col(0xffc978), roughness: 0.35, metalness: 0, emissive: col(0xffa63d), emissiveIntensity: 1.7 }),
     glint: new THREE.MeshBasicMaterial({ color: 0x9a8f7c }),
     torchMetal: matte(0x35302a, 0.88), torchDark: matte(0x211d19, 0.9)
   };
-  M.beak.flatShading = true; M.beakLow.flatShading = true;
+  M.beak.flatShading = false; M.beakLow.flatShading = false;
   M.hoodDark = cloth(zn.hoodDark);
 
   function addMesh(parent, geo, material) {
@@ -14412,7 +14412,7 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
       }
       return pts;
     });
-    loft(torso, rings, M.scarf, false, false);
+    loft(torso, rings, M.scarfDark, false, false);
     ribbon(torso, [V(0, T(1.12), 0.205), V(0, T(0.90), 0.248)], 0.018, M.scarfDark, 0.012);
   })();
 
@@ -14462,36 +14462,30 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
   var featherMid = matte(0x3a332a, 0.97);
   /* 頰羽：兩側蓬鬆頰毛，臉與帽緣之間不留空洞 */
   [-1, 1].forEach(function (sd) {
-    blob(headG, sd * 0.138, H(1.278), -0.025, 0.042, 0.098, 0.09, featherMid,
+    blob(headG, sd * 0.138, H(1.278), -0.025, 0.042, 0.098, 0.09, featherDark,
       function (v) {
         if (v.y < -0.3) { v.x *= 1 - (-v.y - 0.3) * 0.45; v.z *= 1 - (-v.y - 0.3) * 0.3; }
         return v;
       });
   });
-  /* 眉羽脊：眼睛上方一道柔和隆起，銜接額頭 */
-  [-1, 1].forEach(function (sd) {
-    tube(headG, [V(sd * 0.028, H(1.432), 0.082), V(sd * 0.075, H(1.445), 0.088),
-      V(sd * 0.122, H(1.425), 0.055)],
-      function (t) { return 0.016 - Math.abs(t - 0.5) * 0.012; }, featherMid, 10, true);
-  });
   /* 圓黑眼 + 羽毛眼圈 + 高光 */
   function makeEye(side) {
     var eg = new THREE.Group();
-    eg.position.set(side * 0.078, H(1.388), 0.102);
-    eg.rotation.y = side * 0.22;
+    eg.position.set(side * 0.086, H(1.41), 0.096);
+    eg.rotation.y = side * 0.18;
     headG.add(eg);
-    var ringM = addMesh(eg, new THREE.TorusGeometry(0.033, 0.009, 10, 28), featherMid);
+    var ringM = addMesh(eg, new THREE.TorusGeometry(0.053, 0.01, 10, 32), featherDark);
     ringM.castShadow = false;
-    var ball = addMesh(eg, new THREE.SphereGeometry(0.0275, 24, 18), M.eye);
-    ball.scale.z = 0.72; ball.position.z = 0.006; ball.castShadow = false;
-    var glint = addMesh(eg, new THREE.CircleGeometry(0.0075, 12),
-      new THREE.MeshBasicMaterial({ color: 0xd8cfb8, transparent: true, opacity: 0.85 }));
-    glint.position.set(-0.009, 0.010, 0.026); glint.castShadow = false;
+    var ball = addMesh(eg, new THREE.SphereGeometry(0.052, 28, 20), M.eye);
+    ball.scale.z = 0.52; ball.position.z = 0.008; ball.castShadow = false;
+    var core = addMesh(eg, new THREE.CircleGeometry(0.03, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffe6a8 }));
+    core.position.set(0, 0.004, 0.038); core.castShadow = false;
     return eg;
   }
   var eyeL = makeEye(1), eyeR = makeEye(-1);
   function eyeGlow(eg) {
-    var sp = env.glowSprite(0xffe8c0, 0.16, 0);
+    var sp = env.glowSprite(0xffb85c, 0.26, 0.38);
     sp.position.set(0, 0, 0.05); eg.add(sp); return sp;
   }
   var eyeGlowL = eyeGlow(eyeL), eyeGlowR = eyeGlow(eyeR);
@@ -14503,6 +14497,12 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     ring(0, H(1.145), 0.016, 0.184, 0.164, 30, { p: 0.86, fold: 0.014, foldN: 11 }),
     ring(0, H(1.108), 0.016, 0.202, 0.180, 30, { p: 0.86 })
   ], featherDark, true, false);
+  /* 淺色鳥嘴面罩：寬基面罩覆蓋下半臉，收向圓鈍喙尖 */
+  blob(headG, 0, H(1.292), 0.072, 0.13, 0.104, 0.052, M.beak, function (v) {
+    if (v.y < -0.1) v.x *= 1 - (-v.y - 0.1) * 0.72;
+    if (v.y > 0.45) v.x *= 1 - (v.y - 0.45) * 0.8;
+    return v;
+  });
   /* 鳥嘴：短喙，上喙寬基收尖微下勾，下喙較小可微張 */
   var beakG = new THREE.Group(); headG.add(beakG);
   function beakRings(sections, yBase, zBase) {
@@ -14520,33 +14520,33 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     });
   }
   loft(beakG, beakRings([
-    { z: -0.01, y: 1.322, rx: 0.082, ryTop: 0.052, ryBot: 0.030 },
-    { z: 0.06, y: 1.318, rx: 0.078, ryTop: 0.050, ryBot: 0.028 },
-    { z: 0.12, y: 1.308, rx: 0.064, ryTop: 0.042, ryBot: 0.024 },
-    { z: 0.17, y: 1.295, rx: 0.047, ryTop: 0.033, ryBot: 0.019 },
-    { z: 0.205, y: 1.284, rx: 0.031, ryTop: 0.024, ryBot: 0.014 },
-    { z: 0.228, y: 1.268, rx: 0.012, ryTop: 0.013, ryBot: 0.008 }
+    { z: -0.01, y: 1.326, rx: 0.104, ryTop: 0.066, ryBot: 0.042 },
+    { z: 0.05, y: 1.320, rx: 0.098, ryTop: 0.062, ryBot: 0.040 },
+    { z: 0.105, y: 1.302, rx: 0.082, ryTop: 0.053, ryBot: 0.034 },
+    { z: 0.15, y: 1.284, rx: 0.062, ryTop: 0.043, ryBot: 0.027 },
+    { z: 0.185, y: 1.266, rx: 0.042, ryTop: 0.032, ryBot: 0.020 },
+    { z: 0.205, y: 1.248, rx: 0.020, ryTop: 0.020, ryBot: 0.013 }
   ], 0, 0), M.beak, true, true);
   /* 喙基蠟膜 + 鼻孔 */
-  blob(beakG, 0, H(1.352), 0.045, 0.052, 0.026, 0.055, M.beakLow, null);
+  blob(beakG, 0, H(1.366), 0.04, 0.045, 0.02, 0.05, M.beakLow, null);
   [-1, 1].forEach(function (sd) {
-    var nos = blob(beakG, sd * 0.026, H(1.362), 0.072, 0.011, 0.007, 0.016, featherDark, null);
+    var nos = blob(beakG, sd * 0.024, H(1.374), 0.068, 0.009, 0.006, 0.014, featherDark, null);
     nos.castShadow = false;
   });
   /* 嘴線：上喙下緣兩側一道深線 */
   [-1, 1].forEach(function (sd) {
-    tube(beakG, [V(sd * 0.070, H(1.292), 0.045), V(sd * 0.058, H(1.286), 0.115),
-      V(sd * 0.040, H(1.276), 0.175), V(sd * 0.016, H(1.270), 0.214)],
+    tube(beakG, [V(sd * 0.088, H(1.288), 0.04), V(sd * 0.072, H(1.282), 0.105),
+      V(sd * 0.05, H(1.274), 0.16), V(sd * 0.02, H(1.268), 0.2)],
       function () { return 0.0045; }, featherDark, 8, true);
   });
   var lowerBeakG = new THREE.Group();
   lowerBeakG.position.set(0, H(1.272), 0.03); beakG.add(lowerBeakG);
   loft(lowerBeakG, beakRings([
-    { z: 0.0, y: 1.268, rx: 0.066, ryTop: 0.016, ryBot: 0.030 },
-    { z: 0.07, y: 1.264, rx: 0.060, ryTop: 0.014, ryBot: 0.027 },
-    { z: 0.13, y: 1.258, rx: 0.047, ryTop: 0.012, ryBot: 0.022 },
-    { z: 0.18, y: 1.252, rx: 0.031, ryTop: 0.009, ryBot: 0.016 },
-    { z: 0.205, y: 1.252, rx: 0.013, ryTop: 0.006, ryBot: 0.009 }
+    { z: 0.0, y: 1.262, rx: 0.084, ryTop: 0.018, ryBot: 0.036 },
+    { z: 0.06, y: 1.258, rx: 0.076, ryTop: 0.016, ryBot: 0.032 },
+    { z: 0.115, y: 1.242, rx: 0.06, ryTop: 0.013, ryBot: 0.026 },
+    { z: 0.16, y: 1.234, rx: 0.04, ryTop: 0.01, ryBot: 0.019 },
+    { z: 0.19, y: 1.232, rx: 0.018, ryTop: 0.007, ryBot: 0.011 }
   ], 1.272, 0.03), M.beakLow, true, true);
 
   /* 連帽（照正面參考圖量測重做）：
@@ -14558,17 +14558,17 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
      開口頂點降到額頭上方成圓拱，尖頂與開口上方完全閉合無缺口 */
   var hoodProfile = [
     /* y, rx, rz, cz, 開口半角, 下緣垂降權重 */
-    [1.634, 0.014, 0.048, -0.068, 0.00, 0],
-    [1.604, 0.058, 0.108, -0.060, 0.00, 0],
-    [1.556, 0.108, 0.168, -0.038, 0.00, 0],
-    [1.532, 0.132, 0.196, -0.024, 0.05, 0],
-    [1.504, 0.152, 0.216, -0.012, 0.17, 0],
-    [1.442, 0.196, 0.24, -0.018, 0.64, 0],
-    [1.382, 0.234, 0.254, -0.026, 1.04, 0],
-    [1.322, 0.264, 0.268, -0.024, 1.30, 0],
-    [1.264, 0.284, 0.28, -0.020, 1.45, 0.12],
-    [1.198, 0.278, 0.28, -0.015, 1.51, 0.45],
-    [1.144, 0.25, 0.28, -0.010, 1.55, 1]
+    [1.602, 0.042, 0.07, -0.062, 0.00, 0],
+    [1.582, 0.096, 0.13, -0.054, 0.00, 0],
+    [1.548, 0.134, 0.182, -0.036, 0.00, 0],
+    [1.532, 0.148, 0.206, -0.024, 0.05, 0],
+    [1.504, 0.166, 0.222, -0.012, 0.20, 0],
+    [1.442, 0.2, 0.24, -0.018, 0.68, 0],
+    [1.382, 0.226, 0.25, -0.026, 1.06, 0],
+    [1.322, 0.248, 0.262, -0.024, 1.30, 0],
+    [1.264, 0.266, 0.272, -0.020, 1.45, 0.12],
+    [1.198, 0.262, 0.272, -0.015, 1.51, 0.45],
+    [1.144, 0.24, 0.272, -0.010, 1.55, 1]
   ];
   function hoodRings(scale, yOff) {
     return hoodProfile.map(function (pr) {
@@ -14770,8 +14770,8 @@ function buildCharacter(outfitIdx, opts) {
 }
 function setRevealed(refs, on) {
   refs.revealed = on;
-  refs.eyeGlowL.material.opacity = on ? 0.95 : 0;
-  refs.eyeGlowR.material.opacity = on ? 0.95 : 0;
+  refs.eyeGlowL.material.opacity = on ? 0.9 : 0.38;
+  refs.eyeGlowR.material.opacity = on ? 0.9 : 0.38;
   refs.blob.scale.set(1, on ? 2.0 : 1.3, 1);
 }
 /* 動畫狀態機：待機/慢走/行走/奔跑/蹲下/蹲走/拾取/開門/
