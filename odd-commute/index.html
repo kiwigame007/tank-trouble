@@ -720,10 +720,10 @@ var OUTFITS=[
     連帽一律素色＋edge 帽沿滾邊，領口/門襟/袖口/下襬/口袋蓋用
     dark 素色收邊，圍巾與褲子素色搭配——像真的衣服剪裁，
     不是一張花紋色紙套滿全身。sleeveCol 是素色袖子/口袋的配色。 */
- {name:"紅格紋",price:280,pattern:"plaid",accent:0xe8d9ae,accent2:0x2a1416,
-  sleevePat:1,sleeveCol:0x5c1d21,dark:0x331114,edge:0xe8d9ae,
-  coat:0x6e2226,hood:0x4a1a1e,scarf:0xe8d9ae,pants:0x2e2a26,pack:0x4a3226,beak:0x9a8468,trim:0xc39a4a,
-  desc:"深紅格紋外套與袖子，素色連帽米白滾邊，領口袖口下襬深紅收邊，配米白圍巾"},
+ {name:"紅格紋",price:280,pattern:"plaid",accent:0xe9ddc4,accent2:0x2a1013,
+  sleevePat:1,sleeveCol:0x701e24,dark:0x221114,edge:0xe9ddc4,
+  coat:0x711e24,hood:0x752027,scarf:0x2d262b,pants:0x1f1b1d,pack:0x3a2a20,beak:0x5d564d,trim:0xc9a24d,
+  desc:"深紅尖帽米白細邊、黑臉發光眼灰喙、深色圍巾、斜背帶金方扣、袖口下襬米白條"},
  {name:"千鳥格",price:420,pattern:"houndstooth",accent:0xd8d2c2,accent2:0x1c1c1e,
   sleevePat:1,sleeveCol:0x2e2e30,dark:0x171719,edge:0xd8d2c2,
   coat:0x3a3a3c,hood:0x232325,scarf:0x8c2b26,pants:0x26262a,pack:0x33302c,beak:0x8f7d62,trim:0xd8d2c2,
@@ -796,12 +796,12 @@ function drawOutfitPattern(g,o,size){
  if(o.pattern==="plaid"){
   /* 經典格紋：64px 一格，深色寬帶＋米白細線，經緯交疊 */
   var p=64*u;
-  g.fillStyle=ac2;g.globalAlpha=0.5;
-  for(var i=0;i<4;i++){g.fillRect(i*p,0,26*u,W);g.fillRect(0,i*p,W,26*u);}
-  g.globalAlpha=0.35;
-  for(var i2=0;i2<4;i2++){g.fillRect(i2*p+44*u,0,7*u,W);g.fillRect(0,i2*p+44*u,W,7*u);}
-  g.globalAlpha=0.95;g.fillStyle=ac;
-  for(var j=0;j<4;j++){g.fillRect(j*p+35*u,0,4*u,W);g.fillRect(0,j*p+35*u,W,4*u);}
+  g.fillStyle=ac2;g.globalAlpha=0.34;
+  for(var i=0;i<4;i++){g.fillRect(i*p,0,22*u,W);}
+  g.globalAlpha=0.16;
+  for(var i2=0;i2<4;i2++){g.fillRect(0,i2*p,W,20*u);}
+  g.globalAlpha=0.20;g.fillStyle=ac;
+  for(var j=0;j<4;j++){g.fillRect(j*p+40*u,0,3*u,W);}
   g.globalAlpha=1;
  }else if(o.pattern==="houndstooth"){
   /* 千鳥格：16px 細齒紋，黑白交錯（真布料比例，不擠不糊） */
@@ -13775,6 +13775,7 @@ function updateLevelFx(dt){
 function createHeroCharacter(THREE, env, outfitIdx, opts) {
   opts = opts || {};
   var outfit = env.OUTFITS[outfitIdx % env.OUTFITS.length];
+  var isRed = outfit.name === "紅格紋";
   var rand = env.rand, clamp = env.clamp;
   function V(x, y, z) { return new THREE.Vector3(x, y, z); }
   function col(hex) { return new THREE.Color(hex).convertSRGBToLinear(); }
@@ -13873,17 +13874,17 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     coat: clothP(coatHex, true),
     sleeve: clothP(outfit.pattern ? zn.sleeve : mixHex(zn.sleeve, 0x443b2c, 0.62), !!outfit.sleevePat),
     hood: cloth(hoodHex), hoodEdge: cloth(zn.edge),
-    coatDark: cloth(zn.dark), pocket: cloth(zn.pocket),
+    coatDark: cloth(zn.dark), pocket: cloth(isRed ? 0x1d1719 : zn.pocket),
     hoodIn: matte(0x14100d, 1), scarf: cloth(outfit.scarf),
     scarfDark: cloth(zn.scarfDark),
     pants: cloth(outfit.pants), pantsDark: cloth(zn.pantsDark),
     pack: cloth(outfit.pack),
     packDark: cloth(0x38302a), strap: cloth(0x4a3a28, 0.82),
-    inner: matte(0x1d1712, 1), glove: matte(0x2b241d, 0.9),
-    face: new THREE.MeshStandardMaterial({ color: col(0x1f222b), map: featherTex,
+    inner: matte(0x141114, 1), glove: matte(isRed ? 0x171416 : 0x2b241d, 0.9),
+    face: new THREE.MeshStandardMaterial({ color: col(0x131418), map: featherTex,
       roughness: 0.62, metalness: 0.08, vertexColors: true,
       side: THREE.DoubleSide, shadowSide: THREE.FrontSide }),
-    feather: new THREE.MeshStandardMaterial({ color: col(0x21252f), map: featherTex,
+    feather: new THREE.MeshStandardMaterial({ color: col(0x17181d), map: featherTex,
       roughness: 0.55, metalness: 0.1, vertexColors: true,
       side: THREE.DoubleSide, shadowSide: THREE.FrontSide }),
     feather2: new THREE.MeshStandardMaterial({ color: col(0x1c2029), map: featherTex,
@@ -13892,12 +13893,12 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     maskPlate: matte(0x8d7d64, 0.82),
     beak: matte(shadeHex(outfit.beak, 0.88), 0.55),
     beakLow: matte(shadeHex(outfit.beak, 0.7), 0.62),
-    boot: matte(0x2e2620, 0.88), sole: matte(0x1c1611, 1),
+    boot: matte(isRed ? 0x1e1a1b : 0x2e2620, 0.85), sole: matte(0x120f10, 1),
     trim: new THREE.MeshStandardMaterial({ color: col(outfit.trim),
       roughness: 0.42, metalness: 0.55, vertexColors: true,
       side: THREE.DoubleSide, shadowSide: THREE.FrontSide }),
-    eye: new THREE.MeshStandardMaterial({ color: col(0xffd9a0), roughness: 0.3,
-      metalness: 0, emissive: col(0xff9a2e), emissiveIntensity: 1.65 }),
+    eye: new THREE.MeshStandardMaterial({ color: col(0xfff3d4), roughness: 0.3,
+      metalness: 0, emissive: col(0xffedb8), emissiveIntensity: 2.0 }),
     torchMetal: matte(0x3a352e, 0.55), torchDark: matte(0x211d19, 0.7)
   };
   M.strapLight = cloth(0x66522f, 0.85);
@@ -14129,6 +14130,7 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
 
   var g = new THREE.Group();
   var modelRoot = new THREE.Group(); g.add(modelRoot);
+  modelRoot.scale.set(1.045, 0.955, 1.045);
   var torso = new THREE.Group(); torso.position.y = 0.55; modelRoot.add(torso);
   function T(y) { return y - 0.55; }
 
@@ -14164,7 +14166,7 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
       M.boot, true, false, function (r, i, v) {
         var d = 0.8 + 0.2 * clamp(v.y / 0.2, 0, 1); return [d, d, d];
       });
-    band(boot, 0, 0.21, -0.012, 0.097, 0.094, 0.034, M.leather, 0.82);
+    if (!isRed) band(boot, 0, 0.21, -0.012, 0.097, 0.094, 0.034, M.leather, 0.82);
     /* 鞋面放樣收圓鞋頭 */
     function footRing(z, rx, cy, ry) {
       var pts = [];
@@ -14190,10 +14192,13 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     ], M.sole, true, true);
     panel(boot, [V(-0.068, 0.0, -0.128), V(0.068, 0.0, -0.128),
       V(0.068, 0.052, -0.128), V(-0.068, 0.052, -0.128)], M.sole, 0.045);
+    /* 靴筒綁帶 + 金方扣（參考圖） */
+    band(boot, 0, 0.155, -0.012, 0.1, 0.097, 0.045, M.leather, 0.82);
+    buckle(boot, 0.055, 0.155, 0.082, 0.045, 0.038, 0, M.trim).rotation.y = 0.5;
     /* 鞋舌 + 交叉鞋帶 */
-    curvedPanel(boot, 0, [[0.075, 0.042, 0.092, 0.01], [0.13, 0.044, 0.088, 0.01],
+    if (!isRed) curvedPanel(boot, 0, [[0.075, 0.042, 0.092, 0.01], [0.13, 0.044, 0.088, 0.01],
       [0.185, 0.04, 0.082, 0.01]], M.packDark);
-    for (var li = 0; li < 3; li++) {
+    for (var li = 0; li < (isRed ? 0 : 3); li++) {
       var ly = 0.095 + li * 0.038, lz = 0.098 - li * 0.006;
       ribbon(boot, [V(-0.048, ly - 0.012, lz), V(0.048, ly + 0.012, lz)], 0.015, M.inner, 0.01);
       ribbon(boot, [V(-0.048, ly + 0.012, lz + 0.005), V(0.048, ly - 0.012, lz + 0.005)], 0.015, M.inner, 0.01);
@@ -14213,11 +14218,11 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
       - 0.018 * Math.exp(-Math.pow(Math.abs(a) - Math.PI, 2) / 0.8);
   }
   var coatCtrl = [
-    [0.335, 0.398, 0.282, -0.004], [0.42, 0.378, 0.268, -0.004],
-    [0.52, 0.352, 0.25, -0.002], [0.62, 0.332, 0.238, -0.001],
-    [0.72, 0.318, 0.228, 0], [0.80, 0.31, 0.222, 0],
-    [0.88, 0.312, 0.224, 0], [0.96, 0.305, 0.219, -0.003],
-    [1.02, 0.278, 0.205, -0.006], [1.07, 0.232, 0.182, -0.008]
+    [0.265, 0.435, 0.302, -0.004], [0.35, 0.42, 0.292, -0.004],
+    [0.46, 0.395, 0.276, -0.002], [0.58, 0.365, 0.256, -0.001],
+    [0.70, 0.34, 0.24, 0], [0.80, 0.325, 0.23, 0],
+    [0.88, 0.322, 0.23, 0], [0.96, 0.312, 0.224, -0.003],
+    [1.02, 0.282, 0.208, -0.006], [1.07, 0.235, 0.184, -0.008]
   ];
   var coatRings = profileRings(coatCtrl.map(function (c) {
     return [T(c[0]), c[1], c[2], c[3]];
@@ -14225,13 +14230,13 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     var absY = y + 0.55;
     return { p: 0.84, fold: 0.004 + 0.017 * Math.pow(1 - u, 1.6),
       foldN: 12, foldPhase: 0.5, fold2: 0.006 * (1 - u),
-      yFn: absY < 0.38 ? hemY : null };
+      yFn: absY < 0.32 ? hemY : null };
   });
   loft(coatGroup, coatRings, M.coat, true, false, function (r, i, v) {
     /* 頂點色：下襬暖鏽漸層 + 褶皺陰影 + 下緣磨損 */
     var absY = v.y + 0.55;
     var t = clamp((0.82 - absY) / 0.5, 0, 1);
-    var warm = outfit.pattern ? 0.25 : 1;
+    var warm = outfit.pattern ? 0 : 1;
     var rr = 1 + 0.10 * t * warm, gg = 1 - 0.20 * t * warm, bb = 1 - 0.34 * t * warm;
     var a = Math.atan2(v.x, v.z);
     var foldShade = 0.94 + 0.06 * Math.sin(a * 12 + 0.5) * clamp((0.9 - absY), 0, 0.55);
@@ -14240,33 +14245,41 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
   });
   /* 下襬捲邊 + 內襯 */
   (function () {
-    var pts = ring(0, T(0.345), -0.004, 0.4, 0.284, 42,
+    var pts = ring(0, T(0.275), -0.004, 0.437, 0.304, 42,
       { p: 0.84, fold: 0.02, foldN: 12, foldPhase: 0.5, yFn: hemY });
     tube(coatGroup, pts.concat([pts[0].clone(), pts[1].clone()]),
       function () { return 0.016; }, M.coatDark, 12, false);
     loft(coatGroup, [
-      ring(0, T(0.315), -0.004, 0.384, 0.27, 42,
+      ring(0, T(0.245), -0.004, 0.42, 0.29, 42,
         { p: 0.84, fold: 0.016, foldN: 12, foldPhase: 0.9, yFn: hemY }),
-      ring(0, T(0.36), -0.004, 0.394, 0.28, 42,
+      ring(0, T(0.295), -0.004, 0.43, 0.3, 42,
         { p: 0.84, fold: 0.018, foldN: 12, foldPhase: 0.9 })
     ], M.inner, true, false);
   })();
-  /* 門襟：中央壓條 + 牛角扣 */
-  ribbon(coatGroup, [V(0, T(0.40), 0.282), V(0, T(0.55), 0.256),
-    V(0, T(0.72), 0.236), V(0, T(0.88), 0.232), V(0, T(1.0), 0.214)],
+  if (isRed) {
+    band(coatGroup, 0, T(0.30), -0.004, 0.434, 0.302, 0.052, M.coatDark, 0.84);
+    band(coatGroup, 0, T(0.352), -0.004, 0.426, 0.297, 0.03, M.hoodEdge, 0.84);
+  }
+  /* 門襟：中央壓條 + 牛角扣（紅格紋照參考圖無門襟扣） */
+  if (!isRed) ribbon(coatGroup, [V(0, T(0.40), 0.30), V(0, T(0.55), 0.268),
+    V(0, T(0.72), 0.244), V(0, T(0.88), 0.238), V(0, T(1.0), 0.218)],
     0.052, M.coatDark, 0.018);
-  [0.945, 0.86, 0.68, 0.575].forEach(function (by) {
+  (isRed ? [] : [0.945, 0.86, 0.68, 0.575]).forEach(function (by) {
     var bz = 0.245 - (by - 0.65) * 0.05;
     tube(coatGroup, [V(-0.052, T(by), bz), V(0, T(by) + 0.004, bz + 0.012),
       V(0.052, T(by), bz)], function () { return 0.009; }, M.leather, 10, true);
     blob(coatGroup, 0, T(by), bz + 0.014, 0.026, 0.011, 0.011, M.trim, null, 14);
   });
   /* 腰帶 + 前方扣 */
-  band(coatGroup, 0, T(0.795), 0, 0.318, 0.23, 0.056, M.leather, 0.84);
-  band(coatGroup, 0, T(0.795), 0, 0.32, 0.232, 0.012, M.strapLight, 0.84);
+  if (isRed) curvedPanel(coatGroup, 0, [
+      [T(0.845), 0.27, 0.246, 0.075], [T(0.885), 0.27, 0.244, 0.075]
+    ], M.hoodEdge);
+  band(coatGroup, 0, T(0.795), 0, 0.332, 0.238, isRed ? 0.072 : 0.056,
+    isRed ? M.coatDark : M.leather, 0.84);
+  if (!isRed) band(coatGroup, 0, T(0.795), 0, 0.334, 0.24, 0.012, M.strapLight, 0.84);
   buckle(coatGroup, 0.172, T(0.795), 0.198, 0.072, 0.058, 0, M.trim)
     .rotation.y = 0.68;
-  [-0.24, 0.24].forEach(function (lx) {
+  (isRed ? [] : [-0.24, 0.24]).forEach(function (lx) {
     ribbon(coatGroup, [V(lx, T(0.755), 0.175), V(lx, T(0.835), 0.172)],
       0.034, M.leather, 0.02);
   });
@@ -14274,7 +14287,7 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
   var strapPts = [V(-0.205, T(1.005), 0.185), V(-0.125, T(0.915), 0.23),
     V(-0.03, T(0.83), 0.246), V(0.07, T(0.74), 0.25),
     V(0.175, T(0.645), 0.24), V(0.27, T(0.55), 0.212), V(0.335, T(0.47), 0.155)];
-  ribbon(coatGroup, strapPts, 0.088, M.strapLight, 0.026);
+  ribbon(coatGroup, strapPts, isRed ? 0.108 : 0.088, isRed ? M.leather : M.strapLight, 0.03);
   [-0.032, 0.032].forEach(function (off) {
     var pts = strapPts.map(function (p, i) {
       var q = strapPts[Math.min(strapPts.length - 1, i + 1)];
@@ -14283,17 +14296,19 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     });
     tube(coatGroup, pts, function () { return 0.0032; }, M.leather, 6, false);
   });
-  buckle(coatGroup, 0.125, T(0.695), 0.262, 0.105, 0.088, -0.78, M.trim);
+  buckle(coatGroup, 0.14, T(0.70), 0.272, isRed ? 0.14 : 0.105, isRed ? 0.115 : 0.088, -0.78, M.trim);
   /* 貼袋：曲面袋身 + 袋蓋 + 扣 */
   [-1, 1].forEach(function (sd) {
-    curvedPanel(coatGroup, sd * 0.215, [
-      [T(0.44), 0.082, 0.252, 0.045], [T(0.52), 0.088, 0.244, 0.048],
-      [T(0.585), 0.086, 0.238, 0.048]
+    curvedPanel(coatGroup, sd * 0.24, [
+      [T(0.40), 0.076, 0.278, 0.045], [T(0.475), 0.08, 0.268, 0.048],
+      [T(0.54), 0.078, 0.26, 0.048]
     ], M.pocket);
-    curvedPanel(coatGroup, sd * 0.215, [
-      [T(0.565), 0.092, 0.252, 0.05], [T(0.615), 0.09, 0.246, 0.05]
-    ], M.coatDark);
-    button(coatGroup, sd * 0.215, T(0.578), 0.262, 0.016, M.trim);
+    if (!isRed) {
+      curvedPanel(coatGroup, sd * 0.235, [
+        [T(0.565), 0.098, 0.268, 0.054], [T(0.615), 0.096, 0.26, 0.054]
+      ], M.coatDark);
+      button(coatGroup, sd * 0.235, T(0.578), 0.278, 0.016, M.trim);
+    }
     tube(coatGroup, [V(sd * 0.135, T(0.455), 0.235), V(sd * 0.215, T(0.448), 0.26),
       V(sd * 0.295, T(0.455), 0.228)], function () { return 0.0035; }, M.coatDark, 6, false);
   });
@@ -14368,10 +14383,12 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     function () { return 0.017; }, M.leather, 12, false);
   /* 肩帶繞肩 */
   [-1, 1].forEach(function (sd) {
-    ribbon(torso, [V(sd * 0.175, T(0.99), -0.27), V(sd * 0.245, T(1.035), -0.10),
+    var ps = ribbon(torso, [V(sd * 0.175, T(0.99), -0.27), V(sd * 0.245, T(1.035), -0.10),
       V(sd * 0.265, T(0.99), 0.085), V(sd * 0.25, T(0.89), 0.20)],
       0.078, M.leather, 0.026);
+    if (isRed) ps.visible = false;
   });
+  if (isRed) pack.visible = false;
 
   /* ================= 手臂：寬袖 + 翻袖口 + 手套 ================= */
   function makeHand(parent, side, grip) {
@@ -14417,32 +14434,33 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
   }
   function makeArm(side) {
     var sh = new THREE.Group();
-    sh.position.set(0.292 * side, T(0.955), 0.005); torso.add(sh);
-    blob(sh, side * -0.02, 0.03, 0, 0.104, 0.10, 0.098, M.sleeve, function (v) {
+    sh.position.set(0.305 * side, T(0.955), 0.005); torso.add(sh);
+    blob(sh, side * -0.02, 0.03, 0, 0.115, 0.105, 0.105, M.sleeve, function (v) {
       if (v.y > 0.3) v.x *= 1 - (v.y - 0.3) * 0.25;
       return v;
     }, 26);
     tube(sh, [V(0, 0.045, 0), V(side * 0.032, -0.07, 0.008),
       V(side * 0.056, -0.165, 0.018)],
-      function (t) { var r = 0.09 + 0.008 * t; return [r, r * 0.95]; },
+      function (t) { var r = 0.098 + 0.012 * t; return [r, r * 0.95]; },
       M.sleeve, 24, true);
     var el = new THREE.Group(); el.position.set(side * 0.056, -0.175, 0.018); sh.add(el);
-    blob(el, 0, 0.008, 0, 0.094, 0.09, 0.088, M.sleeve, null, 24);
+    blob(el, 0, 0.008, 0, 0.104, 0.098, 0.096, M.sleeve, null, 24);
     tube(el, [V(0, 0.03, 0), V(side * 0.02, -0.07, 0.014),
       V(side * 0.04, -0.145, 0.03), V(side * 0.048, -0.19, 0.038)],
       function (t) {
-        var r = 0.09 + 0.015 * Math.pow(t, 1.7);
+        var r = 0.098 + 0.042 * Math.pow(t, 1.6);
         return [r, r * 0.95];
       }, M.sleeve, 24, true);
+    if (isRed) band(el, side * 0.032, -0.082, 0.028, 0.12, 0.114, 0.03, M.hoodEdge, 0.88);
     /* 翻袖口：外翻布邊 + 內襯 */
     var cuffC = V(side * 0.048, -0.19, 0.038);
     loft(el, [
-      ring(cuffC.x, cuffC.y - 0.028, cuffC.z, 0.109, 0.104, 30, { p: 0.88, fold: 0.012, foldN: 9 }),
-      ring(cuffC.x, cuffC.y + 0.002, cuffC.z, 0.115, 0.109, 30, { p: 0.88, fold: 0.01, foldN: 9 }),
-      ring(cuffC.x, cuffC.y + 0.038, cuffC.z, 0.107, 0.102, 30, { p: 0.88 })
+      ring(cuffC.x, cuffC.y - 0.032, cuffC.z, 0.144, 0.137, 30, { p: 0.88, fold: 0.012, foldN: 9 }),
+      ring(cuffC.x, cuffC.y + 0.002, cuffC.z, 0.15, 0.143, 30, { p: 0.88, fold: 0.01, foldN: 9 }),
+      ring(cuffC.x, cuffC.y + 0.04, cuffC.z, 0.14, 0.134, 30, { p: 0.88 })
     ], M.coatDark, true, false);
-    band(el, cuffC.x, cuffC.y - 0.03, cuffC.z, 0.107, 0.102, 0.012, M.hoodEdge, 0.88);
-    var disc = addMesh(el, new THREE.CircleGeometry(0.1, 26), M.inner);
+    if (!isRed) band(el, cuffC.x, cuffC.y - 0.034, cuffC.z, 0.142, 0.135, 0.012, M.hoodEdge, 0.88);
+    var disc = addMesh(el, new THREE.CircleGeometry(0.135, 26), M.inner);
     disc.position.set(cuffC.x, cuffC.y - 0.032, cuffC.z);
     disc.rotation.x = Math.PI / 2 - 0.12; disc.scale.set(1, 0.95, 1);
     var vcol = [];
@@ -14493,8 +14511,8 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     });
     /* 圍脖纏繞：貼頸厚布，褶皺 + 纏繞縫 */
     loft(torso, profileRings([
-      [T(0.975), 0.242, 0.208, 0.008], [T(1.03), 0.23, 0.198, 0.008],
-      [T(1.09), 0.214, 0.188, 0.01], [T(1.15), 0.198, 0.176, 0.012]
+      [T(0.96), 0.262, 0.224, 0.01], [T(1.02), 0.25, 0.214, 0.01],
+      [T(1.09), 0.232, 0.202, 0.012], [T(1.16), 0.212, 0.188, 0.014]
     ], 40, function (u) {
       return { p: 0.84, fold: 0.02 - u * 0.008, foldN: 9, foldPhase: 0.3,
         yFn: function (a) {
@@ -14516,6 +14534,11 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
       }
       tube(torso, pts, function () { return 0.006; }, M.scarfDark, 8, false);
     });
+    /* 圍巾前垂片：包住下巴與胸口（參考圖深色大圍巾） */
+    curvedPanel(torso, 0, [
+      [T(0.94), 0.13, 0.228, 0.055], [T(1.01), 0.175, 0.232, 0.06],
+      [T(1.09), 0.19, 0.224, 0.06], [T(1.16), 0.175, 0.206, 0.055]
+    ], M.scarf);
     /* 肩頸橋接 */
     loft(torso, profileRings([
       [T(0.915), 0.288, 0.224, -0.004], [T(0.975), 0.258, 0.212, -0.002],
@@ -14582,18 +14605,18 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
   /* 大圓發光眼 */
   function makeEye(side) {
     var eg = new THREE.Group();
-    eg.position.set(side * 0.093, H(1.412), 0.1);
+    eg.position.set(side * 0.088, H(1.402), 0.104);
     eg.rotation.y = side * 0.16;
     headG.add(eg);
-    var rim = addMesh(eg, new THREE.TorusGeometry(0.054, 0.011, 12, 36), M.inner);
+    var rim = addMesh(eg, new THREE.TorusGeometry(0.059, 0.01, 12, 36), M.inner);
     rim.castShadow = false;
     var vcol = [];
     for (var i = 0; i < rim.geometry.attributes.position.count; i++) vcol.push(1, 1, 1);
     rim.geometry.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
-    var ball = blob(eg, 0, 0, 0.01, 0.052, 0.052, 0.03, M.eye, null, 26);
+    var ball = blob(eg, 0, 0, 0.01, 0.062, 0.062, 0.034, M.eye, null, 26);
     ball.castShadow = false;
-    var core = addMesh(eg, new THREE.CircleGeometry(0.026, 26),
-      new THREE.MeshBasicMaterial({ color: 0xffe6ac }));
+    var core = addMesh(eg, new THREE.CircleGeometry(0.032, 26),
+      new THREE.MeshBasicMaterial({ color: 0xfff8e2 }));
     core.position.set(0, 0.005, 0.045); core.castShadow = false;
     /* 眉羽脊 */
     featherScale(eg, side * 0.01, 0.072, 0.012, 0.052, 0.028,
@@ -14602,7 +14625,7 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
   }
   var eyeL = makeEye(1), eyeR = makeEye(-1);
   function eyeGlow(eg) {
-    var sp = env.glowSprite(0xffb85c, 0.30, 0.42);
+    var sp = env.glowSprite(0xffe9bb, 0.30, 0.42);
     sp.position.set(0, 0, 0.055); eg.add(sp); return sp;
   }
   var eyeGlowL = eyeGlow(eyeL), eyeGlowR = eyeGlow(eyeR);
@@ -14623,13 +14646,13 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     });
   }
   loft(beakG, beakRings([
-    { z: -0.015, y: 1.345, rx: 0.098, ryTop: 0.07, ryBot: 0.042 },
-    { z: 0.045, y: 1.34, rx: 0.09, ryTop: 0.066, ryBot: 0.04 },
-    { z: 0.105, y: 1.328, rx: 0.07, ryTop: 0.056, ryBot: 0.033 },
-    { z: 0.16, y: 1.31, rx: 0.055, ryTop: 0.046, ryBot: 0.027 },
-    { z: 0.205, y: 1.29, rx: 0.038, ryTop: 0.035, ryBot: 0.02 },
-    { z: 0.238, y: 1.266, rx: 0.02, ryTop: 0.023, ryBot: 0.013 },
-    { z: 0.256, y: 1.244, rx: 0.007, ryTop: 0.011, ryBot: 0.007 }
+    { z: -0.015, y: 1.348, rx: 0.102, ryTop: 0.072, ryBot: 0.044 },
+    { z: 0.04, y: 1.342, rx: 0.094, ryTop: 0.068, ryBot: 0.042 },
+    { z: 0.09, y: 1.33, rx: 0.075, ryTop: 0.058, ryBot: 0.035 },
+    { z: 0.135, y: 1.314, rx: 0.058, ryTop: 0.048, ryBot: 0.029 },
+    { z: 0.172, y: 1.296, rx: 0.04, ryTop: 0.037, ryBot: 0.022 },
+    { z: 0.198, y: 1.276, rx: 0.021, ryTop: 0.025, ryBot: 0.014 },
+    { z: 0.212, y: 1.258, rx: 0.008, ryTop: 0.012, ryBot: 0.008 }
   ], 0, 0), M.beak, true, true, function (r) {
     var d = 0.92 + r * 0.035; return [d, d * 0.99, d * 0.96];
   });
@@ -14650,27 +14673,27 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
   var lowerBeakG = new THREE.Group();
   lowerBeakG.position.set(0, H(1.29), 0.025); beakG.add(lowerBeakG);
   loft(lowerBeakG, beakRings([
-    { z: -0.005, y: 1.282, rx: 0.072, ryTop: 0.016, ryBot: 0.034 },
-    { z: 0.055, y: 1.276, rx: 0.065, ryTop: 0.014, ryBot: 0.03 },
-    { z: 0.115, y: 1.264, rx: 0.052, ryTop: 0.012, ryBot: 0.024 },
-    { z: 0.17, y: 1.252, rx: 0.036, ryTop: 0.009, ryBot: 0.017 },
-    { z: 0.212, y: 1.242, rx: 0.018, ryTop: 0.006, ryBot: 0.01 },
-    { z: 0.232, y: 1.238, rx: 0.006, ryTop: 0.004, ryBot: 0.005 }
+    { z: -0.005, y: 1.284, rx: 0.075, ryTop: 0.016, ryBot: 0.035 },
+    { z: 0.045, y: 1.278, rx: 0.068, ryTop: 0.014, ryBot: 0.031 },
+    { z: 0.095, y: 1.268, rx: 0.054, ryTop: 0.012, ryBot: 0.025 },
+    { z: 0.14, y: 1.258, rx: 0.038, ryTop: 0.009, ryBot: 0.018 },
+    { z: 0.175, y: 1.25, rx: 0.019, ryTop: 0.006, ryBot: 0.011 },
+    { z: 0.192, y: 1.246, rx: 0.006, ryTop: 0.004, ryBot: 0.005 }
   ], H(1.29), 0.025), M.beakLow, true, true);
 
   /* ================= 連帽：低圓帽身包頭 ================= */
   var hoodProfile = [
-    [1.605, 0.05, 0.08, -0.068, 0.00, 0],
-    [1.598, 0.105, 0.14, -0.058, 0.00, 0],
-    [1.566, 0.152, 0.19, -0.042, 0.00, 0],
-    [1.54, 0.18, 0.218, -0.03, 0.10, 0],
-    [1.50, 0.215, 0.242, -0.02, 0.42, 0],
-    [1.44, 0.244, 0.26, -0.022, 0.84, 0],
-    [1.38, 0.264, 0.272, -0.026, 1.14, 0],
-    [1.32, 0.28, 0.282, -0.026, 1.34, 0.1],
-    [1.26, 0.29, 0.288, -0.022, 1.48, 0.42],
-    [1.20, 0.284, 0.288, -0.018, 1.54, 0.8],
-    [1.15, 0.268, 0.286, -0.014, 1.56, 1]
+    [1.695, 0.018, 0.04, -0.06, 0.00, 0],
+    [1.665, 0.062, 0.10, -0.052, 0.00, 0],
+    [1.615, 0.125, 0.165, -0.04, 0.10, 0],
+    [1.56, 0.178, 0.22, -0.028, 0.42, 0],
+    [1.50, 0.22, 0.25, -0.02, 0.72, 0],
+    [1.44, 0.25, 0.27, -0.02, 1.02, 0],
+    [1.38, 0.27, 0.284, -0.022, 1.18, 0],
+    [1.32, 0.284, 0.292, -0.022, 1.38, 0.1],
+    [1.26, 0.292, 0.296, -0.018, 1.5, 0.42],
+    [1.20, 0.286, 0.294, -0.014, 1.55, 0.8],
+    [1.145, 0.27, 0.29, -0.01, 1.57, 1]
   ];
   function hoodRings(scale, yOff, inner) {
     var rings = [], per = 3;
@@ -14717,7 +14740,7 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
   var hoodInner = loft(hood, hoodRings(0.925, -0.005, true), M.hoodIn, false, false);
   hoodOuter.castShadow = false; hoodOuter.receiveShadow = false;
   hoodInner.castShadow = false; hoodInner.receiveShadow = false;
-  blob(hood, 0, H(1.592), -0.06, 0.055, 0.038, 0.105, M.hood, function (v) {
+  blob(hood, 0, H(1.645), -0.058, 0.045, 0.045, 0.09, M.hood, function (v) {
     if (v.y > 0.35) { v.x *= 1 - (v.y - 0.35) * 0.85; v.z *= 1 - (v.y - 0.35) * 0.5; }
     return v;
   }, 24);
@@ -14729,12 +14752,12 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     return pts;
   })();
   tube(hood, hoodEdgePts, function (t) {
-    return 0.017 + 0.006 * Math.sin(t * Math.PI);
-  }, M.hoodEdge, 14, false);
+    return 0.0095 + 0.003 * Math.sin(t * Math.PI);
+  }, M.hoodEdge, 12, false);
   /* 帽頂中央縫 + 兩側縫 */
-  tube(hood, [V(0, H(1.585), 0.115), V(0, H(1.628), 0.02), V(0, H(1.64), -0.07),
-    V(0, H(1.615), -0.155), V(0, H(1.54), -0.245), V(0, H(1.43), -0.29),
-    V(0, H(1.33), -0.305), V(0, H(1.24), -0.30), V(0, H(1.16), -0.285)],
+  tube(hood, [V(0, H(1.60), 0.10), V(0, H(1.665), 0.0), V(0, H(1.675), -0.075),
+    V(0, H(1.625), -0.16), V(0, H(1.54), -0.25), V(0, H(1.43), -0.295),
+    V(0, H(1.33), -0.31), V(0, H(1.24), -0.305), V(0, H(1.16), -0.29)],
     function () { return 0.0055; }, M.hoodDark, 8, false);
   [-1, 1].forEach(function (sd) {
     tube(hood, [V(sd * 0.055, H(1.60), -0.055), V(sd * 0.15, H(1.52), -0.01),
@@ -14765,13 +14788,13 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
     ringM.geometry.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
   });
   torchCyl(0.045, 0.052, 0.047, 0.035, M.torchDark);
-  torchCyl(0.10, 0.074, 0.052, 0.085, M.torchMetal);
+  torchCyl(0.10, 0.06, 0.047, 0.08, M.torchMetal);
   var lensMat = new THREE.MeshStandardMaterial({
     color: col(0xd9c49c), roughness: 0.4, metalness: 0,
     emissive: col(0xffdf9a), emissiveIntensity: 0.65 });
-  var lens = torchCyl(0.146, 0.063, 0.063, 0.016, lensMat);
+  var lens = torchCyl(0.143, 0.05, 0.05, 0.014, lensMat);
   lens.castShadow = false;
-  var lensRim = addMesh(torch, new THREE.TorusGeometry(0.069, 0.011, 12, 32), M.torchDark);
+  var lensRim = addMesh(torch, new THREE.TorusGeometry(0.056, 0.01, 12, 32), M.torchDark);
   lensRim.position.z = 0.144;
   (function () {
     var vcol = [];
@@ -14797,7 +14820,7 @@ function createHeroCharacter(THREE, env, outfitIdx, opts) {
       V(0.027, 0.055, 0.078), V(0.004, 0.06, 0.106)],
       function (t) { return 0.017 - t * 0.0045; }, M.glove, 12, true);
   })();
-  var lensGlow = env.glowSprite(0xffdf9a, 0.20, 0.36);
+  var lensGlow = env.glowSprite(0xffdf9a, 0.13, 0.30);
   lensGlow.position.set(0, 0, 0.21); torch.add(lensGlow);
   var spot = new THREE.SpotLight(0xffd9a0, 2.4, 20, 0.46, 0.55, 1.05);
   spot.position.set(0, 0, 0.15); aimG.add(spot);
@@ -14920,9 +14943,9 @@ function animateCharacter(refs, dt, speed, aim) {
   var k = Math.min(1, dt * 13);
   if (refs.waveT > 0) {
     refs.waveT -= dt;
-    refs.armL.sh.rotation.x = lerp(refs.armL.sh.rotation.x, -2.55, k);
-    refs.armL.sh.rotation.z = 0.5 + Math.sin(performance.now() * 0.02) * 0.42;
-    refs.armL.el.rotation.x = lerp(refs.armL.el.rotation.x, -0.25, k);
+    refs.armL.sh.rotation.x = lerp(refs.armL.sh.rotation.x, -0.35, k);
+    refs.armL.sh.rotation.z = 2.15 + Math.sin(performance.now() * 0.02) * 0.38;
+    refs.armL.el.rotation.x = lerp(refs.armL.el.rotation.x, -0.35, k);
     refs.armL.wrist.rotation.z = Math.sin(performance.now() * 0.02) * 0.4;
   } else if (refs.inspectT > 0) {
     refs.inspectT -= dt;
@@ -14934,7 +14957,7 @@ function animateCharacter(refs, dt, speed, aim) {
       refs.armL.wrist.remove(refs.heldMesh); refs.heldMesh = null;
     }
   } else {
-    var armLX = lerp(-swing * 0.62 - crouch * 0.3 - refs.heavy * 0.12 - interactK * 1.12, -0.52, sit);
+    var armLX = lerp(-swing * (0.62 + runF * 0.55) - crouch * 0.55 - refs.heavy * 0.12 - interactK * 1.25, -0.52, sit);
     refs.armL.sh.rotation.x = lerp(refs.armL.sh.rotation.x, armLX, k);
     refs.armL.sh.rotation.z = lerp(refs.armL.sh.rotation.z,
       0.07 + refs.heavy * 0.06 + (refs.revealed ? 0.2 : 0), k);
@@ -14947,7 +14970,7 @@ function animateCharacter(refs, dt, speed, aim) {
   /* 右臂持手電筒：待機垂握、走跑微擺、瞄準抬平跟鏡頭 */
   var armRX, armREl;
   if (aim) { armRX = -0.58 + clamp(refs.aimPitch || 0, -0.55, 0.75); armREl = -0.12; }
-  else if (sp > 3.2) { armRX = -0.34 + swing * 0.07; armREl = -0.52; }
+  else if (sp > 3.2) { armRX = -0.25 + swing * 0.55; armREl = -0.95; }
   else if (sp > 0.2) { armRX = -0.27 + swing * 0.09 - crouch * 0.08; armREl = -0.4; }
   else { armRX = -0.09 + Math.sin(performance.now() * 0.0017 + refs.phase * 3) * 0.012 - crouch * 0.1; armREl = -0.27; }
   armRX = lerp(armRX, -0.44, sit); armREl = lerp(armREl, -0.38, sit);
@@ -14962,7 +14985,7 @@ function animateCharacter(refs, dt, speed, aim) {
   /* 身體：起伏、呼吸、負重/蹲姿/拾取前傾、轉向慣性 */
   var bob = (0.5 - 0.5 * Math.cos(ph * 2)) * (0.016 + runF * 0.03) * amp;
   var breath = Math.sin(performance.now() * 0.0017 + refs.phase * 3) * 0.006 * (sp < 0.2 ? 1 : 0.3);
-  refs.hips.position.y = bob + breath - crouch * 0.125 - refs.heavy * 0.02 - interactK * 0.055 - sit * (refs.floorSit ? 0.5 : 0.21);
+  refs.hips.position.y = bob + breath - crouch * 0.19 - refs.heavy * 0.02 - interactK * 0.055 - sit * (refs.floorSit ? 0.5 : 0.21);
   refs.hips.position.x = Math.sin(ph) * 0.015 * amp;
   refs.hips.position.z = -0.05 * sit;
   var yawNow = refs.group.rotation.y;
@@ -14970,20 +14993,25 @@ function animateCharacter(refs, dt, speed, aim) {
   refs.lastYaw = yawNow;
   refs.turnLean = lerp(refs.turnLean, clamp(-turnRate * 0.055, -0.34, 0.34),
     Math.min(1, dt * 8));
-  refs.torso.rotation.x = (clamp(sp * 0.03, 0, 0.19) + crouch * 0.42 +
-    refs.heavy * 0.13 + interactK * 0.44) * (1 - sit) - sit * 0.04;
+  refs.torso.rotation.x = (0.06 * mb + runF * 0.30 + crouch * 0.55 +
+    refs.heavy * 0.13 + interactK * 0.5) * (1 - sit) - sit * 0.04;
   refs.torso.rotation.y = -Math.sin(ph) * 0.055 * amp + refs.turnLean;
   refs.torso.rotation.z = Math.sin(ph) * 0.035 * amp;
-  if (refs.coatGroup) refs.coatGroup.rotation.x = Math.sin(ph * 2) * 0.016 * amp + crouch * 0.04;
+  if (refs.coatGroup) { refs.coatGroup.rotation.x = Math.sin(ph * 2) * 0.03 * amp + crouch * 0.06 - runF * 0.05;
+    refs.coatGroup.rotation.z = Math.sin(ph) * 0.045 * amp; }
   if (refs.pack) refs.pack.position.y = 0.17 + Math.abs(Math.cos(ph)) * 0.012 * amp + breath * 0.5;
   if (refs.hitT > 0) {
     refs.hitT -= dt;
     var hk = Math.sin(clamp(refs.hitT / 0.5, 0, 1) * Math.PI);
-    refs.torso.rotation.x -= hk * 0.4; refs.headG.rotation.x = -hk * 0.38;
+    refs.torso.rotation.x += hk * 0.28; refs.headG.rotation.x = hk * 0.4;
+    refs.armL.sh.rotation.x = lerp(refs.armL.sh.rotation.x, -0.75, hk);
+    refs.armL.sh.rotation.z = lerp(refs.armL.sh.rotation.z, -0.85, hk);
+    refs.hips.position.y -= hk * 0.05;
   } else refs.headG.rotation.x = lerp(refs.headG.rotation.x,
-    -crouch * 0.18 + (refs.inspectT > 0 ? 0.3 : 0) - interactK * 0.2 + slowF * 0.06,
+    crouch * 0.22 + (refs.inspectT > 0 ? 0.3 : 0) + interactK * 0.25 + slowF * 0.06 - runF * 0.12,
     Math.min(1, dt * 8));
-  refs.headG.rotation.y = lerp(refs.headG.rotation.y, -refs.turnLean * 0.7,
+  refs.headG.rotation.y = lerp(refs.headG.rotation.y,
+    -refs.turnLean * 0.7 + (sp < 0.2 && !refs.act ? Math.sin(performance.now() * 0.00045 + refs.phase * 3) * 0.38 : 0),
     Math.min(1, dt * 8));
   /* 動作輪盤動畫：指向/鞠躬/拍手/跳/搖頭，進出平滑 */
   if (refs.act) {
@@ -15027,18 +15055,21 @@ function animateCharacter(refs, dt, speed, aim) {
     } else if (at === "jump") {
       var hop = Math.sin(ap * Math.PI);
       refs.hips.position.y += hop * 0.44;
-      refs.legL.hip.rotation.x -= hop * 0.55;
-      refs.legR.hip.rotation.x -= hop * 0.35;
-      refs.legL.knee.rotation.x += hop * 0.95;
-      refs.legR.knee.rotation.x += hop * 0.75;
-      refs.armL.sh.rotation.x = lerp(refs.armL.sh.rotation.x, -2.3 * hop - 0.1, kk);
-      refs.armR.sh.rotation.x = lerp(refs.armR.sh.rotation.x, -2.1 * hop - 0.1, kk);
-      refs.torso.rotation.x -= hop * 0.1;
+      refs.legL.hip.rotation.x -= hop * 0.75;
+      refs.legR.hip.rotation.x -= hop * 0.45;
+      refs.legL.knee.rotation.x += hop * 1.25;
+      refs.legR.knee.rotation.x += hop * 1.0;
+      refs.armL.sh.rotation.x = lerp(refs.armL.sh.rotation.x, -1.5 * hop - 0.1, kk);
+      refs.armL.sh.rotation.z = lerp(refs.armL.sh.rotation.z, 0.95 * hop, kk);
+      refs.armR.sh.rotation.x = lerp(refs.armR.sh.rotation.x, -1.3 * hop - 0.1, kk);
+      refs.armR.sh.rotation.z = lerp(refs.armR.sh.rotation.z, -0.95 * hop, kk);
+      refs.torso.rotation.x += hop * 0.16;
+      if (refs.coatGroup) refs.coatGroup.scale.set(1 + hop * 0.1, 1, 1 + hop * 0.1);
     } else if (at === "shake") {
       refs.headG.rotation.y = Math.sin(refs.act.t * 10.5) * 0.48 * env;
       refs.headG.rotation.z += Math.sin(refs.act.t * 10.5 + 0.6) * 0.06 * env;
     }
-    if (ap >= 1) { refs.act = null; if (refs.pointG) refs.pointG.visible = false;
+    if (ap >= 1) { if (refs.coatGroup) refs.coatGroup.scale.set(1, 1, 1); refs.act = null; if (refs.pointG) refs.pointG.visible = false;
       if (refs.handNormalL) refs.handNormalL.visible = true;
       if (refs.hood) refs.hood.rotation.x = 0; }
   } else {
@@ -15066,8 +15097,11 @@ function animateCharacter(refs, dt, speed, aim) {
     refs.hips.position.z = -0.08 * dk;
     refs.armL.sh.rotation.z = lerp(refs.armL.sh.rotation.z, 0.95, dk);
     refs.armR.sh.rotation.z = lerp(refs.armR.sh.rotation.z, -0.95, dk);
-    refs.headG.rotation.x = lerp(refs.headG.rotation.x, -0.28, dk);
-  } else refs.modelRoot.rotation.x = 0;
+    refs.headG.rotation.x = lerp(refs.headG.rotation.x, 0.3, dk);
+    refs.legL.hip.rotation.x = lerp(refs.legL.hip.rotation.x, 0.08, dk);
+    refs.legR.hip.rotation.x = lerp(refs.legR.hip.rotation.x, -0.12, dk);
+    if (refs.coatGroup) refs.coatGroup.scale.set(1 + dk * 0.16, 1, 1 + dk * 0.1);
+  } else { refs.modelRoot.rotation.x = 0; if (refs.coatGroup && !refs.act) refs.coatGroup.scale.set(1, 1, 1); }
   refs.dust.visible = refs.lightOn;
   if (refs.dust.visible) refs.dust.rotation.z += dt * 0.05;
 }
